@@ -1,21 +1,23 @@
-import { PenSquare } from 'lucide-react'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
+import { ContentPage } from '@/components/ContentPage'
 
-export default function ContentPage() {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          Content
-        </h1>
-      </div>
+export default async function ContentPageWrapper() {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
 
-      <EmptyState
-        icon={PenSquare}
-        title="No content yet"
-        description="Your posts, drafts, and ideas will appear here. Create your first post to get started."
-        actionLabel="Create your first post"
-      />
-    </div>
-  )
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const { data: workspaces } = await supabase
+    .from('workspaces')
+    .select('id')
+    .eq('owner_id', user?.id)
+    .is('deleted_at', null)
+    .limit(1)
+
+  const workspaceId = workspaces?.[0]?.id || null
+
+  return <ContentPage workspaceId={workspaceId} />
 }

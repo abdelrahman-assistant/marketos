@@ -56,7 +56,8 @@ export async function login(_prevState: AuthState, formData: FormData) {
   })
 
   if (error) {
-    return { error: 'Invalid email or password' }
+    console.error('Login error:', error)
+    return { error: error.message }
   }
 
   revalidatePath('/', 'layout')
@@ -107,6 +108,4 @@ export async function signout() {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
   await supabase.auth.signOut()
-  revalidatePath('/', 'layout')
-  redirect('/login')
 }

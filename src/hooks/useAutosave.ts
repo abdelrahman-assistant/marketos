@@ -24,9 +24,8 @@ export function useAutosave<T>({ data, onSave, delay = 2000 }: UseAutosaveOption
       clearTimeout(timerRef.current)
     }
 
-    setStatus('saving')
-
     timerRef.current = setTimeout(async () => {
+      setStatus('saving')
       try {
         await onSave(data)
         setStatus('saved')

@@ -1,21 +1,33 @@
-import { Target } from 'lucide-react'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
+import { StrategyDashboard } from '@/components/StrategyDashboard'
 
-export default function StrategyPage() {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          Strategy
-        </h1>
+export default async function StrategyPage() {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  const { data: workspaces } = await supabase
+    .from('workspaces')
+    .select('id')
+    .eq('owner_id', user?.id)
+    .is('deleted_at', null)
+    .limit(1)
+
+  const workspaceId = workspaces?.[0]?.id || null
+
+  if (!workspaceId) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <p className="text-sm text-[var(--color-text-muted)]">
+          Create a workspace to get started.
+        </p>
       </div>
+    )
+  }
 
-      <EmptyState
-        icon={Target}
-        title="Complete your strategy"
-        description="Define your brand, goals, and audience to unlock smarter AI suggestions."
-        actionLabel="Start strategy"
-      />
-    </div>
-  )
+  return <StrategyDashboard workspaceId={workspaceId} />
 }

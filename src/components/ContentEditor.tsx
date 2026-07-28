@@ -1,0 +1,286 @@
+'use client'
+
+import { useState, useCallback, useRef, useEffect } from 'react'
+import { Save, Trash2, ArrowLeft, AlertCircle } from 'lucide-react'
+import { PlatformSelector } from './PlatformSelector'
+import { StatusBadge } from './StatusBadge'
+import { AiToolbar } from './AiToolbar'
+import { AiSuggestionDrawer } from './AiSuggestionDrawer'
+import { useAutosave } from '@/hooks/useAutosave'
+import { useToast } from './ui/Toast'
+import { updateContent, softDeleteContent } from '@/lib/actions/content'
+import { getStrategy } from '@/lib/actions/strategy'
+import { generateAiSuggestions } from '@/lib/ai/service'
+import type { Content } from '@/types'
+import type { AiActionType } from '@/lib/ai/types'
+
+const statuses = ['idea', 'draft', 'ready', 'scheduled', 'published', 'archived']
+const validPlatforms: Content['platform'][] = ['instagram', 'facebook', 'linkedin', 'tiktok', 'x', 'threads']
+const validStatuses: Content['status'][] = ['idea', 'draft', 'ready', 'scheduled', 'published', 'archived']
+
+function isPlatform(v: string): v is Content['platform'] {
+  return validPlatforms.includes(v as Content['platform'])
+}
+function isStatus(v: string): v is Content['status'] {
+  return validStatuses.includes(v as Content['status'])
+}
+
+interface ContentEditorProps {
+  content: Content
+  workspaceId: string
+  onBack?: () => void
+  onDelete: (id: string) => void
+  onUpdate: (id: string, updates: Partial<Content>) => void
+  onRestore: (id: string) => Promise<void>
+}
+
+export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
+  const [title, setTitle] = useState(content.title)
+  const [caption, setCaption] = useState(content.caption)
+  const [platform, setPlatform] = useState<string>(content.platform)
+  const [status, setStatus] = useState<string>(content.status)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  const [aiLoading, setAiLoading] = useState<AiActionType | null>(null)
+  const [aiSuggestions, setAiSuggestions] = useState<string[]>([])
+  const [aiError, setAiError] = useState<string | null>(null)
+  const [aiActionType, setAiActionType] = useState<AiActionType | null>(null)
+  const isLoadingRef = useRef(false)
+  const brandContextRef = useRef('')
+
+  const { toast } = useToast()
+
+  useEffect(() => {
+    getStrategy(workspaceId).then((strategy) => {
+      if (strategy && strategy.is_complete) {
+        const goals = strategy.goals as Record<string, string> | null
+        const audience = strategy.audience as Record<string, string> | null
+        const voice = strategy.brand_voice as Record<string, unknown> | null
+        const parts: string[] = []
+        if (strategy.brand_name) parts.push(`Brand: ${strategy.brand_name}`)
+        if (strategy.industry) parts.push(`Industry: ${strategy.industry}`)
+        if (strategy.description) parts.push(`About: ${strategy.description}`)
+        if (goals?.primary) parts.push(`Goal: ${goals.primary}`)
+        if (audience?.demographics) parts.push(`Audience: ${audience.demographics}`)
+        if (audience?.painPoints) parts.push(`Pain Points: ${audience.painPoints}`)
+        if (voice?.tone) parts.push(`Tone: ${voice.tone as string}`)
+        if (voice?.values && Array.isArray(voice.values)) {
+          parts.push(`Values: ${(voice.values as string[]).join(', ')}`)
+        }
+        brandContextRef.current = parts.join('\n')
+      } else {
+        brandContextRef.current = ''
+      }
+    }).catch(() => {
+      brandContextRef.current = ''
+    })
+  }, [workspaceId])
+
+  const currentData = { title, caption, platform, status }
+
+  const handleSave = useCallback(
+    async (data: typeof currentData) => {
+      const trimmed: Partial<Content> = {}
+      if (data.title !== content.title) trimmed.title = data.title
+      if (data.caption !== content.caption) trimmed.caption = data.caption
+      if (data.platform !== content.platform && isPlatform(data.platform)) trimmed.platform = data.platform
+      if (data.status !== content.status && isStatus(data.status)) trimmed.status = data.status
+      if (Object.keys(trimmed).length === 0) return
+      await updateContent(content.id, trimmed)
+      onUpdate(content.id, trimmed)
+    },
+    [content.id, content.title, content.caption, content.platform, content.status, onUpdate],
+  )
+
+  const { status: saveStatus } = useAutosave({ data: currentData, onSave: handleSave, delay: 2000 })
+
+  const handleAiAction = useCallback(async (actionType: AiActionType) => {
+    if (isLoadingRef.current) return
+    isLoadingRef.current = true
+    setAiLoading(actionType)
+    setAiError(null)
+    setAiSuggestions([])
+    setAiActionType(actionType)
+
+    try {
+      const result = await generateAiSuggestions({
+        brandContext: brandContextRef.current,
+        contentDraft: caption,
+        title,
+        platform,
+        actionType,
+      })
+      setAiSuggestions(result.suggestions)
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'AI is unavailable. Try again later.')
+    } finally {
+      isLoadingRef.current = false
+      setAiLoading(null)
+    }
+  }, [caption, title, platform])
+
+  const handleSelectSuggestion = useCallback((text: string) => {
+    if (aiActionType === 'hashtags') {
+      const existing = caption.trim()
+      setCaption(existing + `\n\n${text}`)
+    } else if (aiActionType === 'hook') {
+      setCaption(`${text}\n\n${caption}`)
+    } else {
+      setCaption(text)
+    }
+    setAiActionType(null)
+    setAiSuggestions([])
+    setAiError(null)
+  }, [caption, aiActionType])
+
+  const handleDelete = async () => {
+    try {
+      setDeleting(true)
+      await softDeleteContent(content.id)
+      onDelete(content.id)
+      toast('success', 'Post deleted', {
+        label: 'Undo',
+        onClick: () => onRestore(content.id),
+      })
+    } catch {
+      toast('error', 'Failed to delete post')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const handleCloseAi = useCallback(() => {
+    setAiActionType(null)
+    setAiSuggestions([])
+    setAiError(null)
+    setAiLoading(null)
+  }, [])
+
+  const captionId = `caption-${content.id}`
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="lg:hidden cursor-pointer text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+          )}
+          <StatusBadge status={status} />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 text-xs">
+            {saveStatus === 'saving' && (
+              <span className="text-[var(--color-text-muted)] flex items-center gap-1">
+                <Save className="h-3 w-3 animate-pulse" />
+                Saving...
+              </span>
+            )}
+            {saveStatus === 'saved' && (
+              <span className="text-[var(--color-success)]">Saved</span>
+            )}
+            {saveStatus === 'error' && (
+              <span className="text-[var(--color-danger)] flex items-center gap-1">
+                < AlertCircle className="h-3 w-3" />
+                Save failed
+              </span>
+            )}
+          </div>
+
+          {confirmDelete ? (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setConfirmDelete(false)}
+                className="rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-1.5 text-xs text-[var(--color-text-secondary)] cursor-pointer hover:bg-[var(--color-surface-hover)] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                className="rounded-[var(--radius-md)] bg-[var(--color-danger)] px-3 py-1.5 text-xs text-white cursor-pointer hover:bg-[var(--color-danger)]/90 disabled:opacity-50 transition-colors"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-danger)] transition-colors"
+              title="Delete post"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto space-y-5 scrollbar-thin">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Post title..."
+          className="w-full bg-transparent text-xl font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none border-none p-0"
+        />
+
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label htmlFor={captionId} className="text-xs font-medium text-[var(--color-text-secondary)]">
+              Caption
+            </label>
+          </div>
+          <AiToolbar onAction={handleAiAction} loadingType={aiLoading} />
+          <textarea
+            id={captionId}
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder="Write your caption..."
+            rows={8}
+            className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] resize-y min-h-[160px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent mt-3"
+          />
+          {aiActionType && (
+            <AiSuggestionDrawer
+              actionType={aiActionType}
+              suggestions={aiSuggestions}
+              loading={aiLoading !== null}
+              error={aiError}
+              onSelect={handleSelectSuggestion}
+              onClose={handleCloseAi}
+            />
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
+              Platform
+            </label>
+            <PlatformSelector value={platform} onChange={setPlatform} />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
+              Status
+            </label>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
+            >
+              {statuses.map((s) => (
+                <option key={s} value={s}>
+                  {s.charAt(0).toUpperCase() + s.slice(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

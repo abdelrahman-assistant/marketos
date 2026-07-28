@@ -24,7 +24,11 @@ const navItems = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
-export function Sidebar() {
+interface SidebarProps {
+  workspaceName?: string
+}
+
+export function Sidebar({ workspaceName = 'MarketOS' }: SidebarProps) {
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -33,6 +37,7 @@ export function Sidebar() {
 
   const handleSignout = async () => {
     await signout()
+    window.location.href = '/login'
   }
 
   const sidebarContent = (
@@ -42,7 +47,7 @@ export function Sidebar() {
           M
         </div>
         <span className="text-sm font-semibold text-[var(--color-text-primary)]">
-          MarketOS
+          {workspaceName}
         </span>
       </div>
 
@@ -102,7 +107,7 @@ export function Sidebar() {
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <span className="text-sm font-semibold text-[var(--color-text-primary)]">
-          MarketOS
+          {workspaceName}
         </span>
         <div className="w-5" />
       </div>
