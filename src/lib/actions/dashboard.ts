@@ -1,7 +1,6 @@
 'use server'
 
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { requireWorkspaceOwner } from '@/lib/actions/auth'
 import type { Content, Strategy } from '@/types'
 
 export interface DashboardData {
@@ -15,13 +14,13 @@ export interface DashboardData {
 }
 
 export async function getDashboardData(workspaceId: string): Promise<DashboardData> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+
+  const { supabase } = await requireWorkspaceOwner(workspaceId)
 
   const now = new Date()
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
   const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString()
-
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
   const base = () => supabase.from('content').select('*').eq('workspace_id', workspaceId).is('deleted_at', null)

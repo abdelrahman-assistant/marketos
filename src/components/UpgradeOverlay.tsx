@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { X, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 
@@ -35,9 +36,11 @@ export function UpgradeOverlay({
         <p className="text-xs text-[var(--color-text-muted)] text-center mb-4 max-w-[200px]">
           {description}
         </p>
-        <Button variant="primary" onClick={() => window.location.href = '/settings'}>
-          View plans
-        </Button>
+        <Link href="/settings">
+          <Button variant="primary">
+            View plans
+          </Button>
+        </Link>
       </div>
     </div>
   )
@@ -45,12 +48,12 @@ export function UpgradeOverlay({
 
 export function UpgradeBadge() {
   return (
-    <a
+    <Link
       href="/settings"
       className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)] hover:underline"
     >
       <Zap className="h-3.5 w-3.5" />
       Upgrade
-    </a>
+    </Link>
   )
 }

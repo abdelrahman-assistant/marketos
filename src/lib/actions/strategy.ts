@@ -1,13 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
 import type { Strategy } from '@/types'
 
 export async function getStrategy(workspaceId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase
     .from('strategy')
@@ -23,8 +22,8 @@ export async function createStrategy(
   workspaceId: string,
   data: Partial<Strategy>,
 ) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
 
   const { data: inserted, error } = await supabase
     .from('strategy')
@@ -38,8 +37,16 @@ export async function createStrategy(
 }
 
 export async function updateStrategy(id: string, updates: Partial<Strategy>) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
+
+  const { data: strategy } = await supabase
+    .from('strategy')
+    .select('workspace_id')
+    .eq('id', id)
+    .single()
+
+  if (!strategy) throw new Error('Strategy not found')
+  await requireWorkspaceOwner(strategy.workspace_id)
 
   const { error } = await supabase
     .from('strategy')
@@ -51,8 +58,16 @@ export async function updateStrategy(id: string, updates: Partial<Strategy>) {
 }
 
 export async function markStrategyComplete(id: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
+
+  const { data: strategy } = await supabase
+    .from('strategy')
+    .select('workspace_id')
+    .eq('id', id)
+    .single()
+
+  if (!strategy) throw new Error('Strategy not found')
+  await requireWorkspaceOwner(strategy.workspace_id)
 
   const { error } = await supabase
     .from('strategy')

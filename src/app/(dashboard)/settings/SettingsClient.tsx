@@ -88,7 +88,7 @@ export default function SettingsClient({
   const handleCancel = useCallback(async () => {
     setCancelling(true)
     try {
-      await cancelSubscription(current.subscription.user_id)
+      await cancelSubscription()
       setShowCancelConfirm(false)
       toast('success', 'Subscription canceled. Access continues until period end.')
     } catch {
@@ -96,7 +96,7 @@ export default function SettingsClient({
     } finally {
       setCancelling(false)
     }
-  }, [current.subscription.user_id, toast])
+  }, [toast])
 
   const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
@@ -374,7 +374,7 @@ export default function SettingsClient({
 }
 
 function UsageBar({ label, used, limit, unit }: { label: string; used: number; limit: number; unit?: string }) {
-  const pct = Math.min(100, Math.round((used / limit) * 100))
+  const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0
   return (
     <div>
       <div className="flex items-center justify-between mb-1">

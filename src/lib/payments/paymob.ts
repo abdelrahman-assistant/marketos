@@ -54,7 +54,7 @@ async function paymobFetch(url: string, body: Record<string, unknown>): Promise<
   return data
 }
 
-export async function createPaymentIntent(planName: string, userEmail?: string): Promise<{ checkoutUrl: string; paymentId: string }> {
+export async function createPaymentIntent(planName: string, userEmail?: string, userName?: string): Promise<{ checkoutUrl: string; paymentId: string }> {
   const config = getConfig()
   const amountCents = PAYMOB_PLANS[planName]
   if (!amountCents) throw new Error(`Unknown plan: ${planName}`)
@@ -78,9 +78,9 @@ export async function createPaymentIntent(planName: string, userEmail?: string):
     order_id: order.id,
     billing_data: {
       apartment: 'NA',
-      email: userEmail || 'user@example.com',
+      email: userEmail || 'no-reply@marketos.com',
       floor: 'NA',
-      first_name: 'MarketOS',
+      first_name: userName || 'MarketOS',
       street: 'NA',
       building: 'NA',
       phone_number: 'NA',
@@ -88,7 +88,7 @@ export async function createPaymentIntent(planName: string, userEmail?: string):
       postal_code: 'NA',
       city: 'NA',
       country: 'EG',
-      last_name: 'User',
+      last_name: '',
       state: 'NA',
     },
     currency: 'EGP',

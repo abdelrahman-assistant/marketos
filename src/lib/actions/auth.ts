@@ -5,9 +5,45 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 
-type AuthState = { error?: string; success?: string } | undefined
+async function requireUser() {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+  return { supabase, user }
+}
 
-export async function signup(_prevState: AuthState, formData: FormData) {
+async function requireWorkspaceOwner(workspaceId: string) {
+  const { supabase, user } = await requireUser()
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', workspaceId)
+    .single()
+  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  return { supabase, user, workspace }
+}
+
+async function requireContentOwner(contentId: string) {
+  const { supabase, user } = await requireUser()
+  const { data: content } = await supabase
+    .from('content')
+    .select('id, workspace_id')
+    .eq('id', contentId)
+    .single()
+  if (!content) throw new Error('Content not found')
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', content.workspace_id)
+    .single()
+  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  return { supabase, user, content }
+}
+
+export { requireUser, requireWorkspaceOwner, requireContentOwner }
+
+export async function signup(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -39,7 +75,7 @@ export async function signup(_prevState: AuthState, formData: FormData) {
   redirect('/workspace/create')
 }
 
-export async function login(_prevState: AuthState, formData: FormData) {
+export async function login(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -64,7 +100,7 @@ export async function login(_prevState: AuthState, formData: FormData) {
   redirect('/')
 }
 
-export async function resetPassword(_prevState: AuthState, formData: FormData) {
+export async function resetPassword(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -85,7 +121,7 @@ export async function resetPassword(_prevState: AuthState, formData: FormData) {
   return { success: 'Check your email for the reset link' }
 }
 
-export async function updatePassword(_prevState: AuthState, formData: FormData) {
+export async function updatePassword(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 

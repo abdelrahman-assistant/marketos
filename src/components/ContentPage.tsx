@@ -175,7 +175,6 @@ export function ContentPage({ workspaceId, userId }: ContentPageProps) {
               key={selectedId}
               content={contents.find((c) => c.id === selectedId)!}
               workspaceId={workspaceId}
-              userId={userId!}
               onBack={() => setSelectedId(null)}
               onDelete={handleDelete}
               onUpdate={handleUpdate}

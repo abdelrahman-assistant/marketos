@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { Sidebar } from './Sidebar'
-import { getCurrentPlan } from '@/lib/actions/billing'
+import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { Zap } from 'lucide-react'
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -24,7 +24,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
         .eq('owner_id', user.id)
         .is('deleted_at', null)
         .limit(1),
-      getCurrentPlan(user.id).catch(() => null),
+      getCurrentPlanInfo().catch(() => null),
     ])
 
     if (workspaces && workspaces.length > 0) {

@@ -9,3 +9,6 @@ ALTER TABLE public.subscriptions
 ALTER TABLE public.subscriptions
   ADD CONSTRAINT subscriptions_status_check
   CHECK (status IN ('active', 'canceled', 'expired', 'pending'));
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_payment_id
+  ON public.subscriptions (payment_id);

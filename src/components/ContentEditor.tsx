@@ -28,14 +28,13 @@ function isStatus(v: string): v is Content['status'] {
 interface ContentEditorProps {
   content: Content
   workspaceId: string
-  userId: string
   onBack?: () => void
   onDelete: (id: string) => void
   onUpdate: (id: string, updates: Partial<Content>) => void
   onRestore: (id: string) => Promise<void>
 }
 
-export function ContentEditor({ content, workspaceId, userId, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
+export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
   const [title, setTitle] = useState(content.title)
   const [caption, setCaption] = useState(content.caption)
   const [platform, setPlatform] = useState<string>(content.platform)
@@ -112,7 +111,7 @@ export function ContentEditor({ content, workspaceId, userId, onBack, onDelete, 
     setAiActionType(actionType)
 
     try {
-      const { output, error, quota } = await generateAiWithLimit(userId, {
+      const { output, error, quota } = await generateAiWithLimit({
         brandContext: brandContextRef.current,
         contentDraft: caption,
         title,
@@ -133,7 +132,7 @@ export function ContentEditor({ content, workspaceId, userId, onBack, onDelete, 
       isLoadingRef.current = false
       setAiLoading(null)
     }
-  }, [caption, title, platform, userId, toast])
+  }, [caption, title, platform, toast])
 
   const handleSelectSuggestion = useCallback((text: string) => {
     if (aiActionType === 'hashtags') {

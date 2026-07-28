@@ -18,8 +18,9 @@ export async function GET(request: NextRequest) {
   const csrfState = crypto.randomBytes(16).toString('hex')
   const redirectUri = `${request.nextUrl.origin}/api/auth/meta/callback`
 
+  const apiVersion = process.env.META_API_VERSION || 'v22.0'
   const response = NextResponse.redirect(
-    `https://www.facebook.com/v19.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=pages_show_list,pages_manage_posts,publish_video&state=${csrfState}`,
+    `https://www.facebook.com/${apiVersion}/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=pages_show_list,pages_manage_posts,publish_video&state=${csrfState}`,
   )
 
   response.cookies.set('meta_oauth_state', csrfState, {

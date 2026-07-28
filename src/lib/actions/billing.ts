@@ -1,8 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { requireUser } from '@/lib/actions/auth'
 import type { Plan, Subscription, Lead, Content } from '@/types'
 import type { AiInput, AiOutput } from '@/lib/ai/types'
 import { generateAiSuggestions } from '@/lib/ai/service'
@@ -18,14 +17,13 @@ export interface CurrentPlanInfo {
   }
 }
 
-export async function getCurrentPlan(userId: string): Promise<CurrentPlanInfo> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+export async function getCurrentPlanInfo(): Promise<CurrentPlanInfo> {
+  const { supabase, user } = await requireUser()
 
   let { data: sub } = await supabase
     .from('subscriptions')
     .select('*, plans(*)')
-    .eq('user_id', userId)
+    .eq('user_id', user.id)
     .eq('status', 'active')
     .maybeSingle()
 
@@ -34,13 +32,13 @@ export async function getCurrentPlan(userId: string): Promise<CurrentPlanInfo> {
       .from('plans')
       .select('*')
       .eq('name', 'free')
-      .single()
+      .maybeSingle()
 
     if (!freePlan) throw new Error('No default plan found')
 
     const { data: newSub } = await supabase
       .from('subscriptions')
-      .insert({ user_id: userId, plan_id: freePlan.id, status: 'active' })
+      .insert({ user_id: user.id, plan_id: freePlan.id, status: 'active' })
       .select('*, plans(*)')
       .single()
 
@@ -49,25 +47,31 @@ export async function getCurrentPlan(userId: string): Promise<CurrentPlanInfo> {
   }
 
   const plan = sub.plans as Plan
-  const subscription = { id: sub.id, user_id: sub.user_id, plan_id: sub.plan_id, status: sub.status, started_at: sub.started_at, expires_at: sub.expires_at, canceled_at: sub.canceled_at } as Subscription
+  const subscription = {
+    id: sub.id, user_id: sub.user_id, plan_id: sub.plan_id,
+    status: sub.status, started_at: sub.started_at,
+    expires_at: sub.expires_at, canceled_at: sub.canceled_at,
+    payment_provider: sub.payment_provider ?? null,
+    payment_id: sub.payment_id ?? null,
+    amount_egp: sub.amount_egp ?? null,
+  } as Subscription
 
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
 
   const { data: userWorkspaces } = await supabase
     .from('workspaces')
     .select('id')
-    .eq('owner_id', userId)
+    .eq('owner_id', user.id)
     .is('deleted_at', null)
 
   const workspaceIds = (userWorkspaces || []).map((w: { id: string }) => w.id)
 
   const [{ count: workspaces }] = await Promise.all([
-    supabase.from('workspaces').select('*', { count: 'exact', head: true }).eq('owner_id', userId).is('deleted_at', null),
+    supabase.from('workspaces').select('*', { count: 'exact', head: true }).eq('owner_id', user.id).is('deleted_at', null),
   ])
-
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
 
   let monthPosts: { id: string }[] = []
   let todayUpdates: { id: string }[] = []
@@ -99,8 +103,7 @@ export async function getCurrentPlan(userId: string): Promise<CurrentPlanInfo> {
 }
 
 export async function getPlans(): Promise<Plan[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
 
   const { data } = await supabase
     .from('plans')
@@ -112,8 +115,7 @@ export async function getPlans(): Promise<Plan[]> {
 }
 
 export async function createLead(email: string, planName: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
 
   const { error } = await supabase
     .from('leads')
@@ -123,8 +125,16 @@ export async function createLead(email: string, planName: string) {
 }
 
 export async function getLeads(): Promise<Lead[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase, user } = await requireUser()
+
+  const { data: ownerCheck } = await supabase
+    .from('auth.users')
+    .select('id')
+    .eq('id', user.id)
+    .eq('email', 'owner@marketos.com')
+    .maybeSingle()
+
+  if (!ownerCheck) throw new Error('Forbidden')
 
   const { data } = await supabase
     .from('leads')
@@ -134,24 +144,24 @@ export async function getLeads(): Promise<Lead[]> {
   return (data as Lead[]) || []
 }
 
-export async function checkAiGenerationLimit(userId: string): Promise<{ allowed: boolean; remaining: number; limit: number }> {
-  const { plan, usage } = await getCurrentPlan(userId)
+export async function checkAiGenerationLimit(): Promise<{ allowed: boolean; remaining: number; limit: number }> {
+  const { plan, usage } = await getCurrentPlanInfo()
   const remaining = Math.max(0, plan.ai_generations_per_day - usage.aiToday)
   return { allowed: remaining > 0, remaining, limit: plan.ai_generations_per_day }
 }
 
-export async function checkWorkspaceCreationLimit(userId: string): Promise<{ allowed: boolean; limit: number; current: number }> {
-  const { plan, usage } = await getCurrentPlan(userId)
+export async function checkWorkspaceCreationLimit(): Promise<{ allowed: boolean; limit: number; current: number }> {
+  const { plan, usage } = await getCurrentPlanInfo()
   return { allowed: usage.workspaces < plan.workspace_limit, limit: plan.workspace_limit, current: usage.workspaces }
 }
 
-export async function checkPublishingAllowed(userId: string): Promise<boolean> {
-  const { plan } = await getCurrentPlan(userId)
+export async function checkPublishingAllowed(): Promise<boolean> {
+  const { plan } = await getCurrentPlanInfo()
   return plan.has_publishing
 }
 
-export async function generateAiWithLimit(userId: string, input: AiInput): Promise<{ output: AiOutput | null; error?: string; quota: { allowed: boolean; remaining: number; limit: number } }> {
-  const quota = await checkAiGenerationLimit(userId)
+export async function generateAiWithLimit(input: AiInput): Promise<{ output: AiOutput | null; error?: string; quota: { allowed: boolean; remaining: number; limit: number } }> {
+  const quota = await checkAiGenerationLimit()
   if (!quota.allowed) {
     return { output: null, quota, error: `AI generation limit reached (${quota.remaining}/${quota.limit} remaining today). Upgrade your plan for more.` }
   }
@@ -164,14 +174,13 @@ export async function generateAiWithLimit(userId: string, input: AiInput): Promi
   }
 }
 
-export async function cancelSubscription(userId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+export async function cancelSubscription() {
+  const { supabase, user } = await requireUser()
 
   const { data: sub } = await supabase
     .from('subscriptions')
     .select('id, expires_at')
-    .eq('user_id', userId)
+    .eq('user_id', user.id)
     .eq('status', 'active')
     .maybeSingle()
 

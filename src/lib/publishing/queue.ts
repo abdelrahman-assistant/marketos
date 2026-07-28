@@ -3,7 +3,10 @@ import { updateContent } from '@/lib/actions/content'
 import { createPost, getPostUrl } from '@/lib/meta/client'
 import type { ConnectedAccount } from '@/types'
 
-function getConnectedAccount(accounts: ConnectedAccount[]) {
+function getConnectedAccount(accounts: ConnectedAccount[], platform?: string) {
+  if (platform) {
+    return accounts.find((a) => a.platform === platform && a.status === 'connected')
+  }
   return (
     accounts.find((a) => a.platform === 'facebook' && a.status === 'connected') ||
     accounts.find((a) => a.platform === 'instagram' && a.status === 'connected')
@@ -12,12 +15,6 @@ function getConnectedAccount(accounts: ConnectedAccount[]) {
 
 export async function processPublishingQueue(workspaceId: string) {
   const accounts = await getConnectedAccounts(workspaceId)
-  const connectedAccount = getConnectedAccount(accounts)
-
-  if (!connectedAccount) {
-    return { processed: 0, errors: ['No connected Facebook or Instagram account'] }
-  }
-
   const items = await getPublishableContent(workspaceId)
 
   if (items.length === 0) {
@@ -27,6 +24,14 @@ export async function processPublishingQueue(workspaceId: string) {
   const results: { contentId: string; status: string; error?: string }[] = []
 
   for (const item of items) {
+    const itemPlatform = (item as { platform?: string }).platform
+    const connectedAccount = getConnectedAccount(accounts, itemPlatform)
+
+    if (!connectedAccount) {
+      results.push({ contentId: item.id, status: 'failed', error: 'No connected account for this platform' })
+      continue
+    }
+
     try {
       await upsertPublishLog({
         content_id: item.id,
@@ -34,7 +39,12 @@ export async function processPublishingQueue(workspaceId: string) {
         status: 'publishing',
       })
 
-      const post = await createPost(connectedAccount.account_id, connectedAccount.access_token, item.caption || item.title || '')
+      const caption = item.caption || item.title
+      if (!caption) {
+        throw new Error('Content has no caption or title')
+      }
+
+      const post = await createPost(connectedAccount.account_id, connectedAccount.access_token, caption)
 
       const postUrl = getPostUrl(connectedAccount.account_id, post.id)
 

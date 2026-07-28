@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { getCurrentPlan, getPlans } from '@/lib/actions/billing'
+import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
 import { getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
 import SettingsClient from './SettingsClient'
 
@@ -22,7 +22,7 @@ export default async function SettingsPage() {
   const workspaceId = workspaces?.[0]?.id || null
 
   const [current, allPlans, connectedAccounts, publishLogs] = await Promise.all([
-    getCurrentPlan(user.id),
+    getCurrentPlanInfo(),
     getPlans(),
     workspaceId ? getConnectedAccounts(workspaceId) : Promise.resolve([]),
     workspaceId ? getPublishLogsByWorkspace(workspaceId) : Promise.resolve([]),

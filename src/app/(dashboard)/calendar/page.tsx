@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { CalendarView } from '@/components/CalendarView'
 import { CalendarShareButton } from '@/components/CalendarShareButton'
-import { getCurrentPlan } from '@/lib/actions/billing'
+import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import './calendar.css'
 
 export default async function CalendarPage() {
@@ -39,7 +39,7 @@ export default async function CalendarPage() {
     )
   }
 
-  const planInfo = await getCurrentPlan(user!.id)
+  const planInfo = await getCurrentPlanInfo()
   const canPublish = planInfo.plan.has_publishing
 
   return (

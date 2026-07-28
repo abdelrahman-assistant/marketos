@@ -1,13 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { requireUser, requireWorkspaceOwner, requireContentOwner } from '@/lib/actions/auth'
 import type { Content } from '@/types'
 
 export async function getScheduledContent(workspaceId: string, monthStart: string, monthEnd: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase
     .from('content')
@@ -23,8 +22,8 @@ export async function getScheduledContent(workspaceId: string, monthStart: strin
 }
 
 export async function getContents(workspaceId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase
     .from('content')
@@ -38,22 +37,26 @@ export async function getContents(workspaceId: string) {
 }
 
 export async function getContent(id: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase, user } = await requireUser()
 
   const { data, error } = await supabase
     .from('content')
-    .select('*')
+    .select('*, workspaces(owner_id)')
     .eq('id', id)
     .single()
 
   if (error) throw new Error(error.message)
-  return data as Content
+  if (!data) throw new Error('Content not found')
+
+  const content = data as Content & { workspaces: { owner_id: string } }
+  if (content.workspaces.owner_id !== user.id) throw new Error('Forbidden')
+
+  return content
 }
 
 export async function createContent(workspaceId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase
     .from('content')
@@ -67,12 +70,31 @@ export async function createContent(workspaceId: string) {
 }
 
 export async function updateContent(id: string, updates: Partial<Content>) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase, user } = await requireUser()
+
+  const { data: content } = await supabase
+    .from('content')
+    .select('id, workspace_id')
+    .eq('id', id)
+    .single()
+
+  if (!content) throw new Error('Content not found')
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', content.workspace_id)
+    .single()
+
+  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+
+  const safe = { ...updates }
+  delete (safe as Record<string, unknown>)['workspace_id']
+  delete (safe as Record<string, unknown>)['id']
 
   const { error } = await supabase
     .from('content')
-    .update({ ...updates, updated_at: new Date().toISOString() })
+    .update({ ...safe, updated_at: new Date().toISOString() })
     .eq('id', id)
 
   if (error) throw new Error(error.message)
@@ -81,8 +103,8 @@ export async function updateContent(id: string, updates: Partial<Content>) {
 }
 
 export async function softDeleteContent(id: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireContentOwner(id)
+  const { supabase } = await requireUser()
 
   const { error } = await supabase
     .from('content')
@@ -95,8 +117,8 @@ export async function softDeleteContent(id: string) {
 }
 
 export async function restoreContent(id: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireContentOwner(id)
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase
     .from('content')

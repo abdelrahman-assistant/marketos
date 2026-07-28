@@ -1,13 +1,13 @@
 'use server'
 
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
 import { createPost, getPostUrl } from '@/lib/meta/client'
 import type { ConnectedAccount, PublishLog, Content } from '@/types'
 
 export async function getConnectedAccounts(workspaceId: string): Promise<ConnectedAccount[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+
+  const { supabase } = await requireUser()
 
   const { data } = await supabase
     .from('connected_accounts')
@@ -19,8 +19,16 @@ export async function getConnectedAccounts(workspaceId: string): Promise<Connect
 }
 
 export async function disconnectAccount(id: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
+
+  const { data: account } = await supabase
+    .from('connected_accounts')
+    .select('workspace_id')
+    .eq('id', id)
+    .single()
+
+  if (!account) throw new Error('Account not found')
+  await requireWorkspaceOwner(account.workspace_id)
 
   const { error } = await supabase
     .from('connected_accounts')
@@ -31,8 +39,9 @@ export async function disconnectAccount(id: string) {
 }
 
 export async function getPublishLogsByWorkspace(workspaceId: string): Promise<PublishLog[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+
+  const { supabase } = await requireUser()
 
   const { data: contentIds } = await supabase
     .from('content')
@@ -54,8 +63,16 @@ export async function getPublishLogsByWorkspace(workspaceId: string): Promise<Pu
 }
 
 export async function getPublishLogsForContent(contentId: string): Promise<PublishLog[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
+
+  const { data: content } = await supabase
+    .from('content')
+    .select('workspace_id')
+    .eq('id', contentId)
+    .single()
+
+  if (!content) throw new Error('Content not found')
+  await requireWorkspaceOwner(content.workspace_id)
 
   const { data } = await supabase
     .from('publish_logs')
@@ -67,8 +84,9 @@ export async function getPublishLogsForContent(contentId: string): Promise<Publi
 }
 
 export async function getPublishableContent(workspaceId: string): Promise<Content[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+
+  const { supabase } = await requireUser()
 
   const now = new Date().toISOString()
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
@@ -93,8 +111,7 @@ export async function upsertPublishLog(log: {
   platform_post_url?: string
   error_message?: string
 }) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
 
   const { error } = await supabase
     .from('publish_logs')
@@ -111,14 +128,13 @@ export async function upsertPublishLog(log: {
 }
 
 export async function publishSingleItem(contentId: string, workspaceId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
 
   const accounts = await getConnectedAccounts(workspaceId)
-  const facebookAccount = accounts.find((a) => a.platform === 'facebook' && a.status === 'connected')
+  const connectedAccount = accounts.find((a) => a.status === 'connected')
 
-  if (!facebookAccount) {
-    throw new Error('No connected Facebook account')
+  if (!connectedAccount) {
+    throw new Error('No connected Facebook or Instagram account')
   }
 
   const { data: content } = await supabase
@@ -132,18 +148,18 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
   try {
     await upsertPublishLog({
       content_id: contentId,
-      connected_account_id: facebookAccount.id,
+      connected_account_id: connectedAccount.id,
       status: 'publishing',
     })
 
     const c = content as Content
-    const post = await createPost(facebookAccount.account_id, facebookAccount.access_token, c.caption || c.title || '')
+    const post = await createPost(connectedAccount.account_id, connectedAccount.access_token, c.caption || c.title || '')
 
-    const postUrl = getPostUrl(facebookAccount.account_id, post.id)
+    const postUrl = getPostUrl(connectedAccount.account_id, post.id)
 
     await upsertPublishLog({
       content_id: contentId,
-      connected_account_id: facebookAccount.id,
+      connected_account_id: connectedAccount.id,
       status: 'published',
       platform_post_id: post.id,
       platform_post_url: postUrl,
@@ -160,7 +176,7 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
 
     await upsertPublishLog({
       content_id: contentId,
-      connected_account_id: facebookAccount.id,
+      connected_account_id: connectedAccount.id,
       status: 'failed',
       error_message: errorMsg,
     })
@@ -177,12 +193,11 @@ export async function storeConnectedAccount(params: {
   access_token: string
   token_expires_at: string | null
 }) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
 
   const { error } = await supabase
     .from('connected_accounts')
-    .insert(params)
+    .insert({ ...params, status: 'connected' })
 
   if (error) throw new Error(error.message)
 }

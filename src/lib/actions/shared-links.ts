@@ -1,14 +1,13 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import type { SharedLink, Content } from '@/types'
 
 export async function getShareLink(workspaceId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
 
   const { data } = await supabase
     .from('shared_links')
@@ -20,8 +19,8 @@ export async function getShareLink(workspaceId: string) {
 }
 
 export async function createShareLink(workspaceId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase
     .from('shared_links')
@@ -35,8 +34,16 @@ export async function createShareLink(workspaceId: string) {
 }
 
 export async function toggleShareLink(id: string, isActive: boolean) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requireUser()
+
+  const { data: link } = await supabase
+    .from('shared_links')
+    .select('workspace_id')
+    .eq('id', id)
+    .single()
+
+  if (!link) throw new Error('Share link not found')
+  await requireWorkspaceOwner(link.workspace_id)
 
   const { error } = await supabase
     .from('shared_links')

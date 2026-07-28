@@ -20,42 +20,49 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
     }
 
-    const { checkoutUrl, paymentId } = await createPaymentIntent(planName)
-
     const { data: planRow } = await supabase
       .from('plans')
       .select('id')
       .eq('name', planName)
-      .single()
+      .maybeSingle()
 
-    if (planRow) {
-      const { data: existing } = await supabase
+    if (!planRow) {
+      return NextResponse.json({ error: 'Plan not found' }, { status: 400 })
+    }
+
+    const { checkoutUrl, paymentId } = await createPaymentIntent(
+      planName,
+      user.email ?? undefined,
+      user.user_metadata?.display_name as string || user.email?.split('@')[0] || 'User',
+    )
+
+    const { data: existing } = await supabase
+      .from('subscriptions')
+      .select('id')
+      .eq('user_id', user.id)
+      .in('status', ['active', 'pending'])
+      .maybeSingle()
+
+    if (existing) {
+      await supabase
         .from('subscriptions')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle()
-
-      if (existing) {
-        await supabase
-          .from('subscriptions')
-          .update({
-            plan_id: planRow.id,
-            status: 'pending',
-            payment_provider: 'paymob',
-            payment_id: paymentId,
-          })
-          .eq('id', existing.id)
-      } else {
-        await supabase
-          .from('subscriptions')
-          .insert({
-            user_id: user.id,
-            plan_id: planRow.id,
-            status: 'pending',
-            payment_provider: 'paymob',
-            payment_id: paymentId,
-          })
-      }
+        .update({
+          plan_id: planRow.id,
+          status: 'pending',
+          payment_provider: 'paymob',
+          payment_id: paymentId,
+        })
+        .eq('id', existing.id)
+    } else {
+      await supabase
+        .from('subscriptions')
+        .insert({
+          user_id: user.id,
+          plan_id: planRow.id,
+          status: 'pending',
+          payment_provider: 'paymob',
+          payment_id: paymentId,
+        })
     }
 
     return NextResponse.json({ checkoutUrl })

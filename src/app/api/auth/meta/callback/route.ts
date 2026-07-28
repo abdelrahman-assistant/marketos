@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
 import { exchangeCodeForToken, exchangeShortLivedForLongLived, getPages } from '@/lib/meta/client'
 import { storeConnectedAccount } from '@/lib/actions/publishing'
 
@@ -20,12 +22,29 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL('/settings?meta=error', request.url))
   }
 
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    return NextResponse.redirect(new URL('/settings?meta=error', request.url))
+  }
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', workspaceId)
+    .single()
+
+  if (!workspace || workspace.owner_id !== user.id) {
+    return NextResponse.redirect(new URL('/settings?meta=error', request.url))
+  }
+
   try {
     const redirectUri = `${request.nextUrl.origin}/api/auth/meta/callback`
 
     const { access_token: shortLived } = await exchangeCodeForToken(code, redirectUri)
 
-    const { access_token: longLived, expires_in } = await exchangeShortLivedForLongLived(shortLived)
+    const { access_token: longLived } = await exchangeShortLivedForLongLived(shortLived)
 
     const pages = await getPages(longLived)
 
@@ -35,15 +54,13 @@ export async function GET(request: NextRequest) {
 
     const page = pages[0]
 
-    const tokenExpiresAt = new Date(Date.now() + expires_in * 1000).toISOString()
-
     await storeConnectedAccount({
       workspace_id: workspaceId,
       platform,
       account_name: page.name,
       account_id: page.id,
       access_token: page.access_token,
-      token_expires_at: tokenExpiresAt,
+      token_expires_at: null,
     })
 
     const response = NextResponse.redirect(new URL('/settings?meta=connected', request.url))

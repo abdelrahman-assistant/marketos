@@ -26,7 +26,7 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
     return { error: 'You must be logged in' }
   }
 
-  const limitCheck = await checkWorkspaceCreationLimit(user.id)
+  const limitCheck = await checkWorkspaceCreationLimit()
   if (!limitCheck.allowed) {
     return { error: `Workspace limit reached (${limitCheck.current}/${limitCheck.limit}). Upgrade your plan to create more workspaces.` }
   }
@@ -62,7 +62,6 @@ export async function getWorkspaces() {
     .eq('owner_id', user.id)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
-    .limit(1)
 
   return data || []
 }

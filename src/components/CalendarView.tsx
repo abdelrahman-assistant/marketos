@@ -98,8 +98,10 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
 
   useEffect(() => {
     if (!canPublish) return
-    getConnectedAccounts(workspaceId).then(setConnectedAccounts).catch(() => {})
-  }, [workspaceId, canPublish])
+    getConnectedAccounts(workspaceId).then(setConnectedAccounts).catch((err) => {
+      toast('error', err instanceof Error ? err.message : 'Failed to load connected accounts')
+    })
+  }, [workspaceId, canPublish, toast])
 
   useEffect(() => {
     if (!selectedContent) return
@@ -145,13 +147,14 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
       setContents((prev) => prev.map((c) => c.id === content.id ? updated : c))
       setSelectedContent(updated)
       refreshFCEvent(updated)
-      toast('success', 'Published to Facebook')
+      router.refresh()
+      toast('success', 'Published successfully')
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to publish')
     } finally {
       setPublishingMeta(null)
     }
-  }, [workspaceId, refreshFCEvent, toast])
+  }, [workspaceId, refreshFCEvent, router, toast])
 
   const handleMarkPublished = useCallback(async (content: Content) => {
     setPublishing(content.id)
@@ -166,12 +169,13 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
       )
       setSelectedContent(updated)
       refreshFCEvent(updated)
+      router.refresh()
     } catch {
       toast('error', 'Failed to mark as published')
     } finally {
       setPublishing(null)
     }
-  }, [refreshFCEvent])
+  }, [refreshFCEvent, router, toast])
 
   const scheduledCount = contents.filter((c) => c.status === 'scheduled').length
   const publishedCount = contents.filter((c) => c.status === 'published').length

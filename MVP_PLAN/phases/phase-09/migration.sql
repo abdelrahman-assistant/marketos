@@ -61,3 +61,9 @@ CREATE POLICY "Users can update publish logs"
       )
     )
   );
+
+CREATE INDEX IF NOT EXISTS idx_publish_logs_content_id
+  ON public.publish_logs (content_id);
+
+CREATE INDEX IF NOT EXISTS idx_connected_accounts_workspace_id
+  ON public.connected_accounts (workspace_id);

@@ -60,4 +60,10 @@ INSERT INTO public.plans (name, price_egp, workspace_limit, posts_per_month, ai_
   ('free', 0, 1, 50, 5, 100, FALSE),
   ('starter', 300, 3, 500, 50, 1024, TRUE),
   ('pro', 600, 10, 5000, 200, 10240, TRUE)
-ON CONFLICT DO NOTHING;
+ON CONFLICT (name) DO NOTHING;
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id
+  ON public.subscriptions (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_subscriptions_status
+  ON public.subscriptions (status);
