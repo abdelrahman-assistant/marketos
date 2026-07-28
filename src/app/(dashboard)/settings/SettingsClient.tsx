@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, Fragment } from 'react'
-import { Check, CheckCircle, Globe, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle } from 'lucide-react'
+import { Check, CheckCircle, Globe, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -33,11 +33,12 @@ interface SettingsClientProps {
   publishLogs: PublishLog[]
   canPublish: boolean
   subscription: Subscription
+  referralCount: number
 }
 
 export default function SettingsClient({
   current, allPlans, workspaceId,
-  connectedAccounts: initialAccounts, publishLogs: initialLogs, canPublish, subscription,
+  connectedAccounts: initialAccounts, publishLogs: initialLogs, canPublish, subscription, referralCount,
 }: SettingsClientProps) {
   const { toast } = useToast()
   const [accounts, setAccounts] = useState(initialAccounts)
@@ -293,6 +294,22 @@ export default function SettingsClient({
               ))}
             </div>
           )}
+        </div>
+
+        {/* Referrals */}
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Referrals</h2>
+          <Card>
+            <div className="flex items-center gap-4">
+              <div className="rounded-full bg-[var(--color-primary)]/10 p-3">
+                <Users className="h-5 w-5 text-[var(--color-primary)]" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{referralCount}</p>
+                <p className="text-xs text-[var(--color-text-muted)]">people signed up through your shared calendar</p>
+              </div>
+            </div>
+          </Card>
         </div>
 
         {/* Compare Plans */}

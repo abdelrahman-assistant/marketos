@@ -17,6 +17,7 @@ import {
   X,
   ClipboardList,
   Image,
+  BarChart3,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 
@@ -27,6 +28,7 @@ const navItems = [
   { href: '/strategy', label: 'Strategy', icon: Target },
   { href: '/planning', label: 'Planning', icon: ClipboardList },
   { href: '/media', label: 'Media', icon: Image },
+  { href: '/insights', label: 'Insights', icon: BarChart3 },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 

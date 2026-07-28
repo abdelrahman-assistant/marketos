@@ -8,6 +8,7 @@ const actionLabels: Record<AiActionType, { label: string; icon: typeof Sparkles 
   hook: { label: 'Hook ideas', icon: Lightbulb },
   hashtags: { label: 'Hashtag suggestions', icon: Hash },
   improve: { label: 'Improve caption', icon: WandSparkles },
+  analytics: { label: 'Analytics insights', icon: Lightbulb },
 }
 
 interface AiSuggestionDrawerProps {

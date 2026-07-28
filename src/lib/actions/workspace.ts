@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { checkWorkspaceCreationLimit } from './billing'
+import { createReferral } from './referrals'
 
 type WorkspaceState = { error?: string } | undefined
 
@@ -38,6 +39,11 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
 
   if (error) {
     return { error: error.message }
+  }
+
+  const referredBy = user.user_metadata?.referred_by as string | undefined
+  if (referredBy) {
+    await createReferral(referredBy, user.email || undefined)
   }
 
   revalidatePath('/', 'layout')

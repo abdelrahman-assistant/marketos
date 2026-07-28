@@ -69,6 +69,20 @@ export async function getShareLinkBySlug(slug: string) {
   return data as SharedLink & { workspaces: { name: string } } | null
 }
 
+export async function getPublicWorkspaceBrand(workspaceId: string) {
+  const supabase = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+  )
+  const { data } = await supabase
+    .from('strategy')
+    .select('brand_name, logo_url, industry')
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+
+  return data as { brand_name: string; logo_url: string; industry: string } | null
+}
+
 export async function getPublicContent(workspaceId: string, start: string, end: string) {
   const supabase = createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

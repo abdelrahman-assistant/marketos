@@ -1,4 +1,4 @@
-export type AiActionType = 'caption' | 'hashtags' | 'hook' | 'improve'
+export type AiActionType = 'caption' | 'hashtags' | 'hook' | 'improve' | 'analytics'
 
 export interface AiInput {
   brandContext: string

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
 import { getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
+import { getReferralCount } from '@/lib/actions/referrals'
 import SettingsClient from './SettingsClient'
 
 export default async function SettingsPage() {
@@ -21,11 +22,12 @@ export default async function SettingsPage() {
 
   const workspaceId = workspaces?.[0]?.id || null
 
-  const [current, allPlans, connectedAccounts, publishLogs] = await Promise.all([
+  const [current, allPlans, connectedAccounts, publishLogs, referralCount] = await Promise.all([
     getCurrentPlanInfo(),
     getPlans(),
     workspaceId ? getConnectedAccounts(workspaceId) : Promise.resolve([]),
     workspaceId ? getPublishLogsByWorkspace(workspaceId) : Promise.resolve([]),
+    workspaceId ? getReferralCount(workspaceId) : Promise.resolve(0),
   ])
 
   return (
@@ -37,6 +39,7 @@ export default async function SettingsPage() {
       publishLogs={publishLogs}
       canPublish={current.plan.has_publishing}
       subscription={current.subscription}
+      referralCount={referralCount}
     />
   )
 }

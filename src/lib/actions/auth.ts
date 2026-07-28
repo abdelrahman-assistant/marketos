@@ -50,6 +50,7 @@ export async function signup(_prevState: { error?: string; success?: string } | 
   const email = formData.get('email') as string
   const password = formData.get('password') as string
   const displayName = formData.get('displayName') as string
+  const ref = formData.get('ref') as string
 
   if (!email || !password) {
     return { error: 'Email and password are required' }
@@ -59,12 +60,15 @@ export async function signup(_prevState: { error?: string; success?: string } | 
     return { error: 'Password must be at least 6 characters' }
   }
 
+  const metadata: Record<string, string> = { display_name: displayName || email.split('@')[0] }
+  if (ref) {
+    metadata.referred_by = ref
+  }
+
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: {
-      data: { display_name: displayName || email.split('@')[0] },
-    },
+    options: { data: metadata },
   })
 
   if (error) {
