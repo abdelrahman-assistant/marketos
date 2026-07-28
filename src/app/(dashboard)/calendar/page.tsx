@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { CalendarView } from '@/components/CalendarView'
 import { CalendarShareButton } from '@/components/CalendarShareButton'
+import { getCurrentPlan } from '@/lib/actions/billing'
 import './calendar.css'
 
 export default async function CalendarPage() {
@@ -38,6 +39,9 @@ export default async function CalendarPage() {
     )
   }
 
+  const planInfo = await getCurrentPlan(user!.id)
+  const canPublish = planInfo.plan.has_publishing
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -46,7 +50,7 @@ export default async function CalendarPage() {
         </h1>
         <CalendarShareButton workspaceId={workspaceId} />
       </div>
-      <CalendarView workspaceId={workspaceId} />
+      <CalendarView workspaceId={workspaceId} canPublish={canPublish} />
     </div>
   )
 }

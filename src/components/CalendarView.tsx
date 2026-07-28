@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ChevronLeft, ChevronRight, CalendarDays,
-  Clock, X, ExternalLink, CheckCircle,
+  Clock, X, ExternalLink, CheckCircle, Send,
 } from 'lucide-react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
@@ -12,10 +12,12 @@ import interactionPlugin from '@fullcalendar/interaction'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { StatusBadge } from './StatusBadge'
+import { UpgradeOverlay } from './UpgradeOverlay'
 import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel, getPlatformColor } from './PlatformSelector'
 import { getScheduledContent, updateContent } from '@/lib/actions/content'
-import type { Content } from '@/types'
+import { publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
+import type { Content, ConnectedAccount } from '@/types'
 
 function hexToRgb(hex: string) {
   const h = hex.replace('#', '')
@@ -49,6 +51,7 @@ function defaultRange() {
 
 interface CalendarViewProps {
   workspaceId: string
+  canPublish?: boolean
 }
 
 function contentToEvent(c: Content) {
@@ -64,7 +67,7 @@ function contentToEvent(c: Content) {
   }
 }
 
-export function CalendarView({ workspaceId }: CalendarViewProps) {
+export function CalendarView({ workspaceId, canPublish = false }: CalendarViewProps) {
   const router = useRouter()
   const calendarRef = useRef<FullCalendar>(null)
   const [contents, setContents] = useState<Content[]>([])
@@ -72,7 +75,9 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   const [error, setError] = useState<string | null>(null)
   const [selectedContent, setSelectedContent] = useState<Content | null>(null)
   const [publishing, setPublishing] = useState<string | null>(null)
+  const [publishingMeta, setPublishingMeta] = useState<string | null>(null)
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
+  const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
   const { toast } = useToast()
 
   const fetchContents = useCallback(async (start: string, end: string) => {
@@ -90,6 +95,11 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   useEffect(() => {
     fetchContents(currentRange.start, currentRange.end)
   }, [currentRange, fetchContents])
+
+  useEffect(() => {
+    if (!canPublish) return
+    getConnectedAccounts(workspaceId).then(setConnectedAccounts).catch(() => {})
+  }, [workspaceId, canPublish])
 
   useEffect(() => {
     if (!selectedContent) return
@@ -124,6 +134,24 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
       api.addEvent(contentToEvent(content))
     }
   }, [])
+
+  const hasConnectedAccount = connectedAccounts.some((a) => a.status === 'connected')
+
+  const handlePublishNow = useCallback(async (content: Content) => {
+    setPublishingMeta(content.id)
+    try {
+      await publishSingleItem(content.id, workspaceId)
+      const updated = { ...content, status: 'published' as const, published_at: new Date().toISOString() }
+      setContents((prev) => prev.map((c) => c.id === content.id ? updated : c))
+      setSelectedContent(updated)
+      refreshFCEvent(updated)
+      toast('success', 'Published to Facebook')
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to publish')
+    } finally {
+      setPublishingMeta(null)
+    }
+  }, [workspaceId, refreshFCEvent, toast])
 
   const handleMarkPublished = useCallback(async (content: Content) => {
     setPublishing(content.id)
@@ -301,16 +329,41 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
                     Edit in Studio
                   </Button>
 
-                  {selectedContent.status === 'scheduled' && (
-                    <Button
-                      variant="primary"
-                      loading={publishing === selectedContent.id}
-                      onClick={() => handleMarkPublished(selectedContent)}
-                    >
-                      <CheckCircle className="h-4 w-4" />
-                      Mark as published
-                    </Button>
-                  )}
+                  {selectedContent.status === 'scheduled' && (canPublish ? (
+                    <>
+                      {hasConnectedAccount && (
+                        <Button
+                          variant="primary"
+                          loading={publishingMeta === selectedContent.id}
+                          onClick={() => handlePublishNow(selectedContent)}
+                        >
+                          <Send className="h-4 w-4" />
+                          Publish now
+                        </Button>
+                      )}
+                      <Button
+                        variant={hasConnectedAccount ? 'secondary' : 'primary'}
+                        loading={publishing === selectedContent.id}
+                        onClick={() => handleMarkPublished(selectedContent)}
+                      >
+                        <CheckCircle className="h-4 w-4" />
+                        Mark as published
+                      </Button>
+                    </>
+                  ) : (
+                    <div className="relative">
+                      <Button variant="primary" disabled className="w-full opacity-50">
+                        <CheckCircle className="h-4 w-4" />
+                        Mark as published
+                      </Button>
+                      <div className="absolute inset-0 cursor-pointer">
+                        <UpgradeOverlay
+                          title="Publishing requires a paid plan"
+                          description="Upgrade to Starter or Pro to mark posts as published."
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

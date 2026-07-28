@@ -19,5 +19,5 @@ export default async function ContentPageWrapper() {
 
   const workspaceId = workspaces?.[0]?.id || null
 
-  return <ContentPage workspaceId={workspaceId} />
+  return <ContentPage workspaceId={workspaceId} userId={user?.id ?? null} />
 }

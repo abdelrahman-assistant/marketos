@@ -1,0 +1,191 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
+import type { Plan, Subscription, Lead, Content } from '@/types'
+import type { AiInput, AiOutput } from '@/lib/ai/types'
+import { generateAiSuggestions } from '@/lib/ai/service'
+
+export interface CurrentPlanInfo {
+  plan: Plan
+  subscription: Subscription
+  usage: {
+    workspaces: number
+    postsThisMonth: number
+    aiToday: number
+    storageMb: number
+  }
+}
+
+export async function getCurrentPlan(userId: string): Promise<CurrentPlanInfo> {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  let { data: sub } = await supabase
+    .from('subscriptions')
+    .select('*, plans(*)')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .maybeSingle()
+
+  if (!sub) {
+    const { data: freePlan } = await supabase
+      .from('plans')
+      .select('*')
+      .eq('name', 'free')
+      .single()
+
+    if (!freePlan) throw new Error('No default plan found')
+
+    const { data: newSub } = await supabase
+      .from('subscriptions')
+      .insert({ user_id: userId, plan_id: freePlan.id, status: 'active' })
+      .select('*, plans(*)')
+      .single()
+
+    if (!newSub) throw new Error('Failed to create subscription')
+    sub = newSub
+  }
+
+  const plan = sub.plans as Plan
+  const subscription = { id: sub.id, user_id: sub.user_id, plan_id: sub.plan_id, status: sub.status, started_at: sub.started_at, expires_at: sub.expires_at, canceled_at: sub.canceled_at } as Subscription
+
+  const now = new Date()
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
+
+  const { data: userWorkspaces } = await supabase
+    .from('workspaces')
+    .select('id')
+    .eq('owner_id', userId)
+    .is('deleted_at', null)
+
+  const workspaceIds = (userWorkspaces || []).map((w: { id: string }) => w.id)
+
+  const [{ count: workspaces }] = await Promise.all([
+    supabase.from('workspaces').select('*', { count: 'exact', head: true }).eq('owner_id', userId).is('deleted_at', null),
+  ])
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
+
+  let monthPosts: { id: string }[] = []
+  let todayUpdates: { id: string }[] = []
+  let allContent: { media_urls: string[] | null }[] = []
+
+  if (workspaceIds.length > 0) {
+    const [monthRes, todayRes, contentRes] = await Promise.all([
+      supabase.from('content').select('id').in('workspace_id', workspaceIds).gte('created_at', monthStart).lt('created_at', monthEnd).is('deleted_at', null),
+      supabase.from('content').select('id').in('workspace_id', workspaceIds).gte('updated_at', todayStart),
+      supabase.from('content').select('media_urls').in('workspace_id', workspaceIds),
+    ])
+    monthPosts = (monthRes.data as { id: string }[]) || []
+    todayUpdates = (todayRes.data as { id: string }[]) || []
+    allContent = (contentRes.data as { media_urls: string[] | null }[]) || []
+  }
+
+  const totalStorage = allContent.reduce((acc, c) => acc + (c.media_urls?.length || 0) * 2, 0)
+
+  return {
+    plan,
+    subscription,
+    usage: {
+      workspaces: workspaces || 0,
+      postsThisMonth: (monthPosts as Content[] || []).length,
+      aiToday: todayUpdates.length,
+      storageMb: totalStorage,
+    },
+  }
+}
+
+export async function getPlans(): Promise<Plan[]> {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data } = await supabase
+    .from('plans')
+    .select('*')
+    .eq('is_active', true)
+    .order('price_egp', { ascending: true })
+
+  return (data as Plan[]) || []
+}
+
+export async function createLead(email: string, planName: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { error } = await supabase
+    .from('leads')
+    .insert({ email, plan_name: planName })
+
+  if (error) throw new Error(error.message)
+}
+
+export async function getLeads(): Promise<Lead[]> {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data } = await supabase
+    .from('leads')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  return (data as Lead[]) || []
+}
+
+export async function checkAiGenerationLimit(userId: string): Promise<{ allowed: boolean; remaining: number; limit: number }> {
+  const { plan, usage } = await getCurrentPlan(userId)
+  const remaining = Math.max(0, plan.ai_generations_per_day - usage.aiToday)
+  return { allowed: remaining > 0, remaining, limit: plan.ai_generations_per_day }
+}
+
+export async function checkWorkspaceCreationLimit(userId: string): Promise<{ allowed: boolean; limit: number; current: number }> {
+  const { plan, usage } = await getCurrentPlan(userId)
+  return { allowed: usage.workspaces < plan.workspace_limit, limit: plan.workspace_limit, current: usage.workspaces }
+}
+
+export async function checkPublishingAllowed(userId: string): Promise<boolean> {
+  const { plan } = await getCurrentPlan(userId)
+  return plan.has_publishing
+}
+
+export async function generateAiWithLimit(userId: string, input: AiInput): Promise<{ output: AiOutput | null; error?: string; quota: { allowed: boolean; remaining: number; limit: number } }> {
+  const quota = await checkAiGenerationLimit(userId)
+  if (!quota.allowed) {
+    return { output: null, quota, error: `AI generation limit reached (${quota.remaining}/${quota.limit} remaining today). Upgrade your plan for more.` }
+  }
+
+  try {
+    const output = await generateAiSuggestions(input)
+    return { output, quota }
+  } catch (err) {
+    return { output: null, quota, error: err instanceof Error ? err.message : 'AI generation failed' }
+  }
+}
+
+export async function cancelSubscription(userId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data: sub } = await supabase
+    .from('subscriptions')
+    .select('id, expires_at')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .maybeSingle()
+
+  if (!sub) throw new Error('No active subscription found')
+
+  const { error } = await supabase
+    .from('subscriptions')
+    .update({
+      status: 'canceled',
+      canceled_at: new Date().toISOString(),
+      expires_at: sub.expires_at || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    })
+    .eq('id', sub.id)
+
+  if (error) throw new Error(error.message)
+  revalidatePath('/', 'layout')
+}

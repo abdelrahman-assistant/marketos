@@ -10,7 +10,7 @@ import { useAutosave } from '@/hooks/useAutosave'
 import { useToast } from './ui/Toast'
 import { updateContent, softDeleteContent } from '@/lib/actions/content'
 import { getStrategy } from '@/lib/actions/strategy'
-import { generateAiSuggestions } from '@/lib/ai/service'
+import { generateAiWithLimit } from '@/lib/actions/billing'
 import type { Content } from '@/types'
 import type { AiActionType } from '@/lib/ai/types'
 
@@ -28,13 +28,14 @@ function isStatus(v: string): v is Content['status'] {
 interface ContentEditorProps {
   content: Content
   workspaceId: string
+  userId: string
   onBack?: () => void
   onDelete: (id: string) => void
   onUpdate: (id: string, updates: Partial<Content>) => void
   onRestore: (id: string) => Promise<void>
 }
 
-export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
+export function ContentEditor({ content, workspaceId, userId, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
   const [title, setTitle] = useState(content.title)
   const [caption, setCaption] = useState(content.caption)
   const [platform, setPlatform] = useState<string>(content.platform)
@@ -111,21 +112,28 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
     setAiActionType(actionType)
 
     try {
-      const result = await generateAiSuggestions({
+      const { output, error, quota } = await generateAiWithLimit(userId, {
         brandContext: brandContextRef.current,
         contentDraft: caption,
         title,
         platform,
         actionType,
       })
-      setAiSuggestions(result.suggestions)
+      if (error) {
+        setAiError(error)
+        if (!quota.allowed) {
+          toast('error', `AI limit reached (${quota.remaining}/${quota.limit} today). Upgrade at Settings.`)
+        }
+      } else if (output) {
+        setAiSuggestions(output.suggestions)
+      }
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'AI is unavailable. Try again later.')
     } finally {
       isLoadingRef.current = false
       setAiLoading(null)
     }
-  }, [caption, title, platform])
+  }, [caption, title, platform, userId, toast])
 
   const handleSelectSuggestion = useCallback((text: string) => {
     if (aiActionType === 'hashtags') {

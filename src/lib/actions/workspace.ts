@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { checkWorkspaceCreationLimit } from './billing'
 
 type WorkspaceState = { error?: string } | undefined
 
@@ -23,6 +24,11 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
 
   if (!user) {
     return { error: 'You must be logged in' }
+  }
+
+  const limitCheck = await checkWorkspaceCreationLimit(user.id)
+  if (!limitCheck.allowed) {
+    return { error: `Workspace limit reached (${limitCheck.current}/${limitCheck.limit}). Upgrade your plan to create more workspaces.` }
   }
 
   const { error } = await supabase.from('workspaces').insert({

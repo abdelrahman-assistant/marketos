@@ -1,19 +1,42 @@
-import { Card } from '@/components/ui/Card'
+import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
+import { getCurrentPlan, getPlans } from '@/lib/actions/billing'
+import { getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
+import SettingsClient from './SettingsClient'
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) redirect('/login')
+
+  const { data: workspaces } = await supabase
+    .from('workspaces')
+    .select('id')
+    .eq('owner_id', user.id)
+    .is('deleted_at', null)
+    .limit(1)
+
+  const workspaceId = workspaces?.[0]?.id || null
+
+  const [current, allPlans, connectedAccounts, publishLogs] = await Promise.all([
+    getCurrentPlan(user.id),
+    getPlans(),
+    workspaceId ? getConnectedAccounts(workspaceId) : Promise.resolve([]),
+    workspaceId ? getPublishLogsByWorkspace(workspaceId) : Promise.resolve([]),
+  ])
+
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          Settings
-        </h1>
-      </div>
-
-      <Card className="max-w-lg">
-        <p className="text-sm text-[var(--color-text-muted)]">
-          Workspace settings will appear here.
-        </p>
-      </Card>
-    </div>
+    <SettingsClient
+      current={current}
+      allPlans={allPlans}
+      workspaceId={workspaceId}
+      connectedAccounts={connectedAccounts}
+      publishLogs={publishLogs}
+      canPublish={current.plan.has_publishing}
+      subscription={current.subscription}
+    />
   )
 }

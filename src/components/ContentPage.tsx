@@ -11,9 +11,10 @@ import type { Content } from '@/types'
 
 interface ContentPageProps {
   workspaceId: string | null
+  userId: string | null
 }
 
-export function ContentPage({ workspaceId }: ContentPageProps) {
+export function ContentPage({ workspaceId, userId }: ContentPageProps) {
   const [contents, setContents] = useState<Content[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(!!workspaceId)
@@ -174,6 +175,7 @@ export function ContentPage({ workspaceId }: ContentPageProps) {
               key={selectedId}
               content={contents.find((c) => c.id === selectedId)!}
               workspaceId={workspaceId}
+              userId={userId!}
               onBack={() => setSelectedId(null)}
               onDelete={handleDelete}
               onUpdate={handleUpdate}

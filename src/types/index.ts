@@ -41,6 +41,64 @@ export interface SharedLink {
   created_at: string
 }
 
+export interface Plan {
+  id: string
+  name: string
+  price_egp: number
+  workspace_limit: number
+  posts_per_month: number
+  ai_generations_per_day: number
+  storage_mb: number
+  has_publishing: boolean
+  is_active: boolean
+  created_at: string
+}
+
+export interface Subscription {
+  id: string
+  user_id: string
+  plan_id: string
+  status: 'active' | 'canceled' | 'expired' | 'pending'
+  started_at: string
+  expires_at: string | null
+  canceled_at: string | null
+  payment_provider: string | null
+  payment_id: string | null
+  amount_egp: number | null
+}
+
+export interface Lead {
+  id: string
+  email: string
+  plan_name: string
+  created_at: string
+}
+
+export interface ConnectedAccount {
+  id: string
+  workspace_id: string
+  platform: 'facebook' | 'instagram'
+  account_name: string
+  account_id: string
+  access_token: string
+  token_expires_at: string | null
+  status: 'connected' | 'expired' | 'revoked'
+  created_at: string
+  updated_at: string
+}
+
+export interface PublishLog {
+  id: string
+  content_id: string
+  connected_account_id: string
+  status: 'queued' | 'publishing' | 'published' | 'failed'
+  platform_post_id: string | null
+  platform_post_url: string | null
+  error_message: string | null
+  attempted_at: string
+  published_at: string | null
+}
+
 export interface Strategy {
   id: string
   workspace_id: string
