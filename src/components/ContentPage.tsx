@@ -12,9 +12,10 @@ import type { Content, Campaign } from '@/types'
 
 interface ContentPageProps {
   workspaceId: string | null
+  role?: 'owner' | 'editor' | 'viewer' | null
 }
 
-export function ContentPage({ workspaceId }: ContentPageProps) {
+export function ContentPage({ workspaceId, role }: ContentPageProps) {
   const [contents, setContents] = useState<Content[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(!!workspaceId)
@@ -162,6 +163,7 @@ export function ContentPage({ workspaceId }: ContentPageProps) {
             selectedId={selectedId}
             loading={loading}
             error={error}
+            role={role}
             onSelect={setSelectedId}
             onNew={handleCreate}
             onRetry={() => {
@@ -178,6 +180,7 @@ export function ContentPage({ workspaceId }: ContentPageProps) {
               key={selectedId}
               content={contents.find((c) => c.id === selectedId)!}
               workspaceId={workspaceId}
+              readOnly={role === 'viewer'}
               onBack={() => setSelectedId(null)}
               onDelete={handleDelete}
               onUpdate={handleUpdate}

@@ -1,0 +1,224 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
+
+export type WorkspaceMember = {
+  id: string
+  workspace_id: string
+  user_id: string | null
+  email: string | null
+  role: 'owner' | 'editor' | 'viewer'
+  invite_token: string | null
+  invited_at: string
+  accepted_at: string | null
+}
+
+async function requireUser() {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+  return { supabase, user }
+}
+
+export async function requireWorkspaceAccess(workspaceId: string, minRole: 'viewer' | 'editor' | 'owner' = 'viewer') {
+  const { supabase, user } = await requireUser()
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', workspaceId)
+    .single()
+
+  if (!workspace) throw new Error('Workspace not found')
+
+  if (workspace.owner_id === user.id) {
+    return { supabase, user, role: 'owner' as const }
+  }
+
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('role, accepted_at')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (!member || !member.accepted_at) throw new Error('Forbidden')
+
+  const roleHierarchy: Record<string, number> = { viewer: 0, editor: 1, owner: 2 }
+  if (roleHierarchy[member.role] < roleHierarchy[minRole]) {
+    throw new Error('Forbidden')
+  }
+
+  return { supabase, user, role: member.role as 'owner' | 'editor' | 'viewer' }
+}
+
+export async function getWorkspaceMembers(workspaceId: string) {
+  const { supabase } = await requireWorkspaceAccess(workspaceId, 'viewer')
+
+  const { data: members, error } = await supabase
+    .from('workspace_members')
+    .select('*')
+    .eq('workspace_id', workspaceId)
+    .order('invited_at', { ascending: true })
+
+  if (error) throw new Error(error.message)
+
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('id, display_name, avatar_url')
+
+  const profileMap = new Map((profiles || []).map((p) => [p.id, p]))
+
+  return (members || []).map((m) => ({
+    ...m,
+    display_name: m.user_id ? profileMap.get(m.user_id)?.display_name || null : null,
+    avatar_url: m.user_id ? profileMap.get(m.user_id)?.avatar_url || null : null,
+  }))
+}
+
+export type MemberWithProfile = Awaited<ReturnType<typeof getWorkspaceMembers>>[number]
+
+export async function inviteMember(workspaceId: string, email: string, role: 'editor' | 'viewer') {
+  const { supabase, user } = await requireWorkspaceAccess(workspaceId, 'owner')
+
+  if (!email || !email.includes('@')) throw new Error('Valid email is required')
+
+  const { data: existing } = await supabase
+    .from('workspace_members')
+    .select('id, email, user_id, accepted_at')
+    .eq('workspace_id', workspaceId)
+    .or(`email.eq.${email},user_id.eq.${email}`)
+    .maybeSingle()
+
+  if (existing) {
+    if (existing.accepted_at) throw new Error('User is already a member of this workspace')
+    throw new Error('An invitation has already been sent to this email')
+  }
+
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+
+  const { data: invite, error } = await supabase
+    .from('workspace_members')
+    .insert({
+      workspace_id: workspaceId,
+      email,
+      role,
+      invite_token: crypto.randomUUID(),
+    })
+    .select()
+    .single()
+
+  if (error) throw new Error(error.message)
+
+  const inviteUrl = `${baseUrl}/accept-invite?token=${invite.invite_token}`
+
+  revalidatePath('/settings')
+  return { inviteUrl, token: invite.invite_token }
+}
+
+export async function acceptInvite(token: string) {
+  const { supabase, user } = await requireUser()
+
+  const { data: invite, error: fetchError } = await supabase
+    .from('workspace_members')
+    .select('*')
+    .eq('invite_token', token)
+    .maybeSingle()
+
+  if (fetchError) throw new Error(fetchError.message)
+  if (!invite) throw new Error('Invite not found')
+  if (invite.accepted_at) throw new Error('Invite has already been accepted')
+  if (invite.user_id && invite.user_id !== user.id) throw new Error('This invite was sent to a different user')
+
+  const userEmail = user.email
+  if (invite.email && invite.email !== userEmail) {
+    throw new Error(`This invite was sent to ${invite.email}, but you are logged in as ${userEmail}`)
+  }
+
+  const { error: updateError } = await supabase
+    .from('workspace_members')
+    .update({ user_id: user.id, accepted_at: new Date().toISOString() })
+    .eq('id', invite.id)
+
+  if (updateError) throw new Error(updateError.message)
+
+  revalidatePath('/', 'layout')
+  return { workspaceId: invite.workspace_id }
+}
+
+export async function removeMember(workspaceId: string, memberId: string) {
+  const { supabase, user } = await requireWorkspaceAccess(workspaceId, 'owner')
+
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('user_id, role')
+    .eq('id', memberId)
+    .eq('workspace_id', workspaceId)
+    .single()
+
+  if (!member) throw new Error('Member not found')
+  if (member.role === 'owner') throw new Error('Cannot remove the workspace owner')
+  if (member.user_id === user.id) throw new Error('Cannot remove yourself')
+
+  const { error } = await supabase
+    .from('workspace_members')
+    .delete()
+    .eq('id', memberId)
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/settings')
+}
+
+export async function changeMemberRole(workspaceId: string, memberId: string, newRole: 'editor' | 'viewer') {
+  const { supabase } = await requireWorkspaceAccess(workspaceId, 'owner')
+
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('role')
+    .eq('id', memberId)
+    .eq('workspace_id', workspaceId)
+    .single()
+
+  if (!member) throw new Error('Member not found')
+  if (member.role === 'owner') throw new Error('Cannot change the workspace owner role')
+
+  const { error } = await supabase
+    .from('workspace_members')
+    .update({ role: newRole })
+    .eq('id', memberId)
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/settings')
+}
+
+export async function getWorkspaceRole(workspaceId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', workspaceId)
+    .single()
+
+  if (!workspace) return null
+  if (workspace.owner_id === user.id) return 'owner'
+
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('role, accepted_at')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (!member || !member.accepted_at) return null
+  return member.role as 'owner' | 'editor' | 'viewer'
+}

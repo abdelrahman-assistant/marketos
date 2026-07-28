@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { getWorkspaceRole } from '@/lib/actions/members'
 import { ContentPage } from '@/components/ContentPage'
 
 export default async function ContentPageWrapper() {
@@ -10,14 +11,27 @@ export default async function ContentPageWrapper() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const { data: workspaces } = await supabase
+  const { data: owned } = await supabase
     .from('workspaces')
     .select('id')
     .eq('owner_id', user?.id)
     .is('deleted_at', null)
     .limit(1)
 
-  const workspaceId = workspaces?.[0]?.id || null
+  let workspaceId = owned?.[0]?.id || null
 
-  return <ContentPage workspaceId={workspaceId} />
+  if (!workspaceId && user) {
+    const { data: memberWorkspaces } = await supabase
+      .from('workspace_members')
+      .select('workspace_id')
+      .eq('user_id', user.id)
+      .not('accepted_at', 'is', null)
+      .limit(1)
+
+    workspaceId = memberWorkspaces?.[0]?.workspace_id || null
+  }
+
+  const role = workspaceId ? await getWorkspaceRole(workspaceId) : null
+
+  return <ContentPage workspaceId={workspaceId} role={role} />
 }

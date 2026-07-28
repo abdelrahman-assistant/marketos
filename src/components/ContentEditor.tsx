@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Save, Trash2, ArrowLeft, AlertCircle, ClipboardList, Image as ImageIcon, X } from 'lucide-react'
+import { Save, Trash2, ArrowLeft, AlertCircle, ClipboardList, Image as ImageIcon, X, Eye } from 'lucide-react'
 import { PlatformSelector } from './PlatformSelector'
 import { StatusBadge } from './StatusBadge'
 import { AiToolbar } from './AiToolbar'
@@ -30,13 +30,14 @@ function isStatus(v: string): v is Content['status'] {
 interface ContentEditorProps {
   content: Content
   workspaceId: string
+  readOnly?: boolean
   onBack?: () => void
   onDelete: (id: string) => void
   onUpdate: (id: string, updates: Partial<Content>) => void
   onRestore: (id: string) => Promise<void>
 }
 
-export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
+export function ContentEditor({ content, workspaceId, readOnly = false, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
   const [title, setTitle] = useState(content.title)
   const [caption, setCaption] = useState(content.caption)
   const [platform, setPlatform] = useState<string>(content.platform)
@@ -187,6 +188,12 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
 
   return (
     <div className="flex flex-col h-full">
+      {readOnly && (
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 text-xs text-[var(--color-warning)] font-medium w-fit mb-4">
+          <Eye className="h-3.5 w-3.5" />
+          Viewing as client
+        </div>
+      )}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           {onBack && (
@@ -201,48 +208,52 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs">
-            {saveStatus === 'saving' && (
-              <span className="text-[var(--color-text-muted)] flex items-center gap-1">
-                <Save className="h-3 w-3 animate-pulse" />
-                Saving...
-              </span>
-            )}
-            {saveStatus === 'saved' && (
-              <span className="text-[var(--color-success)]">Saved</span>
-            )}
-            {saveStatus === 'error' && (
-              <span className="text-[var(--color-danger)] flex items-center gap-1">
-                < AlertCircle className="h-3 w-3" />
-                Save failed
-              </span>
-            )}
-          </div>
+          {!readOnly && (
+            <>
+              <div className="flex items-center gap-1.5 text-xs">
+                {saveStatus === 'saving' && (
+                  <span className="text-[var(--color-text-muted)] flex items-center gap-1">
+                    <Save className="h-3 w-3 animate-pulse" />
+                    Saving...
+                  </span>
+                )}
+                {saveStatus === 'saved' && (
+                  <span className="text-[var(--color-success)]">Saved</span>
+                )}
+                {saveStatus === 'error' && (
+                  <span className="text-[var(--color-danger)] flex items-center gap-1">
+                    < AlertCircle className="h-3 w-3" />
+                    Save failed
+                  </span>
+                )}
+              </div>
 
-          {confirmDelete ? (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setConfirmDelete(false)}
-                className="rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-1.5 text-xs text-[var(--color-text-secondary)] cursor-pointer hover:bg-[var(--color-surface-hover)] transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="rounded-[var(--radius-md)] bg-[var(--color-danger)] px-3 py-1.5 text-xs text-white cursor-pointer hover:bg-[var(--color-danger)]/90 disabled:opacity-50 transition-colors"
-              >
-                {deleting ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-danger)] transition-colors"
-              title="Delete post"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
+              {confirmDelete ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-1.5 text-xs text-[var(--color-text-secondary)] cursor-pointer hover:bg-[var(--color-surface-hover)] transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    className="rounded-[var(--radius-md)] bg-[var(--color-danger)] px-3 py-1.5 text-xs text-white cursor-pointer hover:bg-[var(--color-danger)]/90 disabled:opacity-50 transition-colors"
+                  >
+                    {deleting ? 'Deleting...' : 'Delete'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setConfirmDelete(true)}
+                  className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-danger)] transition-colors"
+                  title="Delete post"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -252,7 +263,10 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Post title..."
-          className="w-full bg-transparent text-xl font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none border-none p-0"
+          readOnly={readOnly}
+          className={`w-full bg-transparent text-xl font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none border-none p-0 ${
+            readOnly ? 'cursor-default' : ''
+          }`}
         />
 
         <div>
@@ -261,14 +275,17 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
               Caption
             </label>
           </div>
-          <AiToolbar onAction={handleAiAction} loadingType={aiLoading} />
+          {!readOnly && <AiToolbar onAction={handleAiAction} loadingType={aiLoading} />}
           <textarea
             id={captionId}
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder="Write your caption..."
+            readOnly={readOnly}
             rows={8}
-            className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] resize-y min-h-[160px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent mt-3"
+            className={`w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] resize-y min-h-[160px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent ${
+              readOnly ? 'mt-0 cursor-default' : 'mt-3'
+            }`}
           />
           {aiActionType && (
             <AiSuggestionDrawer
@@ -287,7 +304,7 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
             <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
               Platform
             </label>
-            <PlatformSelector value={platform} onChange={setPlatform} />
+            <PlatformSelector value={platform} onChange={setPlatform} disabled={readOnly} />
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
@@ -296,7 +313,10 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
+              disabled={readOnly}
+              className={`w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] ${
+                readOnly ? 'cursor-default' : 'cursor-pointer'
+              }`}
             >
               {statuses.map((s) => (
                 <option key={s} value={s}>
@@ -313,7 +333,10 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
               type="datetime-local"
               value={scheduledAt}
               onChange={(e) => setScheduledAt(e.target.value)}
-              className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+              disabled={readOnly}
+              className={`w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] ${
+                readOnly ? 'cursor-default' : ''
+              }`}
             />
           </div>
         </div>
@@ -326,7 +349,10 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
           <select
             value={campaignId}
             onChange={(e) => setCampaignId(e.target.value)}
-            className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
+            disabled={readOnly}
+            className={`w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] ${
+              readOnly ? 'cursor-default' : 'cursor-pointer'
+            }`}
           >
             <option value="">No campaign</option>
             {campaigns.filter((c) => c.status !== 'archived').map((c) => (
@@ -350,24 +376,28 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
                     alt=""
                     className="h-16 w-16 rounded-[var(--radius-md)] object-cover border border-[var(--color-border)]"
                   />
-                  <button
-                    onClick={() => setMediaUrls((prev) => prev.filter((_, j) => j !== i))}
-                    className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-danger)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-sm"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
+                  {!readOnly && (
+                    <button
+                      onClick={() => setMediaUrls((prev) => prev.filter((_, j) => j !== i))}
+                      className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-danger)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-sm"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           )}
 
-          <button
-            onClick={() => setShowMediaBrowser(true)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
-          >
-            <ImageIcon className="h-3.5 w-3.5" />
-            {mediaUrls.length > 0 ? 'Add more media' : 'Add media'}
-          </button>
+          {!readOnly && (
+            <button
+              onClick={() => setShowMediaBrowser(true)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              {mediaUrls.length > 0 ? 'Add more media' : 'Add media'}
+            </button>
+          )}
         </div>
       </div>
 

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 
-const navItems = [
+const allNavItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
@@ -32,14 +32,25 @@ const navItems = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
+// Viewers see limited navigation
+const viewerNavItems = [
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/content', label: 'Content', icon: PenSquare },
+  { href: '/calendar', label: 'Calendar', icon: Calendar },
+  { href: '/insights', label: 'Insights', icon: BarChart3 },
+]
+
 interface SidebarProps {
   workspaceName?: string
+  role?: 'owner' | 'editor' | 'viewer' | null
 }
 
-export function Sidebar({ workspaceName = 'MarketOS' }: SidebarProps) {
+export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  const navItems = role === 'viewer' ? viewerNavItems : allNavItems
 
   const isActive = (href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href)
 

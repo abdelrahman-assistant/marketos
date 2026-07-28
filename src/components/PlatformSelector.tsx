@@ -14,9 +14,10 @@ const platforms = [
 interface PlatformSelectorProps {
   value: string
   onChange: (value: string) => void
+  disabled?: boolean
 }
 
-export function PlatformSelector({ value, onChange }: PlatformSelectorProps) {
+export function PlatformSelector({ value, onChange, disabled }: PlatformSelectorProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const selected = platforms.find((p) => p.value === value) || platforms[0]
@@ -35,8 +36,10 @@ export function PlatformSelector({ value, onChange }: PlatformSelectorProps) {
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-left text-[var(--color-text-primary)] cursor-pointer hover:bg-[var(--color-surface-hover)] transition-colors"
+        onClick={() => !disabled && setOpen(!open)}
+        className={`flex w-full items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-left text-[var(--color-text-primary)] transition-colors ${
+          disabled ? 'cursor-default opacity-60' : 'cursor-pointer hover:bg-[var(--color-surface-hover)]'
+        }`}
       >
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: selected.color }} />
         {selected.label}

@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { Sidebar } from './Sidebar'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
+import { getWorkspaceRole } from '@/lib/actions/members'
 import { Zap } from 'lucide-react'
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -16,20 +17,47 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
 
   let workspaceName = 'MarketOS'
   let planName = 'free'
+  let role: 'owner' | 'editor' | 'viewer' | null = null
+
   if (user) {
-    const [{ data: workspaces }, planInfo] = await Promise.all([
+    let workspaceId: string | null = null
+
+    const [{ data: owned }] = await Promise.all([
       supabase
         .from('workspaces')
-        .select('name')
+        .select('id, name')
         .eq('owner_id', user.id)
         .is('deleted_at', null)
         .limit(1),
-      getCurrentPlanInfo().catch(() => null),
     ])
 
-    if (workspaces && workspaces.length > 0) {
-      workspaceName = workspaces[0].name
+    if (owned && owned.length > 0) {
+      workspaceId = owned[0].id
+      workspaceName = owned[0].name
+    } else {
+      const { data: memberWorkspaces } = await supabase
+        .from('workspace_members')
+        .select('workspace_id')
+        .eq('user_id', user.id)
+        .not('accepted_at', 'is', null)
+        .limit(1)
+
+      if (memberWorkspaces && memberWorkspaces.length > 0) {
+        workspaceId = memberWorkspaces[0].workspace_id
+        const { data: ws } = await supabase
+          .from('workspaces')
+          .select('name')
+          .eq('id', workspaceId)
+          .single()
+        if (ws) workspaceName = ws.name
+      }
     }
+
+    if (workspaceId) {
+      role = await getWorkspaceRole(workspaceId)
+    }
+
+    const planInfo = await getCurrentPlanInfo().catch(() => null)
     if (planInfo) {
       planName = planInfo.plan.name
     }
@@ -39,7 +67,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
 
   return (
     <div className="min-h-screen">
-      <Sidebar workspaceName={workspaceName} />
+      <Sidebar workspaceName={workspaceName} role={role} />
       <main className="lg:pl-64 pt-14 lg:pt-0 min-h-screen">
         {isFree && user && (
           <div className="flex items-center justify-center gap-2 bg-[var(--color-primary)]/5 border-b border-[var(--color-primary)]/10 py-2 px-4">

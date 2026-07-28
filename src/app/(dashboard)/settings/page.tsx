@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
 import { getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
 import { getReferralCount } from '@/lib/actions/referrals'
+import { getWorkspaceRole } from '@/lib/actions/members'
 import SettingsClient from './SettingsClient'
 
 export default async function SettingsPage() {
@@ -13,14 +14,27 @@ export default async function SettingsPage() {
 
   if (!user) redirect('/login')
 
-  const { data: workspaces } = await supabase
+  const { data: ownedWorkspaces } = await supabase
     .from('workspaces')
     .select('id')
     .eq('owner_id', user.id)
     .is('deleted_at', null)
     .limit(1)
 
-  const workspaceId = workspaces?.[0]?.id || null
+  let workspaceId = ownedWorkspaces?.[0]?.id || null
+
+  if (!workspaceId) {
+    const { data: memberWorkspaces } = await supabase
+      .from('workspace_members')
+      .select('workspace_id')
+      .eq('user_id', user.id)
+      .not('accepted_at', 'is', null)
+      .limit(1)
+
+    workspaceId = memberWorkspaces?.[0]?.workspace_id || null
+  }
+
+  const role = workspaceId ? await getWorkspaceRole(workspaceId) : null
 
   const [current, allPlans, connectedAccounts, publishLogs, referralCount] = await Promise.all([
     getCurrentPlanInfo(),
@@ -40,6 +54,7 @@ export default async function SettingsPage() {
       canPublish={current.plan.has_publishing}
       subscription={current.subscription}
       referralCount={referralCount}
+      role={role}
     />
   )
 }

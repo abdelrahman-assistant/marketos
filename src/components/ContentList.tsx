@@ -44,6 +44,7 @@ interface ContentListProps {
   selectedId: string | null
   loading: boolean
   error: string | null
+  role?: 'owner' | 'editor' | 'viewer' | null
   onSelect: (id: string) => void
   onNew: () => void
   onRetry: () => void
@@ -55,6 +56,7 @@ export function ContentList({
   selectedId,
   loading,
   error,
+  role,
   onSelect,
   onNew,
   onRetry,
@@ -118,9 +120,9 @@ export function ContentList({
       <EmptyState
         icon={PenSquare}
         title="No content yet"
-        description="Your posts, drafts, and ideas will appear here."
-        actionLabel="Create your first post"
-        onAction={onNew}
+        description={role === 'viewer' ? 'No content has been published yet.' : 'Your posts, drafts, and ideas will appear here.'}
+        actionLabel={role === 'viewer' ? undefined : 'Create your first post'}
+        onAction={role === 'viewer' ? undefined : onNew}
       />
     )
   }
@@ -137,13 +139,15 @@ export function ContentList({
             className="w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
           />
         </div>
-        <button
-          onClick={onNew}
-          className="flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white cursor-pointer hover:bg-[var(--color-primary-hover)] transition-colors shrink-0"
-        >
-          <Plus className="h-4 w-4" />
-          New
-        </button>
+        {role !== 'viewer' && (
+          <button
+            onClick={onNew}
+            className="flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white cursor-pointer hover:bg-[var(--color-primary-hover)] transition-colors shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            New
+          </button>
+        )}
       </div>
 
       <div className="flex gap-2 mb-4">

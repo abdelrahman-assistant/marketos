@@ -62,12 +62,32 @@ export async function getWorkspaces() {
     return []
   }
 
-  const { data } = await supabase
+  const { data: owned } = await supabase
     .from('workspaces')
     .select('*')
     .eq('owner_id', user.id)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
 
-  return data || []
+  const { data: memberWorkspaceIds } = await supabase
+    .from('workspace_members')
+    .select('workspace_id')
+    .eq('user_id', user.id)
+    .not('accepted_at', 'is', null)
+
+  const memberIds = (memberWorkspaceIds || []).map((m) => m.workspace_id)
+  const ownedIds = new Set((owned || []).map((w) => w.id))
+  const missingMemberIds = memberIds.filter((id) => !ownedIds.has(id))
+
+  let memberWorkspaces: any[] = []
+  if (missingMemberIds.length > 0) {
+    const { data: mw } = await supabase
+      .from('workspaces')
+      .select('*')
+      .in('id', missingMemberIds)
+      .is('deleted_at', null)
+    memberWorkspaces = mw || []
+  }
+
+  return [...(owned || []), ...memberWorkspaces]
 }

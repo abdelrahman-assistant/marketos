@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useCallback, Fragment } from 'react'
-import { Check, CheckCircle, Globe, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users } from 'lucide-react'
+import { Check, CheckCircle, Globe, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { UpgradeBadge } from '@/components/UpgradeOverlay'
 import { cancelSubscription } from '@/lib/actions/billing'
 import { disconnectAccount } from '@/lib/actions/publishing'
+import { MembersSection } from './MembersSection'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan, ConnectedAccount, PublishLog, Subscription } from '@/types'
 
@@ -34,11 +35,12 @@ interface SettingsClientProps {
   canPublish: boolean
   subscription: Subscription
   referralCount: number
+  role: 'owner' | 'editor' | 'viewer' | null
 }
 
 export default function SettingsClient({
   current, allPlans, workspaceId,
-  connectedAccounts: initialAccounts, publishLogs: initialLogs, canPublish, subscription, referralCount,
+  connectedAccounts: initialAccounts, publishLogs: initialLogs, canPublish, subscription, referralCount, role,
 }: SettingsClientProps) {
   const { toast } = useToast()
   const [accounts, setAccounts] = useState(initialAccounts)
@@ -105,6 +107,12 @@ export default function SettingsClient({
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Settings</h1>
+        {role === 'viewer' && (
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 text-xs text-[var(--color-warning)] font-medium">
+            <Eye className="h-3.5 w-3.5" />
+            Viewing as client
+          </div>
+        )}
       </div>
 
       <div className="max-w-2xl space-y-8">
@@ -247,6 +255,11 @@ export default function SettingsClient({
               </div>
             </Card>
           </div>
+        )}
+
+        {/* Members */}
+        {workspaceId && role === 'owner' && (
+          <MembersSection workspaceId={workspaceId} currentRole={role} />
         )}
 
         {/* Publishing History */}

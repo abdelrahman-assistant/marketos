@@ -41,7 +41,34 @@ async function requireContentOwner(contentId: string) {
   return { supabase, user, content }
 }
 
-export { requireUser, requireWorkspaceOwner, requireContentOwner }
+async function requireWorkspaceAccess(workspaceId: string, minRole: 'viewer' | 'editor' | 'owner' = 'viewer') {
+  const { supabase, user } = await requireUser()
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', workspaceId)
+    .single()
+
+  if (!workspace) throw new Error('Workspace not found')
+  if (workspace.owner_id === user.id) return { supabase, user, role: 'owner' as const }
+
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('role, accepted_at')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (!member || !member.accepted_at) throw new Error('Forbidden')
+
+  const hierarchy: Record<string, number> = { viewer: 0, editor: 1, owner: 2 }
+  if (hierarchy[member.role] < hierarchy[minRole]) throw new Error('Forbidden')
+
+  return { supabase, user, role: member.role as 'owner' | 'editor' | 'viewer' }
+}
+
+export { requireUser, requireWorkspaceOwner, requireContentOwner, requireWorkspaceAccess }
 
 export async function signup(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
   const cookieStore = await cookies()

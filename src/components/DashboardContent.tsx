@@ -1,5 +1,6 @@
 'use client'
 
+import { Eye } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import {
   PenSquare, Calendar, Target, FileText,
@@ -13,9 +14,10 @@ import type { DashboardData } from '@/lib/actions/dashboard'
 interface DashboardContentProps {
   workspaceId: string
   data: DashboardData
+  role?: 'owner' | 'editor' | 'viewer' | null
 }
 
-export function DashboardContent({ workspaceId, data }: DashboardContentProps) {
+export function DashboardContent({ workspaceId, data, role }: DashboardContentProps) {
   const router = useRouter()
   const { totalContent, scheduledToday, publishedThisWeek, draftCount, todayContent, recentActivity, strategy } = data
 
@@ -25,6 +27,12 @@ export function DashboardContent({ workspaceId, data }: DashboardContentProps) {
   if (!hasContent && !strategyComplete) {
     return (
       <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+        {role === 'viewer' && (
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 text-xs text-[var(--color-warning)] font-medium mb-4">
+            <Eye className="h-3.5 w-3.5" />
+            Viewing as client
+          </div>
+        )}
         <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--color-surface-secondary)]">
           <FileText className="h-8 w-8 text-[var(--color-text-muted)]" />
         </div>
@@ -64,6 +72,12 @@ export function DashboardContent({ workspaceId, data }: DashboardContentProps) {
 
   return (
     <div className="space-y-6">
+      {role === 'viewer' && (
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 text-xs text-[var(--color-warning)] font-medium w-fit">
+          <Eye className="h-3.5 w-3.5" />
+          Viewing as client
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={FileText}
@@ -145,15 +159,17 @@ export function DashboardContent({ workspaceId, data }: DashboardContentProps) {
       )}
 
       <div className="flex flex-wrap gap-3 pt-2">
-        <Button onClick={() => router.push('/content')}>
-          <PenSquare className="h-4 w-4" />
-          New post
-        </Button>
+        {role !== 'viewer' && (
+          <Button onClick={() => router.push('/content')}>
+            <PenSquare className="h-4 w-4" />
+            New post
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => router.push('/calendar')}>
           <Calendar className="h-4 w-4" />
           View calendar
         </Button>
-        {!strategyComplete && (
+        {!strategyComplete && role !== 'viewer' && (
           <Button variant="secondary" onClick={() => router.push('/strategy')}>
             <Target className="h-4 w-4" />
             Complete strategy

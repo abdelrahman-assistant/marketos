@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getWorkspaces } from '@/lib/actions/workspace'
 import { getDashboardData } from '@/lib/actions/dashboard'
+import { getWorkspaceRole } from '@/lib/actions/members'
 import { DashboardContent } from '@/components/DashboardContent'
 import { DashboardShell } from '@/components/DashboardShell'
 
@@ -24,7 +25,10 @@ export default async function HomePage() {
   }
 
   const workspace = workspaces[0]
-  const data = await getDashboardData(workspace.id)
+  const [data, role] = await Promise.all([
+    getDashboardData(workspace.id),
+    getWorkspaceRole(workspace.id),
+  ])
 
   return (
     <DashboardShell>
@@ -33,7 +37,7 @@ export default async function HomePage() {
           Dashboard
         </h1>
       </div>
-      <DashboardContent workspaceId={workspace.id} data={data} />
+      <DashboardContent workspaceId={workspace.id} data={data} role={role} />
     </DashboardShell>
   )
 }
