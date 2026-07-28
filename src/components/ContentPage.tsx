@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { ContentList } from './ContentList'
 import { ContentEditor } from './ContentEditor'
 import { useRealtime } from '@/hooks/useRealtime'
+import { useToast } from '@/components/ui/Toast'
 import { getContents, createContent, restoreContent } from '@/lib/actions/content'
 import { getStrategy } from '@/lib/actions/strategy'
 import type { Content } from '@/types'
@@ -18,6 +19,7 @@ export function ContentPage({ workspaceId }: ContentPageProps) {
   const [loading, setLoading] = useState(!!workspaceId)
   const [error, setError] = useState<string | null>(null)
   const [showStrategyBanner, setShowStrategyBanner] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     if (!workspaceId) return
@@ -67,9 +69,9 @@ export function ContentPage({ workspaceId }: ContentPageProps) {
       setContents((prev) => [newContent, ...prev])
       setSelectedId(newContent.id)
     } catch {
-      console.error('Failed to create content')
+      toast('error', 'Failed to create content')
     }
-  }, [workspaceId])
+  }, [workspaceId, toast])
 
   const handleUpdate = useCallback((id: string, updates: Partial<Content>) => {
     setContents((prev) =>
@@ -88,7 +90,7 @@ export function ContentPage({ workspaceId }: ContentPageProps) {
       setContents((prev) => [restored, ...prev])
       setSelectedId(id)
     } catch {
-      console.error('Failed to restore content')
+      toast('error', 'Failed to restore content')
     }
   }, [])
 
@@ -112,7 +114,7 @@ export function ContentPage({ workspaceId }: ContentPageProps) {
 
   useRealtime({
     table: 'content',
-    workspaceId: workspaceId!,
+    workspaceId: workspaceId || '',
     onInsert: handleRealtimeInsert,
     onUpdate: handleRealtimeUpdate,
     onDelete: handleRealtimeDelete,

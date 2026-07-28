@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useState } from 'react'
 import {
+  LayoutDashboard,
   PenSquare,
   Calendar,
   Target,
@@ -18,6 +19,7 @@ import {
 import { signout } from '@/lib/actions/auth'
 
 const navItems = [
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/strategy', label: 'Strategy', icon: Target },
@@ -33,7 +35,7 @@ export function Sidebar({ workspaceName = 'MarketOS' }: SidebarProps) {
   const { theme, setTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  const isActive = (href: string) => pathname.startsWith(href)
+  const isActive = (href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href)
 
   const handleSignout = async () => {
     await signout()

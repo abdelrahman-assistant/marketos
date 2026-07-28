@@ -12,7 +12,7 @@ import interactionPlugin from '@fullcalendar/interaction'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { StatusBadge } from './StatusBadge'
-
+import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel, getPlatformColor } from './PlatformSelector'
 import { getScheduledContent, updateContent } from '@/lib/actions/content'
 import type { Content } from '@/types'
@@ -73,6 +73,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   const [selectedContent, setSelectedContent] = useState<Content | null>(null)
   const [publishing, setPublishing] = useState<string | null>(null)
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
+  const { toast } = useToast()
 
   const fetchContents = useCallback(async (start: string, end: string) => {
     try {
@@ -138,7 +139,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
       setSelectedContent(updated)
       refreshFCEvent(updated)
     } catch {
-      console.error('Failed to mark as published')
+      toast('error', 'Failed to mark as published')
     } finally {
       setPublishing(null)
     }
@@ -195,10 +196,10 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             <ChevronRight className="h-5 w-5" />
           </button>
         </div>
-        <Button variant="ghost" onClick={goToday}>
-          <CalendarDays className="h-4 w-4" />
-          Today
-        </Button>
+          <Button variant="ghost" onClick={goToday} aria-label="Go to today">
+            <CalendarDays className="h-4 w-4" />
+            Today
+          </Button>
       </div>
 
       <div className="flex items-center gap-4 mb-4 text-xs text-[var(--color-text-muted)]">

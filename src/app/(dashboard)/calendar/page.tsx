@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { CalendarView } from '@/components/CalendarView'
+import { CalendarShareButton } from '@/components/CalendarShareButton'
 import './calendar.css'
 
 export default async function CalendarPage() {
@@ -43,6 +44,7 @@ export default async function CalendarPage() {
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
           Calendar
         </h1>
+        <CalendarShareButton workspaceId={workspaceId} />
       </div>
       <CalendarView workspaceId={workspaceId} />
     </div>

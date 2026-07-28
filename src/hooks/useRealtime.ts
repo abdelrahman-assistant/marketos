@@ -19,6 +19,7 @@ export function useRealtime({
   onDelete,
 }: UseRealtimeOptions) {
   useEffect(() => {
+    if (!workspaceId) return
     const supabase = createClient()
 
     const channel = supabase

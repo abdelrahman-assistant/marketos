@@ -33,6 +33,14 @@ export interface Content {
   deleted_at: string | null
 }
 
+export interface SharedLink {
+  id: string
+  workspace_id: string
+  slug: string
+  is_active: boolean
+  created_at: string
+}
+
 export interface Strategy {
   id: string
   workspace_id: string

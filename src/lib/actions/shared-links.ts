@@ -1,0 +1,80 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { cookies } from 'next/headers'
+import { createClient } from '@/lib/supabase/server'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import type { SharedLink, Content } from '@/types'
+
+export async function getShareLink(workspaceId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data } = await supabase
+    .from('shared_links')
+    .select('*')
+    .eq('workspace_id', workspaceId)
+    .maybeSingle()
+
+  return data as SharedLink | null
+}
+
+export async function createShareLink(workspaceId: string) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { data, error } = await supabase
+    .from('shared_links')
+    .insert({ workspace_id: workspaceId })
+    .select()
+    .single()
+
+  if (error) throw new Error(error.message)
+  revalidatePath('/calendar')
+  return data as SharedLink
+}
+
+export async function toggleShareLink(id: string, isActive: boolean) {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const { error } = await supabase
+    .from('shared_links')
+    .update({ is_active: isActive })
+    .eq('id', id)
+
+  if (error) throw new Error(error.message)
+  revalidatePath('/calendar')
+}
+
+export async function getShareLinkBySlug(slug: string) {
+  const supabase = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+  )
+  const { data } = await supabase
+    .from('shared_links')
+    .select('*, workspaces(name)')
+    .eq('slug', slug)
+    .eq('is_active', true)
+    .maybeSingle()
+
+  return data as SharedLink & { workspaces: { name: string } } | null
+}
+
+export async function getPublicContent(workspaceId: string, start: string, end: string) {
+  const supabase = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+  )
+  const { data } = await supabase
+    .from('content')
+    .select('*')
+    .eq('workspace_id', workspaceId)
+    .is('deleted_at', null)
+    .gte('scheduled_at', start)
+    .lt('scheduled_at', end)
+    .order('scheduled_at', { ascending: true })
+
+  return data as Content[]
+}
