@@ -39,6 +39,11 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
   const [caption, setCaption] = useState(content.caption)
   const [platform, setPlatform] = useState<string>(content.platform)
   const [status, setStatus] = useState<string>(content.status)
+  const [scheduledAt, setScheduledAt] = useState(
+    content.scheduled_at
+      ? new Date(content.scheduled_at).toISOString().slice(0, 16)
+      : '',
+  )
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -77,7 +82,7 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
     })
   }, [workspaceId])
 
-  const currentData = { title, caption, platform, status }
+  const currentData = { title, caption, platform, status, scheduledAt: scheduledAt || null }
 
   const handleSave = useCallback(
     async (data: typeof currentData) => {
@@ -86,11 +91,13 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
       if (data.caption !== content.caption) trimmed.caption = data.caption
       if (data.platform !== content.platform && isPlatform(data.platform)) trimmed.platform = data.platform
       if (data.status !== content.status && isStatus(data.status)) trimmed.status = data.status
+      const newScheduledAt = data.scheduledAt || null
+      if (newScheduledAt !== content.scheduled_at) trimmed.scheduled_at = newScheduledAt
       if (Object.keys(trimmed).length === 0) return
       await updateContent(content.id, trimmed)
       onUpdate(content.id, trimmed)
     },
-    [content.id, content.title, content.caption, content.platform, content.status, onUpdate],
+    [content.id, content.title, content.caption, content.platform, content.status, content.scheduled_at, onUpdate],
   )
 
   const { status: saveStatus } = useAutosave({ data: currentData, onSave: handleSave, delay: 2000 })
@@ -256,7 +263,7 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
               Platform
@@ -278,6 +285,17 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
+              Schedule for
+            </label>
+            <input
+              type="datetime-local"
+              value={scheduledAt}
+              onChange={(e) => setScheduledAt(e.target.value)}
+              className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            />
           </div>
         </div>
       </div>

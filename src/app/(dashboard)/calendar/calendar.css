@@ -1,0 +1,159 @@
+.fc {
+  --fc-border-color: var(--color-border);
+  --fc-daygrid-event-dot-width: 6px;
+  --fc-today-bg-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --fc-now-indicator-color: var(--color-danger);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: var(--color-surface-secondary);
+  --fc-list-event-hover-bg-color: var(--color-surface-hover);
+  --fc-event-bg-color: var(--color-primary);
+  --fc-event-border-color: var(--color-primary);
+  --fc-event-text-color: #fff;
+  --fc-more-link-bg-color: transparent;
+  --fc-more-link-text-color: var(--color-primary);
+  font-family: inherit;
+}
+
+.fc .fc-col-header-cell {
+  padding: 8px 4px;
+  background: var(--color-surface-secondary);
+  border-color: var(--color-border);
+}
+
+.fc .fc-col-header-cell-cushion {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  text-decoration: none !important;
+}
+
+.fc .fc-daygrid-day {
+  border-color: var(--color-border);
+}
+
+.fc .fc-daygrid-day-top {
+  flex-direction: row;
+  justify-content: center;
+}
+
+.fc .fc-daygrid-day-number {
+  font-size: 0.75rem;
+  padding: 4px;
+  color: var(--color-text-secondary);
+  text-decoration: none !important;
+}
+
+.fc .fc-day-today .fc-daygrid-day-number {
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 999px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 4px auto;
+  font-weight: 600;
+}
+
+.fc .fc-day-other .fc-daygrid-day-top {
+  opacity: 0.4;
+}
+
+.fc .fc-daygrid-day-events {
+  min-height: auto;
+}
+
+.fc .fc-daygrid-event {
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  margin: 1px 4px;
+  border: none;
+  cursor: pointer;
+}
+
+.fc .fc-daygrid-event:hover {
+  opacity: 0.85;
+}
+
+.fc .fc-daygrid-dot-event {
+  align-items: center;
+  padding: 2px 4px;
+}
+
+.fc .fc-daygrid-dot-event:hover {
+  background: var(--color-surface-hover);
+}
+
+.fc .fc-daygrid-dot-event .fc-event-title {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.fc .fc-more-link {
+  font-size: 0.6875rem;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.fc .fc-more-link:hover {
+  text-decoration: underline;
+}
+
+.fc .fc-scrollgrid {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border-color: var(--color-border);
+}
+
+.fc .fc-scrollgrid table {
+  border-collapse: separate;
+}
+
+.fc .fc-popover {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.fc .fc-popover-header {
+  background: var(--color-surface-secondary);
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.fc .fc-popover-body {
+  padding: 4px;
+}
+
+.fc .fc-popover-close {
+  color: var(--color-text-muted);
+}
+
+.fc .fc-more-popover .fc-daygrid-event {
+  margin: 2px 0;
+}
+
+.fc .fc-non-business {
+  background: transparent;
+}
+
+.fc .fc-view-harness {
+  overflow: visible;
+}
+
+.fc .fc-scrollgrid-section > td {
+  border: none;
+}
+
+.fc .fc-daygrid-body {
+  width: 100% !important;
+}
