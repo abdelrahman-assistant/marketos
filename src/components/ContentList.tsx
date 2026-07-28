@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
-import { Plus, Search, PenSquare } from 'lucide-react'
+import { Plus, Search, PenSquare, ClipboardList } from 'lucide-react'
 import { StatusBadge } from './StatusBadge'
 import { getPlatformLabel, getPlatformColor } from './PlatformSelector'
 import { EmptyState } from './ui/EmptyState'
 import { SkeletonCard } from './ui/Skeleton'
-import type { Content } from '@/types'
+import type { Content, Campaign } from '@/types'
 
 const statuses = ['all', 'idea', 'draft', 'ready', 'scheduled', 'published', 'archived']
 const platforms = ['all', 'instagram', 'facebook', 'linkedin', 'tiktok', 'x', 'threads']
@@ -40,6 +40,7 @@ function TimeDisplay({ date }: { date: string }) {
 
 interface ContentListProps {
   contents: Content[]
+  campaigns: Campaign[]
   selectedId: string | null
   loading: boolean
   error: string | null
@@ -50,6 +51,7 @@ interface ContentListProps {
 
 export function ContentList({
   contents,
+  campaigns,
   selectedId,
   loading,
   error,
@@ -61,11 +63,18 @@ export function ContentList({
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [platformFilter, setPlatformFilter] = useState('all')
+  const [campaignFilter, setCampaignFilter] = useState('all')
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300)
     return () => clearTimeout(timer)
   }, [search])
+
+  const campaignMap = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const c of campaigns) map[c.id] = c.name
+    return map
+  }, [campaigns])
 
   const filtered = useMemo(() => {
     return contents.filter((c) => {
@@ -75,9 +84,10 @@ export function ContentList({
       }
       if (statusFilter !== 'all' && c.status !== statusFilter) return false
       if (platformFilter !== 'all' && c.platform !== platformFilter) return false
+      if (campaignFilter !== 'all' && c.campaign_id !== campaignFilter) return false
       return true
     })
-  }, [contents, debouncedSearch, statusFilter, platformFilter])
+  }, [contents, debouncedSearch, statusFilter, platformFilter, campaignFilter])
 
   if (loading) {
     return (
@@ -161,40 +171,62 @@ export function ContentList({
         </select>
       </div>
 
+      <div className="flex gap-2 mb-4">
+        <select
+          value={campaignFilter}
+          onChange={(e) => setCampaignFilter(e.target.value)}
+          className="flex-1 h-9 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
+        >
+          <option value="all">All campaigns</option>
+          {campaigns.filter((c) => c.status !== 'archived').map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+      </div>
+
       <div className="flex-1 overflow-y-auto space-y-2 scrollbar-thin">
         {filtered.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)] text-center py-8">
             No content matches your filters
           </p>
         ) : (
-          filtered.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => onSelect(item.id)}
-              className={`w-full text-left rounded-[var(--radius-md)] border p-4 cursor-pointer transition-all duration-150 ${
-                selectedId === item.id
-                  ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]'
-                  : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)]/30 hover:shadow-[var(--shadow-sm)]'
-              }`}
-            >
-              <div className="flex items-center gap-2 mb-2">
-                <span
-                  className="h-2 w-2 rounded-full shrink-0"
-                  style={{ backgroundColor: getPlatformColor(item.platform) }}
-                />
-                <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-                  {getPlatformLabel(item.platform)}
-                </span>
-                <StatusBadge status={item.status} />
-              </div>
-              <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
-                {item.title || '(Untitled)'}
-              </p>
-              <p className="text-xs text-[var(--color-text-muted)] mt-1">
-                <TimeDisplay date={item.updated_at} />
-              </p>
-            </button>
-          ))
+          filtered.map((item) => {
+            const campaignName = item.campaign_id ? campaignMap[item.campaign_id] : null
+            return (
+              <button
+                key={item.id}
+                onClick={() => onSelect(item.id)}
+                className={`w-full text-left rounded-[var(--radius-md)] border p-4 cursor-pointer transition-all duration-150 ${
+                  selectedId === item.id
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary-light)]'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-primary)]/30 hover:shadow-[var(--shadow-sm)]'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <span
+                    className="h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: getPlatformColor(item.platform) }}
+                  />
+                  <span className="text-xs font-medium text-[var(--color-text-secondary)]">
+                    {getPlatformLabel(item.platform)}
+                  </span>
+                  <StatusBadge status={item.status} />
+                  {campaignName && (
+                    <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-primary)]/10 text-[var(--color-primary)] ml-auto">
+                      <ClipboardList className="h-3 w-3" />
+                      {campaignName}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
+                  {item.title || '(Untitled)'}
+                </p>
+                <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                  <TimeDisplay date={item.updated_at} />
+                </p>
+              </button>
+            )
+          })
         )}
       </div>
     </div>

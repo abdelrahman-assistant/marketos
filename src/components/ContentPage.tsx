@@ -7,19 +7,20 @@ import { useRealtime } from '@/hooks/useRealtime'
 import { useToast } from '@/components/ui/Toast'
 import { getContents, createContent, restoreContent } from '@/lib/actions/content'
 import { getStrategy } from '@/lib/actions/strategy'
-import type { Content } from '@/types'
+import { getCampaigns } from '@/lib/actions/campaign'
+import type { Content, Campaign } from '@/types'
 
 interface ContentPageProps {
   workspaceId: string | null
-  userId: string | null
 }
 
-export function ContentPage({ workspaceId, userId }: ContentPageProps) {
+export function ContentPage({ workspaceId }: ContentPageProps) {
   const [contents, setContents] = useState<Content[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [loading, setLoading] = useState(!!workspaceId)
   const [error, setError] = useState<string | null>(null)
   const [showStrategyBanner, setShowStrategyBanner] = useState(false)
+  const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const { toast } = useToast()
 
   useEffect(() => {
@@ -54,6 +55,7 @@ export function ContentPage({ workspaceId, userId }: ContentPageProps) {
         setShowStrategyBanner(true)
       }
     }).catch(() => {})
+    getCampaigns(workspaceId).then(setCampaigns).catch(() => {})
   }, [workspaceId])
 
   const dismissBanner = useCallback(() => {
@@ -156,6 +158,7 @@ export function ContentPage({ workspaceId, userId }: ContentPageProps) {
         <div className={`w-full lg:w-80 lg:border-r lg:border-[var(--color-border)] lg:px-4 lg:py-0 overflow-y-auto ${selectedId ? 'hidden lg:block' : 'block'}`}>
           <ContentList
             contents={contents}
+            campaigns={campaigns}
             selectedId={selectedId}
             loading={loading}
             error={error}

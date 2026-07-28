@@ -22,6 +22,7 @@ export interface Content {
   caption: string
   platform: 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads'
   status: 'idea' | 'draft' | 'ready' | 'scheduled' | 'published' | 'archived'
+  campaign_id: string | null
   campaign: string
   tags: string[]
   media_urls: string[]
@@ -97,6 +98,35 @@ export interface PublishLog {
   error_message: string | null
   attempted_at: string
   published_at: string | null
+}
+
+export interface Campaign {
+  id: string
+  workspace_id: string
+  name: string
+  goal: string
+  start_date: string | null
+  end_date: string | null
+  priority: string
+  status: string
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface MediaItem {
+  id: string
+  workspace_id: string
+  cloudinary_id: string
+  url: string
+  filename: string
+  mime_type: string
+  size_bytes: number
+  width: number | null
+  height: number | null
+  alt_text: string
+  created_at: string
+  deleted_at: string | null
 }
 
 export interface Strategy {

@@ -15,6 +15,8 @@ import {
   LogOut,
   Menu,
   X,
+  ClipboardList,
+  Image,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 
@@ -23,6 +25,8 @@ const navItems = [
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/strategy', label: 'Strategy', icon: Target },
+  { href: '/planning', label: 'Planning', icon: ClipboardList },
+  { href: '/media', label: 'Media', icon: Image },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 

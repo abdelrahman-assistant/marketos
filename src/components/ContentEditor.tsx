@@ -1,17 +1,19 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Save, Trash2, ArrowLeft, AlertCircle } from 'lucide-react'
+import { Save, Trash2, ArrowLeft, AlertCircle, ClipboardList, Image as ImageIcon, X } from 'lucide-react'
 import { PlatformSelector } from './PlatformSelector'
 import { StatusBadge } from './StatusBadge'
 import { AiToolbar } from './AiToolbar'
 import { AiSuggestionDrawer } from './AiSuggestionDrawer'
+import { MediaBrowser } from './MediaBrowser'
 import { useAutosave } from '@/hooks/useAutosave'
 import { useToast } from './ui/Toast'
 import { updateContent, softDeleteContent } from '@/lib/actions/content'
 import { getStrategy } from '@/lib/actions/strategy'
+import { getCampaigns } from '@/lib/actions/campaign'
 import { generateAiWithLimit } from '@/lib/actions/billing'
-import type { Content } from '@/types'
+import type { Content, Campaign } from '@/types'
 import type { AiActionType } from '@/lib/ai/types'
 
 const statuses = ['idea', 'draft', 'ready', 'scheduled', 'published', 'archived']
@@ -46,6 +48,10 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
   )
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [campaigns, setCampaigns] = useState<Campaign[]>([])
+  const [campaignId, setCampaignId] = useState<string>(content.campaign_id || '')
+  const [mediaUrls, setMediaUrls] = useState<string[]>(content.media_urls || [])
+  const [showMediaBrowser, setShowMediaBrowser] = useState(false)
 
   const [aiLoading, setAiLoading] = useState<AiActionType | null>(null)
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([])
@@ -80,9 +86,12 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
     }).catch(() => {
       brandContextRef.current = ''
     })
+    if (workspaceId) {
+      getCampaigns(workspaceId).then(setCampaigns).catch(() => {})
+    }
   }, [workspaceId])
 
-  const currentData = { title, caption, platform, status, scheduledAt: scheduledAt || null }
+  const currentData = { title, caption, platform, status, scheduledAt: scheduledAt || null, campaignId, mediaUrls }
 
   const handleSave = useCallback(
     async (data: typeof currentData) => {
@@ -93,11 +102,14 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
       if (data.status !== content.status && isStatus(data.status)) trimmed.status = data.status
       const newScheduledAt = data.scheduledAt || null
       if (newScheduledAt !== content.scheduled_at) trimmed.scheduled_at = newScheduledAt
+      const newCampaignId = data.campaignId || null
+      if (newCampaignId !== content.campaign_id) trimmed.campaign_id = newCampaignId
+      if (data.mediaUrls !== content.media_urls) trimmed.media_urls = data.mediaUrls
       if (Object.keys(trimmed).length === 0) return
       await updateContent(content.id, trimmed)
       onUpdate(content.id, trimmed)
     },
-    [content.id, content.title, content.caption, content.platform, content.status, content.scheduled_at, onUpdate],
+    [content.id, content.title, content.caption, content.platform, content.status, content.scheduled_at, content.campaign_id, content.media_urls, onUpdate],
   )
 
   const { status: saveStatus } = useAutosave({ data: currentData, onSave: handleSave, delay: 2000 })
@@ -305,7 +317,68 @@ export function ContentEditor({ content, workspaceId, onBack, onDelete, onUpdate
             />
           </div>
         </div>
+
+        <div>
+          <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
+            <ClipboardList className="h-3.5 w-3.5 inline mr-1" />
+            Campaign
+          </label>
+          <select
+            value={campaignId}
+            onChange={(e) => setCampaignId(e.target.value)}
+            className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
+          >
+            <option value="">No campaign</option>
+            {campaigns.filter((c) => c.status !== 'archived').map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-2">
+            <ImageIcon className="h-3.5 w-3.5 inline mr-1" />
+            Media
+          </label>
+
+          {mediaUrls.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-3">
+              {mediaUrls.map((url, i) => (
+                <div key={i} className="relative group">
+                  <img
+                    src={url}
+                    alt=""
+                    className="h-16 w-16 rounded-[var(--radius-md)] object-cover border border-[var(--color-border)]"
+                  />
+                  <button
+                    onClick={() => setMediaUrls((prev) => prev.filter((_, j) => j !== i))}
+                    className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-danger)] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-sm"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button
+            onClick={() => setShowMediaBrowser(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            {mediaUrls.length > 0 ? 'Add more media' : 'Add media'}
+          </button>
+        </div>
       </div>
+
+      {showMediaBrowser && (
+        <MediaBrowser
+          workspaceId={workspaceId}
+          selectedUrls={mediaUrls}
+          onAttach={(urls) => setMediaUrls(urls)}
+          onClose={() => setShowMediaBrowser(false)}
+        />
+      )}
     </div>
   )
 }

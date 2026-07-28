@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation'
 import {
   ChevronLeft, ChevronRight, CalendarDays,
   Clock, X, ExternalLink, CheckCircle, Send,
+  List, LayoutGrid, Calendar as CalendarIcon,
 } from 'lucide-react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
+import listPlugin from '@fullcalendar/list'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { StatusBadge } from './StatusBadge'
@@ -17,7 +19,18 @@ import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel, getPlatformColor } from './PlatformSelector'
 import { getScheduledContent, updateContent } from '@/lib/actions/content'
 import { publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
+import { getAiTimeSuggestions } from '@/lib/actions/calendar'
 import type { Content, ConnectedAccount } from '@/types'
+import type { TimeSuggestion } from '@/lib/actions/calendar'
+
+const VIEWS = ['month', 'week', 'list'] as const
+type ViewType = typeof VIEWS[number]
+
+const viewConfig: Record<ViewType, string> = {
+  month: 'dayGridMonth',
+  week: 'dayGridWeek',
+  list: 'listWeek',
+}
 
 function hexToRgb(hex: string) {
   const h = hex.replace('#', '')
@@ -78,6 +91,8 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   const [publishingMeta, setPublishingMeta] = useState<string | null>(null)
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
   const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
+  const [view, setView] = useState<ViewType>('month')
+  const [suggestions, setSuggestions] = useState<TimeSuggestion[]>([])
   const { toast } = useToast()
 
   const fetchContents = useCallback(async (start: string, end: string) => {
@@ -104,6 +119,10 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   }, [workspaceId, canPublish, toast])
 
   useEffect(() => {
+    getAiTimeSuggestions(workspaceId).then(setSuggestions).catch(() => {})
+  }, [workspaceId])
+
+  useEffect(() => {
     if (!selectedContent) return
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedContent(null)
@@ -127,6 +146,32 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
     setSelectedContent(arg.event.extendedProps.content)
   }, [])
 
+  const handleEventDrop = useCallback(async (arg: { event: { id: string; start: Date | null }; revert: () => void }) => {
+    const contentId = arg.event.id
+    const newDate = arg.event.start
+    if (!newDate) return
+
+    const updated = newDate.toISOString()
+    const existing = contents.find((c) => c.id === contentId)
+    if (existing?.scheduled_at === updated) {
+      arg.revert()
+      return
+    }
+
+    setContents((prev) =>
+      prev.map((c) => c.id === contentId ? { ...c, scheduled_at: updated } : c),
+    )
+
+    try {
+      await updateContent(contentId, { scheduled_at: updated })
+      toast('success', 'Rescheduled')
+    } catch {
+      arg.revert()
+      toast('error', 'Failed to save new date')
+      fetchContents(currentRange.start, currentRange.end)
+    }
+  }, [contents, fetchContents, currentRange, toast])
+
   const refreshFCEvent = useCallback((content: Content) => {
     const api = calendarRef.current?.getApi()
     if (!api) return
@@ -136,6 +181,27 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
       api.addEvent(contentToEvent(content))
     }
   }, [])
+
+  const switchView = useCallback((v: ViewType) => {
+    setView(v)
+    calendarRef.current?.getApi()?.changeView(viewConfig[v])
+  }, [])
+
+  const handleSuggestionClick = useCallback((s: TimeSuggestion) => {
+    if (view !== 'week') switchView('week')
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    const dayIndex = days.indexOf(s.day)
+    if (dayIndex === -1) return
+    const api = calendarRef.current?.getApi()
+    if (api) {
+      const targetDate = new Date()
+      let diff = dayIndex - targetDate.getDay()
+      if (diff <= 0) diff += 7
+      targetDate.setDate(targetDate.getDate() + diff)
+      targetDate.setHours(s.hour, 0, 0, 0)
+      api.gotoDate(targetDate)
+    }
+  }, [view, switchView])
 
   const hasConnectedAccount = connectedAccounts.some((a) => a.status === 'connected')
 
@@ -215,23 +281,43 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
         <div className="flex items-center gap-3">
           <button
             onClick={goPrev}
-            aria-label="Previous month"
+            aria-label="Previous"
             className="cursor-pointer p-1.5 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
           <button
             onClick={goNext}
-            aria-label="Next month"
+            aria-label="Next"
             className="cursor-pointer p-1.5 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
+          <div className="flex items-center gap-1 ml-2 border border-[var(--color-border)] rounded-[var(--radius-md)] p-0.5">
+            {VIEWS.map((v) => (
+              <button
+                key={v}
+                onClick={() => switchView(v)}
+                className={`cursor-pointer p-1.5 rounded-[var(--radius-sm)] transition-colors ${
+                  view === v
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
+                }`}
+                aria-label={`${v} view`}
+              >
+                {v === 'month' ? <CalendarIcon className="h-4 w-4" /> :
+                 v === 'week' ? <LayoutGrid className="h-4 w-4" /> :
+                 <List className="h-4 w-4" />}
+              </button>
+            ))}
+          </div>
         </div>
+        <div className="flex items-center gap-2">
           <Button variant="ghost" onClick={goToday} aria-label="Go to today">
             <CalendarDays className="h-4 w-4" />
             Today
           </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-4 mb-4 text-xs text-[var(--color-text-muted)]">
@@ -249,27 +335,48 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
         </span>
       </div>
 
+      {/* AI Time Suggestions */}
+      {suggestions.length > 0 && (
+        <div className="flex items-center gap-2 mb-4 flex-wrap">
+          <span className="text-xs font-medium text-[var(--color-text-secondary)]">Best times:</span>
+          {suggestions.map((s, i) => (
+            <button
+              key={i}
+              onClick={() => handleSuggestionClick(s)}
+              className="cursor-pointer text-xs px-2 py-1 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 transition-colors"
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-6">
-        <div className="flex-1 min-w-0">
+        <div className={`flex-1 min-w-0 ${view === 'list' ? 'max-w-2xl' : ''}`}>
           <FullCalendar
             ref={calendarRef}
-            plugins={[dayGridPlugin as any, interactionPlugin as any]}
+            plugins={[dayGridPlugin as any, interactionPlugin as any, listPlugin as any]}
             initialView="dayGridMonth"
             headerToolbar={false}
             events={events as any}
             datesSet={handleDatesSet as any}
             eventClick={handleEventClick as any}
+            eventDrop={handleEventDrop as any}
+            editable={true}
+            eventDragMinDistance={10}
             height="auto"
             dayMaxEventRows={3}
             moreLinkText={(n) => `+${n} more`}
             moreLinkClick="popover"
             eventDisplay="block"
-            displayEventTime={false}
+            displayEventTime={view === 'list'}
             fixedWeekCount={false}
             firstDay={0}
             locale="en"
             dayHeaderFormat={{ weekday: 'short' }}
             noEventsText="Nothing scheduled"
+            listDayFormat={{ weekday: 'long', month: 'long', day: 'numeric' }}
+            listDaySideFormat={false}
           />
         </div>
 
