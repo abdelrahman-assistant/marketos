@@ -2,55 +2,45 @@
 
 ## Phase A: Branded Share Page (Day 1)
 
-- [ ] Update share page: display workspace name prominently
-- [ ] Display workspace logo (from strategy) or initials fallback
-- [ ] Calendar renders below brand identity
-- [ ] "Powered by MarketOS" footer (small, professional)
-- [ ] CTA button: "Create your own marketing workspace" → `/register`
-- [ ] Verify SSR: content visible in page source
-- [ ] Responsive: looks good on mobile and desktop
+- [x] Update share page: display workspace name prominently
+- [x] Display workspace logo (from strategy) or initials fallback
+- [x] Calendar renders below brand identity
+- [x] "Powered by MarketOS" footer (small, professional)
+- [x] CTA button: "Create your own marketing workspace" → `/register`
+- [x] Verify SSR: content visible in page source
+- [x] Responsive: looks good on mobile and desktop
 
 ## Phase B: SEO Meta Tags (Day 1-2)
 
-- [ ] Add Open Graph tags to share page layout:
-  - `og:title` — workspace name + "Content Calendar"
-  - `og:description` — "View [workspace]'s content calendar powered by MarketOS"
-  - `og:image` — brand logo or default MarketOS OG image
-  - `og:url` — canonical share URL
-  - `og:type` — website
-- [ ] Add Twitter Card tags (summary_large_image)
-- [ ] Generate a static default OG image (MarketOS logo + gradient background)
-- [ ] Test with Meta Sharing Debugger
+- [x] Add Open Graph tags to share page layout (og:title, og:description, og:image — brand logo, og:url, og:type)
+- [x] Add Twitter Card tags (summary_large_image, title, description, image)
+- [x] Generate a static default OG image (app/opengraph-image.tsx — MarketOS logo + gradient background)
+- [ ] Test with Meta Sharing Debugger (manual)
 
 ## Phase C: Structured Data (Day 2)
 
-- [ ] Add JSON-LD to share page:
-  - `@type`: WebPage
-  - `name`: workspace content calendar
-  - `description`: brief description
-  - `publisher`: MarketOS
-- [ ] Verify with Google Rich Results Test
+- [x] Add JSON-LD to share page (@type: WebPage, name, description, publisher: MarketOS)
+- [ ] Verify with Google Rich Results Test (manual)
 
 ## Phase D: robots.txt + sitemap (Day 2)
 
-- [ ] Create `src/app/robots.ts` — allow all crawlers, point to sitemap
-- [ ] Create `src/app/sitemap.ts` — list public share pages (or dynamic generation)
-- [ ] For MVP: include static pages + recent active share slugs
+- [x] Create `src/app/robots.ts` — allow all crawlers, point to sitemap
+- [x] Create `src/app/sitemap.ts` — static pages + recent active share slugs
+- [ ] Test robots.txt and sitemap.xml are accessible (manual)
 
 ## Phase E: Landing Page (Day 3)
 
-- [ ] Create basic landing page at `/` (or enhance existing `src/app/page.tsx`):
-  - Hero: "MarketOS — Marketing Workspace for Content Creators"
-  - Feature highlights (3-4 cards): AI Writing, Content Calendar, Auto-Publishing, Team Collaboration
-  - Pricing section link
-  - CTA: "Start for free" → `/register`
-- [ ] Responsive: looks good on mobile
-- [ ] SSR: fast initial load
+- [x] Enhance root app/page.tsx — show MarketingPage when unauthenticated, dashboard when authenticated
+- [x] Hero: "The operating system for marketing teams"
+- [x] Feature highlights (4 cards): AI Writing, Content Calendar, Auto-Publishing, Team Collaboration
+- [x] CTA: "Start for free" → `/register`
+- [x] Responsive: looks good on mobile
+- [x] SSR: fast initial load
 
 ## Phase F: QA (Day 3)
 
-- [ ] Walk through: share link → branded page → CTA → register
-- [ ] Test Open Graph with Meta Debugger
-- [ ] Test robots.txt and sitemap.xml are accessible
-- [ ] Run `tsc --noEmit` and fix errors
-- [ ] Run QA checklist
+- [ ] Walk through: share link → branded page → CTA → register (manual)
+- [ ] Test Open Graph with Meta Debugger (manual)
+- [ ] Test robots.txt and sitemap.xml are accessible (manual)
+- [x] Run `tsc --noEmit` and fix errors (clean pass)
+- [ ] Run QA checklist (manual)

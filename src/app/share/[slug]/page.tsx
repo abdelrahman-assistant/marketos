@@ -35,24 +35,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const workspaceName = link.workspaces?.name || 'Content Calendar'
   const brand = await getPublicWorkspaceBrand(link.workspace_id)
-  const title = brand?.brand_name
-    ? `${brand.brand_name} Content Calendar`
-    : `${workspaceName} Content Calendar`
+  const displayName = brand?.brand_name || workspaceName
+  const title = `${displayName} Content Calendar`
+  const description = `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with MarketOS.`
+  const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/${slug}`
+  const ogImages = brand?.logo_url
+    ? [{ url: brand.logo_url, width: 200, height: 200, alt: displayName }]
+    : undefined
+  const twImages = brand?.logo_url ? [brand.logo_url] : undefined
 
   return {
     title,
-    description: `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content.`,
+    description,
     openGraph: {
       title,
-      description: `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content.`,
-      images: brand?.logo_url ? [{ url: brand.logo_url }] : undefined,
+      description,
+      url,
+      type: 'website',
+      siteName: 'MarketOS',
+      images: ogImages,
     },
     twitter: {
       card: 'summary_large_image',
       title,
-      description: `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content.`,
-      images: brand?.logo_url ? [brand.logo_url] : undefined,
+      description,
+      images: twImages,
     },
+    alternates: { canonical: url },
   }
 }
 
@@ -73,28 +82,47 @@ export default async function PublicCalendarPage({ params }: Props) {
   ])
 
   const workspaceName = link.workspaces?.name || 'Content Calendar'
+  const displayName = brand?.brand_name || workspaceName
   const colors = { primary: brandColor(brand?.industry) }
   const refParam = `?ref=${link.workspace_id}`
+  const canonicalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/${slug}`
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: `${displayName} Content Calendar`,
+    description: `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with MarketOS.`,
+    publisher: {
+      '@type': 'Organization',
+      name: 'MarketOS',
+      url: 'https://marketos.com',
+    },
+    url: canonicalUrl,
+  }
 
   return (
     <div className="min-h-screen" style={{ '--brand-primary': colors.primary } as React.CSSProperties}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <header className="border-b border-[var(--color-border)]" style={{ backgroundColor: colors.primary }}>
         <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {brand?.logo_url ? (
               <img
                 src={brand.logo_url}
-                alt={brand.brand_name || workspaceName}
+                alt={displayName}
                 className="h-8 w-8 rounded-[var(--radius-sm)] object-cover"
               />
             ) : (
               <div className="h-8 w-8 rounded-[var(--radius-sm)] flex items-center justify-center text-white text-sm font-bold" style={{ backgroundColor: colors.primary }}>
-                {(brand?.brand_name || workspaceName).charAt(0)}
+                {displayName.charAt(0)}
               </div>
             )}
             <div>
               <h1 className="text-lg font-bold text-white truncate max-w-[240px] sm:max-w-sm">
-                {brand?.brand_name || workspaceName}
+                {displayName}
               </h1>
               <p className="text-xs text-white/70">
                 Content Calendar

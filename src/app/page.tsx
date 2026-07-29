@@ -6,6 +6,7 @@ import { getDashboardData } from '@/lib/actions/dashboard'
 import { getWorkspaceRole } from '@/lib/actions/members'
 import { DashboardContent } from '@/components/DashboardContent'
 import { DashboardShell } from '@/components/DashboardShell'
+import { MarketingPage } from './MarketingPage'
 
 export default async function HomePage() {
   const cookieStore = await cookies()
@@ -15,7 +16,7 @@ export default async function HomePage() {
   } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect('/login')
+    return <MarketingPage />
   }
 
   const workspaces = await getWorkspaces()
