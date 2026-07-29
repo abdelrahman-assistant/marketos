@@ -1,6 +1,6 @@
 import { getConnectedAccounts, getPublishableContent, upsertPublishLog } from '@/lib/actions/publishing'
 import { updateContent } from '@/lib/actions/content'
-import { createPost, getPostUrl } from '@/lib/meta/client'
+import { publishToFacebook, publishToInstagram, getFacebookPostUrl } from '@/lib/meta/client'
 import type { ConnectedAccount } from '@/types'
 
 function getConnectedAccount(accounts: ConnectedAccount[], platform?: string) {
@@ -44,15 +44,22 @@ export async function processPublishingQueue(workspaceId: string) {
         throw new Error('Content has no caption or title')
       }
 
-      const post = await createPost(connectedAccount.account_id, connectedAccount.access_token, caption)
+      const mediaUrls = (item as { media_urls?: string[] }).media_urls
+      const result = connectedAccount.platform === 'instagram'
+        ? await publishToInstagram(connectedAccount.account_id, connectedAccount.access_token, caption, mediaUrls?.[0])
+        : await publishToFacebook(connectedAccount.account_id, connectedAccount.access_token, caption, mediaUrls)
 
-      const postUrl = getPostUrl(connectedAccount.account_id, post.id)
+      if (!result.success) throw new Error(result.error || 'Publish failed')
+
+      const postUrl = connectedAccount.platform === 'instagram'
+        ? (result.postUrl || `https://instagram.com/p/${result.postId}/`)
+        : getFacebookPostUrl(connectedAccount.account_id, result.postId!)
 
       await upsertPublishLog({
         content_id: item.id,
         connected_account_id: connectedAccount.id,
         status: 'published',
-        platform_post_id: post.id,
+        platform_post_id: result.postId!,
         platform_post_url: postUrl,
       })
 

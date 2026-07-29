@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import crypto from 'crypto'
+import { getAuthorizationUrl } from '@/lib/meta/oauth'
 
 export async function GET(request: NextRequest) {
   const workspaceId = request.nextUrl.searchParams.get('workspace_id')
@@ -10,18 +11,11 @@ export async function GET(request: NextRequest) {
     return new Response('Missing workspace_id', { status: 400 })
   }
 
-  const appId = process.env.META_APP_ID
-  if (!appId) {
-    return new Response('META_APP_ID not configured', { status: 500 })
-  }
-
   const csrfState = crypto.randomBytes(16).toString('hex')
   const redirectUri = `${request.nextUrl.origin}/api/auth/meta/callback`
+  const authUrl = getAuthorizationUrl(redirectUri, csrfState)
 
-  const apiVersion = process.env.META_API_VERSION || 'v22.0'
-  const response = NextResponse.redirect(
-    `https://www.facebook.com/${apiVersion}/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=pages_show_list,pages_manage_posts,publish_video&state=${csrfState}`,
-  )
+  const response = NextResponse.redirect(authUrl)
 
   response.cookies.set('meta_oauth_state', csrfState, {
     httpOnly: true,

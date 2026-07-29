@@ -1,21 +1,22 @@
 # Current Sprint
 
-Sprint: 1 - Plans & Subscription Management
+Sprint: 2 — Publishing (Meta)
 
 Status:
-✅ Complete — All 6 phases delivered
+🟡 In Progress — Phase A (Meta API client)
 
 Completed:
-- Plans CRUD server actions (admin-plans.ts)
-- Subscription management server actions (admin-subscriptions.ts)
-- Plans CRUD UI (plans/page.tsx)
-- Subscriptions management UI (subscriptions/page.tsx)
-- Sidebar nav items (Plans + Subscriptions)
-- Types pass (tsc --noEmit exits 0)
-- QA checklist verified, retrospective written
+- Sprint 1 delivered: Plans CRUD, Subscriptions management, sidebar nav
 
-Next:
-🟡 Sprint 2 — Publishing Integration (pending Gate 1 runtime verification)
+Active:
+- Phase A: Refactor meta client into types/oauth/publish/accounts modules
+- Phase B: Migration 0021 — publish_status columns on content
+- Phase C: Connected Accounts UI (largely exists)
+- Phase D: Publishing Queue page
+- Phase E: Cron endpoint + service refactor
+- Phase F: Calendar enhancements
+- Phase G: Free user gating (already done)
+- Phase H: Error handling polish
 
 Last Updated:
 2026-07-29

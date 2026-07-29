@@ -1,4 +1,4 @@
-# Sprint 3 — Implementation Tasks
+# Sprint 2 — Implementation Tasks
 
 ## Phase A: Meta API Client (Day 1-2)
 
