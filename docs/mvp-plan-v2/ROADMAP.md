@@ -15,22 +15,21 @@
 | Planning & Campaigns | Phase 11 | Campaign CRUD, content assignment, campaign list |
 | Media Library | Phase 13 | Cloudinary upload, media grid, attach to content |
 | Team Features | Phase 16 | Invite flow, member list, role-based access (Editor/Viewer) |
-| Owner Admin Pages | Extra | Users, Workspaces, Analytics, AI Usage, Audit Logs, Feature Flags, Settings |
+| Publishing — Meta | Phase 9 | Facebook/Instagram auto-publish, publishing queue, connected accounts, calendar status, error handling with token refresh |
+| Payments — Paymob | Phase 10 | Checkout flow, webhook with idempotency, subscription lifecycle (cancel/reactivate/expire), plans page, owner MRR/revenue stats, Paymob config UI |
+| Owner Admin Pages | Extra | Users, Workspaces, Analytics, AI Usage, Audit Logs, Feature Flags, Settings, System Health (real checks) |
 | Subscription Foundation | Extra | `system_settings`, `plan_features`, `subscription_events`, workspace-scoped subscriptions, FeatureService |
 
 ### 🟡 Partially Implemented
 
 | Area | What Exists | What's Missing |
 |------|-------------|----------------|
-| Plans CRUD (Owner) | DB tables, server actions, FeatureService | Owner UI page (removed from foundation phase) |
-| Subscription Mgmt (Owner) | DB tables, server actions | Owner UI page (removed from foundation phase) |
+| Paymob env vars | system_settings config via UI | .env not actually set — needs real Paymob account |
 
 ### ❌ Not Yet Implemented
 
 | Area | Original Phase | Why Critical |
 |------|----------------|-------------|
-| Publishing — Meta | Phase 9 | Core premium feature — reason users pay |
-| Payments — Paymob | Phase 10 | First revenue — validates the business model |
 | Marketing & Landing | Phase 14 | Turn shared calendars into acquisition |
 | Analytics | Phase 15 | Published post metrics, AI insights |
 | Final Polish | Phase 6 | Production quality across all features |
