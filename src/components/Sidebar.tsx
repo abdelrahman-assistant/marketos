@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Image,
   BarChart3,
+  Shield,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 
@@ -32,6 +33,8 @@ const allNavItems = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
+const ownerNavItem = { href: '/owner', label: 'Admin Dashboard', icon: Shield }
+
 // Viewers see limited navigation
 const viewerNavItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -43,9 +46,10 @@ const viewerNavItems = [
 interface SidebarProps {
   workspaceName?: string
   role?: 'owner' | 'editor' | 'viewer' | null
+  isPlatformOwner?: boolean
 }
 
-export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
+export function Sidebar({ workspaceName = 'MarketOS', role, isPlatformOwner }: SidebarProps) {
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -73,13 +77,14 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
       <nav className="flex-1 space-y-1 px-3">
         {navItems.map((item) => {
           const Icon = item.icon
+          const active = isActive(item.href)
           return (
             <Link
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
               className={`flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
-                isActive(item.href)
+                active
                   ? 'bg-[var(--color-primary)] text-white'
                   : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
@@ -89,6 +94,23 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
             </Link>
           )
         })}
+        {isPlatformOwner && (
+          <>
+            <div className="border-t border-[var(--color-border)] my-2" />
+            <Link
+              href={ownerNavItem.href}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
+                pathname.startsWith('/owner')
+                  ? 'bg-[var(--color-primary)] text-white'
+                  : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              <Shield className="h-5 w-5" />
+              {ownerNavItem.label}
+            </Link>
+          </>
+        )}
       </nav>
 
       <div className="border-t border-[var(--color-border)] px-3 py-3 space-y-1">

@@ -64,10 +64,11 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
   }
 
   const isFree = planName === 'free'
+  const isPlatformOwner = user?.email === 'owner@marketos.com'
 
   return (
     <div className="min-h-screen">
-      <Sidebar workspaceName={workspaceName} role={role} />
+      <Sidebar workspaceName={workspaceName} role={role} isPlatformOwner={isPlatformOwner} />
       <main className="lg:pl-64 pt-14 lg:pt-0 min-h-screen">
         {isFree && user && (
           <div className="flex items-center justify-center gap-2 bg-[var(--color-primary)]/5 border-b border-[var(--color-primary)]/10 py-2 px-4">
