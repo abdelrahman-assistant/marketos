@@ -1,22 +1,20 @@
 # Current Sprint
 
-Sprint: 2 — Publishing (Meta)
+Sprint: 3 — Payments (Paymob)
 
 Status:
-🟡 In Progress — Phase A (Meta API client)
+✅ Completed
 
-Completed:
-- Sprint 1 delivered: Plans CRUD, Subscriptions management, sidebar nav
+Delivered:
+- Sprint 1: Plans & Subscriptions CRUD
+- Sprint 2: Publishing — Meta (auto-publish to Facebook/Instagram, queue, calendar integration)
+- Sprint 3: Payments — Paymob (checkout, webhook idempotency, subscription lifecycle, plans page, owner stats)
 
-Active:
-- Phase A: Refactor meta client into types/oauth/publish/accounts modules
-- Phase B: Migration 0021 — publish_status columns on content
-- Phase C: Connected Accounts UI (largely exists)
-- Phase D: Publishing Queue page
-- Phase E: Cron endpoint + service refactor
-- Phase F: Calendar enhancements
-- Phase G: Free user gating (already done)
-- Phase H: Error handling polish
+Remaining Sprints:
+- Sprint 4: Marketing & Landing
+- Sprint 5: Analytics
+- Sprint 6: Final Polish
+- Sprint 7: Production Deployment & Launch 🚀
 
 Last Updated:
 2026-07-29

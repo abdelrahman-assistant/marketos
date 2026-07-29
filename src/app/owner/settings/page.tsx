@@ -1,7 +1,27 @@
 import { Card } from '@/components/ui/Card'
 import { OwnerPageHeader } from '../OwnerPageHeader'
+import { createAdminClient } from '@/lib/supabase/server'
+import { cookies } from 'next/headers'
+import { OwnerSettingsClient } from './OwnerSettingsClient'
 
-export default function OwnerSettingsPage() {
+export default async function OwnerSettingsPage() {
+  const cookieStore = await cookies()
+  const supabase = createAdminClient()
+
+  const { data: settings } = await supabase
+    .from('system_settings')
+    .select('key, value')
+    .in('key', ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id'])
+
+  const paymobConfig = {
+    apiKey: (settings?.find((s: { key: string }) => s.key === 'paymob.api_key')?.value as string) || process.env.PAYMOB_API_KEY || '',
+    hmacSecret: (settings?.find((s: { key: string }) => s.key === 'paymob.hmac_secret')?.value as string) || process.env.PAYMOB_HMAC_SECRET || '',
+    integrationId: (settings?.find((s: { key: string }) => s.key === 'paymob.integration_id')?.value as string) || process.env.PAYMOB_INTEGRATION_ID || '',
+    iframeId: (settings?.find((s: { key: string }) => s.key === 'paymob.iframe_id')?.value as string) || process.env.PAYMOB_IFRAME_ID || '',
+  }
+
+  const hasEnvFallback = !!(process.env.PAYMOB_API_KEY && process.env.PAYMOB_HMAC_SECRET)
+
   return (
     <div>
       <OwnerPageHeader title="Platform Settings" description="Configure global platform settings." />
@@ -19,17 +39,9 @@ export default function OwnerSettingsPage() {
             </div>
           </div>
         </Card>
-        <Card>
-          <h3 className="text-sm font-semibold mb-3">Integrations</h3>
-          <div className="space-y-3">
-            {['Meta API', 'Paymob', 'Cloudinary', 'OpenAI'].map((name) => (
-              <div key={name} className="flex items-center justify-between py-2">
-                <span className="text-sm text-[var(--color-text-primary)]">{name}</span>
-                <span className="text-xs text-[var(--color-success)]">Configured</span>
-              </div>
-            ))}
-          </div>
-        </Card>
+
+        <OwnerSettingsClient initialConfig={paymobConfig} hasEnvFallback={hasEnvFallback} />
+
         <Card>
           <h3 className="text-sm font-semibold mb-3">Danger Zone</h3>
           <p className="text-xs text-[var(--color-text-muted)] mb-3">Actions here are irreversible.</p>

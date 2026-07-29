@@ -174,27 +174,109 @@ export async function generateAiWithLimit(input: AiInput): Promise<{ output: AiO
   }
 }
 
+export async function updatePaymobSettings(settings: {
+  apiKey: string
+  hmacSecret: string
+  integrationId: string
+  iframeId: string
+}) {
+  const { supabase, user } = await requireUser()
+
+  const { data: isAdmin } = await supabase.rpc('is_platform_admin')
+  if (!isAdmin) throw new Error('Forbidden')
+
+  const entries = [
+    { key: 'paymob.api_key', value: settings.apiKey },
+    { key: 'paymob.hmac_secret', value: settings.hmacSecret },
+    { key: 'paymob.integration_id', value: settings.integrationId },
+    { key: 'paymob.iframe_id', value: settings.iframeId },
+  ]
+
+  for (const entry of entries) {
+    const { error } = await supabase
+      .from('system_settings')
+      .upsert(
+        { key: entry.key, value: entry.value, type: 'string', updated_by: user.id, updated_at: new Date().toISOString() },
+        { onConflict: 'key' },
+      )
+
+    if (error) throw new Error(error.message)
+  }
+}
+
 export async function cancelSubscription() {
   const { supabase, user } = await requireUser()
 
   const { data: sub } = await supabase
     .from('subscriptions')
-    .select('id, expires_at')
+    .select('id, expires_at, plan_id')
     .eq('user_id', user.id)
     .eq('status', 'active')
     .maybeSingle()
 
   if (!sub) throw new Error('No active subscription found')
 
+  const expiresAt = sub.expires_at || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+
   const { error } = await supabase
     .from('subscriptions')
     .update({
       status: 'canceled',
       canceled_at: new Date().toISOString(),
-      expires_at: sub.expires_at || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      expires_at: expiresAt,
     })
     .eq('id', sub.id)
 
   if (error) throw new Error(error.message)
+
+  await supabase.from('subscription_events').insert({
+    subscription_id: sub.id,
+    event_type: 'canceled',
+    from_status: 'active',
+    to_status: 'canceled',
+    created_by: user.id,
+    metadata: { reason: 'user_canceled' },
+  })
+
+  revalidatePath('/', 'layout')
+}
+
+export async function reactivateSubscription() {
+  const { supabase, user } = await requireUser()
+
+  const { data: sub } = await supabase
+    .from('subscriptions')
+    .select('id, plan_id, expires_at')
+    .eq('user_id', user.id)
+    .eq('status', 'canceled')
+    .maybeSingle()
+
+  if (!sub) throw new Error('No canceled subscription found')
+
+  const now = new Date()
+  const expiresAt = sub.expires_at && new Date(sub.expires_at) > now
+    ? sub.expires_at
+    : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+
+  const { error } = await supabase
+    .from('subscriptions')
+    .update({
+      status: 'active',
+      expires_at: expiresAt,
+      canceled_at: null,
+    })
+    .eq('id', sub.id)
+
+  if (error) throw new Error(error.message)
+
+  await supabase.from('subscription_events').insert({
+    subscription_id: sub.id,
+    event_type: 'reactivated',
+    from_status: 'canceled',
+    to_status: 'active',
+    created_by: user.id,
+    metadata: { reason: 'user_reactivated' },
+  })
+
   revalidatePath('/', 'layout')
 }

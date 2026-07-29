@@ -1,15 +1,36 @@
 import crypto from 'crypto'
+import { createAdminClient } from '@/lib/supabase/server'
+import type { PaymobConfig } from './types'
 
 const PAYMOB_API = 'https://accept.paymob.com/api'
 
-function getConfig() {
-  const apiKey = process.env.PAYMOB_API_KEY
-  const hmacSecret = process.env.PAYMOB_HMAC_SECRET
-  const integrationId = process.env.PAYMOB_INTEGRATION_ID
-  const iframeId = process.env.PAYMOB_IFRAME_ID
+async function getConfig(): Promise<PaymobConfig> {
+  let apiKey = process.env.PAYMOB_API_KEY
+  let hmacSecret = process.env.PAYMOB_HMAC_SECRET
+  let integrationId = process.env.PAYMOB_INTEGRATION_ID
+  let iframeId = process.env.PAYMOB_IFRAME_ID
 
   if (!apiKey || !hmacSecret || !integrationId || !iframeId) {
-    throw new Error('PAYMOB_API_KEY, PAYMOB_HMAC_SECRET, PAYMOB_INTEGRATION_ID, and PAYMOB_IFRAME_ID must be set')
+    const supabase = createAdminClient()
+    const { data: settings } = await supabase
+      .from('system_settings')
+      .select('key, value')
+      .in('key', ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id'])
+
+    if (settings) {
+      for (const s of settings) {
+        const val = s.value as string
+        if (!val) continue
+        if (s.key === 'paymob.api_key') apiKey = val
+        else if (s.key === 'paymob.hmac_secret') hmacSecret = val
+        else if (s.key === 'paymob.integration_id') integrationId = val
+        else if (s.key === 'paymob.iframe_id') iframeId = val
+      }
+    }
+  }
+
+  if (!apiKey || !hmacSecret || !integrationId || !iframeId) {
+    throw new Error('PAYMOB_API_KEY, PAYMOB_HMAC_SECRET, PAYMOB_INTEGRATION_ID, and PAYMOB_IFRAME_ID must be set in env or system_settings')
   }
 
   return { apiKey, hmacSecret, integrationId: parseInt(integrationId, 10), iframeId }
@@ -55,7 +76,7 @@ async function paymobFetch(url: string, body: Record<string, unknown>): Promise<
 }
 
 export async function createPaymentIntent(planName: string, userEmail?: string, userName?: string): Promise<{ checkoutUrl: string; paymentId: string }> {
-  const config = getConfig()
+  const config = await getConfig()
   const amountCents = PAYMOB_PLANS[planName]
   if (!amountCents) throw new Error(`Unknown plan: ${planName}`)
 
@@ -103,8 +124,8 @@ export async function createPaymentIntent(planName: string, userEmail?: string, 
   return { checkoutUrl, paymentId: order.id.toString() }
 }
 
-export function verifyWebhookHmac(body: string, receivedHmac: string): boolean {
-  const { hmacSecret } = getConfig()
-  const calculated = crypto.createHmac('sha512', hmacSecret).update(body).digest('hex')
+export async function verifyWebhookHmac(body: string, receivedHmac: string): Promise<boolean> {
+  const config = await getConfig()
+  const calculated = crypto.createHmac('sha512', config.hmacSecret).update(body).digest('hex')
   return calculated === receivedHmac
 }

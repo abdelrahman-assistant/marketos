@@ -1,17 +1,11 @@
 import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { OwnerPageHeader } from '../OwnerPageHeader'
+import { getSystemHealth } from '@/lib/actions/system-health'
 
-const checks = [
-  { name: 'Supabase Database', status: 'healthy' as const, detail: 'Connected' },
-  { name: 'Supabase Auth', status: 'healthy' as const, detail: 'Operational' },
-  { name: 'Cloudinary CDN', status: 'healthy' as const, detail: 'Connected' },
-  { name: 'Meta Graph API', status: 'degraded' as const, detail: 'Rate limit at 72%' },
-  { name: 'Paymob Gateway', status: 'healthy' as const, detail: 'Connected' },
-  { name: 'Email Service', status: 'unknown' as const, detail: 'Not configured' },
-]
+export default async function OwnerSystemHealthPage() {
+  const checks = await getSystemHealth()
 
-export default function OwnerSystemHealthPage() {
   const icon = (status: string) => {
     if (status === 'healthy') return <CheckCircle className="h-4 w-4 text-[var(--color-success)]" />
     if (status === 'degraded') return <AlertTriangle className="h-4 w-4 text-[var(--color-warning)]" />
@@ -20,7 +14,7 @@ export default function OwnerSystemHealthPage() {
 
   const healthy = checks.filter((c) => c.status === 'healthy').length
   const degraded = checks.filter((c) => c.status === 'degraded').length
-  const down = checks.filter((c) => c.status === 'unknown').length
+  const down = checks.filter((c) => c.status !== 'healthy' && c.status !== 'degraded').length
 
   return (
     <div>
@@ -35,7 +29,7 @@ export default function OwnerSystemHealthPage() {
           <p className="text-xl font-bold text-[var(--color-warning)]">{degraded}</p>
         </Card>
         <Card>
-          <p className="text-xs text-[var(--color-text-muted)] mb-1">Down</p>
+          <p className="text-xs text-[var(--color-text-muted)] mb-1">Down / Unconfigured</p>
           <p className="text-xl font-bold text-[var(--color-danger)]">{down}</p>
         </Card>
       </div>

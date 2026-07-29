@@ -19,6 +19,7 @@ import {
   Image,
   BarChart3,
   Shield,
+  CreditCard,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 
@@ -30,6 +31,7 @@ const allNavItems = [
   { href: '/planning', label: 'Planning', icon: ClipboardList },
   { href: '/media', label: 'Media', icon: Image },
   { href: '/insights', label: 'Insights', icon: BarChart3 },
+  { href: '/plans', label: 'Plans', icon: CreditCard },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 

@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { cookies } from 'next/headers'
 
 async function getRpcClient() {
@@ -151,15 +151,35 @@ export interface AdminPayment {
 }
 
 export async function getAdminPayments(): Promise<AdminPayment[]> {
-  const subs = await getAdminSubscriptions()
-  return subs.map((s) => ({
-    id: s.userId,
-    userEmail: s.userEmail,
-    amount: s.amount,
-    plan: s.plan,
-    status: s.status === 'active' ? 'completed' : s.status,
-    date: s.startedAt,
-  }))
+  try {
+    const supabase = createAdminClient()
+    const { data } = await supabase
+      .from('payments')
+      .select(`
+        id, amount_egp, status, created_at, completed_at,
+        subscriptions!inner(plan_id, plans!inner(name), users!inner(email))
+      `)
+      .order('created_at', { ascending: false })
+      .limit(100)
+
+    if (!data) return []
+
+    return data.map((p: Record<string, unknown>) => {
+      const sub = p.subscriptions as Record<string, unknown> || {}
+      const plan = sub.plans as Record<string, unknown> || {}
+      const user = sub.users as Record<string, unknown> || {}
+      return {
+        id: p.id as string,
+        userEmail: (user.email as string) || null,
+        amount: (p.amount_egp as number) || 0,
+        plan: (plan.name as string) || '',
+        status: (p.status as string) || '',
+        date: (p.completed_at as string) || (p.created_at as string) || '',
+      }
+    })
+  } catch {
+    return []
+  }
 }
 
 export async function getAdminAiUsage() {

@@ -98,6 +98,20 @@ export interface SubscriptionEvent {
   created_at: string
 }
 
+export interface PaymentRecord {
+  id: string
+  subscription_id: string
+  user_id: string
+  provider: string
+  order_id: string | null
+  amount_egp: number
+  currency: string
+  status: 'pending' | 'completed' | 'failed' | 'refunded'
+  metadata: Record<string, unknown>
+  created_at: string
+  completed_at: string | null
+}
+
 export interface SystemSetting {
   id: string
   key: string

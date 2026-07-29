@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { UpgradeBadge } from '@/components/UpgradeOverlay'
-import { cancelSubscription } from '@/lib/actions/billing'
+import { cancelSubscription, reactivateSubscription } from '@/lib/actions/billing'
 import { disconnectAccount } from '@/lib/actions/publishing'
 import { MembersSection } from './MembersSection'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
@@ -47,6 +47,7 @@ export default function SettingsClient({
   const [disconnecting, setDisconnecting] = useState<string | null>(null)
   const [subscribing, setSubscribing] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState(false)
+  const [reactivating, setReactivating] = useState(false)
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
 
   const handleDisconnect = useCallback(async (id: string) => {
@@ -85,6 +86,18 @@ export default function SettingsClient({
       toast('error', 'Failed to start payment')
     } finally {
       setSubscribing(null)
+    }
+  }, [toast])
+
+  const handleReactivate = useCallback(async () => {
+    setReactivating(true)
+    try {
+      await reactivateSubscription()
+      toast('success', 'Subscription reactivated')
+    } catch {
+      toast('error', 'Failed to reactivate subscription')
+    } finally {
+      setReactivating(false)
     }
   }, [toast])
 
@@ -215,7 +228,7 @@ export default function SettingsClient({
         </div>
 
         {/* Subscription Management */}
-        {subscription.status !== 'active' && subscription.status !== 'pending' ? null : (
+        {subscription.status === 'pending' ? null : (
           <div>
             <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Subscription</h2>
             <Card>
@@ -223,12 +236,17 @@ export default function SettingsClient({
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className={`inline-block h-2 w-2 rounded-full ${
-                      subscription.status === 'active' ? 'bg-[var(--color-success)]' : 'bg-[var(--color-warning)]'
+                      subscription.status === 'active' ? 'bg-[var(--color-success)]' :
+                      subscription.status === 'canceled' ? 'bg-[var(--color-warning)]' :
+                      'bg-[var(--color-text-muted)]'
                     }`} />
                     <p className="text-sm font-medium text-[var(--color-text-primary)] capitalize">{subscription.status}</p>
                   </div>
                   {subscription.expires_at && (
-                    <p className="text-xs text-[var(--color-text-muted)]">Expires {formatDate(subscription.expires_at)}</p>
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      {subscription.status === 'canceled' ? 'Access until ' : 'Expires '}
+                      {formatDate(subscription.expires_at)}
+                    </p>
                   )}
                   {subscription.amount_egp && (
                     <p className="text-xs text-[var(--color-text-muted)]">{subscription.amount_egp} EGP/month</p>
@@ -251,6 +269,12 @@ export default function SettingsClient({
                       </Button>
                     )}
                   </div>
+                )}
+                {subscription.status === 'canceled' && (
+                  <Button variant="primary" loading={reactivating} onClick={handleReactivate}>
+                    <CheckCircle className="h-4 w-4" />
+                    Reactivate
+                  </Button>
                 )}
               </div>
             </Card>
