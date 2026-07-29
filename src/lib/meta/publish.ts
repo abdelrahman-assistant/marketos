@@ -1,7 +1,17 @@
 import type { FacebookPostResponse, InstagramMediaResponse, PublishResult } from './types'
+import { fetchWithTimeout, parseMetaError } from './errors'
 
 const API_VERSION = process.env.META_API_VERSION || 'v22.0'
 const GRAPH_URL = `https://graph.facebook.com/${API_VERSION}`
+
+async function handleMetaResponse(res: Response, label: string): Promise<PublishResult> {
+  if (!res.ok) {
+    const text = await res.text()
+    const classified = parseMetaError(text, res.status)
+    return { success: false, error: classified.message, errorType: classified.type, retryable: classified.retryable }
+  }
+  return { success: true }
+}
 
 export async function publishToFacebook(
   pageId: string,
@@ -10,10 +20,8 @@ export async function publishToFacebook(
   mediaUrls?: string[],
 ): Promise<PublishResult> {
   try {
-    let postId: string
-
     if (mediaUrls && mediaUrls.length > 0) {
-      const res = await fetch(`${GRAPH_URL}/${pageId}/feed`, {
+      const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/feed`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -23,32 +31,30 @@ export async function publishToFacebook(
         }),
       })
 
-      if (!res.ok) {
-        const text = await res.text()
-        return { success: false, error: `Facebook post failed (${res.status}): ${text}` }
-      }
+      const handled = await handleMetaResponse(res, 'Facebook post')
+      if (!handled.success) return handled
 
       const data: FacebookPostResponse = await res.json()
-      postId = data.id
-    } else {
-      const res = await fetch(`${GRAPH_URL}/${pageId}/feed`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, access_token: pageAccessToken }),
-      })
-
-      if (!res.ok) {
-        const text = await res.text()
-        return { success: false, error: `Facebook post failed (${res.status}): ${text}` }
-      }
-
-      const data: FacebookPostResponse = await res.json()
-      postId = data.id
+      return { success: true, postId: data.id, postUrl: getFacebookPostUrl(pageId, data.id) }
     }
 
-    return { success: true, postId, postUrl: getFacebookPostUrl(pageId, postId) }
+    const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/feed`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, access_token: pageAccessToken }),
+    })
+
+    const handled = await handleMetaResponse(res, 'Facebook post')
+    if (!handled.success) return handled
+
+    const data: FacebookPostResponse = await res.json()
+    return { success: true, postId: data.id, postUrl: getFacebookPostUrl(pageId, data.id) }
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown Facebook publish error' }
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { success: false, error: 'Request to Meta timed out. Post will retry automatically.', errorType: 'network_error', retryable: true }
+    }
+    const message = err instanceof Error ? err.message : 'Unknown Facebook publish error'
+    return { success: false, error: message, errorType: 'network_error', retryable: true }
   }
 }
 
@@ -61,7 +67,7 @@ export async function publishToInstagram(
 ): Promise<PublishResult> {
   try {
     if (!mediaUrl) {
-      return { success: false, error: 'Instagram requires media (image or video) to publish' }
+      return { success: false, error: 'Instagram requires media (image or video) to publish', errorType: 'media_error', retryable: false }
     }
 
     const body: Record<string, unknown> = {
@@ -71,49 +77,52 @@ export async function publishToInstagram(
     }
     if (mediaType) body.media_type = mediaType
 
-    const containerRes = await fetch(`${GRAPH_URL}/${instagramAccountId}/media`, {
+    const containerRes = await fetchWithTimeout(`${GRAPH_URL}/${instagramAccountId}/media`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
 
-    if (!containerRes.ok) {
-      const text = await containerRes.text()
-      return { success: false, error: `Instagram container creation failed (${containerRes.status}): ${text}` }
-    }
+    const handled = await handleMetaResponse(containerRes, 'Instagram container creation')
+    if (!handled.success) return handled
 
     const container: InstagramMediaResponse = await containerRes.json()
 
-    const publishRes = await fetch(`${GRAPH_URL}/${instagramAccountId}/media_publish`, {
+    const publishRes = await fetchWithTimeout(`${GRAPH_URL}/${instagramAccountId}/media_publish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ creation_id: container.id, access_token: pageAccessToken }),
     })
 
-    if (!publishRes.ok) {
-      const text = await publishRes.text()
-      return { success: false, error: `Instagram publish failed (${publishRes.status}): ${text}` }
-    }
+    const publishHandled = await handleMetaResponse(publishRes, 'Instagram publish')
+    if (!publishHandled.success) return publishHandled
 
     const result: InstagramMediaResponse = await publishRes.json()
     return { success: true, postId: result.id, postUrl: `https://instagram.com/p/${result.id}/` }
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown Instagram publish error' }
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return { success: false, error: 'Request to Meta timed out. Post will retry automatically.', errorType: 'network_error', retryable: true }
+    }
+    const message = err instanceof Error ? err.message : 'Unknown Instagram publish error'
+    return { success: false, error: message, errorType: 'network_error', retryable: true }
   }
 }
 
 export async function getPostStatus(postId: string, accessToken: string): Promise<{ status: string; error?: string }> {
   try {
-    const res = await fetch(`${GRAPH_URL}/${postId}?fields=status,error&access_token=${accessToken}`)
+    const res = await fetchWithTimeout(`${GRAPH_URL}/${postId}?fields=status,error&access_token=${accessToken}`)
 
     if (!res.ok) {
-      return { status: 'unknown', error: `Failed to check status (${res.status})` }
+      const text = await res.text()
+      const classified = parseMetaError(text, res.status)
+      return { status: 'unknown', error: classified.message }
     }
 
     const data = await res.json()
     return { status: data.status || 'published', error: data.error?.message }
   } catch (err) {
-    return { status: 'unknown', error: err instanceof Error ? err.message : 'Unknown error' }
+    const message = err instanceof Error ? err.message : 'Unknown error'
+    return { status: 'unknown', error: message }
   }
 }
 

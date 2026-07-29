@@ -1,4 +1,5 @@
 import type { MetaTokenResponse } from './types'
+import { fetchWithTimeout } from './errors'
 
 const API_VERSION = process.env.META_API_VERSION || 'v22.0'
 const GRAPH_URL = `https://graph.facebook.com/${API_VERSION}`
@@ -26,7 +27,7 @@ export function getAuthorizationUrl(redirectUri: string, state: string): string 
 export async function exchangeCodeForToken(code: string, redirectUri: string): Promise<MetaTokenResponse> {
   const { appId, appSecret } = getAppCredentials()
 
-  const res = await fetch(`${GRAPH_URL}/oauth/access_token`, {
+  const res = await fetchWithTimeout(`${GRAPH_URL}/oauth/access_token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ client_id: appId, client_secret: appSecret, redirect_uri: redirectUri, code }),
@@ -43,7 +44,7 @@ export async function exchangeCodeForToken(code: string, redirectUri: string): P
 export async function exchangeShortLivedForLongLived(shortLivedToken: string): Promise<MetaTokenResponse> {
   const { appId, appSecret } = getAppCredentials()
 
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     `${GRAPH_URL}/oauth/access_token?grant_type=fb_exchange_token&client_id=${appId}&client_secret=${appSecret}&fb_exchange_token=${shortLivedToken}`,
   )
 
@@ -56,7 +57,7 @@ export async function exchangeShortLivedForLongLived(shortLivedToken: string): P
 }
 
 export async function refreshToken(token: string): Promise<MetaTokenResponse> {
-  const res = await fetch(`${GRAPH_URL}/oauth/access_token?grant_type=fb_exchange_token&fb_exchange_token=${token}`)
+  const res = await fetchWithTimeout(`${GRAPH_URL}/oauth/access_token?grant_type=fb_exchange_token&fb_exchange_token=${token}`)
 
   if (!res.ok) {
     const text = await res.text()
@@ -69,7 +70,7 @@ export async function refreshToken(token: string): Promise<MetaTokenResponse> {
 export async function revokeToken(token: string): Promise<void> {
   const { appId } = getAppCredentials()
 
-  const res = await fetch(`${GRAPH_URL}/${appId}/permissions?access_token=${token}`, {
+  const res = await fetchWithTimeout(`${GRAPH_URL}/${appId}/permissions?access_token=${token}`, {
     method: 'DELETE',
   })
 

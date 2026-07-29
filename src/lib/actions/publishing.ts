@@ -1,7 +1,7 @@
 'use server'
 
 import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
-import { publishToFacebook, publishToInstagram, getFacebookPostUrl } from '@/lib/meta/client'
+import { publishToFacebook, publishToInstagram, getFacebookPostUrl, validateContentLength, refreshToken } from '@/lib/meta/client'
 import type { ConnectedAccount, PublishLog, Content } from '@/types'
 
 export async function getConnectedAccounts(workspaceId: string): Promise<ConnectedAccount[]> {
@@ -89,7 +89,7 @@ export async function getPublishableContent(workspaceId: string): Promise<Conten
   const { supabase } = await requireUser()
 
   const now = new Date().toISOString()
-  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
   const { data } = await supabase
     .from('content')
@@ -98,7 +98,7 @@ export async function getPublishableContent(workspaceId: string): Promise<Conten
     .eq('status', 'scheduled')
     .is('deleted_at', null)
     .lte('scheduled_at', now)
-    .gte('scheduled_at', yesterday)
+    .gte('scheduled_at', sevenDaysAgo)
 
   return (data || []) as Content[]
 }
@@ -137,6 +137,10 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
     throw new Error('No connected Facebook or Instagram account')
   }
 
+  if (connectedAccount.token_expires_at && new Date(connectedAccount.token_expires_at).getTime() < Date.now()) {
+    throw new Error('Your Facebook connection expired. Reconnect to publish.')
+  }
+
   const { data: content } = await supabase
     .from('content')
     .select('*')
@@ -146,22 +150,51 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
   if (!content) throw new Error('Content not found')
 
   try {
+    const c = content as Content
+    const caption = c.caption || c.title || ''
+    const platform = connectedAccount.platform
+
+    const lengthError = validateContentLength(platform, caption, c.title)
+    if (lengthError) throw new Error(lengthError)
+
+    const mediaUrls = c.media_urls
+    if (platform === 'instagram' && (!mediaUrls || mediaUrls.length === 0)) {
+      throw new Error('Instagram requires media (image or video) to publish')
+    }
+
     await upsertPublishLog({
       content_id: contentId,
       connected_account_id: connectedAccount.id,
       status: 'publishing',
     })
 
-    const c = content as Content
-    const caption = c.caption || c.title || ''
-    const mediaUrls = c.media_urls
-    const result = connectedAccount.platform === 'instagram'
-      ? await publishToInstagram(connectedAccount.account_id, connectedAccount.access_token, caption, mediaUrls?.[0])
-      : await publishToFacebook(connectedAccount.account_id, connectedAccount.access_token, caption, mediaUrls)
+    let accessToken = connectedAccount.access_token
 
-    if (!result.success) throw new Error(result.error || 'Publish failed')
+    const result = platform === 'instagram'
+      ? await publishToInstagram(connectedAccount.account_id, accessToken, caption, mediaUrls?.[0])
+      : await publishToFacebook(connectedAccount.account_id, accessToken, caption, mediaUrls)
 
-    const postUrl = connectedAccount.platform === 'instagram'
+    if (!result.success) {
+      if (result.errorType === 'token_expired') {
+        try {
+          const refreshed = await refreshToken(accessToken)
+          accessToken = refreshed.access_token
+          const retryResult = platform === 'instagram'
+            ? await publishToInstagram(connectedAccount.account_id, accessToken, caption, mediaUrls?.[0])
+            : await publishToFacebook(connectedAccount.account_id, accessToken, caption, mediaUrls)
+          if (!retryResult.success) throw new Error(retryResult.error || 'Publish failed after token refresh')
+          result.success = retryResult.success
+          result.postId = retryResult.postId
+          result.postUrl = retryResult.postUrl
+        } catch {
+          throw new Error('Your Facebook connection expired. Reconnect to publish.')
+        }
+      } else {
+        throw new Error(result.error || 'Publish failed')
+      }
+    }
+
+    const postUrl = platform === 'instagram'
       ? (result.postUrl || `https://instagram.com/p/${result.postId}/`)
       : getFacebookPostUrl(connectedAccount.account_id, result.postId!)
 

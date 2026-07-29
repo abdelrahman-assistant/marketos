@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Save, Trash2, ArrowLeft, AlertCircle, ClipboardList, Image as ImageIcon, X, Eye } from 'lucide-react'
+import { Save, Trash2, ArrowLeft, AlertCircle, ClipboardList, Image as ImageIcon, X, Eye, Send, CheckCircle, ExternalLink, RefreshCw } from 'lucide-react'
 import { PlatformSelector } from './PlatformSelector'
 import { StatusBadge } from './StatusBadge'
 import { AiToolbar } from './AiToolbar'
@@ -9,11 +9,13 @@ import { AiSuggestionDrawer } from './AiSuggestionDrawer'
 import { MediaBrowser } from './MediaBrowser'
 import { useAutosave } from '@/hooks/useAutosave'
 import { useToast } from './ui/Toast'
+import { Button } from './ui/Button'
 import { updateContent, softDeleteContent } from '@/lib/actions/content'
 import { getStrategy } from '@/lib/actions/strategy'
 import { getCampaigns } from '@/lib/actions/campaign'
 import { generateAiWithLimit } from '@/lib/actions/billing'
-import type { Content, Campaign } from '@/types'
+import { getPublishLogsForContent, publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
+import type { Content, Campaign, PublishLog, ConnectedAccount } from '@/types'
 import type { AiActionType } from '@/lib/ai/types'
 
 const statuses = ['idea', 'draft', 'ready', 'scheduled', 'published', 'archived']
@@ -31,13 +33,14 @@ interface ContentEditorProps {
   content: Content
   workspaceId: string
   readOnly?: boolean
+  canPublish?: boolean
   onBack?: () => void
   onDelete: (id: string) => void
   onUpdate: (id: string, updates: Partial<Content>) => void
   onRestore: (id: string) => Promise<void>
 }
 
-export function ContentEditor({ content, workspaceId, readOnly = false, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
+export function ContentEditor({ content, workspaceId, readOnly = false, canPublish = false, onBack, onDelete, onUpdate, onRestore }: ContentEditorProps) {
   const [title, setTitle] = useState(content.title)
   const [caption, setCaption] = useState(content.caption)
   const [platform, setPlatform] = useState<string>(content.platform)
@@ -54,6 +57,9 @@ export function ContentEditor({ content, workspaceId, readOnly = false, onBack, 
   const [mediaUrls, setMediaUrls] = useState<string[]>(content.media_urls || [])
   const [showMediaBrowser, setShowMediaBrowser] = useState(false)
 
+  const [publishLog, setPublishLog] = useState<PublishLog | null>(null)
+  const [publishingNow, setPublishingNow] = useState(false)
+  const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
   const [aiLoading, setAiLoading] = useState<AiActionType | null>(null)
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([])
   const [aiError, setAiError] = useState<string | null>(null)
@@ -62,6 +68,15 @@ export function ContentEditor({ content, workspaceId, readOnly = false, onBack, 
   const brandContextRef = useRef('')
 
   const { toast } = useToast()
+
+  useEffect(() => {
+    getPublishLogsForContent(content.id).then((logs) => {
+      if (logs.length > 0) setPublishLog(logs[0])
+    }).catch(() => {})
+    if (canPublish) {
+      getConnectedAccounts(workspaceId).then(setConnectedAccounts).catch(() => {})
+    }
+  }, [content.id, workspaceId, canPublish])
 
   useEffect(() => {
     getStrategy(workspaceId).then((strategy) => {
@@ -205,11 +220,51 @@ export function ContentEditor({ content, workspaceId, readOnly = false, onBack, 
             </button>
           )}
           <StatusBadge status={status} />
+          {publishLog && (
+            <div className="flex items-center gap-1.5">
+              {publishLog.status === 'published' && <CheckCircle className="h-3.5 w-3.5 text-[var(--color-success)]" />}
+              {publishLog.status === 'failed' && <AlertCircle className="h-3.5 w-3.5 text-[var(--color-danger)]" />}
+              {(publishLog.status === 'queued' || publishLog.status === 'publishing') && <RefreshCw className="h-3.5 w-3.5 text-[var(--color-warning)] animate-spin" />}
+              <span className="text-xs text-[var(--color-text-muted)] capitalize">{publishLog.status}</span>
+              {publishLog.platform_post_url && (
+                <a href={publishLog.platform_post_url} target="_blank" rel="noopener noreferrer"
+                  className="text-xs text-[var(--color-primary)] hover:underline flex items-center gap-0.5">
+                  View post <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+              {publishLog.status === 'failed' && publishLog.error_message && (
+                <span className="text-xs text-[var(--color-danger)] ml-1" title={publishLog.error_message}>
+                  {publishLog.error_message.length > 40 ? publishLog.error_message.slice(0, 40) + '…' : publishLog.error_message}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
           {!readOnly && (
             <>
+              {(status === 'ready' || status === 'scheduled') && canPublish && connectedAccounts.some((a) => a.status === 'connected') && (
+                <Button variant="primary" loading={publishingNow} onClick={async () => {
+                  setPublishingNow(true)
+                  try {
+                    await publishSingleItem(content.id, workspaceId)
+                    const log = await getPublishLogsForContent(content.id)
+                    if (log.length > 0) setPublishLog(log[0])
+                    toast('success', 'Published successfully')
+                    setStatus('published')
+                  } catch (e) {
+                    toast('error', e instanceof Error ? e.message : 'Failed to publish')
+                    const log = await getPublishLogsForContent(content.id)
+                    if (log.length > 0) setPublishLog(log[0])
+                  } finally {
+                    setPublishingNow(false)
+                  }
+                }}>
+                  <Send className="h-4 w-4" />
+                  Publish now
+                </Button>
+              )}
               <div className="flex items-center gap-1.5 text-xs">
                 {saveStatus === 'saving' && (
                   <span className="text-[var(--color-text-muted)] flex items-center gap-1">
@@ -222,7 +277,7 @@ export function ContentEditor({ content, workspaceId, readOnly = false, onBack, 
                 )}
                 {saveStatus === 'error' && (
                   <span className="text-[var(--color-danger)] flex items-center gap-1">
-                    < AlertCircle className="h-3 w-3" />
+                    <AlertCircle className="h-3 w-3" />
                     Save failed
                   </span>
                 )}

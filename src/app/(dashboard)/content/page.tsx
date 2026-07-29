@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getWorkspaceRole } from '@/lib/actions/members'
+import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { ContentPage } from '@/components/ContentPage'
 
 export default async function ContentPageWrapper() {
@@ -32,6 +33,8 @@ export default async function ContentPageWrapper() {
   }
 
   const role = workspaceId ? await getWorkspaceRole(workspaceId) : null
+  const planInfo = workspaceId ? await getCurrentPlanInfo() : null
+  const canPublish = planInfo?.plan?.has_publishing ?? false
 
-  return <ContentPage workspaceId={workspaceId} role={role} />
+  return <ContentPage workspaceId={workspaceId} role={role} canPublish={canPublish} />
 }

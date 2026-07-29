@@ -52,6 +52,8 @@ export interface PublishResult {
   postId?: string
   postUrl?: string
   error?: string
+  errorType?: 'token_expired' | 'rate_limited' | 'permission_error' | 'content_too_long' | 'duplicate' | 'media_error' | 'network_error' | 'platform_unavailable' | 'unknown'
+  retryable?: boolean
 }
 
 export interface AccountInfo {

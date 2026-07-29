@@ -1,16 +1,7 @@
--- 0021: Publishing foundation — publish tracking columns, RLS on existing tables
+-- 0021: Publishing foundation — publish_logs table, RLS, indexes, token_expires_at
 
--- Add publish tracking columns to content table
-ALTER TABLE public.content
-  ADD COLUMN IF NOT EXISTS publish_status TEXT DEFAULT NULL CHECK (publish_status IN ('queued', 'publishing', 'published', 'failed')),
-  ADD COLUMN IF NOT EXISTS publish_error TEXT DEFAULT NULL,
-  ADD COLUMN IF NOT EXISTS published_url TEXT DEFAULT NULL;
-
--- Ensure connected_accounts table has all required columns
 ALTER TABLE public.connected_accounts
-  ADD COLUMN IF NOT EXISTS token_expires_at TIMESTAMPTZ,
-  ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMPTZ,
-  ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+  ADD COLUMN IF NOT EXISTS token_expires_at TIMESTAMPTZ;
 
 -- Ensure publish_logs table exists
 CREATE TABLE IF NOT EXISTS public.publish_logs (
@@ -107,8 +98,6 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
--- Index for queue processing
-CREATE INDEX IF NOT EXISTS idx_content_publish_status ON public.content(publish_status) WHERE publish_status IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_content_scheduled_publish ON public.content(workspace_id, scheduled_at, status) WHERE status = 'scheduled' AND deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_publish_logs_content ON public.publish_logs(content_id);
 CREATE INDEX IF NOT EXISTS idx_publish_logs_status ON public.publish_logs(status);

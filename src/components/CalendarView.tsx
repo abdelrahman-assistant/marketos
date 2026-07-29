@@ -4,8 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ChevronLeft, ChevronRight, CalendarDays,
-  Clock, X, ExternalLink, CheckCircle, Send,
-  List, LayoutGrid, Calendar as CalendarIcon,
+  Clock, X, ExternalLink, CheckCircle, Send, AlertCircle,
+  List, LayoutGrid, Calendar as CalendarIcon, RefreshCw,
 } from 'lucide-react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
@@ -18,9 +18,9 @@ import { UpgradeOverlay } from './UpgradeOverlay'
 import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel, getPlatformColor } from './PlatformSelector'
 import { getScheduledContent, updateContent } from '@/lib/actions/content'
-import { publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
+import { publishSingleItem, getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
 import { getAiTimeSuggestions } from '@/lib/actions/calendar'
-import type { Content, ConnectedAccount } from '@/types'
+import type { Content, ConnectedAccount, PublishLog } from '@/types'
 import type { TimeSuggestion } from '@/lib/actions/calendar'
 
 const VIEWS = ['month', 'week', 'list'] as const
@@ -91,14 +91,23 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   const [publishingMeta, setPublishingMeta] = useState<string | null>(null)
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
   const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
+  const [publishLogs, setPublishLogs] = useState<Map<string, PublishLog>>(new Map())
   const [view, setView] = useState<ViewType>('month')
   const [suggestions, setSuggestions] = useState<TimeSuggestion[]>([])
   const { toast } = useToast()
 
   const fetchContents = useCallback(async (start: string, end: string) => {
     try {
-      const data = await getScheduledContent(workspaceId, start, end)
+      const [data, logs] = await Promise.all([
+        getScheduledContent(workspaceId, start, end),
+        getPublishLogsByWorkspace(workspaceId),
+      ])
       setContents(data)
+      const logMap = new Map<string, PublishLog>()
+      for (const log of logs) {
+        if (!logMap.has(log.content_id)) logMap.set(log.content_id, log)
+      }
+      setPublishLogs(logMap)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load calendar')
@@ -209,6 +218,12 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
     setPublishingMeta(content.id)
     try {
       await publishSingleItem(content.id, workspaceId)
+      const logs = await getPublishLogsByWorkspace(workspaceId)
+      const logMap = new Map<string, PublishLog>()
+      for (const log of logs) {
+        if (!logMap.has(log.content_id)) logMap.set(log.content_id, log)
+      }
+      setPublishLogs(logMap)
       const updated = { ...content, status: 'published' as const, published_at: new Date().toISOString() }
       setContents((prev) => prev.map((c) => c.id === content.id ? updated : c))
       setSelectedContent(updated)
@@ -242,6 +257,22 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
       setPublishing(null)
     }
   }, [refreshFCEvent, router, toast])
+
+  function getPublishStatus(contentId: string) {
+    return publishLogs.get(contentId)?.status || null
+  }
+
+  function getPublishLogForContent(contentId: string) {
+    return publishLogs.get(contentId) || null
+  }
+
+  function eventClassNames(arg: { event: { id: string } }) {
+    const status = getPublishStatus(arg.event.id)
+    if (status === 'published') return ['publish-status-published']
+    if (status === 'failed') return ['publish-status-failed']
+    if (status === 'publishing' || status === 'queued') return ['publish-status-queued']
+    return []
+  }
 
   const scheduledCount = contents.filter((c) => c.status === 'scheduled').length
   const publishedCount = contents.filter((c) => c.status === 'published').length
@@ -362,6 +393,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
             datesSet={handleDatesSet as any}
             eventClick={handleEventClick as any}
             eventDrop={handleEventDrop as any}
+            eventClassNames={eventClassNames as any}
             editable={true}
             eventDragMinDistance={10}
             height="auto"
@@ -431,6 +463,56 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
                   )}
                 </div>
 
+                {(() => {
+                  const pubLog = getPublishLogForContent(selectedContent.id)
+                  if (pubLog && pubLog.status === 'published') {
+                    return (
+                      <div className="flex items-center gap-2 p-3 rounded-[var(--radius-md)] bg-[var(--color-success)]/10 mb-2">
+                        <CheckCircle className="h-4 w-4 text-[var(--color-success)] shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium text-[var(--color-success)]">Published</p>
+                          {pubLog.platform_post_url && (
+                            <a href={pubLog.platform_post_url} target="_blank" rel="noopener noreferrer"
+                              className="text-xs text-[var(--color-primary)] hover:underline truncate block">
+                              View post →
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  }
+                  if (pubLog && pubLog.status === 'failed') {
+                    return (
+                      <div className="flex items-center gap-2 p-3 rounded-[var(--radius-md)] bg-[var(--color-danger)]/10 mb-2">
+                        <AlertCircle className="h-4 w-4 text-[var(--color-danger)] shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium text-[var(--color-danger)]">Failed</p>
+                          {pubLog.error_message && (
+                            <p className="text-xs text-[var(--color-danger)] mt-0.5 break-words">{pubLog.error_message}</p>
+                          )}
+                          {canPublish && (
+                            <button onClick={() => handlePublishNow(selectedContent)}
+                              className="text-xs font-medium text-[var(--color-primary)] hover:underline mt-1 cursor-pointer">
+                              Retry publish
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  }
+                  if (pubLog && (pubLog.status === 'queued' || pubLog.status === 'publishing')) {
+                    return (
+                      <div className="flex items-center gap-2 p-3 rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 mb-2">
+                        <RefreshCw className="h-4 w-4 text-[var(--color-warning)] animate-spin shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium text-[var(--color-warning)] capitalize">{pubLog.status}</p>
+                        </div>
+                      </div>
+                    )
+                  }
+                  return null
+                })()}
+
                 <div className="flex flex-col gap-2">
                   <Button
                     variant="secondary"
@@ -481,6 +563,24 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
           </div>
         )}
       </div>
+
+      <style>{`
+        .publish-status-published .fc-event-title::after {
+          content: ' ✓';
+          color: var(--color-success);
+          font-size: 0.7em;
+        }
+        .publish-status-failed .fc-event-title::after {
+          content: ' ✗';
+          color: var(--color-danger);
+          font-size: 0.7em;
+        }
+        .publish-status-queued .fc-event-title::after {
+          content: ' ⟳';
+          color: var(--color-warning);
+          font-size: 0.7em;
+        }
+      `}</style>
     </>
   )
 }
