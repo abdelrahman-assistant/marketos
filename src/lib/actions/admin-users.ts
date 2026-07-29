@@ -1,0 +1,147 @@
+'use server'
+
+import { cookies } from 'next/headers'
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@/lib/supabase/server'
+
+async function getClient() {
+  const cookieStore = await cookies()
+  return createClient(cookieStore)
+}
+
+async function requirePlatformAdmin() {
+  const supabase = await getClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  let isAdmin = false
+  try {
+    const { data } = await supabase.rpc('is_platform_admin')
+    isAdmin = data ?? false
+  } catch {}
+  if (!isAdmin) throw new Error('Forbidden')
+
+  return { supabase, user }
+}
+
+export interface UserListParams {
+  search?: string
+  plan?: string
+  sort?: string
+  order?: string
+  page?: number
+  pageSize?: number
+}
+
+export interface UserListRow {
+  id: string
+  email: string | null
+  display_name: string | null
+  workspace_count: number
+  plan: string
+  status: string
+  created_at: string
+  total_count: number
+}
+
+export async function getUsersList(
+  params: UserListParams = {},
+): Promise<{ data: UserListRow[]; total: number }> {
+  const { supabase } = await requirePlatformAdmin()
+
+  const { data, error } = await supabase.rpc('admin_get_users_list', {
+    p_search: params.search || '',
+    p_plan: params.plan || 'all',
+    p_sort: params.sort || 'created_at',
+    p_order: params.order || 'desc',
+    p_page: params.page || 1,
+    p_page_size: params.pageSize || 20,
+  })
+
+  if (error) throw new Error(error.message)
+
+  const rows: UserListRow[] = (data || []).map((r: Record<string, unknown>) => ({
+    id: r.id as string,
+    email: (r.email as string) || null,
+    display_name: (r.display_name as string) || null,
+    workspace_count: Number(r.workspace_count) || 0,
+    plan: (r.plan as string) || 'Free',
+    status: (r.status as string) || 'active',
+    created_at: r.created_at as string,
+    total_count: Number(r.total_count) || 0,
+  }))
+
+  return { data: rows, total: rows.length > 0 ? rows[0].total_count : 0 }
+}
+
+export interface UserDetail {
+  id: string
+  email: string | null
+  display_name: string | null
+  phone: string | null
+  suspended_at: string | null
+  status: string
+  created_at: string
+  last_sign_in_at: string | null
+  confirmed_at: string | null
+  plan: string
+  plan_price: number
+  workspace_count: number
+  workspaces: Array<{ id: string; name: string; status: string; created_at: string }>
+}
+
+export async function getUserDetail(id: string) {
+  const { supabase } = await requirePlatformAdmin()
+
+  const { data, error } = await supabase.rpc('admin_get_user_detail', { p_id: id })
+  if (error) throw new Error(error.message)
+
+  return data as UserDetail | null
+}
+
+export async function updateUser(id: string, displayName: string) {
+  const { supabase } = await requirePlatformAdmin()
+
+  if (!displayName || displayName.trim().length === 0) throw new Error('Display name is required')
+
+  const { error } = await supabase.rpc('admin_update_user', {
+    p_id: id,
+    p_display_name: displayName.trim(),
+  })
+
+  if (error) throw new Error(error.message)
+
+  revalidateOwnerUsers()
+}
+
+export async function suspendUser(id: string) {
+  const { supabase } = await requirePlatformAdmin()
+
+  const { error } = await supabase.rpc('admin_suspend_user', { p_id: id })
+  if (error) throw new Error(error.message)
+
+  revalidateOwnerUsers()
+}
+
+export async function unsuspendUser(id: string) {
+  const { supabase } = await requirePlatformAdmin()
+
+  const { error } = await supabase.rpc('admin_unsuspend_user', { p_id: id })
+  if (error) throw new Error(error.message)
+
+  revalidateOwnerUsers()
+}
+
+export async function getPlansForFilter(): Promise<string[]> {
+  const supabase = await getClient()
+  try {
+    const { data } = await supabase.from('plans').select('name').order('name')
+    return (data || []).map((p: { name: string }) => p.name)
+  } catch {
+    return ['Free', 'Starter', 'Pro']
+  }
+}
+
+async function revalidateOwnerUsers() {
+  revalidatePath('/owner/users')
+}

@@ -64,7 +64,11 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
   }
 
   const isFree = planName === 'free'
-  const isPlatformOwner = user?.email === 'owner@marketos.com'
+  let isPlatformOwner = false
+  try {
+    const { data: isAdmin } = await supabase.rpc('is_platform_admin')
+    isPlatformOwner = isAdmin ?? false
+  } catch {}
 
   return (
     <div className="min-h-screen">

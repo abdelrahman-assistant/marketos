@@ -52,20 +52,58 @@ export interface Plan {
   storage_mb: number
   has_publishing: boolean
   is_active: boolean
+  trial_days: number
+  sort_order: number
   created_at: string
+  updated_at: string
+  deleted_at: string | null
+  features?: Record<string, unknown>
 }
 
 export interface Subscription {
   id: string
   user_id: string
+  workspace_id: string | null
   plan_id: string
-  status: 'active' | 'canceled' | 'expired' | 'pending'
+  status: 'active' | 'trial' | 'canceled' | 'expired' | 'pending'
   started_at: string
   expires_at: string | null
   canceled_at: string | null
+  trial_started_at: string | null
+  trial_ends_at: string | null
+  grace_period_ends_at: string | null
   payment_provider: string | null
   payment_id: string | null
   amount_egp: number | null
+  deleted_at: string | null
+}
+
+export interface PlanFeature {
+  id?: string
+  plan_id: string
+  feature_key: string
+  feature_value: unknown
+}
+
+export interface SubscriptionEvent {
+  id: string
+  subscription_id: string
+  event_type: string
+  from_status: string | null
+  to_status: string | null
+  from_plan_id: string | null
+  to_plan_id: string | null
+  metadata: Record<string, unknown>
+  created_by: string
+  created_at: string
+}
+
+export interface SystemSetting {
+  id: string
+  key: string
+  value: unknown
+  type: string
+  description: string | null
 }
 
 export interface Lead {

@@ -12,7 +12,13 @@ export async function OwnerShell({ children }: { children: React.ReactNode }) {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')
-  if (user.email !== 'owner@marketos.com') redirect('/')
+
+  let isAdmin = false
+  try {
+    const { data } = await supabase.rpc('is_platform_admin')
+    isAdmin = data ?? false
+  } catch {}
+  if (!isAdmin) redirect('/')
 
   return (
     <div className="min-h-screen">
