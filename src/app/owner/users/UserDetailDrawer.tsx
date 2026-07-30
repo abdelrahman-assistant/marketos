@@ -65,7 +65,7 @@ export function UserDetailDrawer({ userId, onClose }: Props) {
   }, [userId])
 
   return (
-    <Drawer open={!!userId} onClose={onClose} title="User Details">
+    <Drawer open={!!userId} onClose={onClose} title="User Details" wide>
       {loading ? (
         <div className="space-y-4">
           <Skeleton className="h-5 w-32" />

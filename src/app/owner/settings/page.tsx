@@ -1,3 +1,4 @@
+import { AlertCircle } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { OwnerPageHeader } from '../OwnerPageHeader'
 import { createAdminClient } from '@/lib/supabase/server'
@@ -5,13 +6,32 @@ import { cookies } from 'next/headers'
 import { OwnerSettingsClient } from './OwnerSettingsClient'
 
 export default async function OwnerSettingsPage() {
-  const cookieStore = await cookies()
   const supabase = createAdminClient()
 
-  const { data: settings } = await supabase
-    .from('system_settings')
-    .select('key, value')
-    .in('key', ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id'])
+  let settings: { key: string; value: unknown }[] | null = null
+  let error: string | null = null
+
+  try {
+    const { data } = await supabase
+      .from('system_settings')
+      .select('key, value')
+      .in('key', ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id'])
+    settings = data
+  } catch (e) {
+    error = e instanceof Error ? e.message : 'Failed to load settings'
+  }
+
+  if (error) {
+    return (
+      <div>
+        <OwnerPageHeader title="Platform Settings" description="Configure global platform settings." />
+        <div className="flex items-center gap-2 p-4 rounded-[var(--radius-md)] bg-[var(--color-danger)]/10 text-sm text-[var(--color-danger)]">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {error}
+        </div>
+      </div>
+    )
+  }
 
   const paymobConfig = {
     apiKey: (settings?.find((s: { key: string }) => s.key === 'paymob.api_key')?.value as string) || process.env.PAYMOB_API_KEY || '',

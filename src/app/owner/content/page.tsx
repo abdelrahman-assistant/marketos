@@ -92,7 +92,7 @@ function ContentDetailDrawer({ contentId, onClose }: { contentId: string | null;
   }, [contentId])
 
   return (
-    <Drawer open={!!contentId} onClose={onClose} title="Content Details">
+    <Drawer open={!!contentId} onClose={onClose} title="Content Details" wide>
       {loading ? (
         <div className="space-y-3">
           <SkeletonCard />

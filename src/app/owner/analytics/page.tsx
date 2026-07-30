@@ -40,7 +40,7 @@ export default async function OwnerAnalyticsPage() {
   return (
     <div>
       <OwnerPageHeader title="Platform Analytics" description="Aggregated performance metrics across all workspaces." />
-      <div className="grid grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         {stats.map((s) => {
           const Icon = s.icon
           return (

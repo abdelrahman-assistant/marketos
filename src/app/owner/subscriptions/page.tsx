@@ -379,7 +379,7 @@ function SubscriptionDetailDrawer({ subId, onClose }: { subId: string | null; on
   }, [subId])
 
   return (
-    <Drawer open={!!subId} onClose={onClose} title="Subscription Details">
+    <Drawer open={!!subId} onClose={onClose} title="Subscription Details" wide>
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-5 w-full" />)}

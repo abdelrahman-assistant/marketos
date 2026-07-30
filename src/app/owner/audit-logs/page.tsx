@@ -51,7 +51,7 @@ function formatDate(dateStr: string | null) {
 
 function AuditLogDetailDrawer({ log, onClose }: { log: AuditLog | null; onClose: () => void }) {
   return (
-    <Drawer open={!!log} onClose={onClose} title="Audit Log Details">
+    <Drawer open={!!log} onClose={onClose} title="Audit Log Details" wide>
       {log && (
         <div className="space-y-4">
           <div>

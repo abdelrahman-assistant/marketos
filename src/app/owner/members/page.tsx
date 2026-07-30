@@ -98,7 +98,7 @@ function WorkspaceMemberDetailDrawer({
   member: WorkspaceMemberAdminRow | null; onClose: () => void
 }) {
   return (
-    <Drawer open={!!member} onClose={onClose} title="Member Details">
+    <Drawer open={!!member} onClose={onClose} title="Member Details" wide>
       {member && (
         <div className="space-y-4">
           <div>

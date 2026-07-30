@@ -346,7 +346,7 @@ function PlanDetailDrawer({ planId, onClose }: { planId: string | null; onClose:
   }, [planId])
 
   return (
-    <Drawer open={!!planId} onClose={onClose} title="Plan Details">
+    <Drawer open={!!planId} onClose={onClose} title="Plan Details" wide>
       {data ? (
         <div className="space-y-6">
           <div>
