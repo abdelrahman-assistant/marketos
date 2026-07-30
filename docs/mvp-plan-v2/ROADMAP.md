@@ -18,6 +18,9 @@
 | Publishing — Meta | Phase 9 | Facebook/Instagram auto-publish, publishing queue, connected accounts, calendar status, error handling with token refresh |
 | Payments — Paymob | Phase 10 | Checkout flow, webhook with idempotency, subscription lifecycle (cancel/reactivate/expire), plans page, owner MRR/revenue stats, Paymob config UI |
 | Owner Admin Pages | Extra | Users, Workspaces, Analytics, AI Usage, Audit Logs, Feature Flags, Settings, System Health (real checks) |
+| Marketing & Landing | Sprint 4 | Branded share page (JSON-LD, OG/Twitter tags, workspace logo), robots.txt, sitemap.xml, landing page for unauthenticated users, default OG image |
+| Analytics | Sprint 5 | Deterministic analytics from publish_logs, platform breakdown with success rate, 7d/30d/90d presets, AI insights with mock fallback |
+| Final Polish | Sprint 6 | not-found.tsx, focus-visible ring, prefers-reduced-motion, tsc --noEmit clean (0 errors, 0 @ts-ignore), soft delete verified, toast/button/card consistency, 'use client' directives verified |
 | Subscription Foundation | Extra | `system_settings`, `plan_features`, `subscription_events`, workspace-scoped subscriptions, FeatureService |
 
 ### 🟡 Partially Implemented
@@ -30,9 +33,6 @@
 
 | Area | Original Phase | Why Critical |
 |------|----------------|-------------|
-| Marketing & Landing | Phase 14 | Turn shared calendars into acquisition |
-| Analytics | Phase 15 | Published post metrics, AI insights |
-| Final Polish | Phase 6 | Production quality across all features |
 | Production Deployment | — | Running on a real domain for real users |
 
 ## Sprint Plan

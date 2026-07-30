@@ -1,6 +1,8 @@
 export interface AnalyticsOverview {
   totalReach: number
   totalEngagement: number
+  totalPublished: number
+  totalFailed: number
   topPost: { title: string; engagement: number } | null
   bestPlatform: { platform: string; engagement: number } | null
 }
@@ -10,6 +12,8 @@ export interface PlatformMetric {
   reach: number
   engagement: number
   postCount: number
+  failedCount: number
+  successRate: number
 }
 
 export interface TopContentItem {
@@ -26,6 +30,7 @@ export interface MonthlyTrend {
   label: string
   reach: number
   engagement: number
+  published: number
 }
 
 export interface AnalyticsData {
@@ -35,4 +40,4 @@ export interface AnalyticsData {
   monthlyTrends: MonthlyTrend[]
 }
 
-export type DatePreset = 'thisMonth' | 'lastMonth' | 'last3Months' | 'allTime'
+export type DatePreset = '7d' | '30d' | '90d' | 'allTime'

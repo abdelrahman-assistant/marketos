@@ -87,8 +87,8 @@ export function AnalyticsMonthlyTrends({ data, loading }: AnalyticsMonthlyTrends
                 />
               </div>
 
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 left-1/2 -translate-x-1/2 bg-[var(--color-text-primary)] text-[var(--color-surface)] text-[10px] px-2 py-0.5 rounded whitespace-nowrap pointer-events-none z-10">
-                {formatNum(value)}
+              <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-10 left-1/2 -translate-x-1/2 bg-[var(--color-text-primary)] text-[var(--color-surface)] text-[10px] px-2 py-0.5 rounded whitespace-nowrap pointer-events-none z-10">
+                {formatNum(value)}{month.published > 0 ? ` · ${month.published} posts` : ''}
               </div>
 
               <div className="flex items-center gap-0.5">

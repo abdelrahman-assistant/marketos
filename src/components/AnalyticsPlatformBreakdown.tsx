@@ -20,7 +20,7 @@ export function AnalyticsPlatformBreakdown({ data, loading }: AnalyticsPlatformB
     return (
       <div className="space-y-3">
         {Array.from({ length: 2 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 rounded-[var(--radius-lg)]" />
+          <Skeleton key={i} className="h-28 rounded-[var(--radius-lg)]" />
         ))}
       </div>
     )
@@ -63,10 +63,10 @@ export function AnalyticsPlatformBreakdown({ data, loading }: AnalyticsPlatformB
                   <span className="text-xs text-[var(--color-primary)] font-medium">Best</span>
                 )}
               </div>
-              <span className="text-xs text-[var(--color-text-muted)]">{platform.postCount} posts</span>
+              <span className="text-xs text-[var(--color-text-muted)]">{platform.postCount} published</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div>
                 <p className="text-xs text-[var(--color-text-muted)] mb-0.5">Reach</p>
                 <p className="text-sm font-semibold text-[var(--color-text-primary)]">{formatNum(platform.reach)}</p>
@@ -74,6 +74,12 @@ export function AnalyticsPlatformBreakdown({ data, loading }: AnalyticsPlatformB
               <div>
                 <p className="text-xs text-[var(--color-text-muted)] mb-0.5">Engagement</p>
                 <p className="text-sm font-semibold text-[var(--color-text-primary)]">{formatNum(platform.engagement)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)] mb-0.5">Success rate</p>
+                <p className={`text-sm font-semibold ${platform.successRate >= 80 ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}`}>
+                  {platform.successRate}%
+                </p>
               </div>
             </div>
           </div>

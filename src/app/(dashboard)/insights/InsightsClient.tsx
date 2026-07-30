@@ -10,9 +10,9 @@ import { getAnalytics } from '@/lib/actions/analytics'
 import type { AnalyticsData, DatePreset } from '@/lib/analytics/types'
 
 const presets: { value: DatePreset; label: string }[] = [
-  { value: 'thisMonth', label: 'This Month' },
-  { value: 'lastMonth', label: 'Last Month' },
-  { value: 'last3Months', label: 'Last 3 Months' },
+  { value: '7d', label: '7 Days' },
+  { value: '30d', label: '30 Days' },
+  { value: '90d', label: '90 Days' },
   { value: 'allTime', label: 'All Time' },
 ]
 
@@ -23,7 +23,7 @@ interface InsightsClientProps {
 export function InsightsClient({ workspaceId }: InsightsClientProps) {
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [preset, setPreset] = useState<DatePreset>('thisMonth')
+  const [preset, setPreset] = useState<DatePreset>('30d')
 
   const fetchData = useCallback(async (p: DatePreset) => {
     setLoading(true)

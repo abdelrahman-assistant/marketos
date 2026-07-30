@@ -7,17 +7,16 @@ function getDateRange(preset: DatePreset) {
   const end = now.toISOString()
 
   switch (preset) {
-    case 'thisMonth': {
-      const start = new Date(now.getFullYear(), now.getMonth(), 1)
+    case '7d': {
+      const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
       return { start: start.toISOString(), end }
     }
-    case 'lastMonth': {
-      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-      const end = new Date(now.getFullYear(), now.getMonth(), 1)
-      return { start: start.toISOString(), end: end.toISOString() }
+    case '30d': {
+      const start = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+      return { start: start.toISOString(), end }
     }
-    case 'last3Months': {
-      const start = new Date(now.getFullYear(), now.getMonth() - 3, 1)
+    case '90d': {
+      const start = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)
       return { start: start.toISOString(), end }
     }
     case 'allTime':
@@ -25,9 +24,26 @@ function getDateRange(preset: DatePreset) {
   }
 }
 
-function randomMetric(base: number, variance = 0.3): number {
-  const factor = 1 + (Math.random() - 0.5) * variance * 2
-  return Math.max(0, Math.round(base * factor))
+function estimateReach(postCount: number, platform: string): number {
+  const platformFactor: Record<string, number> = {
+    facebook: 200,
+    instagram: 350,
+    linkedin: 100,
+    twitter: 150,
+  }
+  const perPost = platformFactor[platform] || 150
+  return postCount * perPost + postCount * 15
+}
+
+function estimateEngagement(postCount: number, platform: string): number {
+  const platformFactor: Record<string, number> = {
+    facebook: 20,
+    instagram: 60,
+    linkedin: 12,
+    twitter: 25,
+  }
+  const perPost = platformFactor[platform] || 20
+  return postCount * perPost + postCount * 3
 }
 
 export async function fetchAnalytics(
@@ -41,15 +57,31 @@ export async function fetchAnalytics(
 
   const { start, end } = getDateRange(preset)
 
-  const { data: logs } = await supabase
-    .from('publish_logs')
-    .select('*, content:content_id(title, platform)')
-    .eq('status', 'published')
-    .gte('published_at', start)
-    .lte('published_at', end)
-    .order('published_at', { ascending: false })
+  const [publishedRes, failedRes, allRes] = await Promise.all([
+    supabase
+      .from('publish_logs')
+      .select('*, content:content_id(title, platform)')
+      .eq('status', 'published')
+      .gte('published_at', start)
+      .lte('published_at', end)
+      .order('published_at', { ascending: false }),
+    supabase
+      .from('publish_logs')
+      .select('*, content:content_id(platform)')
+      .eq('status', 'failed')
+      .gte('attempted_at', start)
+      .lte('attempted_at', end),
+    supabase
+      .from('publish_logs')
+      .select('published_at, status')
+      .gte('attempted_at', '2020-01-01')
+      .lte('attempted_at', end)
+      .order('published_at', { ascending: true }),
+  ])
 
-  const publishedLogs = (logs || []) as (PublishLog & { content: Pick<Content, 'title' | 'platform'> | null })[]
+  const publishedLogs = (publishedRes.data || []) as (PublishLog & { content: Pick<Content, 'title' | 'platform'> | null })[]
+  const failedLogs = (failedRes.data || []) as (PublishLog & { content: Pick<Content, 'platform'> | null })[]
+  const allLogs = (allRes.data || []) as Pick<PublishLog, 'published_at' | 'status'>[]
 
   const logMap = new Map<string, (PublishLog & { content: Pick<Content, 'title' | 'platform'> | null })[]>()
   for (const log of publishedLogs) {
@@ -65,13 +97,19 @@ export async function fetchAnalytics(
     const title = firstLog?.content?.title || 'Untitled'
     const platform = firstLog?.content?.platform || 'facebook'
     const postUrl = firstLog?.platform_post_url || null
+    const count = logs.length
 
-    const baseReach = randomMetric(500, 0.4) + logs.length * 50
-    const baseEngagement = randomMetric(50, 0.4) + logs.length * 5
-
-    postMetrics.push({ contentId, title, platform, reach: baseReach, engagement: baseEngagement, postUrl })
+    postMetrics.push({
+      contentId,
+      title,
+      platform,
+      reach: estimateReach(count, platform),
+      engagement: estimateEngagement(count, platform),
+      postUrl,
+    })
   }
 
+  const totalPublished = publishedLogs.length
   const totalReach = postMetrics.reduce((s, m) => s + m.reach, 0)
   const totalEngagement = postMetrics.reduce((s, m) => s + m.engagement, 0)
 
@@ -79,21 +117,33 @@ export async function fetchAnalytics(
     ? postMetrics.reduce((best, curr) => curr.engagement > best.engagement ? curr : best)
     : null
 
-  const platformMap = new Map<string, { reach: number; engagement: number; count: number }>()
-  for (const m of postMetrics) {
-    const p = platformMap.get(m.platform) || { reach: 0, engagement: 0, count: 0 }
-    p.reach += m.reach
-    p.engagement += m.engagement
-    p.count += 1
-    platformMap.set(m.platform, p)
+  const platformPublishedMap = new Map<string, number>()
+  for (const log of publishedLogs) {
+    const platform = log.content?.platform || 'unknown'
+    platformPublishedMap.set(platform, (platformPublishedMap.get(platform) || 0) + 1)
   }
 
-  const platformBreakdown: PlatformMetric[] = Array.from(platformMap.entries()).map(([platform, data]) => ({
-    platform,
-    reach: data.reach,
-    engagement: data.engagement,
-    postCount: data.count,
-  }))
+  const platformFailedMap = new Map<string, number>()
+  for (const log of failedLogs) {
+    const platform = log.content?.platform || 'unknown'
+    platformFailedMap.set(platform, (platformFailedMap.get(platform) || 0) + 1)
+  }
+
+  const allPlatforms = new Set([...platformPublishedMap.keys(), ...platformFailedMap.keys()])
+  const platformBreakdown: PlatformMetric[] = []
+  for (const platform of allPlatforms) {
+    const pubCount = platformPublishedMap.get(platform) || 0
+    const failCount = platformFailedMap.get(platform) || 0
+    const total = pubCount + failCount
+    platformBreakdown.push({
+      platform,
+      reach: estimateReach(pubCount, platform),
+      engagement: estimateEngagement(pubCount, platform),
+      postCount: pubCount,
+      failedCount: failCount,
+      successRate: total > 0 ? Math.round((pubCount / total) * 100) : 100,
+    })
+  }
 
   const bestPlatform = platformBreakdown.length > 0
     ? platformBreakdown.reduce((best, curr) => curr.engagement > best.engagement ? curr : best)
@@ -111,17 +161,29 @@ export async function fetchAnalytics(
       postUrl: m.postUrl,
     }))
 
+  const monthMap = new Map<string, { reach: number; engagement: number; published: number }>()
+  for (const log of allLogs) {
+    if (!log.published_at) continue
+    const d = new Date(log.published_at)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const entry = monthMap.get(key) || { reach: 0, engagement: 0, published: 0 }
+    entry.published += 1
+    monthMap.set(key, entry)
+  }
+
   const monthlyTrends: MonthlyTrend[] = []
+  const now = new Date()
   for (let i = 11; i >= 0; i--) {
-    const d = new Date()
-    d.setMonth(d.getMonth() - i)
-    const monthLabel = d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
-    const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const label = d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+    const entry = monthMap.get(key)
     monthlyTrends.push({
-      month: monthKey,
-      label: monthLabel,
-      reach: randomMetric(2000, 0.5),
-      engagement: randomMetric(200, 0.5),
+      month: key,
+      label,
+      reach: entry ? entry.published * estimateReach(1, 'facebook') : 0,
+      engagement: entry ? entry.published * estimateEngagement(1, 'facebook') : 0,
+      published: entry?.published || 0,
     })
   }
 
@@ -129,6 +191,8 @@ export async function fetchAnalytics(
     overview: {
       totalReach,
       totalEngagement,
+      totalPublished,
+      totalFailed: failedLogs.length,
       topPost: topPost ? { title: topPost.title, engagement: topPost.engagement } : null,
       bestPlatform: bestPlatform ? { platform: bestPlatform.platform, engagement: bestPlatform.engagement } : null,
     },

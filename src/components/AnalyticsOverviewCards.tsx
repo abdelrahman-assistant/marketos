@@ -1,6 +1,6 @@
 'use client'
 
-import { TrendingUp, Users, ThumbsUp, Award, BarChart3 } from 'lucide-react'
+import { TrendingUp, Users, ThumbsUp, Award, BarChart3, AlertTriangle } from 'lucide-react'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { AnalyticsOverview } from '@/lib/analytics/types'
 
@@ -51,11 +51,19 @@ export function AnalyticsOverviewCards({ data, loading }: AnalyticsOverviewCards
       bg: 'bg-[var(--color-success)]/10',
     },
     {
-      label: 'Top Post',
-      value: data.topPost?.title || '—',
+      label: 'Published',
+      value: formatNum(data.totalPublished),
       icon: Award,
       color: 'text-[var(--color-warning)]',
       bg: 'bg-[var(--color-warning)]/10',
+      sub: data.totalFailed > 0 ? `${formatNum(data.totalFailed)} failed` : undefined,
+    },
+    {
+      label: 'Top Post',
+      value: data.topPost?.title || '—',
+      icon: Award,
+      color: 'text-[var(--color-primary)]',
+      bg: 'bg-[var(--color-primary)]/10',
       sub: data.topPost ? `${formatNum(data.topPost.engagement)} engagements` : undefined,
     },
     {
@@ -69,7 +77,7 @@ export function AnalyticsOverviewCards({ data, loading }: AnalyticsOverviewCards
   ]
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
       {cards.map((card) => {
         const Icon = card.icon
         return (
@@ -82,7 +90,7 @@ export function AnalyticsOverviewCards({ data, loading }: AnalyticsOverviewCards
             </div>
             <p className="text-lg font-bold text-[var(--color-text-primary)] truncate">{card.value}</p>
             {card.sub && (
-              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{card.sub}</p>
+              <p className="text-xs text-[var(--color-text-danger)] mt-0.5">{card.sub}</p>
             )}
           </div>
         )
