@@ -3,6 +3,7 @@
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { createClient, createAdminClient } from '@/lib/supabase/server'
+import { AuditService } from '@/lib/services/AuditService'
 
 async function getClient() {
   const cookieStore = await cookies()
@@ -100,7 +101,7 @@ export async function getUserDetail(id: string) {
 }
 
 export async function updateUser(id: string, displayName: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   if (!displayName || displayName.trim().length === 0) throw new Error('Display name is required')
 
@@ -111,23 +112,29 @@ export async function updateUser(id: string, displayName: string) {
 
   if (error) throw new Error(error.message)
 
+  AuditService.log(supabase, 'update_user', 'user', id, { display_name: displayName.trim() }, user.id)
+
   revalidateOwnerUsers()
 }
 
 export async function suspendUser(id: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   const { error } = await supabase.rpc('admin_suspend_user', { p_id: id })
   if (error) throw new Error(error.message)
+
+  AuditService.log(supabase, 'suspend_user', 'user', id, {}, user.id)
 
   revalidateOwnerUsers()
 }
 
 export async function unsuspendUser(id: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   const { error } = await supabase.rpc('admin_unsuspend_user', { p_id: id })
   if (error) throw new Error(error.message)
+
+  AuditService.log(supabase, 'unsuspend_user', 'user', id, {}, user.id)
 
   revalidateOwnerUsers()
 }
@@ -172,7 +179,7 @@ export async function getPlansForAdmin(): Promise<PlanOption[]> {
 }
 
 export async function updateUserPlan(userId: string, planId: string) {
-  await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   if (!planId) throw new Error('Plan is required')
 
@@ -209,6 +216,8 @@ export async function updateUserPlan(userId: string, planId: string) {
 
     if (insertErr) throw new Error(insertErr.message)
   }
+
+  AuditService.log(supabase, 'change_user_plan', 'user', userId, { plan_id: planId }, user.id)
 
   revalidateOwnerUsers()
 }

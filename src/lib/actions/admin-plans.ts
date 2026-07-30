@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { getClient, requirePlatformAdmin } from './admin-workspaces'
+import { AuditService } from '@/lib/services/AuditService'
 import type { Plan } from '@/types'
 
 export interface PlanListParams {
@@ -146,6 +147,8 @@ export async function createPlan(data: {
     if (featError) throw new Error(featError.message)
   }
 
+  AuditService.log(supabase, 'create_plan', 'plan', plan.id, { name: data.name, price_egp: data.price_egp }, user.id)
+
   revalidateOwnerPlans()
   return plan
 }
@@ -173,6 +176,8 @@ export async function updatePlan(id: string, data: {
     .eq('id', id)
 
   if (error) throw new Error(error.message)
+
+  AuditService.log(supabase, 'update_plan', 'plan', id, { updates }, user.id)
 
   revalidateOwnerPlans()
 }
@@ -203,11 +208,13 @@ export async function archivePlan(id: string) {
 
   if (error) throw new Error(error.message)
 
+  AuditService.log(supabase, 'archive_plan', 'plan', id, {}, user.id)
+
   revalidateOwnerPlans()
 }
 
 export async function restorePlan(id: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   const { error } = await supabase
     .from('plans')
@@ -215,6 +222,8 @@ export async function restorePlan(id: string) {
     .eq('id', id)
 
   if (error) throw new Error(error.message)
+
+  AuditService.log(supabase, 'restore_plan', 'plan', id, {}, user.id)
 
   revalidateOwnerPlans()
 }

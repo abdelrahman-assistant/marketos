@@ -3,6 +3,7 @@
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { AuditService } from '@/lib/services/AuditService'
 
 export async function getClient() {
   const cookieStore = await cookies()
@@ -136,7 +137,7 @@ export async function getWorkspaceDetail(id: string): Promise<WorkspaceDetail | 
 }
 
 export async function createWorkspace(name: string, ownerEmail: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   if (!name || name.trim().length === 0) throw new Error('Workspace name is required')
   if (!ownerEmail || !ownerEmail.includes('@')) throw new Error('Valid owner email is required')
@@ -146,18 +147,20 @@ export async function createWorkspace(name: string, ownerEmail: string) {
   const owner = ownerData as { id: string } | null
   if (!owner) throw new Error('User with this email not found')
 
-  const { error } = await supabase.from('workspaces').insert({
+  const { data: ws, error } = await supabase.from('workspaces').insert({
     name: name.trim(),
     owner_id: owner.id,
-  })
+  }).select().single()
 
   if (error) throw new Error(error.message)
+
+  AuditService.log(supabase, 'create_workspace', 'workspace', ws?.id || null, { name: name.trim(), owner_email: ownerEmail }, user.id)
 
   revalidateOwnerWorkspaces()
 }
 
 export async function updateWorkspace(id: string, name: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   if (!name || name.trim().length === 0) throw new Error('Workspace name is required')
 
@@ -168,11 +171,13 @@ export async function updateWorkspace(id: string, name: string) {
 
   if (error) throw new Error(error.message)
 
+  AuditService.log(supabase, 'update_workspace', 'workspace', id, { name: name.trim() }, user.id)
+
   revalidateOwnerWorkspaces()
 }
 
 export async function suspendWorkspace(id: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   const { error } = await supabase
     .from('workspaces')
@@ -181,11 +186,13 @@ export async function suspendWorkspace(id: string) {
 
   if (error) throw new Error(error.message)
 
+  AuditService.log(supabase, 'suspend_workspace', 'workspace', id, {}, user.id)
+
   revalidateOwnerWorkspaces()
 }
 
 export async function restoreWorkspace(id: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   const { error } = await supabase
     .from('workspaces')
@@ -194,11 +201,13 @@ export async function restoreWorkspace(id: string) {
 
   if (error) throw new Error(error.message)
 
+  AuditService.log(supabase, 'restore_workspace', 'workspace', id, {}, user.id)
+
   revalidateOwnerWorkspaces()
 }
 
 export async function archiveWorkspace(id: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   const { error } = await supabase
     .from('workspaces')
@@ -207,11 +216,13 @@ export async function archiveWorkspace(id: string) {
 
   if (error) throw new Error(error.message)
 
+  AuditService.log(supabase, 'archive_workspace', 'workspace', id, {}, user.id)
+
   revalidateOwnerWorkspaces()
 }
 
 export async function restoreArchivedWorkspace(id: string) {
-  const { supabase } = await requirePlatformAdmin()
+  const { supabase, user } = await requirePlatformAdmin()
 
   const { error } = await supabase
     .from('workspaces')
@@ -219,6 +230,8 @@ export async function restoreArchivedWorkspace(id: string) {
     .eq('id', id)
 
   if (error) throw new Error(error.message)
+
+  AuditService.log(supabase, 'restore_archived_workspace', 'workspace', id, {}, user.id)
 
   revalidateOwnerWorkspaces()
 }

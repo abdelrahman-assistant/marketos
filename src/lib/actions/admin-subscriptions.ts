@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { getClient, requirePlatformAdmin } from './admin-workspaces'
+import { AuditService } from '@/lib/services/AuditService'
 
 export interface SubscriptionListRow {
   id: string
@@ -214,6 +215,8 @@ export async function adminChangePlan(subscriptionId: string, newPlanId: string,
     metadata: { reason: reason || 'admin_change' },
   })
 
+  AuditService.log(supabase, 'admin_change_plan', 'subscription', subscriptionId, { old_plan_id: oldPlanId, new_plan_id: newPlanId, reason: reason || 'admin_change' }, user.id)
+
   revalidateSubscriptionPages()
 }
 
@@ -248,6 +251,8 @@ export async function adminCancelSubscription(subscriptionId: string, reason?: s
     metadata: { reason: reason || 'admin_canceled' },
   })
 
+  AuditService.log(supabase, 'admin_cancel_subscription', 'subscription', subscriptionId, { reason: reason || 'admin_canceled' }, user.id)
+
   revalidateSubscriptionPages()
 }
 
@@ -280,6 +285,8 @@ export async function adminReactivateSubscription(subscriptionId: string) {
     to_status: 'active',
     created_by: user.id,
   })
+
+  AuditService.log(supabase, 'admin_reactivate_subscription', 'subscription', subscriptionId, { previous_status: sub.status }, user.id)
 
   revalidateSubscriptionPages()
 }
