@@ -17,11 +17,14 @@ import { UserDetailDrawer } from './UserDetailDrawer'
 import {
   getUsersList,
   updateUser,
+  updateUserPlan,
   suspendUser,
   unsuspendUser,
   getPlansForFilter,
+  getPlansForAdmin,
   type UserListRow,
   type UserListParams,
+  type PlanOption,
 } from '@/lib/actions/admin-users'
 
 const PAGE_SIZE = 20
@@ -193,6 +196,7 @@ export default function OwnerUsersPage() {
 
   useEffect(() => {
     getPlansForFilter().then(setPlans).catch(() => setPlans(['Free', 'Starter', 'Pro']))
+    getPlansForAdmin().then(setAvailablePlans).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -225,6 +229,12 @@ export default function OwnerUsersPage() {
   } | null>(null)
 
   const [editName, setEditName] = useState('')
+  const [editPlan, setEditPlan] = useState('')
+  const [availablePlans, setAvailablePlans] = useState<PlanOption[]>([
+    { id: 'free', name: 'Free', price_egp: 0 },
+    { id: 'starter', name: 'Starter', price_egp: 300 },
+    { id: 'pro', name: 'Pro', price_egp: 600 },
+  ])
   const [editError, setEditError] = useState('')
   const [editing, setEditing] = useState(false)
 
@@ -233,10 +243,14 @@ export default function OwnerUsersPage() {
   async function handleEdit() {
     if (!editUser) return
     if (!editName.trim()) { setEditError('Display name is required'); return }
+    if (!editPlan) { setEditError('Plan is required'); return }
     setEditing(true)
     setEditError('')
     try {
-      await updateUser(editUser.id, editName)
+      await Promise.all([
+        updateUser(editUser.id, editName),
+        updateUserPlan(editUser.id, editPlan),
+      ])
       setEditUser(null)
       toast('success', 'User updated')
       loadData()
@@ -379,7 +393,12 @@ export default function OwnerUsersPage() {
                         <ActionsMenu
                           user={u}
                           onView={(u) => setDetailUserId(u.id)}
-                          onEdit={(u) => { setEditUser(u); setEditName(u.display_name || '') }}
+                          onEdit={(u) => {
+                            setEditUser(u)
+                            setEditName(u.display_name || '')
+                            const match = availablePlans.find((p) => p.name === u.plan)
+                            setEditPlan(match?.id || '')
+                          }}
                           onSuspend={(u) => setConfirmAction({ type: 'suspend', user: u })}
                           onUnsuspend={(u) => setConfirmAction({ type: 'unsuspend', user: u })}
                         />
@@ -437,6 +456,21 @@ export default function OwnerUsersPage() {
               className="w-full h-9 px-3 text-sm bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
               placeholder="Display name"
             />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-[var(--color-text-muted)] mb-1 block">Plan</label>
+            <select
+              value={editPlan}
+              onChange={(e) => setEditPlan(e.target.value)}
+              className="w-full h-9 px-3 text-sm bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            >
+              <option value="">Select a plan</option>
+              {availablePlans.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — EGP {p.price_egp.toLocaleString()}
+                </option>
+              ))}
+            </select>
           </div>
           {editError && <p className="text-xs text-[var(--color-danger)]">{editError}</p>}
           <div className="flex justify-end gap-2 pt-2">

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   LayoutDashboard,
   PenSquare,
@@ -55,6 +55,8 @@ export function Sidebar({ workspaceName = 'MarketOS', role, isPlatformOwner }: S
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   const navItems = role === 'viewer' ? viewerNavItems : allNavItems
 
@@ -120,12 +122,12 @@ export function Sidebar({ workspaceName = 'MarketOS', role, isPlatformOwner }: S
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           className="flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer"
         >
-          {theme === 'dark' ? (
+          {mounted && theme === 'dark' ? (
             <Sun className="h-5 w-5" />
           ) : (
             <Moon className="h-5 w-5" />
           )}
-          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          {mounted && theme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
 
         <button

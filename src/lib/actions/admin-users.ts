@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 
 async function getClient() {
   const cookieStore = await cookies()
@@ -140,6 +140,77 @@ export async function getPlansForFilter(): Promise<string[]> {
   } catch {
     return ['Free', 'Starter', 'Pro']
   }
+}
+
+export interface PlanOption {
+  id: string
+  name: string
+  price_egp: number
+}
+
+export async function getPlansForAdmin(): Promise<PlanOption[]> {
+  const { supabase } = await requirePlatformAdmin()
+  const { data, error } = await supabase
+    .from('plans')
+    .select('id, name, price_egp')
+    .is('deleted_at', null)
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true })
+
+  if (error) throw new Error(error.message)
+  const plans = (data || []) as PlanOption[]
+  if (plans.length === 0) {
+    console.log('No active plans found, falling back to defaults')
+    return [
+      { id: 'free', name: 'Free', price_egp: 0 },
+      { id: 'starter', name: 'Starter', price_egp: 300 },
+      { id: 'pro', name: 'Pro', price_egp: 600 },
+    ]
+  }
+  return plans
+}
+
+export async function updateUserPlan(userId: string, planId: string) {
+  await requirePlatformAdmin()
+
+  if (!planId) throw new Error('Plan is required')
+
+  const admin = createAdminClient()
+
+  const { data: existing, error: existingErr } = await admin
+    .from('subscriptions')
+    .select('id, plan_id')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .is('deleted_at', null)
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (existingErr) throw new Error(existingErr.message)
+
+  if (existing) {
+    const { error: updateErr } = await admin
+      .from('subscriptions')
+      .update({ plan_id: planId })
+      .eq('id', existing.id)
+
+    if (updateErr) throw new Error(updateErr.message)
+  } else {
+    const { error: insertErr } = await admin
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        plan_id: planId,
+        status: 'active',
+        started_at: new Date().toISOString(),
+      })
+
+    if (insertErr) throw new Error(insertErr.message)
+  }
+
+  revalidateOwnerUsers()
 }
 
 async function revalidateOwnerUsers() {
