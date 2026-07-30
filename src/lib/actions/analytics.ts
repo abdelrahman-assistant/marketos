@@ -80,6 +80,7 @@ export async function generateAnalyticsInsights(workspaceId: string) {
     title: 'Analytics Insights',
     platform: '',
     actionType: 'analytics',
+    workspaceId,
   })
 
   if (error) {

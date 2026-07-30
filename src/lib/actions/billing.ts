@@ -160,7 +160,9 @@ export async function checkPublishingAllowed(): Promise<boolean> {
   return plan.has_publishing
 }
 
-export async function generateAiWithLimit(input: AiInput): Promise<{ output: AiOutput | null; error?: string; quota: { allowed: boolean; remaining: number; limit: number } }> {
+import { logAiUsage } from './admin-ai-usage'
+
+export async function generateAiWithLimit(input: AiInput & { workspaceId?: string }): Promise<{ output: AiOutput | null; error?: string; quota: { allowed: boolean; remaining: number; limit: number } }> {
   const quota = await checkAiGenerationLimit()
   if (!quota.allowed) {
     return { output: null, quota, error: `AI generation limit reached (${quota.remaining}/${quota.limit} remaining today). Upgrade your plan for more.` }
@@ -168,6 +170,10 @@ export async function generateAiWithLimit(input: AiInput): Promise<{ output: AiO
 
   try {
     const output = await generateAiSuggestions(input)
+    if (input.workspaceId) {
+      const { supabase, user } = await requireUser()
+      logAiUsage(user.id, input.workspaceId, 1, input.actionType)
+    }
     return { output, quota }
   } catch (err) {
     return { output: null, quota, error: err instanceof Error ? err.message : 'AI generation failed' }

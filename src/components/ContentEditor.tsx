@@ -145,6 +145,7 @@ export function ContentEditor({ content, workspaceId, readOnly = false, canPubli
         title,
         platform,
         actionType,
+        workspaceId,
       })
       if (error) {
         setAiError(error)
