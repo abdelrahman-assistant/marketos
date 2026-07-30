@@ -30,6 +30,7 @@ const navItems = [
   { href: '/owner', label: 'Overview', icon: LayoutDashboard },
   { href: '/owner/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/owner/users', label: 'Users', icon: Users },
+  { href: '/owner/members', label: 'Members', icon: Users },
   { href: '/owner/workspaces', label: 'Workspaces', icon: Building2 },
   { href: '/owner/plans', label: 'Plans', icon: DollarSign },
   { href: '/owner/subscriptions', label: 'Subscriptions', icon: CreditCard },
