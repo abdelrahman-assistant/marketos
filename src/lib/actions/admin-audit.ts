@@ -77,6 +77,12 @@ export async function exportAuditLogs(params: AuditLogListParams = {}): Promise<
     .select('*')
     .order('created_at', { ascending: false })
 
+  if (params.search) {
+    query = query.or(
+      `action.ilike.%${params.search}%,target_type.ilike.%${params.search}%`,
+    )
+  }
+
   if (params.action && params.action !== 'all') {
     query = query.eq('action', params.action)
   }

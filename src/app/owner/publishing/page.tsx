@@ -116,7 +116,7 @@ export default function OwnerPublishingDashboardPage() {
               <StatCard icon={Play} label="Publishing Now" value={data?.queueOverview.publishing || 0} color="bg-yellow-500" link="/owner/publishing/queue" />
               <StatCard icon={CheckCircle2} label="Published Today" value={data?.queueOverview.publishedToday || 0} color="bg-green-500" link="/owner/publishing/history" />
               <StatCard icon={AlertCircle} label="Failed Today" value={data?.queueOverview.failedToday || 0} color="bg-red-500" link="/owner/publishing/history" />
-              <StatCard icon={Activity} label="Success Rate" value={`${data?.queueOverview.successRate || 100}%`} color="bg-purple-500" />
+              <StatCard icon={Activity} label="Success Rate" value={`${data?.queueOverview.successRate ?? 100}%`} color="bg-purple-500" />
             </>
           )}
         </div>

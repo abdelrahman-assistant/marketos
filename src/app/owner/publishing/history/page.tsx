@@ -16,6 +16,8 @@ const PAGE_SIZE = 20
 export default function OwnerPublishingHistoryPage() {
   const [items, setItems] = useState<PublishingHistoryItem[]>([])
   const [total, setTotal] = useState(0)
+  const [totalPublished, setTotalPublished] = useState(0)
+  const [totalFailed, setTotalFailed] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -43,6 +45,8 @@ export default function OwnerPublishingHistoryPage() {
       })
       setItems(result.data)
       setTotal(result.total)
+      setTotalPublished(result.totalPublished)
+      setTotalFailed(result.totalFailed)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load history')
     } finally {
@@ -81,9 +85,8 @@ export default function OwnerPublishingHistoryPage() {
     }
   }
 
-  const published = items.filter((i) => i.status === 'published').length
-  const failed = items.filter((i) => i.status === 'failed').length
-  const successRate = total > 0 ? Math.round((published / total) * 100) : 0
+  const totalAttempts = totalPublished + totalFailed
+  const successRate = totalAttempts > 0 ? Math.round((totalPublished / totalAttempts) * 100) : 0
 
   return (
     <div className="space-y-6">
@@ -106,22 +109,22 @@ export default function OwnerPublishingHistoryPage() {
             <Card>
               <div className="flex items-center gap-3">
                 <div className="flex items-center justify-center w-10 h-10 rounded-[var(--radius-md)] bg-green-100">
-                  <span className="text-lg font-bold text-green-700">{published}</span>
+                  <span className="text-lg font-bold text-green-700">{totalPublished}</span>
                 </div>
                 <div>
                   <p className="text-xs text-[var(--color-text-muted)]">Published</p>
-                  <p className="text-xl font-bold text-[var(--color-text-primary)]">{published.toLocaleString()}</p>
+                  <p className="text-xl font-bold text-[var(--color-text-primary)]">{totalPublished.toLocaleString()}</p>
                 </div>
               </div>
             </Card>
             <Card>
               <div className="flex items-center gap-3">
                 <div className="flex items-center justify-center w-10 h-10 rounded-[var(--radius-md)] bg-red-100">
-                  <span className="text-lg font-bold text-red-700">{failed}</span>
+                  <span className="text-lg font-bold text-red-700">{totalFailed}</span>
                 </div>
                 <div>
                   <p className="text-xs text-[var(--color-text-muted)]">Failed</p>
-                  <p className="text-xl font-bold text-[var(--color-text-primary)]">{failed.toLocaleString()}</p>
+                  <p className="text-xl font-bold text-[var(--color-text-primary)]">{totalFailed.toLocaleString()}</p>
                 </div>
               </div>
             </Card>

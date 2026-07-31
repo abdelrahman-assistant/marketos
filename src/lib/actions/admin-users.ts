@@ -19,7 +19,9 @@ async function requirePlatformAdmin() {
   try {
     const { data } = await supabase.rpc('is_platform_admin')
     isAdmin = data ?? false
-  } catch {}
+  } catch (e) {
+    console.error('[admin-users] is_platform_admin check failed:', e)
+  }
   if (!isAdmin) throw new Error('Forbidden')
 
   return { supabase, user }
@@ -144,7 +146,8 @@ export async function getPlansForFilter(): Promise<string[]> {
   try {
     const { data } = await supabase.from('plans').select('name').order('name')
     return (data || []).map((p: { name: string }) => p.name)
-  } catch {
+  } catch (e) {
+    console.error('[admin-users] getPlansForFilter:', e)
     return ['Free', 'Starter', 'Pro']
   }
 }

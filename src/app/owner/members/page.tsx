@@ -233,6 +233,7 @@ export default function OwnerMembersPage() {
   const [confirmAction, setConfirmAction] = useState<{
     type: string; member?: WorkspaceMemberAdminRow
   } | null>(null)
+  const [currentOwnerId, setCurrentOwnerId] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState(false)
   const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -298,6 +299,9 @@ export default function OwnerMembersPage() {
         return
       }
       if (editRole === 'owner' && editMember.role !== 'owner') {
+        const { getWorkspaceOwner } = await import('@/lib/actions/admin-members')
+        const ownerId = await getWorkspaceOwner(editMember.workspace_id)
+        setCurrentOwnerId(ownerId)
         setConfirmAction({ type: 'transfer', member: editMember })
         setActionLoading(false)
         return
@@ -314,13 +318,14 @@ export default function OwnerMembersPage() {
   }
 
   async function handleTransfer() {
-    if (!editMember) return
+    if (!editMember || !currentOwnerId) return
     setActionLoading(true)
     try {
-      await transferWorkspaceOwnership(editMember.workspace_id, editMember.user_id!, editMember.user_id!)
+      await transferWorkspaceOwnership(editMember.workspace_id, currentOwnerId, editMember.user_id!)
       toast('success', 'Ownership transferred')
       setEditMember(null)
       setConfirmAction(null)
+      setCurrentOwnerId(null)
       loadData()
     } catch (e) {
       toast('error', e instanceof Error ? e.message : 'Failed to transfer ownership')

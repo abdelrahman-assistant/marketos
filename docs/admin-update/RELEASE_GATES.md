@@ -1,188 +1,313 @@
-# MarketOS — Admin Update Release Gates
+# MarketOS — Owner Dashboard Release Gates
 
-Each gate is a set of conditions that must be met before moving to the next phase. If any condition fails, stop and fix before proceeding.
+Each gate is a set of conditions that must be met before moving to the next phase.
 
----
-
-## Gate 0: Before Phase 1 Starts
-
-The project must have a solid foundation before building Audit Logs and Content Admin.
-
-- [ ] All existing migrations applied (0017-0023)
-- [ ] All existing admin pages render without errors
-- [ ] `requirePlatformAdmin()` works correctly (verifies is_platform_admin RPC)
-- [ ] `tsc --noEmit` passes with zero errors
-- [ ] Owner sidebar navigation works correctly
-- [ ] Existing admin CRUD patterns verified (plans, workspaces, subscriptions, users)
-- [ ] No console errors on any existing owner page
+**If any condition fails, STOP and fix before proceeding.**
 
 ---
 
-## Gate 1: Before Phase 2 Starts
+## Gate 0: Before Phase 1 Starts (Foundation)
 
-Audit Logs and Content Admin must be fully functional before building Members and Support.
+The project must have a solid foundation before building Settings Architecture.
 
-- [ ] Phase 1 QA passed (all items in phase-1-audit-content/qa.md checked)
-- [ ] Audit Logs: table exists, RPC functions work, logging service active
-- [ ] Every admin mutation logs to admin_audit_logs with correct metadata
-- [ ] Content Admin: list, search, filter, view, edit, delete, restore all work
-- [ ] Content moderation actions (delete, restore) create audit events
-- [ ] Content detail drawer shows full content info + publish status
-- [ ] Bulk content actions work (select multiple, bulk delete/restore)
-- [ ] Content search works across all workspaces
-- [ ] Content filters: by workspace, status, date range, platform
-- [ ] All states: loading (skeleton), empty (helpful message), error (retry)
-- [ ] Mobile responsive (375px) on all new pages
-- [ ] Keyboard navigation works on all interactive elements
-- [ ] Zero TypeScript errors in all new files
-- [ ] Zero console errors on /owner/content and /owner/audit-logs
-- [ ] Non-admin users get 403 on all new pages
+**Current Status:** Mostly complete (Sprint D in progress)
+
+- [x] All existing migrations applied (0017-0032)
+- [x] All existing admin pages render without errors
+- [x] `requirePlatformAdmin()` works correctly (verifies is_platform_admin RPC)
+- [x] `tsc --noEmit` passes with zero errors
+- [x] Owner sidebar navigation works correctly
+- [x] Existing admin CRUD patterns verified (plans, workspaces, subscriptions, users)
+- [x] No console errors on any existing owner page
+- [x] Security gates on all admin actions
+- [x] Dashboard ordering bug fixed
+- [x] Publishing dashboard uses SQL aggregation
+- [x] N+1 query fixes applied
+- [x] Performance indexes created (0031)
+- [x] AI usage aggregation RPCs created (0032)
+- [x] Failure audit logging implemented
+- [x] Secrets audit passed
+- [ ] Migrations 0031 and 0032 applied to production DB
+- [ ] `npx eslint --quiet` passes (errors only)
+
+---
+
+## Gate 1: Before Phase 2 Starts (Settings Architecture)
+
+Settings Architecture must be fully functional before building Dashboard.
+
+- [ ] Phase 1 QA passed (all items below checked)
+- [ ] `system_settings` table exists and works
+- [ ] `encrypted_secrets` table exists and works
+- [ ] `integration_providers` table exists and works
+- [ ] `integration_configs` table exists and works
+- [ ] `SettingsService` implemented with fallback chain
+- [ ] Encryption/decryption works for secrets
+- [ ] All hardcoded provider values removed from code
+- [ ] All configuration stored in database
+- [ ] All secrets encrypted at rest
+- [ ] Provider interfaces defined (Payments, AI, Storage, Social, Email, Analytics, Monitoring)
+- [ ] `ProviderFactory` implemented with caching
+- [ ] PaymobProvider implemented
+- [ ] StripeProvider implemented
+- [ ] OpenAIProvider implemented
+- [ ] NaraRouterProvider implemented
+- [ ] CloudinaryProvider implemented
+- [ ] S3Provider implemented
+- [ ] MetaProvider implemented
+- [ ] TikTokProvider implemented
+- [ ] ResendProvider implemented
+- [ ] SmtpProvider implemented
+- [ ] SentryProvider implemented
+- [ ] PostHogProvider implemented
+- [ ] All server actions updated to use SettingsService
+- [ ] Settings page UI implemented with vertical navigation
+- [ ] Provider configuration forms work
+- [ ] Health check buttons work for all providers
+- [ ] Test connection buttons work for all providers
+- [ ] All configuration changes are audited
+- [ ] `npx tsc --noEmit` passes
+- [ ] Zero console errors on Settings page
+- [ ] Non-admin users get 403 on Settings page
 - [ ] Retrospective written for Phase 1
 
 ---
 
-## Gate 2: Before Phase 3 Starts
+## Gate 2: Before Phase 3 Starts (Dashboard)
 
-Workspace Members and Support must be production-ready before AI Usage and Feature Flags.
+Dashboard must be fully functional before building Customers page.
 
-- [ ] Phase 2 QA passed (all items in phase-2-members-support/qa.md checked)
-- [ ] Workspace Members: list all members across all workspaces
-- [ ] Member filters: by workspace, role, status, search by email/name
-- [ ] Member actions: change role, transfer ownership, remove from workspace
-- [ ] Ownership transfer: validates new owner exists, confirms with both parties
-- [ ] Support Tickets: create, read, update, close, reply all work
-- [ ] Support conversation thread: messages show in chronological order
-- [ ] Support filters: by status, priority, date, search by subject/user
-- [ ] Support attachments: ready for future implementation
-- [ ] Ticket status transitions: open -> pending -> resolved -> closed
-- [ ] All states: loading, empty, error on both pages
-- [ ] Mobile responsive on all new pages
-- [ ] Keyboard navigation works
-- [ ] Zero TypeScript errors
-- [ ] Zero console errors on /owner/members and /owner/support
-- [ ] Non-admin users get 403
+- [ ] Phase 2 QA passed (all items below checked)
+- [ ] Dashboard page exists at `/owner`
+- [ ] Overview + Analytics + System Health merged into single page
+- [ ] All fake data/placeholders removed
+- [ ] KPI cards show real data:
+  - [ ] Total Customers
+  - [ ] Active Workspaces
+  - [ ] MRR
+  - [ ] Active Subscriptions
+  - [ ] Published Today
+  - [ ] Failed Jobs
+  - [ ] Health Score
+  - [ ] Content Published
+- [ ] Plan Distribution chart works
+- [ ] Top Workspaces list works
+- [ ] Recent Activity feed works (last 10 audit logs)
+- [ ] Action Center works (failed publishes, expiring trials, system warnings)
+- [ ] Insights cards work
+- [ ] Platform Health summary works
+- [ ] All data sources are real (no placeholders)
+- [ ] All widgets have loading states
+- [ ] All widgets have empty states
+- [ ] All widgets have error states with retry
+- [ ] Dashboard loads in < 2 seconds
+- [ ] Zero TypeScript errors in Dashboard files
+- [ ] Zero console errors on Dashboard page
+- [ ] Non-admin users get 403 on Dashboard
+- [ ] Mobile responsive (375px) on Dashboard
+- [ ] Keyboard navigation works on Dashboard
+- [ ] Old URLs (`/owner/analytics`, `/owner/system-health`) redirect to `/owner`
+- [ ] OwnerSidebar updated with 4 MVP pages + Future Pages section
 - [ ] Retrospective written for Phase 2
 
 ---
 
-## Gate 3: Before Phase 4 Starts
+## Gate 3: Before Phase 4 Starts (Customers)
 
-AI Usage and Feature Flags must be fully functional before Publishing Administration.
+Customers page must be fully functional before building Billing page.
 
-- [ ] Phase 3 QA passed (all items in phase-3-ai-feature-flags/qa.md checked)
-- [ ] AI Usage: real tracking table with usage logs
-- [ ] AI Usage: charts show real data (daily/weekly/monthly)
-- [ ] AI Usage: limits enforced per plan (from plan_features)
-- [ ] AI Usage: top users/workspaces by generation count
-- [ ] Feature Flags: all flags come from database
-- [ ] Feature Flags: no hardcoded values in UI
-- [ ] Feature Flags: toggle persists across page refreshes
-- [ ] Feature Flags: changes take effect immediately
-- [ ] All states: loading, empty, error
-- [ ] Mobile responsive
-- [ ] Keyboard navigation
-- [ ] Zero TypeScript errors
-- [ ] Zero console errors on /owner/ai-usage and /owner/feature-flags
-- [ ] Non-admin users get 403
+- [ ] Phase 3 QA passed (all items below checked)
+- [ ] Customers page exists at `/owner/customers`
+- [ ] Customer list view works:
+  - [ ] Search by email/name
+  - [ ] Filter by status, plan
+  - [ ] Sort by created_at, name, etc.
+  - [ ] Pagination works
+- [ ] Customer detail drawer works with tabs:
+  - [ ] Profile tab: basic info, status, edit, suspend/unsuspend
+  - [ ] Workspaces tab: all workspaces for customer, create, edit, suspend, archive
+  - [ ] Members tab: all members across workspaces, change role, remove, suspend
+  - [ ] Subscriptions tab: all subscriptions, change plan, cancel, reactivate
+  - [ ] Usage tab: AI usage, publishing usage, storage usage
+  - [ ] Payments tab: all payments, view details
+  - [ ] Activity tab: timeline of all customer actions
+- [ ] `getCustomerDetail()` server action works
+- [ ] All CRUD operations work on all tabs
+- [ ] All tabs have loading states
+- [ ] All tabs have empty states
+- [ ] All tabs have error states with retry
+- [ ] Zero TypeScript errors in Customers files
+- [ ] Zero console errors on Customers page
+- [ ] Non-admin users get 403 on Customers
+- [ ] Mobile responsive (375px) on Customers
+- [ ] Keyboard navigation works on Customers
+- [ ] Old URLs (`/owner/users`, `/owner/workspaces`, `/owner/members`) redirect to `/owner/customers`
 - [ ] Retrospective written for Phase 3
 
 ---
 
-## Gate 4: Before Phase 5 Starts
+## Gate 4: Before Phase 5 Starts (Billing)
 
-Publishing Administration must be production-ready before final polish.
+Billing page must be fully functional before final polish.
 
-- [ ] Phase 4 QA passed (all items in phase-4-publishing-control/qa.md checked)
-- [ ] Publishing Queue: view all queued/publishing content
-- [ ] Queue filters: by status, platform, workspace, date
-- [ ] Retry failed posts: single and bulk retry
-- [ ] Bulk cancel: cancel multiple scheduled posts
-- [ ] Queue viewer: real-time status updates (polling)
-- [ ] Worker status: shows publishing worker health
-- [ ] Publishing history: complete log of all publishing attempts
-- [ ] Dead jobs: view and retry failed publishing jobs
-- [ ] Webhook logs: view incoming/outgoing webhook events
-- [ ] Publishing metrics: success rate, failure rate, avg time
-- [ ] Platform health: per-platform publishing status
-- [ ] All states: loading, empty, error
-- [ ] Mobile responsive
-- [ ] Keyboard navigation
-- [ ] Zero TypeScript errors
-- [ ] Zero console errors on /owner/publishing
-- [ ] Non-admin users get 403
+- [ ] Phase 4 QA passed (all items below checked)
+- [ ] Billing page exists at `/owner/billing`
+- [ ] Billing page has tabs:
+  - [ ] Overview tab: MRR, ARR, Total Revenue, Churn, Avg Revenue/Customer, charts
+  - [ ] Plans tab: full CRUD, archive/restore
+  - [ ] Subscriptions tab: all subscriptions, filters, change plan, cancel, reactivate
+  - [ ] Transactions tab: all payments, filters, export CSV
+  - [ ] Revenue tab: analytics by plan, customer, time
+- [ ] MRR calculation is accurate
+- [ ] ARR calculation is accurate
+- [ ] Total Revenue calculation is accurate
+- [ ] Churn Rate calculation is accurate
+- [ ] Avg Revenue/Customer calculation is accurate
+- [ ] Revenue charts work correctly
+- [ ] Subscriptions by Plan chart works
+- [ ] Revenue by Customer chart works
+- [ ] Export CSV works for Transactions
+- [ ] All tabs have loading states
+- [ ] All tabs have empty states
+- [ ] All tabs have error states with retry
+- [ ] Zero TypeScript errors in Billing files
+- [ ] Zero console errors on Billing page
+- [ ] Non-admin users get 403 on Billing
+- [ ] Mobile responsive (375px) on Billing
+- [ ] Keyboard navigation works on Billing
+- [ ] Old URLs (`/owner/plans`, `/owner/subscriptions`, `/owner/payments`) redirect to `/owner/billing`
 - [ ] Retrospective written for Phase 4
 
 ---
 
-## Gate 5: Admin Complete Gate
+## Gate 5: Before Launch (Polish)
 
-Everything must be polished and production-ready.
+All MVP pages must be production-ready.
 
-- [ ] Phase 5 QA passed (all items in phase-5-admin-polish/qa.md checked)
-- [ ] Every admin page has loading, empty, and error states
-- [ ] All admin layouts responsive at 375px (no horizontal scroll)
-- [ ] Keyboard navigation works on all admin pages
-- [ ] All console errors fixed (zero tolerance)
-- [ ] TypeScript compiles with zero errors
-- [ ] Soft delete verified on all new entities
-- [ ] Cross-workspace isolation verified for all new features
+- [ ] Phase 5 QA passed (all items below checked)
+- [ ] All 4 MVP pages have loading states on all data fetches
+- [ ] All 4 MVP pages have empty states on all lists/tables
+- [ ] All 4 MVP pages have error states with retry on all failures
+- [ ] All 4 MVP pages are mobile responsive (375px width, no horizontal scroll)
+- [ ] All 4 MVP pages have keyboard navigation (Tab, Enter, Escape)
+- [ ] Accessibility audit passed (WCAG 2.1 AA) on all MVP pages
+- [ ] Performance optimized (LCP < 2s) on all MVP pages
+- [ ] Console error cleanup complete (zero errors) on all MVP pages
+- [ ] TypeScript strict mode passes (`npx tsc --noEmit`)
+- [ ] ESLint passes with zero errors (`npx eslint --quiet`)
+- [ ] Cross-browser testing passed (Chrome, Firefox, Safari, Edge)
+- [ ] Production build succeeds (`npm run build`)
+- [ ] All migrations applied to production database
+- [ ] Database backups configured (daily, 7-day retention)
+- [ ] Security audit passed
+- [ ] All RLS policies verified on production data
+- [ ] All admin pages require platform admin (403 for non-admins)
+- [ ] All audit logging verified for admin actions
 - [ ] Toast notifications appear on all mutations
-- [ ] Dark mode works on all admin pages
-- [ ] Audit logging verified for all admin actions
-- [ ] Permission checks verified (403 for non-admins)
-- [ ] Lighthouse: Performance >= 80, Accessibility >= 90 on all admin pages
+- [ ] Dark mode works on all MVP pages
+- [ ] Lighthouse: Performance >= 80, Accessibility >= 90 on all MVP pages
 - [ ] All retrospectives written (Phases 1-5)
 - [ ] All QA checklists passed (Phases 1-5)
+- [ ] No critical or high-severity bugs
 
 ---
 
-## Final Admin Launch Gate 🚀
+## MVP Complete Gate 🎯
 
-The Admin Dashboard can be considered complete only if ALL of the following pass.
+**The Owner Dashboard MVP is complete only if ALL of the following pass.**
 
 ### Infrastructure
-- [ ] All admin migrations applied to production
+- [ ] All MVP migrations applied to production (0033, 0034)
 - [ ] Database backups configured (daily, 7-day retention)
+- [ ] Error monitoring active for MVP pages
 
 ### Environment
 - [ ] All environment variables set in production
 - [ ] No secrets committed to git
 - [ ] Production build succeeds (`npm run build`)
 
-### Core Admin Flows (Tested on Production)
-- [ ] Audit: view logs, filter by action/admin/target/date
-- [ ] Content: search, filter, view, edit, delete, restore, bulk actions
-- [ ] Members: list all, filter, change role, transfer ownership, remove
-- [ ] Support: create ticket, reply, change status, close, search
-- [ ] AI Usage: view charts, track usage, enforce limits
-- [ ] Feature Flags: toggle, persists, takes effect immediately
-- [ ] Publishing: view queue, retry failed, bulk cancel, view history
+### Core MVP Flows (Tested on Production)
+- [ ] Dashboard: view KPIs, health, activity, insights
+- [ ] Customers: list, search, filter, view detail, manage workspaces/members/subscriptions/payments
+- [ ] Billing: view overview, manage plans, manage subscriptions, view transactions, view revenue
+- [ ] Settings: view all settings, configure providers, test connections, save changes
+
+### Data Integrity
+- [ ] All data is real (no fake values, no placeholders)
+- [ ] All calculations are accurate (MRR, ARR, churn, etc.)
+- [ ] All provider configurations work correctly
+- [ ] All health checks pass
 
 ### Monitoring
-- [ ] Error monitoring active for admin pages
+- [ ] Error monitoring active for MVP pages
 - [ ] Admin action audit trail complete
+- [ ] All mutations logged to admin_audit_logs
 
 ### Security
 - [ ] All RLS policies verified on production data
-- [ ] All admin pages require platform admin
-- [ ] No hardcoded values in admin code
+- [ ] All MVP pages require platform admin (403 for non-admins)
+- [ ] No hardcoded secrets in code
+- [ ] All secrets encrypted at rest
 
 ### Quality
 - [ ] All 5 phases complete
 - [ ] All 5 retrospectives written
 - [ ] All QA checklists passed
 - [ ] No critical or high-severity bugs
-- [ ] Performance acceptable (LCP < 2s)
+- [ ] Performance acceptable (LCP < 2s on all MVP pages)
+- [ ] Zero TypeScript errors
+- [ ] Zero console errors on all MVP pages
+- [ ] Zero ESLint errors
+
+---
+
+## Post-MVP Gates
+
+### Gate 6: Before Publishing Consolidation
+
+- [ ] MVP Complete Gate passed
+- [ ] Publishing pages still functional
+- [ ] No regressions in existing functionality
+
+### Gate 7: Before Analytics Enhancement
+
+- [ ] MVP Complete Gate passed
+- [ ] Publishing Consolidation complete
+- [ ] Analytics page still functional
+
+### Gate 8: Before Support System
+
+- [ ] MVP Complete Gate passed
+- [ ] Publishing + Analytics complete
+- [ ] Support page still functional
+
+### Gate 9: Before Monitoring Enhancement
+
+- [ ] MVP Complete Gate passed
+- [ ] Publishing + Analytics + Support complete
+- [ ] Audit Logs + AI Usage + System Health still functional
 
 ---
 
 ## Decision
 
-When all Admin Complete Gate items are checked:
+### For MVP Launch:
+When **Gate 5 (MVP Complete Gate)** passes:
 
-1. Admin Dashboard is considered **production-ready**
-2. All admin features are **fully functional**
-3. All admin actions are **audited and trackable**
-4. Platform owner has **complete control** over the system
+1. ✅ **Owner Dashboard MVP is production-ready**
+2. ✅ **Platform owner has complete control** over the system
+3. ✅ **No code changes needed** for configuration
+4. ✅ **All data is real and actionable**
+5. ✅ **4 pages only** in main navigation
 
-If any Admin Complete Gate item fails → **DO NOT CONSIDER ADMIN COMPLETE**. Fix the failure, re-check the gate, then proceed.
+**DO NOT LAUNCH MVP** if any Gate 5 item fails. Fix the failure, re-check the gate, then proceed.
+
+### For Post-MVP:
+When **MVP Complete Gate** passes, proceed to Post-MVP phases in order:
+1. Publishing Consolidation (Gate 6)
+2. Analytics Enhancement (Gate 7)
+3. Support System (Gate 8)
+4. Monitoring Enhancement (Gate 9)
+5. Advanced Features (Gate 10+)
+
+Each Post-MVP phase must pass its gate before starting the next.

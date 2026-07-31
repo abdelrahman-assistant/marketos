@@ -34,7 +34,9 @@ export async function getPlansList(
   try {
     const { data } = await supabase.rpc('is_platform_admin')
     isAdmin = data ?? false
-  } catch {}
+  } catch (e) {
+    console.error('[admin-plans] is_platform_admin check failed:', e)
+  }
   if (!isAdmin) return { data: [], total: 0 }
 
   const page = params.page || 1
@@ -43,7 +45,7 @@ export async function getPlansList(
 
   let query = supabase
     .from('plans')
-    .select('*, subscriber_count:subscriptions!inner(count)', { count: 'exact' })
+    .select('*', { count: 'exact' })
 
   if (params.search) {
     query = query.ilike('name', `%${params.search}%`)
@@ -64,6 +66,18 @@ export async function getPlansList(
 
   if (error) throw new Error(error.message)
 
+  const planIds = (data || []).map((p: any) => p.id)
+  let subCounts = new Map<string, number>()
+  if (planIds.length > 0) {
+    const { data: subs } = await supabase
+      .from('subscriptions')
+      .select('plan_id')
+      .in('plan_id', planIds)
+    for (const s of subs || []) {
+      subCounts.set(s.plan_id, (subCounts.get(s.plan_id) || 0) + 1)
+    }
+  }
+
   const rows: PlanListRow[] = (data || []).map((p: any) => ({
     id: p.id,
     name: p.name,
@@ -71,7 +85,7 @@ export async function getPlansList(
     is_active: p.is_active && !p.deleted_at,
     trial_days: p.trial_days ?? 0,
     sort_order: p.sort_order ?? 0,
-    subscriber_count: p.subscriber_count?.count ?? 0,
+    subscriber_count: subCounts.get(p.id) ?? 0,
     created_at: p.created_at,
     total_count: count || 0,
   }))
@@ -238,7 +252,8 @@ export async function getPlansForFilter(): Promise<string[]> {
       .eq('is_active', true)
       .order('sort_order')
     return (data || []).map((p: { name: string }) => p.name)
-  } catch {
+  } catch (e) {
+    console.error('[admin-plans] getPlansForFilter:', e)
     return ['free', 'starter', 'pro']
   }
 }

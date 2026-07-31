@@ -2,21 +2,28 @@ import { AlertCircle } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { OwnerPageHeader } from '../OwnerPageHeader'
 import { createAdminClient } from '@/lib/supabase/server'
-import { cookies } from 'next/headers'
+import { getGeneralSettings } from '@/lib/actions/admin-settings'
 import { OwnerSettingsClient } from './OwnerSettingsClient'
+import { GeneralSettingsSection } from './GeneralSettingsSection'
+import { DangerZoneSection } from './DangerZoneSection'
 
 export default async function OwnerSettingsPage() {
   const supabase = createAdminClient()
 
   let settings: { key: string; value: unknown }[] | null = null
+  let general: { platformName: string; supportEmail: string } | null = null
   let error: string | null = null
 
   try {
-    const { data } = await supabase
-      .from('system_settings')
-      .select('key, value')
-      .in('key', ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id'])
-    settings = data
+    const [settingsResult, generalResult] = await Promise.all([
+      supabase
+        .from('system_settings')
+        .select('key, value')
+        .in('key', ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id']),
+      getGeneralSettings(),
+    ])
+    settings = settingsResult.data
+    general = generalResult
   } catch (e) {
     error = e instanceof Error ? e.message : 'Failed to load settings'
   }
@@ -46,29 +53,14 @@ export default async function OwnerSettingsPage() {
     <div>
       <OwnerPageHeader title="Platform Settings" description="Configure global platform settings." />
       <div className="space-y-6">
-        <Card>
-          <h3 className="text-sm font-semibold mb-3">General</h3>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">Platform Name</label>
-              <input type="text" defaultValue="MarketOS" className="w-full px-3 py-2 text-sm rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)]" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">Support Email</label>
-              <input type="email" defaultValue="support@marketos.com" className="w-full px-3 py-2 text-sm rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)]" />
-            </div>
-          </div>
-        </Card>
+        <GeneralSettingsSection
+          initialPlatformName={general!.platformName}
+          initialSupportEmail={general!.supportEmail}
+        />
 
         <OwnerSettingsClient initialConfig={paymobConfig} hasEnvFallback={hasEnvFallback} />
 
-        <Card>
-          <h3 className="text-sm font-semibold mb-3">Danger Zone</h3>
-          <p className="text-xs text-[var(--color-text-muted)] mb-3">Actions here are irreversible.</p>
-          <button className="px-4 py-2 text-xs font-medium text-white bg-[var(--color-danger)] rounded-[var(--radius-md)] hover:opacity-90 transition-opacity">
-            Reset Platform Data
-          </button>
-        </Card>
+        <DangerZoneSection />
       </div>
     </div>
   )

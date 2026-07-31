@@ -40,4 +40,21 @@ export class AuditService {
 
     return data
   }
+
+  static async logError(
+    supabase: SupabaseClient,
+    action: AuditAction | string,
+    targetType: string,
+    targetId: string | null,
+    error: unknown,
+    metadata?: Record<string, unknown>,
+    adminId?: string,
+  ) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`[audit] ${action} failed:`, error)
+    await this.log(supabase, `error.${action}`, targetType, targetId, {
+      ...metadata,
+      error: message.slice(0, 1000),
+    }, adminId)
+  }
 }

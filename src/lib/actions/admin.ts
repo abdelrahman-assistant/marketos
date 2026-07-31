@@ -1,5 +1,6 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { cookies } from 'next/headers'
+import { requirePlatformAdmin } from './admin-workspaces'
 
 async function getRpcClient() {
   const cookieStore = await cookies()
@@ -16,6 +17,7 @@ export interface AdminOverview {
 
 export async function getAdminOverview(): Promise<AdminOverview> {
   try {
+    await requirePlatformAdmin()
     const supabase = await getRpcClient()
     const { data, error } = await supabase.rpc('admin_get_overview')
     if (error || !data || !Array.isArray(data) || data.length === 0) {
@@ -29,7 +31,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       monthlyRevenue: Number(row.monthly_revenue) || 0,
       totalContentPublished: Number(row.total_content_published) || 0,
     }
-  } catch {
+  } catch (e) {
+    console.error('[admin] getAdminOverview:', e)
     return { totalUsers: 0, activeWorkspaces: 0, activeSubscriptions: 0, monthlyRevenue: 0, totalContentPublished: 0 }
   }
 }
@@ -42,6 +45,7 @@ export interface AdminPlatformAnalytics {
 
 export async function getAdminAnalytics(): Promise<AdminPlatformAnalytics> {
   try {
+    await requirePlatformAdmin()
     const supabase = await getRpcClient()
     const { data, error } = await supabase.rpc('admin_get_analytics')
     if (error || !data || !Array.isArray(data) || data.length === 0) {
@@ -53,7 +57,8 @@ export async function getAdminAnalytics(): Promise<AdminPlatformAnalytics> {
       totalFailed: Number(row.total_failed) || 0,
       activePlatforms: (row.active_platforms as string[]) || [],
     }
-  } catch {
+  } catch (e) {
+    console.error('[admin] getAdminAnalytics:', e)
     return { totalPublished: 0, totalFailed: 0, activePlatforms: [] }
   }
 }
@@ -68,6 +73,7 @@ export interface AdminUser {
 
 export async function getAdminUsers(): Promise<AdminUser[]> {
   try {
+    await requirePlatformAdmin()
     const supabase = await getRpcClient()
     const { data, error } = await supabase.rpc('admin_get_users')
     if (error || !data || !Array.isArray(data)) return []
@@ -78,7 +84,8 @@ export async function getAdminUsers(): Promise<AdminUser[]> {
       plan: (u.plan as string) || 'Free',
       createdAt: (u.created_at as string) || '',
     }))
-  } catch {
+  } catch (e) {
+    console.error('[admin] getAdminUsers:', e)
     return []
   }
 }
@@ -95,6 +102,7 @@ export interface AdminWorkspace {
 
 export async function getAdminWorkspaces(): Promise<AdminWorkspace[]> {
   try {
+    await requirePlatformAdmin()
     const supabase = await getRpcClient()
     const { data, error } = await supabase.rpc('admin_get_workspaces')
     if (error || !data || !Array.isArray(data)) return []
@@ -107,7 +115,8 @@ export async function getAdminWorkspaces(): Promise<AdminWorkspace[]> {
       status: (w.status as string) || 'Active',
       createdAt: (w.created_at as string) || '',
     }))
-  } catch {
+  } catch (e) {
+    console.error('[admin] getAdminWorkspaces:', e)
     return []
   }
 }
@@ -124,6 +133,7 @@ export interface AdminSubscription {
 
 export async function getAdminSubscriptions(): Promise<AdminSubscription[]> {
   try {
+    await requirePlatformAdmin()
     const supabase = await getRpcClient()
     const { data, error } = await supabase.rpc('admin_get_subscriptions')
     if (error || !data || !Array.isArray(data)) return []
@@ -136,7 +146,8 @@ export async function getAdminSubscriptions(): Promise<AdminSubscription[]> {
       startedAt: (s.started_at as string) || '',
       expiresAt: (s.expires_at as string) || null,
     }))
-  } catch {
+  } catch (e) {
+    console.error('[admin] getAdminSubscriptions:', e)
     return []
   }
 }
@@ -152,45 +163,85 @@ export interface AdminPayment {
 
 export async function getAdminPayments(): Promise<AdminPayment[]> {
   try {
+    await requirePlatformAdmin()
     const supabase = createAdminClient()
-    const { data } = await supabase
+
+    const { data: payments } = await supabase
       .from('payments')
-      .select(`
-        id, amount_egp, status, created_at, completed_at,
-        subscriptions!inner(plan_id, plans!inner(name), users!inner(email))
-      `)
+      .select('id, subscription_id, amount_egp, status, created_at, completed_at')
       .order('created_at', { ascending: false })
       .limit(100)
 
-    if (!data) return []
+    if (!payments || payments.length === 0) return []
 
-    return data.map((p: Record<string, unknown>) => {
-      const sub = p.subscriptions as Record<string, unknown> || {}
-      const plan = sub.plans as Record<string, unknown> || {}
-      const user = sub.users as Record<string, unknown> || {}
+    const subIds = payments.map((p) => p.subscription_id).filter(Boolean) as string[]
+    const { data: subs } = await supabase
+      .from('subscriptions')
+      .select('id, plan_id, user_id, workspace_id')
+      .in('id', subIds)
+
+    const planIds = [...new Set((subs || []).map((s) => s.plan_id).filter(Boolean))] as string[]
+    const { data: plans } = await supabase
+      .from('plans')
+      .select('id, name')
+      .in('id', planIds)
+
+    const planMap = new Map((plans || []).map((p) => [p.id, p.name]))
+    const subPlanMap = new Map((subs || []).map((s) => [s.id, planMap.get(s.plan_id) || '']))
+    const subUserMap = new Map((subs || []).map((s) => [s.id, s.user_id]))
+
+    const userIds = [...new Set((subs || []).map((s) => s.user_id).filter(Boolean))] as string[]
+    const emailMap = new Map<string, string>()
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('user_profiles')
+        .select('user_id, email')
+        .in('user_id', userIds)
+
+      for (const p of profiles || []) {
+        if (p.email) emailMap.set(p.user_id, p.email)
+      }
+
+      for (const uid of userIds) {
+        if (!emailMap.has(uid)) {
+          try {
+            const { data: userData } = await supabase.auth.admin.getUserById(uid)
+            if (userData?.user?.email) emailMap.set(uid, userData.user.email)
+          } catch {
+            // fallback
+          }
+        }
+      }
+    }
+
+    return payments.map((p) => {
+      const userId = subUserMap.get(p.subscription_id as string)
       return {
         id: p.id as string,
-        userEmail: (user.email as string) || null,
+        userEmail: userId ? (emailMap.get(userId) || null) : null,
         amount: (p.amount_egp as number) || 0,
-        plan: (plan.name as string) || '',
+        plan: subPlanMap.get(p.subscription_id as string) || '',
         status: (p.status as string) || '',
         date: (p.completed_at as string) || (p.created_at as string) || '',
       }
     })
-  } catch {
+  } catch (e) {
+    console.error('[admin] getAdminPayments:', e)
     return []
   }
 }
 
 export async function getAdminAiUsage() {
   try {
+    await requirePlatformAdmin()
     const supabase = await getRpcClient()
     const { count } = await supabase
       .from('workspaces')
       .select('*', { count: 'exact', head: true })
       .is('deleted_at', null)
     return { total: count || 0, withUsage: 0, dailyAvg: 0 }
-  } catch {
+  } catch (e) {
+    console.error('[admin] getAdminAiUsage:', e)
     return { total: 0, withUsage: 0, dailyAvg: 0 }
   }
 }

@@ -1,15 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
 import { requirePlatformAdmin } from './admin-workspaces'
 import { AuditService } from '@/lib/services/AuditService'
 import type { FeatureFlag, FeatureFlagCreateData, FeatureFlagUpdateData } from '@/types/feature-flags'
 
 export async function getAllFeatureFlags(): Promise<FeatureFlag[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requirePlatformAdmin()
 
   const { data, error } = await supabase
     .from('feature_flags')
@@ -21,8 +18,7 @@ export async function getAllFeatureFlags(): Promise<FeatureFlag[]> {
 }
 
 export async function getFeatureFlag(key: string): Promise<FeatureFlag | null> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const { supabase } = await requirePlatformAdmin()
 
   const { data, error } = await supabase
     .from('feature_flags')

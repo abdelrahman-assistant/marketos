@@ -48,12 +48,13 @@ export default async function OwnerOverviewPage() {
   let publishCounts: { status: string }[] = []
   let plans: { name: string; price: number; activeSubscriptions: number }[] = []
   let workspaces: { name: string; plan: string }[] = []
-  type PlanRow = { name: string; price: number; subscriptions: { id: unknown }[] }
-  type WorkspaceRow = { name: string; subscriptions: { plans: { name: string } } | null }
+  let planSubCounts: { plan_name: string; count: number }[] = []
+  let workspacePlans: { name: string; plan: string }[] = []
+
   let error: string | null = null
 
   try {
-    const [ov, he, ss, rl, pc, pl, ws] = await Promise.all([
+    const [ov, he, ss, rl, pc, pl, ws, subCounts, wsPlans] = await Promise.all([
       getAdminOverview(),
       getSystemHealth(),
       getSubscriptionStats(),
@@ -68,20 +69,46 @@ export default async function OwnerOverviewPage() {
         .gte('attempted_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
       supabase
         .from('plans')
-        .select('name, price, subscriptions!inner(id)'),
+        .select('name, price'),
       supabase
         .from('workspaces')
-        .select('name, subscriptions!left(plan_id, plans!left(name))'),
+        .select('name')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(5),
+      supabase
+        .from('subscriptions')
+        .select('plan_id, plans!inner(name)')
+        .eq('status', 'active')
+        .is('deleted_at', null),
+      supabase
+        .from('workspaces')
+        .select('name, subscriptions!left(plan_id, plans!inner(name))')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(5),
     ])
     overview = ov
     health = he
     subStats = ss
     recentLogs = (rl.data || []) as { action: string; target_type: string; target_id: string | null; created_at: string }[]
     publishCounts = (pc.data || []) as { status: string }[]
-    const planRows = (pl.data || []) as unknown as PlanRow[]
-    plans = planRows.map((p) => ({ name: p.name, price: p.price, activeSubscriptions: p.subscriptions?.length || 0 }))
-    const wsRows = (ws.data || []) as unknown as WorkspaceRow[]
-    workspaces = wsRows.map((w) => ({ name: w.name, plan: w.subscriptions?.plans?.name || 'Free' }))
+    planSubCounts = ((subCounts.data || []) as any[]).reduce((acc: { plan_name: string; count: number }[], s: any) => {
+      const name = s.plans?.name || 'Unknown'
+      const existing = acc.find((a) => a.plan_name === name)
+      if (existing) existing.count++
+      else acc.push({ plan_name: name, count: 1 })
+      return acc
+    }, [] as { plan_name: string; count: number }[])
+    workspacePlans = ((wsPlans.data || []) as any[]).map((w: any) => ({
+      name: w.name,
+      plan: w.subscriptions?.plans?.name || 'Free',
+    }))
+    plans = ((pl.data || []) as { name: string; price: number }[]).map((p) => {
+      const subEntry = planSubCounts.find((s) => s.plan_name === p.name)
+      return { name: p.name, price: p.price, activeSubscriptions: subEntry?.count || 0 }
+    })
+    workspaces = workspacePlans
   } catch (e) {
     error = e instanceof Error ? e.message : 'Failed to load overview data'
   }
@@ -112,17 +139,12 @@ export default async function OwnerOverviewPage() {
   const downChecks = health.filter((c) => c.status === 'down').length
   const healthScore = health.length > 0 ? Math.round((healthyChecks / health.length) * 100) : 100
 
-  const yesterdayTotal = 0
-  const kpiDelta = (current: number): { value: number; label: string } | null => {
-    if (yesterdayTotal === 0) return null
-    const pct = Math.round(((current - yesterdayTotal) / yesterdayTotal) * 100)
-    return { value: pct, label: 'vs yesterday' }
-  }
+  const kpiDelta = (_current: number): null => null
 
   const actionItems = [
     { label: 'Failed publishes today', count: todayStatus.failed, href: '/owner/publishing/history', severity: 'error' as const },
     { label: 'Expiring trials', count: subStats.trial, href: '/owner/subscriptions', severity: 'warning' as const },
-    { label: 'Open support tickets', count: 0, href: '/owner/support', severity: 'info' as const },
+    { label: 'Open support tickets', count: null, href: '/owner/support', severity: 'info' as const },
     { label: 'System warnings', count: degradedChecks + downChecks, href: '/owner/system-health', severity: degradedChecks > 0 ? 'warning' as const : 'info' as const },
   ]
 
@@ -203,7 +225,6 @@ export default async function OwnerOverviewPage() {
           color="var(--color-info)"
           href="/owner/users"
           delta={kpiDelta(overview!.totalUsers)}
-          sparklineData={[12, 19, 15, 22, 28, 25, 32, 35, 30, 38, 42, 45, 48, overview!.totalUsers]}
         />
         <KpiCard
           label="Active Workspaces"
@@ -212,7 +233,6 @@ export default async function OwnerOverviewPage() {
           color="var(--color-primary)"
           href="/owner/workspaces"
           delta={kpiDelta(overview!.activeWorkspaces)}
-          sparklineData={[5, 8, 6, 10, 12, 9, 14, 16, 13, 18, 20, 17, 22, overview!.activeWorkspaces]}
         />
         <KpiCard
           label="MRR"
@@ -222,7 +242,6 @@ export default async function OwnerOverviewPage() {
           href="/owner/payments"
           subValue="EGP"
           delta={kpiDelta(overview!.monthlyRevenue)}
-          sparklineData={[1000, 1200, 1100, 1400, 1600, 1500, 1800, 2000, 1900, 2200, 2400, 2300, 2600, overview!.monthlyRevenue]}
         />
         <KpiCard
           label="Active Subs"
@@ -365,7 +384,7 @@ export default async function OwnerOverviewPage() {
               {topWorkspaces.length > 0 ? (
                 <div className="space-y-2">
                   {topWorkspaces.map((ws, i) => {
-                    const planName = (ws as any).subscriptions?.plans?.name || 'Free'
+                    const planName = ws.plan
                     const barWidth = Math.max(10, 100 - (i * 15))
                     return (
                       <div key={i} className="flex items-center gap-3 px-2 py-1.5">

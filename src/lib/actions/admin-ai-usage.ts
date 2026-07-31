@@ -36,68 +36,25 @@ export async function getAiUsageStats(params?: {
 }): Promise<AiUsageStats> {
   const { supabase } = await requirePlatformAdmin()
 
-  const { data: profileRaw, error: profileError } = await supabase.rpc('is_platform_admin')
-  if (!profileRaw) throw new Error('Forbidden')
+  const { data, error } = await supabase.rpc('admin_get_ai_stats', {
+    p_workspace_id: params?.workspaceId || null,
+  })
 
-  let baseQuery = supabase.from('ai_usage_logs').select('generations, model, user_id, workspace_id, created_at')
+  if (error) throw new Error(error.message)
 
-  if (params?.workspaceId) {
-    baseQuery = baseQuery.eq('workspace_id', params.workspaceId)
-  }
+  const row = (data as Record<string, unknown> | null) || {}
 
-  const { data: allLogs } = await baseQuery
+  const totalGenerations = Number(row.total_generations) || 0
+  const todayGenerations = Number(row.today_generations) || 0
+  const monthGenerations = Number(row.month_generations) || 0
+  const activeUsers = Number(row.active_ai_users) || 0
+  const activeWorkspaces = Number(row.active_ai_workspaces) || 0
+  const totalWorkspaces = Number(row.total_workspaces) || 0
+  const mostUsedModel = (row.most_used_model as string) || null
+  const mostUsedModelCount = Number(row.most_used_model_count) || 0
 
-  if (!allLogs) {
-    return {
-      total_generations: 0,
-      today_generations: 0,
-      month_generations: 0,
-      active_ai_users: 0,
-      avg_per_user: 0,
-      avg_per_workspace: 0,
-      most_used_model: null,
-      most_used_model_count: 0,
-      compliance_percentage: 100,
-    }
-  }
-
-  const now = new Date()
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-
-  const totalGenerations = allLogs.reduce((sum, l) => sum + (l.generations || 0), 0)
-  const todayGenerations = allLogs
-    .filter((l) => new Date(l.created_at) >= todayStart)
-    .reduce((sum, l) => sum + (l.generations || 0), 0)
-  const monthGenerations = allLogs
-    .filter((l) => new Date(l.created_at) >= monthStart)
-    .reduce((sum, l) => sum + (l.generations || 0), 0)
-
-  const activeUsers = new Set(allLogs.map((l) => l.user_id)).size
-  const activeWorkspaces = new Set(allLogs.map((l) => l.workspace_id)).size
-
-  const modelCounts = new Map<string, number>()
-  for (const l of allLogs) {
-    if (l.model) {
-      modelCounts.set(l.model, (modelCounts.get(l.model) || 0) + 1)
-    }
-  }
-  let mostUsedModel: string | null = null
-  let mostUsedModelCount = 0
-  for (const [model, count] of modelCounts) {
-    if (count > mostUsedModelCount) {
-      mostUsedModel = model
-      mostUsedModelCount = count
-    }
-  }
-
-  const { count: workspaceCount } = await supabase
-    .from('workspaces')
-    .select('*', { count: 'exact', head: true })
-
-  const totalWorkspaces = workspaceCount || 0
   const compliancePercentage = totalWorkspaces > 0
-    ? Math.round(((totalWorkspaces - (activeWorkspaces || 0)) / totalWorkspaces) * 100)
+    ? Math.round(((totalWorkspaces - activeWorkspaces) / totalWorkspaces) * 100)
     : 100
 
   return {
@@ -173,15 +130,31 @@ export async function getAiUsageByDate(params: {
 }
 
 async function resolveUserEmails(userIds: string[]): Promise<Map<string, string>> {
-  if (userIds.length === 0) return new Map()
+  const uniqueIds = [...new Set(userIds.filter(Boolean))]
+  if (uniqueIds.length === 0) return new Map()
+
   const adminClient = createAdminClient()
   const result = new Map<string, string>()
-  for (const id of userIds) {
+
+  const { data: profiles } = await adminClient
+    .from('user_profiles')
+    .select('user_id, email')
+    .in('user_id', uniqueIds)
+
+  for (const p of profiles || []) {
+    if (p.email) result.set(p.user_id, p.email)
+  }
+
+  const missing = uniqueIds.filter((id) => !result.has(id))
+  for (const id of missing) {
     try {
       const { data } = await adminClient.auth.admin.getUserById(id)
       if (data?.user?.email) result.set(id, data.user.email)
-    } catch {}
+    } catch (e) {
+      console.error('[admin-ai-usage] getUserById fallback:', e)
+    }
   }
+
   return result
 }
 
@@ -192,38 +165,31 @@ export async function getTopAiUsers(params?: {
   const { supabase } = await requirePlatformAdmin()
   const limit = params?.limit || 10
 
-  let query = supabase
-    .from('ai_usage_logs')
-    .select('user_id, generations')
+  let days: number | null = null
+  if (params?.dateRange === '7d') days = 7
+  else if (params?.dateRange === '30d') days = 30
+  else if (params?.dateRange === '90d') days = 90
 
-  if (params?.dateRange) {
-    const now = new Date()
-    let startDate: Date
-    if (params.dateRange === '30d') startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-    else if (params.dateRange === '7d') startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    else if (params.dateRange === '90d') startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)
-    else startDate = new Date(0)
-    query = query.gte('created_at', startDate.toISOString())
-  }
+  const { data, error } = await supabase.rpc('admin_get_ai_top_users', {
+    p_limit: limit,
+    p_days: days,
+  })
 
-  const { data } = await query
-  if (!data || data.length === 0) return []
+  if (error) throw new Error(error.message)
 
-  const genMap = new Map<string, number>()
-  for (const row of data) {
-    genMap.set(row.user_id, (genMap.get(row.user_id) || 0) + (row.generations || 0))
-  }
+  const rows = (data || []) as { user_id: string; total_generations: number }[]
+  if (rows.length === 0) return []
 
-  const userIds = Array.from(genMap.keys())
-  const emailMap = await resolveUserEmails(userIds)
+  const emailMap = await resolveUserEmails(rows.map((r) => r.user_id))
 
-  const total = Array.from(genMap.values()).reduce((sum, g) => sum + g, 0)
-  const sorted = Array.from(genMap.entries())
-    .map(([id, gens]) => ({ id, label: emailMap.get(id) || 'Unknown', generations: gens, percentage: total > 0 ? Math.round((gens / total) * 100) : 0 }))
-    .sort((a, b) => b.generations - a.generations)
-    .slice(0, limit)
+  const total = rows.reduce((sum, r) => sum + Number(r.total_generations || 0), 0)
 
-  return sorted
+  return rows.map((r) => ({
+    id: r.user_id,
+    label: emailMap.get(r.user_id) || 'Unknown',
+    generations: Number(r.total_generations) || 0,
+    percentage: total > 0 ? Math.round((Number(r.total_generations || 0) / total) * 100) : 0,
+  }))
 }
 
 export async function getTopAiWorkspaces(params?: {
@@ -233,41 +199,29 @@ export async function getTopAiWorkspaces(params?: {
   const { supabase } = await requirePlatformAdmin()
   const limit = params?.limit || 10
 
-  let query = supabase
-    .from('ai_usage_logs')
-    .select('workspace_id, generations, workspaces!inner(name)')
+  let days: number | null = null
+  if (params?.dateRange === '7d') days = 7
+  else if (params?.dateRange === '30d') days = 30
+  else if (params?.dateRange === '90d') days = 90
 
-  if (params?.dateRange) {
-    const now = new Date()
-    let startDate: Date
-    if (params.dateRange === '30d') startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-    else if (params.dateRange === '7d') startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    else if (params.dateRange === '90d') startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)
-    else startDate = new Date(0)
-    query = query.gte('created_at', startDate.toISOString())
-  }
+  const { data, error } = await supabase.rpc('admin_get_ai_top_workspaces', {
+    p_limit: limit,
+    p_days: days,
+  })
 
-  const { data } = await query
-  if (!data || data.length === 0) return []
+  if (error) throw new Error(error.message)
 
-  const wsMap = new Map<string, { name: string; generations: number }>()
-  for (const row of data) {
-    const existing = wsMap.get(row.workspace_id)
-    const name = (row as any).workspaces?.name || 'Unknown'
-    if (existing) {
-      existing.generations += row.generations || 0
-    } else {
-      wsMap.set(row.workspace_id, { name, generations: row.generations || 0 })
-    }
-  }
+  const rows = (data || []) as { workspace_id: string; workspace_name: string; total_generations: number }[]
+  if (rows.length === 0) return []
 
-  const total = Array.from(wsMap.values()).reduce((sum, w) => sum + w.generations, 0)
-  const sorted = Array.from(wsMap.entries())
-    .map(([id, w]) => ({ id, label: w.name, generations: w.generations, percentage: total > 0 ? Math.round((w.generations / total) * 100) : 0 }))
-    .sort((a, b) => b.generations - a.generations)
-    .slice(0, limit)
+  const total = rows.reduce((sum, r) => sum + Number(r.total_generations || 0), 0)
 
-  return sorted
+  return rows.map((r) => ({
+    id: r.workspace_id,
+    label: r.workspace_name || 'Unknown',
+    generations: Number(r.total_generations) || 0,
+    percentage: total > 0 ? Math.round((Number(r.total_generations || 0) / total) * 100) : 0,
+  }))
 }
 
 export async function getAiUsageList(

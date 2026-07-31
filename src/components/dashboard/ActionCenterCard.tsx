@@ -4,7 +4,7 @@ import { GlassCard } from './GlassCard'
 
 interface ActionItem {
   label: string
-  count: number
+  count: number | null
   href: string
   severity: 'error' | 'warning' | 'info'
 }
@@ -20,14 +20,14 @@ const severityConfig = {
 }
 
 export function ActionCenterCard({ items }: ActionCenterCardProps) {
-  const hasItems = items.some((i) => i.count > 0)
+  const hasItems = items.some((i) => i.count !== null && i.count > 0)
 
   return (
     <GlassCard>
       <h3 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Action Center</h3>
       {hasItems ? (
         <div className="space-y-2">
-          {items.filter((i) => i.count > 0).map((item) => {
+          {items.filter((i) => i.count !== null && i.count > 0).map((item) => {
             const config = severityConfig[item.severity]
             const Icon = config.icon
             return (

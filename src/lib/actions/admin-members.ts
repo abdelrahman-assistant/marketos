@@ -153,49 +153,68 @@ export async function updateWorkspaceMemberRole(workspaceId: string, userId: str
 
 export async function transferWorkspaceOwnership(workspaceId: string, currentOwnerId: string, newOwnerId: string) {
   const { supabase, user } = await requirePlatformAdmin()
+  try {
+    const { data: ws } = await supabase
+      .from('workspaces')
+      .select('owner_id, name')
+      .eq('id', workspaceId)
+      .single()
+
+    if (!ws) throw new Error('Workspace not found')
+    if (ws.owner_id !== currentOwnerId) throw new Error('Current owner ID does not match')
+
+    const { data: newOwnerMember } = await supabase
+      .from('workspace_members')
+      .select('id')
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', newOwnerId)
+      .maybeSingle()
+
+    if (!newOwnerMember) throw new Error('New owner must be an existing member of the workspace')
+
+    const { error: wsError } = await supabase
+      .from('workspaces')
+      .update({ owner_id: newOwnerId })
+      .eq('id', workspaceId)
+
+    if (wsError) throw new Error(wsError.message)
+
+    await supabase
+      .from('workspace_members')
+      .update({ role: 'editor' })
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', currentOwnerId)
+
+    await supabase
+      .from('workspace_members')
+      .update({ role: 'owner' })
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', newOwnerId)
+
+    await AuditService.log(supabase, 'transfer_ownership', 'workspace', workspaceId, {
+      from_user_id: currentOwnerId, to_user_id: newOwnerId, workspace_name: ws.name,
+    }, user.id)
+
+    revalidateOwnerMembers()
+  } catch (e) {
+    await AuditService.logError(supabase, 'transfer_ownership', 'workspace', workspaceId, e, {
+      from_user_id: currentOwnerId, to_user_id: newOwnerId,
+    }, user.id)
+    throw e
+  }
+}
+
+export async function getWorkspaceOwner(workspaceId: string): Promise<string> {
+  const { supabase } = await requirePlatformAdmin()
 
   const { data: ws } = await supabase
     .from('workspaces')
-    .select('owner_id, name')
+    .select('owner_id')
     .eq('id', workspaceId)
     .single()
 
   if (!ws) throw new Error('Workspace not found')
-  if (ws.owner_id !== currentOwnerId) throw new Error('Current owner ID does not match')
-
-  const { data: newOwnerMember } = await supabase
-    .from('workspace_members')
-    .select('id')
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', newOwnerId)
-    .maybeSingle()
-
-  if (!newOwnerMember) throw new Error('New owner must be an existing member of the workspace')
-
-  const { error: wsError } = await supabase
-    .from('workspaces')
-    .update({ owner_id: newOwnerId })
-    .eq('id', workspaceId)
-
-  if (wsError) throw new Error(wsError.message)
-
-  await supabase
-    .from('workspace_members')
-    .update({ role: 'editor' })
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', currentOwnerId)
-
-  await supabase
-    .from('workspace_members')
-    .update({ role: 'owner' })
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', newOwnerId)
-
-  AuditService.log(supabase, 'transfer_ownership', 'workspace', workspaceId, {
-    from_user_id: currentOwnerId, to_user_id: newOwnerId, workspace_name: ws.name,
-  }, user.id)
-
-  revalidateOwnerMembers()
+  return ws.owner_id
 }
 
 export async function removeWorkspaceMember(workspaceId: string, userId: string) {

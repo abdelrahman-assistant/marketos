@@ -19,7 +19,9 @@ export async function requirePlatformAdmin() {
   try {
     const { data } = await supabase.rpc('is_platform_admin')
     isAdmin = data ?? false
-  } catch {}
+  } catch (e) {
+    console.error('[admin-workspaces] is_platform_admin check failed:', e)
+  }
   if (!isAdmin) throw new Error('Forbidden')
 
   return { supabase, user }
@@ -60,7 +62,9 @@ export async function getWorkspacesList(
   try {
     const { data } = await supabase.rpc('is_platform_admin')
     isAdmin = data ?? false
-  } catch {}
+  } catch (e) {
+    console.error('[admin-workspaces] getWorkspacesList admin check failed:', e)
+  }
   if (!isAdmin) return { data: [], total: 0 }
 
   const { data, error } = await supabase.rpc('admin_get_workspaces_list', {
@@ -245,7 +249,8 @@ export async function getPlansForFilter(): Promise<string[]> {
       .order('price_egp', { ascending: true })
 
     return (data || []).map((p) => p.name)
-  } catch {
+  } catch (e) {
+    console.error('[admin-workspaces] getPlansForFilter:', e)
     return ['Free', 'Starter', 'Pro']
   }
 }
