@@ -47,14 +47,21 @@ export default async function OwnerOverviewPage() {
   let recentLogs: { action: string; target_type: string; target_id: string | null; created_at: string }[] = []
   let publishCounts: { status: string }[] = []
   let plans: { name: string; price: number; activeSubscriptions: number }[] = []
-  let workspaces: { name: string; plan: string }[] = []
   let planSubCounts: { plan_name: string; count: number }[] = []
-  let workspacePlans: { name: string; plan: string }[] = []
+  let workspacePlans: { id: string; name: string; plan: string }[] = []
+  let topWorkspaces: { id: string; name: string; plan: string; activity: number }[] = []
+  let expiringTrials = 0
+  let openTickets = 0
 
   let error: string | null = null
 
   try {
-    const [ov, he, ss, rl, pc, pl, ws, subCounts, wsPlans] = await Promise.all([
+    const now = new Date()
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
+    const in7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    const daysAgo30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString()
+
+    const [ov, he, ss, rl, pc, pl, subCounts, wsPlans, trialQ, ticketQ, activityQ] = await Promise.all([
       getAdminOverview(),
       getSystemHealth(),
       getSubscriptionStats(),
@@ -66,16 +73,10 @@ export default async function OwnerOverviewPage() {
       supabase
         .from('publish_logs')
         .select('status')
-        .gte('attempted_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString()),
+        .gte('attempted_at', startOfToday),
       supabase
         .from('plans')
         .select('name, price'),
-      supabase
-        .from('workspaces')
-        .select('name')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .limit(5),
       supabase
         .from('subscriptions')
         .select('plan_id, plans!inner(name)')
@@ -83,32 +84,57 @@ export default async function OwnerOverviewPage() {
         .is('deleted_at', null),
       supabase
         .from('workspaces')
-        .select('name, subscriptions!left(plan_id, plans!inner(name))')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .limit(5),
+        .select('id, name, subscriptions!left(plan_id, plans!inner(name))')
+        .is('deleted_at', null),
+      supabase
+        .from('subscriptions')
+        .select('id')
+        .eq('status', 'trial')
+        .gte('expires_at', now.toISOString())
+        .lte('expires_at', in7Days),
+      supabase
+        .from('support_tickets')
+        .select('id')
+        .in('status', ['open', 'pending']),
+      supabase
+        .from('publish_logs')
+        .select('content:content_id!inner(workspace_id)')
+        .gte('attempted_at', daysAgo30),
     ])
     overview = ov
     health = he
     subStats = ss
     recentLogs = (rl.data || []) as { action: string; target_type: string; target_id: string | null; created_at: string }[]
     publishCounts = (pc.data || []) as { status: string }[]
-    planSubCounts = ((subCounts.data || []) as any[]).reduce((acc: { plan_name: string; count: number }[], s: any) => {
+    planSubCounts = ((subCounts.data || []) as unknown as { plans?: { name?: string } | null }[]).reduce((acc: { plan_name: string; count: number }[], s) => {
       const name = s.plans?.name || 'Unknown'
       const existing = acc.find((a) => a.plan_name === name)
       if (existing) existing.count++
       else acc.push({ plan_name: name, count: 1 })
       return acc
     }, [] as { plan_name: string; count: number }[])
-    workspacePlans = ((wsPlans.data || []) as any[]).map((w: any) => ({
-      name: w.name,
-      plan: w.subscriptions?.plans?.name || 'Free',
+    workspacePlans = ((wsPlans.data || []) as unknown as { id?: string; name?: string; subscriptions?: { plans?: { name?: string } | null }[] | null }[]).map((w) => ({
+      id: w.id || '',
+      name: w.name || '',
+      plan: w.subscriptions?.[0]?.plans?.name || 'Free',
     }))
     plans = ((pl.data || []) as { name: string; price: number }[]).map((p) => {
       const subEntry = planSubCounts.find((s) => s.plan_name === p.name)
       return { name: p.name, price: p.price, activeSubscriptions: subEntry?.count || 0 }
     })
-    workspaces = workspacePlans
+    expiringTrials = (trialQ.data || []).length
+    openTickets = (ticketQ.data || []).length
+
+    const activityCounts = new Map<string, number>()
+    for (const row of (activityQ.data || []) as unknown as { content?: { workspace_id?: string } | null }[]) {
+      const wsId = row.content?.workspace_id
+      if (wsId) activityCounts.set(wsId, (activityCounts.get(wsId) || 0) + 1)
+    }
+    topWorkspaces = workspacePlans
+      .map((w) => ({ ...w, activity: activityCounts.get(w.id) || 0 }))
+      .filter((w) => w.activity > 0)
+      .sort((a, b) => b.activity - a.activity)
+      .slice(0, 5)
   } catch (e) {
     error = e instanceof Error ? e.message : 'Failed to load overview data'
   }
@@ -143,8 +169,8 @@ export default async function OwnerOverviewPage() {
 
   const actionItems = [
     { label: 'Failed publishes today', count: todayStatus.failed, href: '/owner/publishing/history', severity: 'error' as const },
-    { label: 'Expiring trials', count: subStats.trial, href: '/owner/subscriptions', severity: 'warning' as const },
-    { label: 'Open support tickets', count: null, href: '/owner/support', severity: 'info' as const },
+    { label: 'Trials expiring in 7 days', count: expiringTrials, href: '/owner/subscriptions', severity: 'warning' as const },
+    { label: 'Open support tickets', count: openTickets, href: '/owner/support', severity: 'info' as const },
     { label: 'System warnings', count: degradedChecks + downChecks, href: '/owner/system-health', severity: degradedChecks > 0 ? 'warning' as const : 'info' as const },
   ]
 
@@ -181,13 +207,13 @@ export default async function OwnerOverviewPage() {
     })
   }
 
-  const topWorkspaces = workspaces.slice(0, 5)
+  const maxActivity = topWorkspaces.length > 0 ? topWorkspaces[0].activity : 0
 
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text-primary)] tracking-tight">Mission Control</h1>
+          <h1 className="text-2xl font-bold text-[var(--color-text-primary)] tracking-tight">Dashboard</h1>
           <div className="flex items-center gap-3 mt-1.5">
             <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
               <Calendar className="h-3.5 w-3.5" />
@@ -380,19 +406,21 @@ export default async function OwnerOverviewPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
             <GlassCard>
-              {sectionTitle(BarChart3, 'Top Workspaces')}
+              {sectionTitle(BarChart3, 'Top Workspaces by Activity')}
               {topWorkspaces.length > 0 ? (
                 <div className="space-y-2">
                   {topWorkspaces.map((ws, i) => {
-                    const planName = ws.plan
-                    const barWidth = Math.max(10, 100 - (i * 15))
+                    const barWidth = maxActivity > 0 ? Math.max(8, Math.round((ws.activity / maxActivity) * 100)) : 0
                     return (
-                      <div key={i} className="flex items-center gap-3 px-2 py-1.5">
+                      <div key={ws.id} className="flex items-center gap-3 px-2 py-1.5">
                         <span className="text-xs font-medium text-[var(--color-text-muted)] w-5">{i + 1}</span>
                         <div className="flex-1 min-w-0">
                           <p className="text-[13px] font-medium text-[var(--color-text-primary)] truncate">{ws.name}</p>
-                          <p className="text-[11px] text-[var(--color-text-muted)]">{planName}</p>
+                          <p className="text-[11px] text-[var(--color-text-muted)]">{ws.plan}</p>
                         </div>
+                        <span className="text-[11px] text-[var(--color-text-muted)] shrink-0">
+                          {ws.activity} pub{ws.activity > 1 ? 's' : ''} / 30d
+                        </span>
                         <div className="w-24 h-1.5 rounded-full bg-[var(--color-surface-secondary)] overflow-hidden">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-accent)]"
@@ -404,7 +432,7 @@ export default async function OwnerOverviewPage() {
                   })}
                 </div>
               ) : (
-                <p className="text-sm text-[var(--color-text-muted)] py-6 text-center">No workspace data</p>
+                <p className="text-sm text-[var(--color-text-muted)] py-6 text-center">No publishing activity in the last 30 days</p>
               )}
             </GlassCard>
           </div>

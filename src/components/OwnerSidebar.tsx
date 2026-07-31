@@ -3,32 +3,29 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import {
   LayoutDashboard,
-  BarChart3,
   Users,
-  Building2,
   DollarSign,
-  CreditCard,
-  FileText,
+  Settings,
   Send,
-  Headphones,
+  BarChart3,
+  LifeBuoy,
+  ScrollText,
   Cpu,
   HeartPulse,
-  ScrollText,
-  Flag,
-  Settings,
+  FileText,
   Sun,
   Moon,
   LogOut,
   Menu,
   X,
-  UserCog,
-  PiggyBank,
-  LifeBuoy,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
+import { useMounted } from '@/lib/hooks/useMounted'
 
 interface NavItem {
   href: string
@@ -36,72 +33,57 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>
 }
 
-interface NavSection {
-  title: string
-  items: NavItem[]
-}
+const controlCenter: NavItem[] = [
+  { href: '/owner', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/owner/customers', label: 'Customers', icon: Users },
+  { href: '/owner/billing', label: 'Billing', icon: DollarSign },
+  { href: '/owner/settings', label: 'Settings', icon: Settings },
+]
 
-const navSections: NavSection[] = [
-  {
-    title: 'Platform',
-    items: [
-      { href: '/owner', label: 'Overview', icon: LayoutDashboard },
-      { href: '/owner/analytics', label: 'Analytics', icon: BarChart3 },
-    ],
-  },
-  {
-    title: 'Operations',
-    items: [
-      { href: '/owner/users', label: 'Users', icon: UserCog },
-      { href: '/owner/members', label: 'Members', icon: Users },
-      { href: '/owner/workspaces', label: 'Workspaces', icon: Building2 },
-      { href: '/owner/content', label: 'Content', icon: FileText },
-      { href: '/owner/publishing', label: 'Publishing', icon: Send },
-    ],
-  },
-  {
-    title: 'Business',
-    items: [
-      { href: '/owner/plans', label: 'Plans', icon: PiggyBank },
-      { href: '/owner/subscriptions', label: 'Subscriptions', icon: CreditCard },
-      { href: '/owner/payments', label: 'Payments', icon: DollarSign },
-    ],
-  },
-  {
-    title: 'Monitoring',
-    items: [
-      { href: '/owner/ai-usage', label: 'AI Usage', icon: Cpu },
-      { href: '/owner/audit-logs', label: 'Audit Logs', icon: ScrollText },
-      { href: '/owner/feature-flags', label: 'Feature Flags', icon: Flag },
-      { href: '/owner/system-health', label: 'System Health', icon: HeartPulse },
-    ],
-  },
-  {
-    title: 'Support',
-    items: [
-      { href: '/owner/support', label: 'Support', icon: LifeBuoy },
-    ],
-  },
-  {
-    title: 'Settings',
-    items: [
-      { href: '/owner/settings', label: 'Settings', icon: Settings },
-    ],
-  },
+const futurePages: NavItem[] = [
+  { href: '/owner/publishing', label: 'Publishing', icon: Send },
+  { href: '/owner/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/owner/support', label: 'Support', icon: LifeBuoy },
+  { href: '/owner/audit-logs', label: 'Audit Logs', icon: ScrollText },
+  { href: '/owner/ai-usage', label: 'AI Usage', icon: Cpu },
+  { href: '/owner/system-health', label: 'System Health', icon: HeartPulse },
+  { href: '/owner/content', label: 'Content', icon: FileText },
 ]
 
 export function OwnerSidebar() {
   const pathname = usePathname()
-  const { theme, setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
+  const mounted = useMounted()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const [futureOpen, setFutureOpen] = useState(false)
 
   const isActive = (href: string) => pathname === href || (href !== '/owner' && pathname.startsWith(href))
 
   const handleSignout = async () => {
     await signout()
     window.location.href = '/login'
+  }
+
+  const renderItem = (item: NavItem) => {
+    const Icon = item.icon
+    const active = isActive(item.href)
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => setMobileOpen(false)}
+        aria-current={active ? 'page' : undefined}
+        aria-label={item.label}
+        className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 ${
+          active
+            ? 'bg-[var(--color-primary)] text-white shadow-[0_1px_4px_var(--color-primary)/25]'
+            : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'
+        }`}
+      >
+        <Icon className="h-4.5 w-4.5 shrink-0" />
+        <span className="truncate">{item.label}</span>
+      </Link>
+    )
   }
 
   const sidebarContent = (
@@ -117,43 +99,40 @@ export function OwnerSidebar() {
       </div>
 
       <nav className="flex-1 overflow-y-auto scrollbar-thin px-3 space-y-5">
-        {navSections.map((section) => (
-          <div key={section.title}>
-            <p className="text-[10px] font-semibold tracking-wider text-[var(--color-text-muted)] uppercase px-2 mb-1.5">
-              {section.title}
-            </p>
-            <div className="space-y-0.5">
-              {section.items.map((item) => {
-                const Icon = item.icon
-                const active = isActive(item.href)
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 ${
-                      active
-                        ? 'bg-[var(--color-primary)] text-white shadow-[0_1px_4px_var(--color-primary)/25]'
-                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'
-                    }`}
-                  >
-                    <Icon className="h-4.5 w-4.5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-        ))}
+        <div>
+          <p className="text-[10px] font-semibold tracking-wider text-[var(--color-text-muted)] uppercase px-2 mb-1.5">
+            Control Center
+          </p>
+          <div className="space-y-0.5">{controlCenter.map(renderItem)}</div>
+        </div>
+
+        <div>
+          <button
+            onClick={() => setFutureOpen(!futureOpen)}
+            aria-expanded={futureOpen}
+            aria-label="Toggle Future Pages"
+            className="flex w-full items-center gap-1.5 rounded-xl px-2 py-1.5 text-[10px] font-semibold tracking-wider text-[var(--color-text-muted)] uppercase hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
+          >
+            {futureOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+            Future Pages
+          </button>
+          {futureOpen && (
+            <div className="space-y-0.5 mt-1.5 opacity-80">{futurePages.map(renderItem)}</div>
+          )}
+        </div>
       </nav>
 
       <div className="border-t border-[var(--color-border)]/60 px-3 py-3 space-y-1">
         <button
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
           className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer"
         >
-          {mounted && theme === 'dark' ? <Sun className="h-4.5 w-4.5 shrink-0" /> : <Moon className="h-4.5 w-4.5 shrink-0" />}
-          {mounted && theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          {mounted ? (
+            resolvedTheme === 'dark'
+              ? <Sun className="h-4.5 w-4.5 shrink-0" />
+              : <Moon className="h-4.5 w-4.5 shrink-0" />
+          ) : <div className="h-4.5 w-4.5 shrink-0" />}
+          {mounted ? (resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode') : 'Dark mode'}
         </button>
 
         <Link

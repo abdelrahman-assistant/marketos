@@ -120,19 +120,28 @@ export interface SubscriptionStats {
 
 export async function getSubscriptionStats(): Promise<SubscriptionStats> {
   const { supabase } = await requirePlatformAdmin()
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .select('status, count()')
-    .is('deleted_at', null)
+  const statuses = ['active', 'trial', 'canceled', 'expired'] as const
 
-  if (error) throw new Error(error.message)
+  const [totalRes, ...statusResults] = await Promise.all([
+    supabase.from('subscriptions').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+    ...statuses.map((status) =>
+      supabase
+        .from('subscriptions')
+        .select('id', { count: 'exact', head: true })
+        .is('deleted_at', null)
+        .eq('status', status)
+    ),
+  ])
 
-  const counts: SubscriptionStats = { total: 0, active: 0, trial: 0, canceled: 0, expired: 0 }
-  for (const row of (data || []) as { status: string; count: number }[]) {
-    const count = Number(row.count) || 0
-    counts.total += count
-    if (row.status in counts) counts[row.status as keyof SubscriptionStats] += count
+  if (totalRes.error) throw new Error(totalRes.error.message)
+  for (const res of statusResults) {
+    if (res.error) throw new Error(res.error.message)
   }
+
+  const counts: SubscriptionStats = { total: totalRes.count ?? 0, active: 0, trial: 0, canceled: 0, expired: 0 }
+  statuses.forEach((status, i) => {
+    counts[status] = statusResults[i]?.count ?? 0
+  })
   return counts
 }
 

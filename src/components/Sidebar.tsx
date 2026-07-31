@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import {
   LayoutDashboard,
   PenSquare,
@@ -22,6 +22,7 @@ import {
   CreditCard,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
+import { useMounted } from '@/lib/hooks/useMounted'
 
 const allNavItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -53,10 +54,9 @@ interface SidebarProps {
 
 export function Sidebar({ workspaceName = 'MarketOS', role, isPlatformOwner }: SidebarProps) {
   const pathname = usePathname()
-  const { theme, setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
+  const mounted = useMounted()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
 
   const navItems = role === 'viewer' ? viewerNavItems : allNavItems
 
@@ -119,15 +119,15 @@ export function Sidebar({ workspaceName = 'MarketOS', role, isPlatformOwner }: S
 
       <div className="border-t border-[var(--color-border)] px-3 py-3 space-y-1">
         <button
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
           className="flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer"
         >
-          {mounted && theme === 'dark' ? (
+          {mounted && resolvedTheme === 'dark' ? (
             <Sun className="h-5 w-5" />
           ) : (
             <Moon className="h-5 w-5" />
           )}
-          {mounted && theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          {mounted && resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
         </button>
 
         <button
