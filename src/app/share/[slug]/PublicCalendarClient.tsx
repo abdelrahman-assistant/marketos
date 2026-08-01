@@ -7,6 +7,7 @@ import {
   Clock, Image as ImageIcon, ChevronRight as ChevronRightIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
+import { useMounted } from '@/lib/hooks/useMounted'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -46,6 +47,7 @@ export function PublicCalendarClient({
   registerUrl,
 }: PublicCalendarClientProps) {
   const { resolvedTheme, setTheme } = useTheme()
+  const mounted = useMounted()
   const platformName = usePlatformName()
   const calendarRef = useRef<FullCalendar>(null)
   const [contents, setContents] = useState<Content[]>(initialContent)
@@ -126,7 +128,7 @@ export function PublicCalendarClient({
                 aria-label="Toggle dark mode"
                 className="cursor-pointer p-2.5 rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
               >
-                {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                {mounted && isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
               </button>
               <Link
                 href={registerUrl}
