@@ -1,26 +1,9 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getShareLinkBySlug, getPublicContent, getPublicWorkspaceBrand } from '@/lib/actions/shared-links'
 import { PublicCalendarClient } from './PublicCalendarClient'
 import { getPlatformName } from '@/lib/platform'
-
-const INDUSTRY_COLORS: Record<string, string> = {
-  technology: '#6366f1',
-  healthcare: '#0891b2',
-  education: '#7c3aed',
-  ecommerce: '#d97706',
-  finance: '#059669',
-  retail: '#dc2626',
-  hospitality: '#db2777',
-  real_estate: '#2563eb',
-  media: '#9333ea',
-}
-const DEFAULT_BRAND_COLOR = '#B88A5E'
-
-function brandColor(industry?: string | null) {
-  return industry ? INDUSTRY_COLORS[industry.toLowerCase()] || DEFAULT_BRAND_COLOR : DEFAULT_BRAND_COLOR
-}
+import '@/styles/calendar.css'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -86,7 +69,6 @@ export default async function PublicCalendarPage({ params }: Props) {
   const workspaceName = link.workspaces?.name || 'Content Calendar'
   const displayName = brand?.brand_name || workspaceName
   const platformName = await getPlatformName()
-  const colors = { primary: brandColor(brand?.industry) }
   const refParam = `?ref=${link.workspace_id}`
   const canonicalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/${slug}`
 
@@ -104,67 +86,18 @@ export default async function PublicCalendarPage({ params }: Props) {
   }
 
   return (
-    <div className="min-h-screen" style={{ '--brand-primary': colors.primary } as React.CSSProperties}>
+    <div className="min-h-screen">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <header className="border-b border-[var(--color-border)]" style={{ backgroundColor: colors.primary }}>
-        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {brand?.logo_url ? (
-              <img
-                src={brand.logo_url}
-                alt={displayName}
-                className="h-8 w-8 rounded-[var(--radius-sm)] object-cover"
-              />
-            ) : (
-              <div className="h-8 w-8 rounded-[var(--radius-sm)] flex items-center justify-center text-white text-sm font-bold" style={{ backgroundColor: colors.primary }}>
-                {displayName.charAt(0)}
-              </div>
-            )}
-            <div>
-              <h1 className="text-lg font-bold text-white truncate max-w-[240px] sm:max-w-sm">
-                {displayName}
-              </h1>
-              <p className="text-xs text-white/70">
-                Content Calendar
-              </p>
-            </div>
-          </div>
-          <Link
-            href={`/register${refParam}`}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2 text-sm font-medium text-white transition-colors"
-            style={{ backgroundColor: colors.primary }}
-          >
-            Start for free
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <PublicCalendarClient slug={slug} initialContent={initialContent} />
-      </main>
-
-      <footer className="border-t border-[var(--color-border)] py-8 text-center">
-        <p className="text-xs text-[var(--color-text-muted)] mb-3">
-          Powered by{' '}
-          <Link
-            href={`/register${refParam}`}
-            className="font-medium hover:underline"
-            style={{ color: colors.primary }}
-          >
-            {platformName}
-          </Link>
-        </p>
-        <Link
-          href={`/register${refParam}`}
-          className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-5 py-2.5 text-sm font-medium text-white transition-colors"
-          style={{ backgroundColor: colors.primary }}
-        >
-          Create your own marketing workspace
-        </Link>
-      </footer>
+      <PublicCalendarClient
+        slug={slug}
+        initialContent={initialContent}
+        workspaceName={displayName}
+        brandLogoUrl={brand?.logo_url || null}
+        registerUrl={`/register${refParam}`}
+      />
     </div>
   )
 }

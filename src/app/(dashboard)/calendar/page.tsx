@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { CalendarView } from '@/components/CalendarView'
 import { CalendarShareButton } from '@/components/CalendarShareButton'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
-import './calendar.css'
+import '@/styles/calendar.css'
 
 export default async function CalendarPage() {
   const cookieStore = await cookies()

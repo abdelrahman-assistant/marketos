@@ -106,7 +106,15 @@
 }
 
 .fc .fc-event-selected {
-  box-shadow: 0 0 0 2px var(--color-primary) !important;
+  box-shadow: 0 0 0 2px var(--color-primary), 0 0 18px color-mix(in srgb, var(--color-primary) 40%, transparent) !important;
+  transform: translateY(-1px);
+}
+
+.fc .fc-event-dragging {
+  opacity: 0.7 !important;
+  transform: scale(1.02);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+  z-index: 5;
 }
 
 /* ===== Month View - Events ==== */
@@ -214,7 +222,7 @@
 
 /* ===== TimeGrid - Slots ==== */
 .fc .fc-timegrid-slot {
-  height: 2.5rem;
+  height: 4rem;
   border-color: var(--color-border);
   border-style: solid;
   border-width: 0 1px 1px 0;
@@ -262,32 +270,36 @@
   display: none;
 }
 
-/* ===== TimeGrid - Events ==== */
+/* ===== TimeGrid - Events (mini cards) ==== */
 .fc .fc-timegrid-event {
-  padding: 6px 8px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  border-radius: 10px;
   margin: 2px 4px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  justify-content: space-between;
+  gap: 1px;
   border-left: 3px solid rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  min-height: 48px;
 }
 
 .fc .fc-timegrid-event .fc-event-main {
   padding: 0;
+  height: 100%;
 }
 
 .fc .fc-timegrid-event .fc-event-time {
-  font-size: 0.625rem;
+  font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
+  opacity: 0.7;
+  line-height: 1.2;
 }
 
 .fc .fc-timegrid-event .fc-event-title {
-  font-size: 0.6875rem;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -296,6 +308,18 @@
 .fc .fc-timegrid-event:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+}
+
+.fc .fc-timegrid-event.fc-event-selected {
+  box-shadow: 0 0 0 2px var(--color-primary), 0 0 18px color-mix(in srgb, var(--color-primary) 40%, transparent) !important;
+}
+
+.fc .fc-timegrid-event .event-platform {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.7;
+  line-height: 1.2;
+  text-transform: capitalize;
 }
 
 /* ===== Platform Color Dots in Events ==== */
