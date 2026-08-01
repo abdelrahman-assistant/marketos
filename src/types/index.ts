@@ -191,7 +191,6 @@ export interface Strategy {
   audience: Record<string, unknown>
   brand_voice: Record<string, unknown>
   content_pillars: Record<string, unknown>[]
-  competitors: Record<string, unknown>[]
   content: Record<string, unknown> | null
   status: 'draft' | 'published' | 'archived'
   tags: string[]
@@ -199,10 +198,28 @@ export interface Strategy {
   cover_url: string | null
   is_complete: boolean
   created_by: string | null
+  created_by_name: string
   created_at: string
   updated_at: string
   published_at: string | null
   archived_at: string | null
+  campaign: string
+  objective: string
+  target_audience: string
+  primary_persona: string
+  pain_points: string
+  goals_text: string
+  kpis: string
+  duration: string
+  competitors: string[]
+  channels: string[]
+  publishing_frequency: string
+  tone_of_voice: string
+  brand_personality: string
+  writing_style: string
+  cta_style: string
+  language: string
+  collaborators: string[]
 }
 
 export interface StrategyVersion {
@@ -211,6 +228,42 @@ export interface StrategyVersion {
   version: number
   title: string
   content: Record<string, unknown> | null
+  status: string
   created_at: string
   created_by: string | null
+}
+
+export interface StrategyTemplate {
+  id: string
+  workspace_id: string | null
+  name: string
+  category: string
+  emoji: string
+  description: string
+  content: Record<string, unknown> | null
+  metadata: Record<string, unknown>
+  is_favorite: boolean
+  is_system: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface StrategyShare {
+  id: string
+  strategy_id: string
+  public_id: string
+  created_at: string
+  created_by: string | null
+  revoked_at: string | null
+}
+
+export interface StrategyComment {
+  id: string
+  strategy_id: string
+  user_id: string
+  parent_id: string | null
+  text: string
+  selection: Record<string, unknown> | null
+  resolved_at: string | null
+  created_at: string
 }

@@ -1,0 +1,31 @@
+export const TEMPLATE_CATEGORIES = [
+  'social-media',
+  'content',
+  'marketing',
+  'brand',
+  'launch',
+  'personal-brand',
+  'agency-client',
+  'restaurant',
+  'clinic',
+  'real-estate',
+  'ecommerce',
+  'education',
+  'startup',
+] as const
+
+export const TEMPLATE_CATEGORY_LABELS: Record<string, string> = {
+  'social-media': 'استراتيجية السوشيال ميديا',
+  content: 'استراتيجية المحتوى',
+  marketing: 'استراتيجية التسويق',
+  brand: 'استراتيجية العلامة التجارية',
+  launch: 'استراتيجية الإطلاق',
+  'personal-brand': 'العلامة الشخصية',
+  'agency-client': 'عميل الوكالة',
+  restaurant: 'استراتيجية المطعم',
+  clinic: 'استراتيجية العيادة',
+  'real-estate': 'استراتيجية العقارات',
+  ecommerce: 'استراتيجية المتجر الإلكتروني',
+  education: 'استراتيجية التعليم',
+  startup: 'استراتيجية الشركة الناشئة',
+}

@@ -1,10 +1,15 @@
 /* ===== Strategy Studio — ProseMirror / TipTap ===== */
 
+.strategy-editor {
+  font-family: 'Inter', 'IBM Plex Sans Arabic', 'Noto Kufi Arabic', system-ui, -apple-system, sans-serif;
+}
+
 .strategy-editor .ProseMirror {
   outline: none;
   min-height: 60vh;
   color: var(--color-text-primary);
   caret-color: var(--color-primary);
+  font-family: inherit;
 }
 
 .strategy-editor .ProseMirror > * + * {
@@ -13,7 +18,7 @@
 
 .strategy-editor .ProseMirror p {
   font-size: 1rem;
-  line-height: 1.75;
+  line-height: 1.8;
 }
 
 .strategy-editor .ProseMirror h1 {
@@ -63,6 +68,12 @@
   font-style: italic;
 }
 
+.strategy-editor .ProseMirror blockquote[dir='rtl'] {
+  border-left: none;
+  border-right: 3px solid var(--color-primary);
+  padding: 0.25rem 1rem 0.25rem 0;
+}
+
 .strategy-editor .ProseMirror hr {
   border: none;
   border-top: 1px solid var(--color-border);
@@ -106,6 +117,41 @@
   float: left;
   height: 0;
   pointer-events: none;
+}
+
+.strategy-editor .ProseMirror p.is-editor-empty:first-child[dir='rtl']::before {
+  float: right;
+}
+
+/* Block direction */
+.strategy-editor .ProseMirror p[dir='rtl'],
+.strategy-editor .ProseMirror h1[dir='rtl'],
+.strategy-editor .ProseMirror h2[dir='rtl'],
+.strategy-editor .ProseMirror h3[dir='rtl'],
+.strategy-editor .ProseMirror li[dir='rtl'] > div > p[dir='rtl'] {
+  direction: rtl;
+  text-align: right;
+}
+
+.strategy-editor .ProseMirror p[dir='ltr'],
+.strategy-editor .ProseMirror h1[dir='ltr'],
+.strategy-editor .ProseMirror h2[dir='ltr'],
+.strategy-editor .ProseMirror h3[dir='ltr'] {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Code stays LTR even inside RTL paragraphs */
+.strategy-editor .ProseMirror code {
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
+/* Auto direction (dir="auto") resolves per content via the Unicode algorithm */
+.strategy-editor .ProseMirror [dir='auto'] {
+  direction: ltr;
+  unicode-bidi: plaintext;
+  text-align: start;
 }
 
 /* Task list */

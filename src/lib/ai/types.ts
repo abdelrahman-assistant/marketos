@@ -1,4 +1,10 @@
-export type AiActionType = 'caption' | 'hashtags' | 'hook' | 'improve' | 'analytics'
+export type AiActionType =
+  | 'caption'
+  | 'hashtags'
+  | 'hook'
+  | 'improve'
+  | 'analytics'
+  | 'strategy'
 
 export interface AiInput {
   brandContext: string
@@ -6,6 +12,7 @@ export interface AiInput {
   title: string
   platform: string
   actionType: AiActionType
+  language?: string
 }
 
 export interface AiOutput {

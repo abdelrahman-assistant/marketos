@@ -62,11 +62,19 @@ export async function createStrategy(
   await requireWorkspaceOwner(workspaceId)
   const { supabase, user } = await requireUser()
 
+  const metadata: Record<string, unknown> = user.user_metadata ?? {}
+  const displayName =
+    (metadata.display_name as string) ||
+    (metadata.full_name as string) ||
+    user.email?.split('@')[0] ||
+    'Owner'
+
   const { data: inserted, error } = await supabase
     .from('strategy')
     .insert({
       workspace_id: workspaceId,
       created_by: user.id,
+      created_by_name: displayName,
       ...data,
     })
     .select()
@@ -119,12 +127,12 @@ export async function markStrategyComplete(id: string) {
   revalidatePath('/strategy')
 }
 
-async function snapshotVersion(strategyId: string) {
+async function snapshotVersion(strategyId: string, status?: string) {
   const { supabase, user } = await requireUser()
 
   const { data: strategy } = await supabase
     .from('strategy')
-    .select('title, content')
+    .select('title, content, status')
     .eq('id', strategyId)
     .single()
 
@@ -144,8 +152,43 @@ async function snapshotVersion(strategyId: string) {
     version: nextVersion,
     title: strategy.title,
     content: strategy.content,
+    status: status ?? strategy.status ?? 'draft',
     created_by: user.id,
   })
+
+  if (error) throw new Error(error.message)
+}
+
+export async function snapshotStrategyVersion(strategyId: string) {
+  await snapshotVersion(strategyId)
+}
+
+export type StrategyMetadataFields = Partial<Pick<
+  Strategy,
+  | 'campaign' | 'objective' | 'target_audience' | 'primary_persona'
+  | 'pain_points' | 'goals_text' | 'kpis' | 'duration'
+  | 'competitors' | 'channels' | 'publishing_frequency' | 'tone_of_voice'
+  | 'brand_personality' | 'writing_style' | 'cta_style' | 'language'
+  | 'tags' | 'brand_name' | 'logo_url' | 'industry'
+  | 'collaborators' | 'status'
+>>
+
+export async function updateStrategyMetadata(id: string, updates: StrategyMetadataFields) {
+  const { supabase } = await requireUser()
+
+  const { data: strategy } = await supabase
+    .from('strategy')
+    .select('workspace_id')
+    .eq('id', id)
+    .single()
+
+  if (!strategy) throw new Error('Strategy not found')
+  await requireWorkspaceOwner(strategy.workspace_id)
+
+  const { error } = await supabase
+    .from('strategy')
+    .update({ ...updates, updated_at: new Date().toISOString() })
+    .eq('id', id)
 
   if (error) throw new Error(error.message)
 }
@@ -185,36 +228,10 @@ export async function saveStrategyDraft(id: string) {
   if (!strategy) throw new Error('Strategy not found')
   await requireWorkspaceOwner(strategy.workspace_id)
 
-  await snapshotVersion(id)
+  await snapshotVersion(id, 'draft')
   const { error } = await supabase
     .from('strategy')
     .update({ status: 'draft', updated_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) throw new Error(error.message)
-  revalidatePath('/strategy')
-}
-
-export async function publishStrategy(id: string) {
-  const { supabase } = await requireUser()
-
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id, status')
-    .eq('id', id)
-    .single()
-
-  if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
-
-  await snapshotVersion(id)
-  const { error } = await supabase
-    .from('strategy')
-    .update({
-      status: 'published',
-      published_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
     .eq('id', id)
 
   if (error) throw new Error(error.message)
@@ -319,6 +336,8 @@ export async function restoreStrategyVersion(strategyId: string, versionId: stri
     .single()
 
   if (error || !version) throw new Error('Version not found')
+
+  await snapshotVersion(strategyId)
 
   const { error: updateError } = await supabase
     .from('strategy')

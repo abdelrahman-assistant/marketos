@@ -159,6 +159,16 @@ export class MockAiProvider implements AiProvider {
         ]
         break
       }
+      case 'strategy': {
+        const original = input.contentDraft?.trim() || input.title || 'محتوى استراتيجيتك'
+        const actionLabel = input.title || 'تحسين'
+        suggestions = [
+          `${actionLabel}:\n\n${original}\n\n(نسخة مقترحة بالعربية — قم بمراجعتها وتعديلها لتناسب صوت علامتك التجارية)`,
+          `اقتراح آخر:\n\n- ركز على نقطة أساسية واحدة في كل فقرة.\n- أضف أرقاماً وإحصائيات تدعم الأفكار.\n- أنهِ القسم بخلاصة قابلة للتنفيذ.`,
+          `نصيحة للصياغة العربية:\n\nاستخدم جمل قصيرة، وفعالة، مع تنويع بين الفصحى المبسطة والمصطلحات التسويقية الشائعة.`,
+        ]
+        break
+      }
     }
 
     return {
