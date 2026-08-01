@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getShareLinkBySlug, getPublicContent, getPublicWorkspaceBrand } from '@/lib/actions/shared-links'
 import { PublicCalendarClient } from './PublicCalendarClient'
+import { getPlatformName } from '@/lib/platform'
 
 const INDUSTRY_COLORS: Record<string, string> = {
   technology: '#6366f1',
@@ -35,9 +36,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const workspaceName = link.workspaces?.name || 'Content Calendar'
   const brand = await getPublicWorkspaceBrand(link.workspace_id)
+  const platformName = await getPlatformName()
   const displayName = brand?.brand_name || workspaceName
   const title = `${displayName} Content Calendar`
-  const description = `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with MarketOS.`
+  const description = `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with ${platformName}.`
   const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/${slug}`
   const ogImages = brand?.logo_url
     ? [{ url: brand.logo_url, width: 200, height: 200, alt: displayName }]
@@ -52,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       url,
       type: 'website',
-      siteName: 'MarketOS',
+      siteName: platformName,
       images: ogImages,
     },
     twitter: {
@@ -83,6 +85,7 @@ export default async function PublicCalendarPage({ params }: Props) {
 
   const workspaceName = link.workspaces?.name || 'Content Calendar'
   const displayName = brand?.brand_name || workspaceName
+  const platformName = await getPlatformName()
   const colors = { primary: brandColor(brand?.industry) }
   const refParam = `?ref=${link.workspace_id}`
   const canonicalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/${slug}`
@@ -91,10 +94,10 @@ export default async function PublicCalendarPage({ params }: Props) {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: `${displayName} Content Calendar`,
-    description: `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with MarketOS.`,
+    description: `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with ${platformName}.`,
     publisher: {
       '@type': 'Organization',
-      name: 'MarketOS',
+      name: platformName,
       url: 'https://marketos.com',
     },
     url: canonicalUrl,
@@ -151,7 +154,7 @@ export default async function PublicCalendarPage({ params }: Props) {
             className="font-medium hover:underline"
             style={{ color: colors.primary }}
           >
-            MarketOS
+            {platformName}
           </Link>
         </p>
         <Link

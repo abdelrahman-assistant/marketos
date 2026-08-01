@@ -14,11 +14,6 @@ create index if not exists idx_ai_usage_logs_model on public.ai_usage_logs(model
 
 alter table public.ai_usage_logs enable row level security;
 
-drop policy if exists "Platform admins full access on ai_usage_logs" on public.ai_usage_logs;
-create policy "Platform admins full access on ai_usage_logs" on public.ai_usage_logs
-  for all
-  using ((select public.is_platform_admin()));
-
 drop policy if exists "Users can read own usage logs" on public.ai_usage_logs;
 create policy "Users can read own usage logs" on public.ai_usage_logs
   for select

@@ -354,7 +354,6 @@ Publishing is the primary upgrade trigger. Free users can create content and sch
 - Webhook handler for payment confirmation
 - Plan upgrade flow (triggers RLS/permission changes)
 - Downgrade/cancel flow
-- Basic owner view: see subscribers, revenue, payment status
 
 **What does NOT exist:**
 - No coupon/discount system (Phase 16+)
@@ -524,7 +523,6 @@ Updated based on deeper analysis of business value vs. development cost.
 
 | Idea | Why Rejected | Revisit When |
 |---|---|---|
-| **Owner Panel (6 pages)** | No users = no need to administer. Supabase Studio is sufficient | You spend >30 min/day on manual admin |
 | **Editor / Viewer roles** | Single-player MVP. No team members | First user asks "can I add my assistant?" |
 | **AI Assistant page** | AI embedded in workflows is more powerful and less distracting | Users explicitly ask for an AI chat |
 | **Brand Hub (separate)** | Strategy already captures all brand data | Users need a dedicated brand asset library |

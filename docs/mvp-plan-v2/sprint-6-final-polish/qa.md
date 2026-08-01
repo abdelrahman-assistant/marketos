@@ -59,7 +59,6 @@
 ## Permissions
 - [ ] User sees only own workspace data
 - [ ] Cross-workspace URL access returns empty/null
-- [ ] Owner pages: 403 for non-admin
 - [ ] Public share: read-only, no auth required
 
 ## Visual Consistency

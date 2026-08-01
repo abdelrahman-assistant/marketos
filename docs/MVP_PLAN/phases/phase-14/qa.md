@@ -31,7 +31,6 @@
 - [ ] `?ref=` parameter captured on registration
 - [ ] Referral record created on signup
 - [ ] Workspace settings shows referral count
-- [ ] Owner view shows all referrals
 
 ## Edge Cases
 

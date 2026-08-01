@@ -36,7 +36,6 @@ Phase 06 (Product Hardening — product must be stable).
 
 - Captures purchase intent before payment infrastructure exists
 - Fields: email, plan_name, created_at
-- Owner can view leads in a simple list
 
 ## Data Model
 
@@ -86,10 +85,6 @@ CREATE POLICY "Users can view own subscription"
 CREATE POLICY "Anyone can insert leads"
   ON public.leads FOR INSERT
   WITH CHECK (true);
-
-CREATE POLICY "Owner can view leads"
-  ON public.leads FOR SELECT
-  USING (auth.uid() IN (SELECT id FROM auth.users WHERE email = 'owner@marketos.com'));
 ```
 
 ## Acceptance Criteria
@@ -100,7 +95,6 @@ CREATE POLICY "Owner can view leads"
 - [ ] AI generation counter limits at 5/day for free users
 - [ ] "Notify me" button stores lead with selected plan
 - [ ] Pricing comparison table renders correctly
-- [ ] Owner can view leads list
 
 ## Estimated Time
 

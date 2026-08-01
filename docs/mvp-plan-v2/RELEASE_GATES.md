@@ -10,10 +10,8 @@ The project must have a solid foundation before building the Plans UI.
 
 - [ ] All migrations applied (0017–0020)
 - [ ] Subscription foundation tested (system_settings, plan_features, subscription_events)
-- [ ] FeatureService compiles and runs
 - [ ] `tsc --noEmit` passes
 - [ ] All existing pages render without errors
-- [ ] Owner admin sidebar renders correctly
 - [ ] Auth flow works (login, register, logout)
 
 ---
@@ -28,10 +26,7 @@ Plans & Subscription Management must be fully functional before building publish
 - [ ] Subscriptions list renders with correct data
 - [ ] Subscription detail shows event history
 - [ ] Change plan, cancel, reactivate all work
-- [ ] Owner sidebar links work correctly
-- [ ] Non-admin users get 403 on owner pages
 - [ ] Zero TypeScript errors in all new files
-- [ ] Zero console errors on /owner/plans and /owner/subscriptions
 - [ ] Retrospective written for Sprint 1
 
 ---
@@ -75,7 +70,6 @@ Payments must be functional before marketing can drive traffic.
 - [ ] Expired subscriptions auto-downgrade (cron tested)
 - [ ] Customer plans comparison page renders correctly
 - [ ] Settings page shows current plan + usage + upgrade/cancel
-- [ ] Owner payments page shows payment history
 - [ ] MRR and subscriber counts are correct
 - [ ] All states handled (loading, empty, error)
 - [ ] Zero TypeScript errors
@@ -164,7 +158,6 @@ The MVP can launch only if ALL of the following pass.
 - [ ] Schedule content on calendar
 - [ ] Media upload → attach to content
 - [ ] Team invite → accept → role-based access
-- [ ] Owner admin: plans, subscriptions, users, workspaces
 - [ ] Publishing: connect account → schedule → publish (if approved)
 - [ ] Payments: checkout → upgrade → cancel (if live)
 

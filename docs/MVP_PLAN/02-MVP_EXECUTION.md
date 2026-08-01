@@ -547,7 +547,6 @@ CREATE TABLE public.publish_logs (
 | Webhook handler | Listen for payment confirmation |
 | Plan upgrade flow | Apply plan changes after payment |
 | Cancel/downgrade | Plan change or cancellation |
-| Owner billing view | See subscribers, revenue, payment status |
 
 ### Acceptance
 
@@ -555,7 +554,6 @@ CREATE TABLE public.publish_logs (
 - [ ] Webhook confirms payment
 - [ ] User plan upgrades instantly
 - [ ] Downgrade/cancel works without data loss
-- [ ] Owner can see subscriber count and revenue
 
 ---
 

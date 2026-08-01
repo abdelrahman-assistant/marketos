@@ -30,8 +30,6 @@
 - [ ] Strategy: create, complete wizard
 - [ ] Media: upload, view grid, attach to content
 - [ ] Team: invite member, accept invite, role-based access
-- [ ] Plans: owner creates/edits plans
-- [ ] Subscriptions: owner views/manages subscriptions
 - [ ] Publishing: connect account, schedule, publish (if Meta approved)
 - [ ] Payments: checkout, upgrade, cancel (if Paymob live)
 

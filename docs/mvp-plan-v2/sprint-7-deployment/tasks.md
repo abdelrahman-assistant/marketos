@@ -83,7 +83,6 @@ These tasks can run in parallel with earlier sprints to avoid blocking deploymen
   - ✅ Strategy
   - ✅ Media upload
   - ✅ Team invites
-  - ✅ Owner admin pages
   - ✅ Publishing (if Meta App approved)
   - ✅ Payment (if Paymob live approved)
 
@@ -113,7 +112,7 @@ These tasks can run in parallel with earlier sprints to avoid blocking deploymen
   - Allow Meta for OAuth redirect
   - Block inline scripts (use nonce)
 - [ ] Verify HSTS header (max-age ≥ 1 year for production)
-- [ ] Verify X-Frame-Options (DENY for admin pages)
+- [ ] Verify X-Frame-Options (DENY)
 - [ ] Verify X-Content-Type-Options (nosniff)
 - [ ] Verify Referrer-Policy (strict-origin-when-cross-origin)
 - [ ] Verify Permissions-Policy (geolocation=(), camera=(), microphone=())

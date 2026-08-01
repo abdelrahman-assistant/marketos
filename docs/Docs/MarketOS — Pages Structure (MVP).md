@@ -6,22 +6,7 @@
 
 ---
 
-# 1. Owner (You)
-
-The Owner manages the entire platform, users, subscriptions, and overall system health.
-
-|Page|Description|
-|---|---|
-|Dashboard|Overview of platform statistics, active users, subscriptions, storage usage, and recent activity.|
-|Users|View all registered users, search them, activate/deactivate accounts if necessary.|
-|Workspaces|View every workspace on the platform for support and troubleshooting.|
-|Plans & Billing|Manage pricing plans, subscriptions, and payment status.|
-|AI Usage|Monitor AI requests and token consumption to control costs.|
-|System Settings|Global platform settings such as branding, limits, feature flags, and integrations.|
-
----
-
-# 2. Client (Workspace Owner)
+# 1. Client (Workspace Owner)
 
 The client is a freelancer, agency, or business managing their own marketing workflow.
 
@@ -59,19 +44,6 @@ These pages will be added after product-market fit.
 
 # MVP Summary
 
-## Owner
-
-1. Dashboard
-2. Users
-3. Workspaces
-4. Plans & Billing
-5. AI Usage
-6. System Settings
-
-**Total: 6 pages**
-
----
-
 ## Client
 
 1. Dashboard
@@ -92,10 +64,9 @@ These pages will be added after product-market fit.
 
 ## Total MVP
 
-- **Owner:** 6 pages
 - **Client:** 11 pages
 
-**Grand Total: 17 core pages**
+**Grand Total: 11 core pages**
 
 ---
 

@@ -16,12 +16,11 @@
 | Media Library | Phase 13 | Cloudinary upload, media grid, attach to content |
 | Team Features | Phase 16 | Invite flow, member list, role-based access (Editor/Viewer) |
 | Publishing — Meta | Phase 9 | Facebook/Instagram auto-publish, publishing queue, connected accounts, calendar status, error handling with token refresh |
-| Payments — Paymob | Phase 10 | Checkout flow, webhook with idempotency, subscription lifecycle (cancel/reactivate/expire), plans page, owner MRR/revenue stats, Paymob config UI |
-| Owner Admin Pages | Extra | Users, Workspaces, Analytics, AI Usage, Audit Logs, Feature Flags, Settings, System Health (real checks) |
+| Payments — Paymob | Phase 10 | Checkout flow, webhook with idempotency, subscription lifecycle (cancel/reactivate/expire), plans page, Paymob config UI |
 | Marketing & Landing | Sprint 4 | Branded share page (JSON-LD, OG/Twitter tags, workspace logo), robots.txt, sitemap.xml, landing page for unauthenticated users, default OG image |
 | Analytics | Sprint 5 | Deterministic analytics from publish_logs, platform breakdown with success rate, 7d/30d/90d presets, AI insights with mock fallback |
 | Final Polish | Sprint 6 | not-found.tsx, focus-visible ring, prefers-reduced-motion, tsc --noEmit clean (0 errors, 0 @ts-ignore), soft delete verified, toast/button/card consistency, 'use client' directives verified |
-| Subscription Foundation | Extra | `system_settings`, `plan_features`, `subscription_events`, workspace-scoped subscriptions, FeatureService |
+| Subscription Foundation | Extra | `system_settings`, `plan_features`, `subscription_events`, workspace-scoped subscriptions |
 
 ### 🟡 Partially Implemented
 
@@ -73,7 +72,6 @@ Subscription Foundation (done)
 
 | After Sprint | Question | Action if No-Go |
 |-------------|----------|-----------------|
-| 1 | Can the owner manage plans? | Fix before inviting paying users |
 | 2 | Does publishing work end-to-end? | Core value broken — stop and fix |
 | 3 | Is anyone paying? | Rethink pricing or model |
 | 7 | Is the site live on production? | Do NOT launch until this passes |

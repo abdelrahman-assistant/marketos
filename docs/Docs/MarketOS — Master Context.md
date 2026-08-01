@@ -328,10 +328,6 @@ Public API
 
 # Roles
 
-Platform Owner
-
-Controls the entire platform.
-
 Workspace Owner
 
 Owns a workspace.

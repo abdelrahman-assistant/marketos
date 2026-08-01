@@ -7,7 +7,6 @@
 - Run plans, subscriptions, leads SQL from README.md
 - Seed initial plans: Free, Starter (300 EGP), Pro (600 EGP)
 - Create server action: `getCurrentPlan(userId)` — returns plan + subscription status
-- Create server action: `getLeads()` — owner-only, returns all leads
 
 ## Task 8.2: Plan Limits — Workspace
 

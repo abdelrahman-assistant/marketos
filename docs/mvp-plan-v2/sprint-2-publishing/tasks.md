@@ -92,7 +92,6 @@
 - [ ] Connected accounts: if Free plan, show "Upgrade to connect"
 - [ ] Content editor: if Free plan, hide "Publish now" button
 - [ ] Calendar: if Free plan, hide publishing status (or show read-only)
-- [ ] Use `FeatureService.canPublish()` for all gates
 
 ## Phase H: Error Handling + Edge Cases (Day 9)
 

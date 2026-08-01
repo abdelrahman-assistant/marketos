@@ -3,7 +3,7 @@
 --
 -- Core subscription infrastructure:
 --   - system_settings table (platform-wide config)
---   - plan_features table (normalized feature flags per plan)
+--   - plan_features table (normalized plan limit flags per plan)
 --   - subscription_events table (audit trail)
 --   - workspace_id on subscriptions (Workspace is the billing unit)
 --   - Audit columns on plans and subscriptions
@@ -27,17 +27,10 @@ create table if not exists public.system_settings (
 
 alter table public.system_settings enable row level security;
 
-drop policy if exists "Platform admins full access" on public.system_settings;
-create policy "Platform admins full access" on public.system_settings
-  for all
-  using (
-    (select public.is_platform_admin())
-  );
-
 create index if not exists idx_system_settings_key on public.system_settings (key);
 
 -- ============================================================
--- 2. plan_features (normalized feature flags per plan)
+-- 2. plan_features (normalized plan limit flags per plan)
 -- ============================================================
 create table if not exists public.plan_features (
   id uuid primary key default gen_random_uuid(),
@@ -58,13 +51,6 @@ create policy "Anyone can read plan features" on public.plan_features
       select 1 from public.plans p
       where p.id = plan_id and p.is_active = true
     )
-  );
-
-drop policy if exists "Platform admins manage plan features" on public.plan_features;
-create policy "Platform admins manage plan features" on public.plan_features
-  for all
-  using (
-    (select public.is_platform_admin())
   );
 
 create index if not exists idx_plan_features_plan_id on public.plan_features (plan_id);
@@ -126,13 +112,6 @@ create policy "Workspace members view own events" on public.subscription_events
       join public.workspace_members wm on wm.workspace_id = s.workspace_id
       where s.id = subscription_id and wm.user_id = auth.uid()
     )
-  );
-
-drop policy if exists "Platform admins full access on events" on public.subscription_events;
-create policy "Platform admins full access on events" on public.subscription_events
-  for all
-  using (
-    (select public.is_platform_admin())
   );
 
 -- ============================================================

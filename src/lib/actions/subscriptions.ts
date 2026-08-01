@@ -150,20 +150,6 @@ export async function createLead(email: string, planName: string) {
   if (error) throw new Error(error.message)
 }
 
-export async function getLeads(): Promise<import('@/types').Lead[]> {
-  const { supabase, user } = await requireUser()
-
-  const { data: isAdmin } = await supabase.rpc('is_platform_admin')
-  if (!isAdmin) throw new Error('Forbidden')
-
-  const { data } = await supabase
-    .from('leads')
-    .select('*')
-    .order('created_at', { ascending: false })
-
-  return (data as import('@/types').Lead[]) || []
-}
-
 export async function cancelWorkspaceSubscription(workspaceId: string) {
   const { supabase, user } = await requireUser()
 

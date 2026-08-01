@@ -52,10 +52,6 @@ CREATE POLICY "Anyone can insert leads"
   ON public.leads FOR INSERT
   WITH CHECK (true);
 
-CREATE POLICY "Owner can view leads"
-  ON public.leads FOR SELECT
-  USING (auth.uid() IN (SELECT id FROM auth.users WHERE email = 'owner@marketos.com'));
-
 INSERT INTO public.plans (name, price_egp, workspace_limit, posts_per_month, ai_generations_per_day, storage_mb, has_publishing) VALUES
   ('free', 0, 1, 50, 5, 100, FALSE),
   ('starter', 300, 3, 500, 50, 1024, TRUE),

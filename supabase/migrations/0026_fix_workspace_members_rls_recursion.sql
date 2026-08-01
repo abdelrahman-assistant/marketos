@@ -11,14 +11,3 @@ drop policy if exists "Owners can manage workspace members" on public.workspace_
 create policy "Owners can manage workspace members" on public.workspace_members
   for all
   using (public.user_has_workspace_access(workspace_id, 'owner'));
-
--- Also add a platform admin bypass so admins can see all members
-drop policy if exists "Platform admins can read all workspace_members" on public.workspace_members;
-create policy "Platform admins can read all workspace_members" on public.workspace_members
-  for select
-  using ((select public.is_platform_admin()));
-
-drop policy if exists "Platform admins can manage workspace_members" on public.workspace_members;
-create policy "Platform admins can manage workspace_members" on public.workspace_members
-  for all
-  using ((select public.is_platform_admin()));

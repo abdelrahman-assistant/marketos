@@ -124,26 +124,6 @@ export async function createLead(email: string, planName: string) {
   if (error) throw new Error(error.message)
 }
 
-export async function getLeads(): Promise<Lead[]> {
-  const { supabase, user } = await requireUser()
-
-  const { data: ownerCheck } = await supabase
-    .from('auth.users')
-    .select('id')
-    .eq('id', user.id)
-    .eq('email', 'owner@marketos.com')
-    .maybeSingle()
-
-  if (!ownerCheck) throw new Error('Forbidden')
-
-  const { data } = await supabase
-    .from('leads')
-    .select('*')
-    .order('created_at', { ascending: false })
-
-  return (data as Lead[]) || []
-}
-
 export async function checkAiGenerationLimit(): Promise<{ allowed: boolean; remaining: number; limit: number }> {
   const { plan, usage } = await getCurrentPlanInfo()
   const remaining = Math.max(0, plan.ai_generations_per_day - usage.aiToday)
@@ -160,7 +140,7 @@ export async function checkPublishingAllowed(): Promise<boolean> {
   return plan.has_publishing
 }
 
-import { logAiUsage } from './admin-ai-usage'
+import { logAiUsage } from './ai-usage'
 
 export async function generateAiWithLimit(input: AiInput & { workspaceId?: string }): Promise<{ output: AiOutput | null; error?: string; quota: { allowed: boolean; remaining: number; limit: number } }> {
   const quota = await checkAiGenerationLimit()
@@ -171,42 +151,12 @@ export async function generateAiWithLimit(input: AiInput & { workspaceId?: strin
   try {
     const output = await generateAiSuggestions(input)
     if (input.workspaceId) {
-      const { supabase, user } = await requireUser()
+      const { user } = await requireUser()
       logAiUsage(user.id, input.workspaceId, 1, input.actionType)
     }
     return { output, quota }
   } catch (err) {
     return { output: null, quota, error: err instanceof Error ? err.message : 'AI generation failed' }
-  }
-}
-
-export async function updatePaymobSettings(settings: {
-  apiKey: string
-  hmacSecret: string
-  integrationId: string
-  iframeId: string
-}) {
-  const { supabase, user } = await requireUser()
-
-  const { data: isAdmin } = await supabase.rpc('is_platform_admin')
-  if (!isAdmin) throw new Error('Forbidden')
-
-  const entries = [
-    { key: 'paymob.api_key', value: settings.apiKey },
-    { key: 'paymob.hmac_secret', value: settings.hmacSecret },
-    { key: 'paymob.integration_id', value: settings.integrationId },
-    { key: 'paymob.iframe_id', value: settings.iframeId },
-  ]
-
-  for (const entry of entries) {
-    const { error } = await supabase
-      .from('system_settings')
-      .upsert(
-        { key: entry.key, value: entry.value, type: 'string', updated_by: user.id, updated_at: new Date().toISOString() },
-        { onConflict: 'key' },
-      )
-
-    if (error) throw new Error(error.message)
   }
 }
 

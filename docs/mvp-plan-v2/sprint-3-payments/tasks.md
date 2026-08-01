@@ -62,14 +62,6 @@
   - If within grace period: set status to 'expired' (warning state)
 - [ ] Downgrade creates subscription_event 'downgraded' or 'expired'
 
-## Phase F: Owner Payment View (Day 4-5)
-
-- [ ] Enhance `src/app/owner/payments/page.tsx`:
-  - Payments table: customer, plan, amount, method, date, status
-  - Revenue stats: MRR, total revenue, active subscribers
-  - Filter by date range, status, plan
-  - Link payment to subscription
-
 ## Phase G: Testing + QA (Day 5)
 
 - [ ] Test Paymob checkout with test card (success scenario)

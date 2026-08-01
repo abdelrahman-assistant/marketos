@@ -49,14 +49,6 @@
 - [ ] Within grace period: status = 'expired', not yet downgraded
 - [ ] After grace period: plan changed to Free
 
-## Owner Payment View
-- [ ] Payments table renders with data
-- [ ] Shows customer, plan, amount, date, status columns
-- [ ] MRR and total revenue stats correct
-- [ ] Filter by date range works
-- [ ] Loading state: skeleton
-- [ ] Empty state: "No payments received yet"
-
 ## Settings Page
 - [ ] Shows current plan name and price
 - [ ] Shows feature usage bars (workspaces used, AI used, posts used)
@@ -68,7 +60,6 @@
 - [ ] Free plan: publishing locked, AI limited, 1 workspace
 - [ ] Starter: publishing unlocked, more AI, 3 workspaces
 - [ ] Pro: all features, highest limits
-- [ ] Limits enforced at workspace level (FeatureService)
 - [ ] Upgrade instantly unlocks features (no delay)
 
 ## Security

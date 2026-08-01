@@ -34,12 +34,6 @@
 - Cancel flow: confirmation dialog → set to `canceled`, expires at period end
 - Handle edge: payment pending but not confirmed yet
 
-## Task 10.5: Owner Billing View
-
-- Owner-only page: `/owner/billing`
-- Shows: active subscribers count, MRR (EGP), list of recent transactions
-- Simple table: user email, plan, amount, date, status
-
 ## Task 10.6: Error & Edge Case Handling
 
 - Payment fails → toast with message, retry option

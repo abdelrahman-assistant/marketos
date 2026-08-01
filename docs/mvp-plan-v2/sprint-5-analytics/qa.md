@@ -52,7 +52,6 @@
 
 ## Permissions
 - [ ] User sees only their workspace's analytics
-- [ ] Owner sees workspace selection or all data (defer to owner analytics page)
 
 ## Mobile
 - [ ] Overview cards wrap to 2 columns on mobile

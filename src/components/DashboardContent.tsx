@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { StatusBadge } from './StatusBadge'
 import { getPlatformLabel } from './PlatformSelector'
+import { usePlatformName } from '@/components/PlatformProvider'
 import type { DashboardData } from '@/lib/actions/dashboard'
 
 interface DashboardContentProps {
@@ -19,6 +20,7 @@ interface DashboardContentProps {
 
 export function DashboardContent({ workspaceId, data, role }: DashboardContentProps) {
   const router = useRouter()
+  const platformName = usePlatformName()
   const { totalContent, scheduledToday, publishedThisWeek, draftCount, todayContent, recentActivity, strategy } = data
 
   const hasContent = totalContent > 0
@@ -37,7 +39,7 @@ export function DashboardContent({ workspaceId, data, role }: DashboardContentPr
           <FileText className="h-8 w-8 text-[var(--color-text-muted)]" />
         </div>
         <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">
-          Welcome to MarketOS
+          Welcome to {platformName}
         </h2>
         <p className="text-sm text-[var(--color-text-muted)] max-w-sm mb-8">
           Your marketing workspace is ready. Here is your getting-started checklist:

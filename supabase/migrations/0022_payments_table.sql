@@ -25,13 +25,6 @@ create table if not exists public.payments (
 
 alter table public.payments enable row level security;
 
-drop policy if exists "Platform admins full access" on public.payments;
-create policy "Platform admins full access" on public.payments
-  for all
-  using (
-    (select public.is_platform_admin())
-  );
-
 drop policy if exists "Users can view own payments" on public.payments;
 create policy "Users can view own payments" on public.payments
   for select

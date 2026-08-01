@@ -35,11 +35,6 @@ Phase 08 (Monetization â€” plans, subscriptions, leads), Phase 09 (Publishing â€
   - Cancel: set subscription to `canceled`, keep plan until period end
   - Downgrade: schedule downgrade at period end
 
-### 4. Owner Billing View
-
-- Basic view: subscriber count, revenue (EGP), payment status per user
-- List of recent transactions
-
 ## Data Model
 
 No new tables. Uses `subscriptions` from Phase 08.
@@ -59,7 +54,6 @@ ALTER TABLE public.subscriptions
 - [ ] User plan upgrades instantly after payment confirmation
 - [ ] Subscription shows active in Settings
 - [ ] Downgrade/cancel works without data loss
-- [ ] Owner can see subscriber count and revenue
 - [ ] All states (loading, success, failed, pending) are handled
 
 ## Estimated Time

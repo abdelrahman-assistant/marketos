@@ -20,20 +20,6 @@ Walk through every route and fix:
 - [ ] Analytics: card loading, empty data, date range filter, chart loading
 - [ ] Dashboard: stats loading, recent activity, quick actions
 
-### Owner Pages
-- [ ] Overview: all stat cards loading, empty data
-- [ ] Users: table loading, empty, search, filter
-- [ ] Workspaces: table loading, empty, search, filter, detail drawer
-- [ ] Plans: table loading, empty, create/edit drawer, archive/restore
-- [ ] Subscriptions: table loading, empty, detail drawer, change plan
-- [ ] Payments: table loading, empty, date filter
-- [ ] AI Usage: chart loading, empty data
-- [ ] Audit Logs: table loading, empty
-- [ ] Feature Flags: list loading, toggle states
-- [ ] Settings: section loading, save states
-- [ ] Support: ticket list loading, empty
-- [ ] System Health: status indicators, loading
-
 ### Public Pages
 - [ ] Share/[slug]: SSR loading, invalid slug, CTA click
 - [ ] Landing page: hero, feature cards, CTA
@@ -61,7 +47,7 @@ Walk through every route and fix:
 
 ## Phase D: Performance (Day 2-3)
 
-- [ ] Run Lighthouse on all page types (client, owner, public)
+- [ ] Run Lighthouse on all page types (client, public)
 - [ ] Fix render-blocking resources
 - [ ] Fix layout shifts (set dimensions on images, skeletons)
 - [ ] Optimize largest contentful paint (LCP < 2s)
@@ -82,7 +68,6 @@ Walk through every route and fix:
 - [ ] Workspace soft delete
 - [ ] Media soft delete
 - [ ] Plan soft delete (archive)
-- [ ] Owner admin: verify non-admin gets 403 on protected pages
 - [ ] Cross-workspace: verify user cannot access another's data via URL
 
 ## Phase G: Consistency Pass (Day 3)

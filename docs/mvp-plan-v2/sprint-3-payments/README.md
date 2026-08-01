@@ -6,7 +6,7 @@
 
 ## Sprint Goal
 
-Users can pay for paid plans via Paymob and instantly unlock premium features. The platform owner can see payment history and revenue.
+Users can pay for paid plans via Paymob and instantly unlock premium features.
 
 ## Why This Sprint Now
 
@@ -19,7 +19,6 @@ Publishing (Sprint 2) gives users a reason to pay. Payments gives them a way to 
 - Plan upgrade flow (instant feature unlock after payment)
 - Customer-facing plans comparison page
 - Subscription management for customers (upgrade, cancel)
-- Owner payment history view
 - Current plan display in Settings
 - **Hardening included**: webhook idempotency, HMAC verification, payment timeout handling
 
@@ -34,7 +33,6 @@ Publishing (Sprint 2) gives users a reason to pay. Payments gives them a way to 
 2. Customer clicks "Upgrade" → Paymob checkout
 3. Payment succeeds → plan upgrades instantly → publishing unlocks
 4. Customer can cancel subscription
-5. Owner sees payment history and revenue
 
 ## Definition of Done
 
@@ -43,7 +41,6 @@ Publishing (Sprint 2) gives users a reason to pay. Payments gives them a way to 
 - [ ] Customer plan upgrades instantly after payment
 - [ ] Customer can cancel subscription
 - [ ] Settings page shows current plan and upgrade options
-- [ ] Owner payment page shows payment history
 - [ ] Expired subscriptions auto-downgrade
 - [ ] All states: loading, empty, error
 - [ ] Mobile responsive

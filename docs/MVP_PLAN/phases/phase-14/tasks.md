@@ -30,7 +30,6 @@
 - On registration page: check for `?ref=` parameter
 - If present: create referral record after signup
 - View referral stats in Settings: "X people signed up through your shared calendar"
-- Owner view: see all referrals across workspaces
 
 ## Task 14.5: QA
 

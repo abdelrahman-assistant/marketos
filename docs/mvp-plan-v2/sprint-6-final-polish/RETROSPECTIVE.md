@@ -8,7 +8,7 @@
 - Focus-visible ring and prefers-reduced-motion were the only globals.css gaps; fixed in minutes
 - Custom 404 page created and working
 - All client components already had proper \`'use client'\` directives — zero missing
-- Dashboard layout, skeletons, error boundaries, loading states all present across every page type (auth, dashboard, owner, public)
+- Dashboard layout, skeletons, error boundaries, loading states all present across every page type (auth, dashboard, public)
 - Drawer Escape handler, Button focus ring, Input focus ring all verified in place
 
 ## Problems

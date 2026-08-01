@@ -6,9 +6,11 @@ import { login } from '@/lib/actions/auth'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
+import { usePlatformName } from '@/components/PlatformProvider'
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(login, undefined)
+  const platformName = usePlatformName()
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
@@ -18,7 +20,7 @@ export default function LoginPage() {
             Welcome back
           </h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-2">
-            Sign in to your MarketOS workspace
+            Sign in to your {platformName} workspace
           </p>
         </div>
 

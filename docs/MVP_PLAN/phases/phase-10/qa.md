@@ -25,13 +25,6 @@
 - [ ] Canceled subscription shows expiration date
 - [ ] Features remain accessible until period end
 
-## Owner View
-
-- [ ] Owner can see subscriber count
-- [ ] Owner can see MRR (estimated)
-- [ ] Owner can see transaction history
-- [ ] Owner view is owner-only (403 for regular users)
-
 ## States
 
 - [ ] Loading: skeleton payment status
