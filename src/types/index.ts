@@ -21,14 +21,11 @@ export interface Content {
   title: string
   caption: string
   platform: 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads'
-  status: 'idea' | 'draft' | 'ready' | 'scheduled' | 'published' | 'archived'
+  status: 'draft' | 'scheduled' | 'published'
   campaign_id: string | null
-  campaign: string
-  tags: string[]
   media_urls: string[]
   scheduled_at: string | null
   published_at: string | null
-  metadata: Record<string, unknown>
   created_at: string
   updated_at: string
   deleted_at: string | null

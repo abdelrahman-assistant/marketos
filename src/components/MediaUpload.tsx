@@ -11,9 +11,10 @@ import type { MediaItem } from '@/types'
 interface MediaUploadProps {
   workspaceId: string
   onUploaded: (media: MediaItem) => void
+  imagesOnly?: boolean
 }
 
-export function MediaUpload({ workspaceId, onUploaded }: MediaUploadProps) {
+export function MediaUpload({ workspaceId, onUploaded, imagesOnly = false }: MediaUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [uploadQueue, setUploadQueue] = useState(0)
   const [dragOver, setDragOver] = useState(false)
@@ -22,7 +23,7 @@ export function MediaUpload({ workspaceId, onUploaded }: MediaUploadProps) {
   const { toast } = useToast()
 
   const handleFile = useCallback(async (file: File) => {
-    const validationError = validateFile(file)
+    const validationError = validateFile(file, imagesOnly)
     if (validationError) {
       setError(validationError)
       toast('error', validationError)
@@ -53,7 +54,7 @@ export function MediaUpload({ workspaceId, onUploaded }: MediaUploadProps) {
     } finally {
       setUploading(false)
     }
-  }, [workspaceId, onUploaded, toast])
+  }, [workspaceId, onUploaded, toast, imagesOnly])
 
   const handleFiles = useCallback(async (files: FileList | File[]) => {
     const list = Array.from(files)
@@ -103,7 +104,7 @@ export function MediaUpload({ workspaceId, onUploaded }: MediaUploadProps) {
           ref={inputRef}
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp,video/mp4"
+          accept={imagesOnly ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,video/mp4'}
           className="hidden"
           onChange={handleInputChange}
         />
@@ -122,7 +123,7 @@ export function MediaUpload({ workspaceId, onUploaded }: MediaUploadProps) {
               <span className="text-[var(--color-primary)] font-medium">Click to upload</span> or drag and drop
             </p>
             <p className="text-xs text-[var(--color-text-muted)]">
-              JPG, PNG, WebP, MP4 up to 50MB
+              {imagesOnly ? 'JPG, JPEG, PNG, WebP up to 50MB' : 'JPG, PNG, WebP, MP4 up to 50MB'}
             </p>
           </div>
         )}

@@ -70,7 +70,7 @@ interface CalendarViewProps {
 function contentToEvent(c: Content) {
   return {
     id: c.id,
-    title: c.title || 'Untitled',
+    title: c.title || c.caption || 'Untitled',
     start: c.scheduled_at || undefined,
     allDay: true as const,
     extendedProps: { content: c },
@@ -276,7 +276,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
 
   const scheduledCount = contents.filter((c) => c.status === 'scheduled').length
   const publishedCount = contents.filter((c) => c.status === 'published').length
-  const draftCount = contents.filter((c) => c.status === 'draft' || c.status === 'idea' || c.status === 'ready').length
+  const draftCount = contents.filter((c) => c.status === 'draft').length
   const events = contents.map(contentToEvent)
 
   if (loading) {
@@ -435,7 +435,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
                 </div>
 
                 <h3 className="font-semibold text-[var(--color-text-primary)] mb-2">
-                  {selectedContent.title || 'Untitled'}
+                  {selectedContent.title || selectedContent.caption || 'Untitled'}
                 </h3>
 
                 {selectedContent.caption && (

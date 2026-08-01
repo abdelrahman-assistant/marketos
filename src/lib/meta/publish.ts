@@ -13,6 +13,28 @@ async function handleMetaResponse(res: Response, label: string): Promise<Publish
   return { success: true }
 }
 
+async function uploadFacebookPhoto(
+  pageId: string,
+  pageAccessToken: string,
+  url: string,
+  caption?: string,
+): Promise<{ id: string }> {
+  const body: Record<string, unknown> = { url, access_token: pageAccessToken }
+  if (caption) body.caption = caption
+
+  const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/photos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+  const handled = await handleMetaResponse(res, 'Facebook photo upload')
+  if (!handled.success) throw new Error(handled.error || 'Facebook photo upload failed')
+
+  const data: { id: string } = await res.json()
+  return data
+}
+
 export async function publishToFacebook(
   pageId: string,
   pageAccessToken: string,
@@ -20,15 +42,13 @@ export async function publishToFacebook(
   mediaUrls?: string[],
 ): Promise<PublishResult> {
   try {
-    if (mediaUrls && mediaUrls.length > 0) {
+    const images = (mediaUrls || []).filter(Boolean)
+
+    if (images.length === 0) {
       const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/feed`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message,
-          attached_media: mediaUrls.map((url) => ({ media_fbid: url })),
-          access_token: pageAccessToken,
-        }),
+        body: JSON.stringify({ message, access_token: pageAccessToken }),
       })
 
       const handled = await handleMetaResponse(res, 'Facebook post')
@@ -38,10 +58,24 @@ export async function publishToFacebook(
       return { success: true, postId: data.id, postUrl: getFacebookPostUrl(pageId, data.id) }
     }
 
+    if (images.length === 1) {
+      const photo = await uploadFacebookPhoto(pageId, pageAccessToken, images[0], message)
+      return { success: true, postId: photo.id, postUrl: getFacebookPostUrl(pageId, photo.id) }
+    }
+
+    const uploaded: { id: string }[] = []
+    for (const url of images) {
+      uploaded.push(await uploadFacebookPhoto(pageId, pageAccessToken, url))
+    }
+
     const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/feed`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, access_token: pageAccessToken }),
+      body: JSON.stringify({
+        message,
+        attached_media: uploaded.map((p) => ({ media_fbid: p.id })),
+        access_token: pageAccessToken,
+      }),
     })
 
     const handled = await handleMetaResponse(res, 'Facebook post')

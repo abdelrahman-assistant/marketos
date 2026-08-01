@@ -1,0 +1,230 @@
+'use client'
+
+import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
+import { PenSquare } from 'lucide-react'
+import { LibraryToolbar } from './LibraryToolbar'
+import { PostCard } from './PostCard'
+import { PaginationBar } from './PaginationBar'
+import { useRealtime } from '@/hooks/useRealtime'
+import { useToast } from '@/components/ui/Toast'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { SkeletonCard } from '@/components/ui/Skeleton'
+import { getContents, createContent, softDeleteContent, restoreContent } from '@/lib/actions/content'
+import type { Content } from '@/types'
+
+const PAGE_SIZE = 12
+
+interface ContentLibraryProps {
+  workspaceId: string | null
+  role?: 'owner' | 'editor' | 'viewer' | null
+}
+
+export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
+  const router = useRouter()
+  const { toast } = useToast()
+  const [contents, setContents] = useState<Content[]>([])
+  const [loading, setLoading] = useState(!!workspaceId)
+  const [error, setError] = useState<string | null>(null)
+
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const fetchAll = useCallback(async (wsId: string) => {
+    return getContents(wsId)
+  }, [])
+
+  useEffect(() => {
+    if (!workspaceId) return
+    const wsId = workspaceId
+    let cancelled = false
+    fetchAll(wsId)
+      .then((data) => {
+        if (!cancelled) {
+          setContents(data)
+          setError(null)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load content')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceId, fetchAll])
+
+  const handleRealtimeInsert = useCallback((payload: Record<string, unknown>) => {
+    const item = payload as unknown as Content
+    setContents((prev) => (prev.some((c) => c.id === item.id) ? prev : [item, ...prev]))
+  }, [])
+
+  const handleRealtimeUpdate = useCallback((payload: Record<string, unknown>) => {
+    const item = payload as unknown as Content
+    setContents((prev) => prev.map((c) => (c.id === item.id ? item : c)))
+  }, [])
+
+  const handleRealtimeDelete = useCallback((payload: Record<string, unknown>) => {
+    const item = payload as unknown as Content
+    setContents((prev) => prev.filter((c) => c.id !== item?.id))
+  }, [])
+
+  useRealtime({
+    table: 'content',
+    workspaceId: workspaceId || '',
+    onInsert: handleRealtimeInsert,
+    onUpdate: handleRealtimeUpdate,
+    onDelete: handleRealtimeDelete,
+  })
+
+  const handleCreate = useCallback(async () => {
+    if (!workspaceId) return
+    try {
+      const newContent = await createContent(workspaceId)
+      router.push(`/content/${newContent.id}`)
+    } catch {
+      toast('error', 'Failed to create content')
+    }
+  }, [workspaceId, router, toast])
+
+  const handleDelete = useCallback(
+    async (id: string) => {
+      try {
+        await softDeleteContent(id)
+        setContents((prev) => prev.filter((c) => c.id !== id))
+        toast('success', 'Post deleted', {
+          label: 'Undo',
+          onClick: () => {
+            restoreContent(id).then((restored) => {
+              setContents((prev) => (prev.some((c) => c.id === restored.id) ? prev : [restored, ...prev]))
+            }).catch(() => {})
+          },
+        })
+      } catch {
+        toast('error', 'Failed to delete post')
+      }
+    },
+    [toast],
+  )
+
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.toLowerCase()
+    return contents
+      .filter((c) => {
+        if (q && !c.caption.toLowerCase().includes(q)) return false
+        if (statusFilter !== 'all' && c.status !== statusFilter) return false
+        return true
+      })
+      .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+  }, [contents, debouncedSearch, statusFilter])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  if (!workspaceId) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <p className="text-sm text-[var(--color-text-muted)]">Create a workspace to get started.</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <p className="text-sm text-[var(--color-danger)] mb-4">{error}</p>
+        <button
+          onClick={() => {
+            setLoading(true)
+            setError(null)
+            fetchAll(workspaceId)
+              .then(setContents)
+              .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load content'))
+              .finally(() => setLoading(false))
+          }}
+          className="rounded-[var(--radius-md)] bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white cursor-pointer hover:bg-[var(--color-primary-hover)] transition-colors"
+        >
+          Retry
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex h-[calc(100vh-7rem)] flex-col -mx-4 sm:-mx-6 lg:-mx-8">
+      <div className="shrink-0 px-4 sm:px-6 lg:px-8 pt-6 pb-4 border-b border-[var(--color-border)]">
+        <LibraryToolbar
+          search={search}
+          onSearchChange={(v) => {
+            setSearch(v)
+            setPage(1)
+          }}
+          status={statusFilter}
+          onStatusChange={(v) => {
+            setStatusFilter(v)
+            setPage(1)
+          }}
+          onNew={handleCreate}
+          canCreate={role !== 'viewer'}
+          totalCount={filtered.length}
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 scrollbar-thin">
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : contents.length === 0 ? (
+          <EmptyState
+            icon={PenSquare}
+            title="No content yet"
+            description={role === 'viewer' ? 'No content has been published yet.' : 'Your posts and drafts will appear here.'}
+            actionLabel={role === 'viewer' ? undefined : 'Create your first post'}
+            onAction={role === 'viewer' ? undefined : handleCreate}
+          />
+        ) : filtered.length === 0 ? (
+          <p className="text-sm text-[var(--color-text-muted)] text-center py-16">
+            No content matches your filters
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {pageItems.map((item) => (
+              <PostCard
+                key={item.id}
+                content={item}
+                canManage={role !== 'viewer'}
+                onOpen={() => router.push(`/content/${item.id}`)}
+                onDelete={() => handleDelete(item.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {!loading && contents.length > 0 && filtered.length > 0 && (
+        <div className="shrink-0 px-4 sm:px-6 lg:px-8 py-4 border-t border-[var(--color-border)]">
+          <PaginationBar
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onChange={setPage}
+          />
+        </div>
+      )}
+    </div>
+  )
+}

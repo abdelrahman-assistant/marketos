@@ -40,7 +40,7 @@ export async function getDashboardData(workspaceId: string): Promise<DashboardDa
   const strategy = strategyRes.data as Strategy | null
 
   const draftCount = total?.filter(
-    (c) => c.status === 'draft' || c.status === 'idea' || c.status === 'ready',
+    (c) => c.status === 'draft',
   ).length || 0
 
   return {

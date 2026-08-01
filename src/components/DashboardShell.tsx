@@ -1,6 +1,6 @@
 'use server'
 
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { Sidebar } from './Sidebar'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
@@ -9,6 +9,8 @@ import { Zap } from 'lucide-react'
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies()
+  const headerList = await headers()
+  const fullBleed = headerList.get('x-full-bleed') === '1'
   const supabase = createClient(cookieStore)
 
   const {
@@ -83,7 +85,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
             </a>
           </div>
         )}
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className={fullBleed ? 'mx-auto w-[95%] px-4 py-6 sm:px-6 lg:px-8' : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8'}>
           {children}
         </div>
       </main>

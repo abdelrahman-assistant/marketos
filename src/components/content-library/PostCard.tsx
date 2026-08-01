@@ -1,0 +1,138 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { MoreHorizontal, Image as ImageIcon, CalendarClock, Clock } from 'lucide-react'
+import { PlatformBadge } from '@/components/PlatformBadge'
+import { StatusBadge } from '@/components/StatusBadge'
+import type { Content } from '@/types'
+
+function RelativeTime({ date }: { date: string }) {
+  const [label, setLabel] = useState('')
+
+  useEffect(() => {
+    const update = () => {
+      const diff = Date.now() - new Date(date).getTime()
+      const mins = Math.floor(diff / 60000)
+      if (mins < 1) setLabel('just now')
+      else if (mins < 60) setLabel(`${mins}m ago`)
+      else if (mins < 1440) setLabel(`${Math.floor(mins / 60)}h ago`)
+      else if (mins < 10080) setLabel(`${Math.floor(mins / 1440)}d ago`)
+      else setLabel(new Date(date).toLocaleDateString())
+    }
+    update()
+    const interval = setInterval(update, 60000)
+    return () => clearInterval(interval)
+  }, [date])
+
+  return <span>{label}</span>
+}
+
+function formatScheduled(date: string) {
+  return new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+interface PostCardProps {
+  content: Content
+  canManage: boolean
+  onOpen: () => void
+  onDelete: () => void
+}
+
+export function PostCard({ content, canManage, onOpen, onDelete }: PostCardProps) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const cover = content.media_urls?.[0]
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpen()
+        }
+      }}
+      className="group relative flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] cursor-pointer transition-all duration-150 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)]"
+    >
+      <div className="relative aspect-video bg-[var(--color-surface-secondary)] overflow-hidden">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <ImageIcon className="h-8 w-8 text-[var(--color-text-muted)]/50" />
+          </div>
+        )}
+        <div className="absolute top-2.5 left-2.5">
+          <PlatformBadge platform={content.platform} />
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <p className="text-xs text-[var(--color-text-muted)] line-clamp-3 leading-relaxed">
+          {content.caption || 'No caption yet'}
+        </p>
+
+        <div className="mt-auto flex items-center justify-between pt-2">
+          <StatusBadge status={content.status} />
+          <span className="flex items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
+            {content.scheduled_at ? (
+              <>
+                <CalendarClock className="h-3 w-3" />
+                {formatScheduled(content.scheduled_at)}
+              </>
+            ) : (
+              <>
+                <Clock className="h-3 w-3" />
+                <RelativeTime date={content.created_at} />
+              </>
+            )}
+          </span>
+        </div>
+      </div>
+
+      {canManage && (
+        <div className="absolute top-2 right-2">
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setMenuOpen((v) => !v)
+            }}
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 cursor-pointer"
+            aria-label="Post actions"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+              <div className="absolute right-0 top-9 z-20 w-36 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setMenuOpen(false)
+                    onOpen()
+                  }}
+                  className="w-full px-3 py-2 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setMenuOpen(false)
+                    onDelete()
+                  }}
+                  className="w-full px-3 py-2 text-left text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger)]/5 cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

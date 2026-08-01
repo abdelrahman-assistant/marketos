@@ -10,7 +10,7 @@ import type { DatesSetArg } from '@fullcalendar/core'
 function contentToEvent(c: Content) {
   return {
     id: c.id,
-    title: c.title || 'Untitled',
+    title: c.title || c.caption || 'Untitled',
     start: c.scheduled_at || undefined,
     allDay: true as const,
     backgroundColor: getPlatformColor(c.platform),

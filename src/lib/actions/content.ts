@@ -60,7 +60,7 @@ export async function createContent(workspaceId: string) {
 
   const { data, error } = await supabase
     .from('content')
-    .insert({ workspace_id: workspaceId, title: '', caption: '', platform: 'instagram', status: 'idea' })
+    .insert({ workspace_id: workspaceId, title: '', caption: '', platform: 'instagram', status: 'draft' })
     .select()
     .single()
 

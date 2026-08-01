@@ -122,7 +122,7 @@ export function DashboardContent({ workspaceId, data, role }: DashboardContentPr
               >
                 <StatusBadge status={item.status} />
                 <span className="flex-1 text-sm font-medium text-[var(--color-text-primary)] truncate">
-                  {item.title || 'Untitled'}
+                  {item.title || item.caption || 'Untitled'}
                 </span>
                 <span className="text-xs text-[var(--color-text-muted)] shrink-0">
                   {getPlatformLabel(item.platform)}
@@ -147,7 +147,7 @@ export function DashboardContent({ workspaceId, data, role }: DashboardContentPr
               >
                 <StatusBadge status={item.status} />
                 <span className="flex-1 text-sm text-[var(--color-text-primary)] truncate">
-                  {item.title || 'Untitled'}
+                  {item.title || item.caption || 'Untitled'}
                 </span>
                 <span className="text-xs text-[var(--color-text-muted)] shrink-0">
                   {new Date(item.updated_at).toLocaleDateString('en-US', {

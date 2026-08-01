@@ -42,11 +42,15 @@ export async function uploadToCloudinary(file: File): Promise<CloudinaryUploadRe
 }
 
 const SUPPORTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4']
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_SIZE = 50 * 1024 * 1024
 
-export function validateFile(file: File): string | null {
-  if (!SUPPORTED_TYPES.includes(file.type)) {
-    return 'Unsupported file type. Allowed: JPG, PNG, WebP, MP4.'
+export function validateFile(file: File, imagesOnly = false): string | null {
+  const allowed = imagesOnly ? IMAGE_TYPES : SUPPORTED_TYPES
+  if (!allowed.includes(file.type)) {
+    return imagesOnly
+      ? 'Unsupported file type. Allowed: JPG, JPEG, PNG, WebP.'
+      : 'Unsupported file type. Allowed: JPG, PNG, WebP, MP4.'
   }
   if (file.size > MAX_SIZE) {
     return 'File too large. Maximum size is 50MB.'

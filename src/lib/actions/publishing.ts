@@ -130,17 +130,6 @@ export async function upsertPublishLog(log: {
 export async function publishSingleItem(contentId: string, workspaceId: string) {
   const { supabase } = await requireUser()
 
-  const accounts = await getConnectedAccounts(workspaceId)
-  const connectedAccount = accounts.find((a) => a.status === 'connected')
-
-  if (!connectedAccount) {
-    throw new Error('No connected Facebook or Instagram account')
-  }
-
-  if (connectedAccount.token_expires_at && new Date(connectedAccount.token_expires_at).getTime() < Date.now()) {
-    throw new Error('Your Facebook connection expired. Reconnect to publish.')
-  }
-
   const { data: content } = await supabase
     .from('content')
     .select('*')
@@ -149,10 +138,24 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
 
   if (!content) throw new Error('Content not found')
 
+  const platform = content.platform as 'facebook' | 'instagram'
+
+  const accounts = await getConnectedAccounts(workspaceId)
+  const connectedAccount = accounts.find((a) => a.status === 'connected' && a.platform === platform)
+
+  if (!connectedAccount) {
+    throw new Error(
+      `No connected ${platform === 'instagram' ? 'Instagram' : 'Facebook'} account. Connect one in Settings to publish to ${platform === 'instagram' ? 'Instagram' : 'Facebook'}.`,
+    )
+  }
+
+  if (connectedAccount.token_expires_at && new Date(connectedAccount.token_expires_at).getTime() < Date.now()) {
+    throw new Error(`Your ${platform === 'instagram' ? 'Instagram' : 'Facebook'} connection expired. Reconnect to publish.`)
+  }
+
   try {
     const c = content as Content
-    const caption = c.caption || c.title || ''
-    const platform = connectedAccount.platform
+    const caption = c.caption || ''
 
     const lengthError = validateContentLength(platform, caption, c.title)
     if (lengthError) throw new Error(lengthError)

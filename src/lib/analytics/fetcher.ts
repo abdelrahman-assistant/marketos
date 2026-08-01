@@ -60,7 +60,7 @@ export async function fetchAnalytics(
   const [publishedRes, failedRes, allRes] = await Promise.all([
     supabase
       .from('publish_logs')
-      .select('*, content:content_id(title, platform)')
+      .select('*, content:content_id(title, caption, platform)')
       .eq('status', 'published')
       .gte('published_at', start)
       .lte('published_at', end)
@@ -79,11 +79,11 @@ export async function fetchAnalytics(
       .order('published_at', { ascending: true }),
   ])
 
-  const publishedLogs = (publishedRes.data || []) as (PublishLog & { content: Pick<Content, 'title' | 'platform'> | null })[]
+  const publishedLogs = (publishedRes.data || []) as (PublishLog & { content: Pick<Content, 'title' | 'caption' | 'platform'> | null })[]
   const failedLogs = (failedRes.data || []) as (PublishLog & { content: Pick<Content, 'platform'> | null })[]
   const allLogs = (allRes.data || []) as Pick<PublishLog, 'published_at' | 'status'>[]
 
-  const logMap = new Map<string, (PublishLog & { content: Pick<Content, 'title' | 'platform'> | null })[]>()
+  const logMap = new Map<string, (PublishLog & { content: Pick<Content, 'title' | 'caption' | 'platform'> | null })[]>()
   for (const log of publishedLogs) {
     const key = log.content_id
     if (!logMap.has(key)) logMap.set(key, [])
@@ -94,7 +94,7 @@ export async function fetchAnalytics(
 
   for (const [contentId, logs] of logMap) {
     const firstLog = logs[0]
-    const title = firstLog?.content?.title || 'Untitled'
+    const title = firstLog?.content?.title || firstLog?.content?.caption || 'Untitled'
     const platform = firstLog?.content?.platform || 'facebook'
     const postUrl = firstLog?.platform_post_url || null
     const count = logs.length

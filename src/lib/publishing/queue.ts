@@ -44,7 +44,7 @@ export async function processPublishingQueue(workspaceId: string) {
     }
 
     try {
-      const caption = item.caption || item.title
+      const caption = item.caption
       if (!caption) {
         throw new Error('Content has no caption or title')
       }

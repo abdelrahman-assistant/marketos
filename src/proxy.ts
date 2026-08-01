@@ -27,6 +27,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  if (path.startsWith('/content')) {
+    supabaseResponse.headers.set('x-full-bleed', '1')
+  }
+
   return supabaseResponse
 }
 
