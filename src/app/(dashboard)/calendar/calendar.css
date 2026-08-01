@@ -11,9 +11,27 @@
   --fc-event-text-color: #fff;
   --fc-more-link-bg-color: transparent;
   --fc-more-link-text-color: var(--color-primary);
+  --fc-border-radius: var(--radius-md);
   font-family: inherit;
 }
 
+/* ===== Base Overrides ==== */
+.fc .fc-scrollgrid {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.fc .fc-scrollgrid table {
+  border-collapse: separate;
+}
+
+.fc .fc-scrollgrid-section > td {
+  border: none;
+}
+
+/* ===== Header ==== */
 .fc .fc-col-header-cell {
   padding: 8px 4px;
   background: var(--color-surface-secondary);
@@ -29,6 +47,7 @@
   text-decoration: none !important;
 }
 
+/* ===== Month View - Days ==== */
 .fc .fc-daygrid-day {
   border-color: var(--color-border);
 }
@@ -67,18 +86,47 @@
   min-height: auto;
 }
 
-.fc .fc-daygrid-event {
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  margin: 1px 4px;
-  border: none;
-  cursor: pointer;
+.fc .fc-daygrid-day-frame {
+  min-height: 96px;
 }
 
-.fc .fc-daygrid-event:hover {
-  opacity: 0.85;
+/* ===== Events - Common ==== */
+.fc .fc-event {
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.fc .fc-event:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+  opacity: 1;
+}
+
+.fc .fc-event-selected {
+  box-shadow: 0 0 0 2px var(--color-primary) !important;
+}
+
+/* ===== Month View - Events ==== */
+.fc .fc-daygrid-event {
+  border-radius: var(--radius-md);
+  padding: 4px 8px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  margin: 2px 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+}
+
+.fc .fc-daygrid-event .fc-event-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
 }
 
 .fc .fc-daygrid-dot-event {
@@ -86,40 +134,36 @@
   padding: 2px 4px;
 }
 
-.fc .fc-daygrid-dot-event:hover {
-  background: var(--color-surface-hover);
-}
-
 .fc .fc-daygrid-dot-event .fc-event-title {
   font-weight: 500;
   color: var(--color-text-primary);
 }
 
+.fc .fc-daygrid-dot-event:hover {
+  background: var(--color-surface-hover);
+}
+
+/* ===== More Link ==== */
 .fc .fc-more-link {
   font-size: 0.6875rem;
   color: var(--color-primary);
   font-weight: 500;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
 }
 
 .fc .fc-more-link:hover {
-  text-decoration: underline;
+  background: var(--color-primary)/10;
+  text-decoration: none;
 }
 
-.fc .fc-scrollgrid {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border-color: var(--color-border);
-}
-
-.fc .fc-scrollgrid table {
-  border-collapse: separate;
-}
-
+/* ===== Popover ==== */
 .fc .fc-popover {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+  z-index: 1000;
 }
 
 .fc .fc-popover-header {
@@ -128,6 +172,7 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .fc .fc-popover-body {
@@ -150,10 +195,144 @@
   overflow: visible;
 }
 
-.fc .fc-scrollgrid-section > td {
-  border: none;
-}
-
 .fc .fc-daygrid-body {
   width: 100% !important;
+}
+
+/* ===== TimeGrid - Structure ==== */
+.fc .fc-timegrid {
+  border-left: 1px solid var(--color-border);
+}
+
+.fc .fc-timegrid-col {
+  border-right: 1px solid var(--color-border);
+}
+
+.fc .fc-timegrid-col.fc-day-today {
+  background: var(--fc-today-bg-color);
+}
+
+/* ===== TimeGrid - Slots ==== */
+.fc .fc-timegrid-slot {
+  height: 2.5rem;
+  border-color: var(--color-border);
+  border-style: solid;
+  border-width: 0 1px 1px 0;
+}
+
+.fc .fc-timegrid-slot:last-child {
+  border-bottom: none;
+}
+
+.fc .fc-timegrid-slot-label {
+  padding: 0 4px;
+  text-align: right;
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+}
+
+.fc .fc-timegrid-slot-label-cushion {
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+  padding: 2px 4px;
+}
+
+.fc .fc-timegrid-axis {
+  width: 48px;
+}
+
+.fc .fc-timegrid-axis-cushion {
+  font-size: 0.6875rem;
+  color: var(--color-text-muted);
+  padding: 2px 8px;
+  text-align: right;
+}
+
+/* ===== TimeGrid - Now Indicator ==== */
+.fc .fc-timegrid-now-indicator {
+  z-index: 3;
+}
+
+.fc .fc-timegrid-now-indicator-line {
+  border-top: 2px solid var(--color-danger);
+  border-style: solid none none none;
+}
+
+.fc .fc-timegrid-now-indicator-arrow {
+  display: none;
+}
+
+/* ===== TimeGrid - Events ==== */
+.fc .fc-timegrid-event {
+  padding: 6px 8px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  margin: 2px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 3px solid rgba(0, 0, 0, 0.18);
+}
+
+.fc .fc-timegrid-event .fc-event-main {
+  padding: 0;
+}
+
+.fc .fc-timegrid-event .fc-event-time {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.fc .fc-timegrid-event .fc-event-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fc .fc-timegrid-event:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* ===== Platform Color Dots in Events ==== */
+.fc .fc-event .platform-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+/* ===== Today in TimeGrid ==== */
+.fc .fc-timegrid-col.fc-day-today .fc-timegrid-day-top {
+  background: var(--fc-today-bg-color);
+}
+
+.fc .fc-timegrid-col.fc-day-today .fc-timegrid-slot {
+  border-left: 2px solid var(--color-primary);
+}
+
+/* ===== Responsive ==== */
+@media (max-width: 768px) {
+  .fc .fc-timegrid-slot {
+    height: 2rem;
+  }
+  
+  .fc .fc-timegrid-axis {
+    width: 40px;
+  }
+  
+  .fc .fc-timegrid-axis-cushion {
+    font-size: 0.625rem;
+    padding: 2px 4px;
+  }
+  
+  .fc .fc-timegrid-slot-label-cushion {
+    font-size: 0.625rem;
+  }
 }

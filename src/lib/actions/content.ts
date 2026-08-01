@@ -54,19 +54,72 @@ export async function getContent(id: string) {
   return content
 }
 
-export async function createContent(workspaceId: string) {
+export interface CreateContentData {
+  platform?: Content['platform']
+  title?: string
+  caption?: string
+  status?: Content['status']
+  scheduled_at?: string | null
+  campaign_id?: string | null
+  media_urls?: string[]
+}
+
+export async function createContent(workspaceId: string, data: CreateContentData = {}) {
   await requireWorkspaceOwner(workspaceId)
   const { supabase } = await requireUser()
 
-  const { data, error } = await supabase
+  const { data: inserted, error } = await supabase
     .from('content')
-    .insert({ workspace_id: workspaceId, title: '', caption: '', platform: 'instagram', status: 'draft' })
+    .insert({
+      workspace_id: workspaceId,
+      title: data.title ?? '',
+      caption: data.caption ?? '',
+      platform: data.platform ?? 'instagram',
+      status: data.status ?? 'draft',
+      scheduled_at: data.scheduled_at ?? null,
+      campaign_id: data.campaign_id ?? null,
+      media_urls: data.media_urls ?? [],
+    })
     .select()
     .single()
 
   if (error) throw new Error(error.message)
   revalidatePath('/content')
-  return data as Content
+  revalidatePath('/calendar')
+  return inserted as Content
+}
+
+export async function duplicateContent(id: string) {
+  const { supabase, user } = await requireUser()
+
+  const { data: original } = await supabase
+    .from('content')
+    .select('*, workspaces(owner_id)')
+    .eq('id', id)
+    .single()
+
+  if (!original) throw new Error('Content not found')
+  if (original.workspaces.owner_id !== user.id) throw new Error('Forbidden')
+
+  const { data: copy, error } = await supabase
+    .from('content')
+    .insert({
+      workspace_id: original.workspace_id,
+      title: original.title ? `${original.title} (copy)` : '',
+      caption: original.caption ?? '',
+      platform: original.platform,
+      status: 'draft',
+      scheduled_at: null,
+      campaign_id: original.campaign_id ?? null,
+      media_urls: original.media_urls ?? [],
+    })
+    .select()
+    .single()
+
+  if (error) throw new Error(error.message)
+  revalidatePath('/content')
+  revalidatePath('/calendar')
+  return copy as Content
 }
 
 export async function updateContent(id: string, updates: Partial<Content>) {

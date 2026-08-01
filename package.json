@@ -13,6 +13,7 @@
     "@fullcalendar/interaction": "~6.1.0",
     "@fullcalendar/list": "^6.1.21",
     "@fullcalendar/react": "~6.1.0",
+    "@fullcalendar/timegrid": "~6.1.21",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.9",
     "lucide-react": "^1.27.0",
