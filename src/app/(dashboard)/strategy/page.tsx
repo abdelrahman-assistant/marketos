@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { StrategyDashboard } from '@/components/StrategyDashboard'
+import { StrategyLibrary } from '@/components/strategy-studio/StrategyLibrary'
+import { listStrategies } from '@/lib/actions/strategy'
 
 export default async function StrategyPage() {
   const cookieStore = await cookies()
@@ -29,5 +30,19 @@ export default async function StrategyPage() {
     )
   }
 
-  return <StrategyDashboard workspaceId={workspaceId} />
+  let strategies: Awaited<ReturnType<typeof listStrategies>> = []
+  let initialError: string | null = null
+  try {
+    strategies = await listStrategies(workspaceId)
+  } catch (err) {
+    initialError = err instanceof Error ? err.message : 'Failed to load strategies'
+  }
+
+  return (
+    <StrategyLibrary
+      workspaceId={workspaceId}
+      initialStrategies={strategies}
+      initialError={initialError}
+    />
+  )
 }

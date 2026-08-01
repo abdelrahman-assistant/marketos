@@ -181,6 +181,7 @@ export interface MediaItem {
 export interface Strategy {
   id: string
   workspace_id: string
+  title: string
   brand_name: string
   industry: string
   description: string
@@ -191,7 +192,25 @@ export interface Strategy {
   brand_voice: Record<string, unknown>
   content_pillars: Record<string, unknown>[]
   competitors: Record<string, unknown>[]
+  content: Record<string, unknown> | null
+  status: 'draft' | 'published' | 'archived'
+  tags: string[]
+  emoji: string
+  cover_url: string | null
   is_complete: boolean
+  created_by: string | null
   created_at: string
   updated_at: string
+  published_at: string | null
+  archived_at: string | null
+}
+
+export interface StrategyVersion {
+  id: string
+  strategy_id: string
+  version: number
+  title: string
+  content: Record<string, unknown> | null
+  created_at: string
+  created_by: string | null
 }
