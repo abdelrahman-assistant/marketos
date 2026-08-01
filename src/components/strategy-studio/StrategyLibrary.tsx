@@ -8,14 +8,15 @@ import { Markdown } from '@tiptap/markdown'
 import {
   Search, Plus, Target, MoreHorizontal, CalendarDays, ArrowUpDown,
   ArrowUp, ArrowDown, CheckCircle, X, FilePlus2, LayoutTemplate,
-  Upload, Loader2, FileText,
+  Upload, Loader2, FileText, Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import {
-  listStrategies, createStrategy, archiveStrategy, restoreStrategy,
+  listStrategies, createStrategy, archiveStrategy, restoreStrategy, deleteStrategy,
 } from '@/lib/actions/strategy'
-import { listTemplates } from '@/lib/actions/strategy-templates'
+import { listTemplatesSummary, createStrategyFromTemplate } from '@/lib/actions/strategy-templates'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import { BrandLogoUploader } from './StrategyMetaSidebar'
 import type { Strategy, StrategyTemplate } from '@/types'
@@ -86,6 +87,8 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
   const [filterOpen, setFilterOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
   const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [deleteFor, setDeleteFor] = useState<Strategy | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
@@ -110,7 +113,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
   const loadTemplates = useCallback(async () => {
     setTemplatesLoading(true)
     try {
-      setTemplates(await listTemplates(workspaceId))
+      setTemplates(await listTemplatesSummary(workspaceId))
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to load templates')
     } finally {
@@ -146,11 +149,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     async (t: StrategyTemplate) => {
       setCreating(true)
       try {
-        const strategy = await createStrategy(workspaceId, {
-          title: t.name,
-          emoji: t.emoji,
-          content: t.content,
-        })
+        const strategy = await createStrategyFromTemplate(workspaceId, t.id)
         toast('success', `Created strategy from template "${t.name}"`)
         router.push(`/strategy/${strategy.id}`)
       } catch (err) {
@@ -251,6 +250,21 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     },
     [applyStatus, toast],
   )
+
+  const handleDelete = useCallback(async () => {
+    if (!deleteFor) return
+    setDeleting(true)
+    try {
+      await deleteStrategy(deleteFor.id)
+      setStrategies((prev) => prev.filter((s) => s.id !== deleteFor.id))
+      setDeleteFor(null)
+      toast('success', 'Strategy removed')
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Delete failed')
+    } finally {
+      setDeleting(false)
+    }
+  }, [deleteFor, toast])
 
   if (error) {
     return (
@@ -375,16 +389,29 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                     <span className="text-2xl">{s.emoji || '📄'}</span>
                   )}
                 </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setMenuFor(menuFor === s.id ? null : s.id)
-                  }}
-                  className="relative z-10 cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-[var(--color-surface-secondary)] group-hover:opacity-100"
-                  aria-label="Strategy menu"
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setDeleteFor(s)
+                    }}
+                    className="relative z-10 cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)] group-hover:opacity-100"
+                    aria-label="Remove strategy"
+                    title="Remove strategy"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setMenuFor(menuFor === s.id ? null : s.id)
+                    }}
+                    className="relative z-10 cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-[var(--color-surface-secondary)] group-hover:opacity-100"
+                    aria-label="Strategy menu"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               <h3 className="mb-1 truncate text-[15px] font-semibold text-[var(--color-text-primary)]">
@@ -632,6 +659,16 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteFor}
+        onClose={() => setDeleteFor(null)}
+        onConfirm={handleDelete}
+        loading={deleting}
+        title="Remove strategy"
+        message={`This removes "${deleteFor?.title || 'Untitled strategy'}" from My Strategies. The strategy can't be recovered.`}
+        confirmLabel="Remove"
+      />
     </div>
   )
 }

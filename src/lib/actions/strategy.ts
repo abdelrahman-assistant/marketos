@@ -12,6 +12,7 @@ export async function listStrategies(workspaceId: string): Promise<Strategy[]> {
     .from('strategy')
     .select('*')
     .eq('workspace_id', workspaceId)
+    .is('deleted_at', null)
     .order('updated_at', { ascending: false })
 
   if (error) throw new Error(error.message)
@@ -26,6 +27,7 @@ export async function getStrategy(workspaceId: string) {
     .from('strategy')
     .select('*')
     .eq('workspace_id', workspaceId)
+    .is('deleted_at', null)
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -41,6 +43,7 @@ export async function getStrategyById(id: string) {
     .from('strategy')
     .select('*')
     .eq('id', id)
+    .is('deleted_at', null)
     .single()
 
   if (error || !strategy) throw new Error('Strategy not found')
@@ -53,6 +56,27 @@ export async function getStrategyById(id: string) {
 
   if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
   return strategy as Strategy
+}
+
+export async function deleteStrategy(id: string) {
+  const { supabase } = await requireUser()
+
+  const { data: strategy } = await supabase
+    .from('strategy')
+    .select('workspace_id')
+    .eq('id', id)
+    .single()
+
+  if (!strategy) throw new Error('Strategy not found')
+  await requireWorkspaceOwner(strategy.workspace_id)
+
+  const { error } = await supabase
+    .from('strategy')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', id)
+
+  if (error) throw new Error(error.message)
+  revalidatePath('/strategy')
 }
 
 export async function createStrategy(

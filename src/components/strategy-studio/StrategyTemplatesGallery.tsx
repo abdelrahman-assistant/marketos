@@ -9,22 +9,24 @@ import {
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import {
-  listTemplates, deleteTemplate, toggleFavoriteTemplate, exportTemplate, importTemplate,
+  listTemplatesSummary, createStrategyFromTemplate, deleteTemplate, toggleFavoriteTemplate, exportTemplate, importTemplate,
   duplicateTemplate,
 } from '@/lib/actions/strategy-templates'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
-import { createStrategy } from '@/lib/actions/strategy'
 import type { StrategyTemplate } from '@/types'
 
 interface TemplatesGalleryProps {
   workspaceId: string
+  initialTemplates: StrategyTemplate[]
+  initialError?: string | null
 }
 
-export function StrategyTemplatesGallery({ workspaceId }: TemplatesGalleryProps) {
+export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initialError = null }: TemplatesGalleryProps) {
   const router = useRouter()
   const { toast } = useToast()
-  const [templates, setTemplates] = useState<StrategyTemplate[]>([])
-  const [loading, setLoading] = useState(true)
+  const [templates, setTemplates] = useState<StrategyTemplate[]>(initialTemplates)
+  const [error, setError] = useState<string | null>(initialError)
+  const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
@@ -35,18 +37,13 @@ export function StrategyTemplatesGallery({ workspaceId }: TemplatesGalleryProps)
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setTemplates(await listTemplates(workspaceId))
+      setTemplates(await listTemplatesSummary(workspaceId))
+      setError(null)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to load templates')
     } finally {
       setLoading(false)
     }
-  }, [workspaceId, toast])
-
-  useEffect(() => {
-    listTemplates(workspaceId).then(setTemplates).catch((err) => {
-      toast('error', err instanceof Error ? err.message : 'Failed to load templates')
-    })
   }, [workspaceId, toast])
 
   useEffect(() => {
@@ -71,11 +68,7 @@ export function StrategyTemplatesGallery({ workspaceId }: TemplatesGalleryProps)
     async (t: StrategyTemplate) => {
       setUsingId(t.id)
       try {
-        const strategy = await createStrategy(workspaceId, {
-          title: t.name,
-          emoji: t.emoji,
-          content: t.content,
-        })
+        const strategy = await createStrategyFromTemplate(workspaceId, t.id)
         toast('success', `Created strategy from template ${t.name}`)
         router.push(`/strategy/${strategy.id}`)
       } catch (err) {
@@ -248,7 +241,12 @@ export function StrategyTemplatesGallery({ workspaceId }: TemplatesGalleryProps)
         ))}
       </div>
 
-      {loading ? (
+      {error ? (
+        <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
+          <p className="mb-4 text-sm text-[var(--color-danger)]">{error}</p>
+          <Button variant="secondary" onClick={load}>Retry</Button>
+        </div>
+      ) : loading ? (
         <div className="flex items-center justify-center py-20 text-sm text-[var(--color-text-muted)]">
           <Loader2 className="me-2 h-4 w-4 animate-spin" />
           Loading templates…

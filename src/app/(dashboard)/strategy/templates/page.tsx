@@ -1,11 +1,12 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { StrategyTemplatesGallery } from '@/components/strategy-studio/StrategyTemplatesGallery'
+import { listTemplatesSummary } from '@/lib/actions/strategy-templates'
 import '@/styles/strategy-editor.css'
 
 export const metadata = {
-  title: 'قوالب الاستراتيجيات | MarketOS',
-  description: 'ابدأ استراتيجيتك من قالب جاهز بالعربية: السوشيال ميديا، المحتوى، العلامة، المطاعم، العقارات والمزيد.',
+  title: 'Strategy Templates | MarketOS',
+  description: 'Start your strategy from a ready template: social media, content, brand, restaurants, real estate and more.',
 }
 
 export default async function StrategyTemplatesPage() {
@@ -29,11 +30,19 @@ export default async function StrategyTemplatesPage() {
     return (
       <div className="flex items-center justify-center py-16">
         <p className="text-sm text-[var(--color-text-muted)]">
-          أنشئ مساحة عمل أولاً للبدء.
+          Create a workspace to get started.
         </p>
       </div>
     )
   }
 
-  return <StrategyTemplatesGallery workspaceId={workspaceId} />
+  let templates: Awaited<ReturnType<typeof listTemplatesSummary>> = []
+  let initialError: string | null = null
+  try {
+    templates = await listTemplatesSummary(workspaceId)
+  } catch (err) {
+    initialError = err instanceof Error ? err.message : 'Failed to load templates'
+  }
+
+  return <StrategyTemplatesGallery workspaceId={workspaceId} initialTemplates={templates} initialError={initialError} />
 }

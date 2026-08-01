@@ -2,7 +2,10 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { createStrategy } from '@/lib/actions/strategy'
 import type { StrategyTemplate } from '@/types'
+
+const LIST_FIELDS = 'id, name, category, emoji, description, is_favorite, is_system, created_at, updated_at'
 
 export async function listTemplates(workspaceId: string): Promise<StrategyTemplate[]> {
   await requireWorkspaceOwner(workspaceId)
@@ -18,6 +21,43 @@ export async function listTemplates(workspaceId: string): Promise<StrategyTempla
 
   if (error) throw new Error(error.message)
   return (data as StrategyTemplate[]) || []
+}
+
+export async function listTemplatesSummary(workspaceId: string): Promise<StrategyTemplate[]> {
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
+
+  const { data, error } = await supabase
+    .from('strategy_templates')
+    .select(LIST_FIELDS)
+    .or(`is_system.eq.true,workspace_id.eq.${workspaceId}`)
+    .is('deleted_at', null)
+    .order('is_system', { ascending: false })
+    .order('updated_at', { ascending: false })
+
+  if (error) throw new Error(error.message)
+  return (data as StrategyTemplate[]) || []
+}
+
+export async function createStrategyFromTemplate(workspaceId: string, templateId: string) {
+  await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireUser()
+
+  const { data: template, error } = await supabase
+    .from('strategy_templates')
+    .select('id, workspace_id, name, emoji, content')
+    .eq('id', templateId)
+    .is('deleted_at', null)
+    .single()
+
+  if (error || !template) throw new Error('Template not found')
+  if (template.workspace_id && template.workspace_id !== workspaceId) throw new Error('Forbidden')
+
+  return createStrategy(workspaceId, {
+    title: template.name,
+    emoji: template.emoji,
+    content: template.content,
+  })
 }
 
 export async function createTemplate(
