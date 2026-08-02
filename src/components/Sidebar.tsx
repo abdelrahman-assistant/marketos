@@ -17,7 +17,6 @@ import {
   X,
   ClipboardList,
   Image,
-  BarChart3,
   CreditCard,
   PanelRightClose,
   PanelRightOpen,
@@ -37,7 +36,6 @@ const allNavItems = [
   { href: '/strategy', label: 'Strategy', icon: Target },
   { href: '/planning', label: 'Planning', icon: ClipboardList },
   { href: '/media', label: 'Media', icon: Image },
-  { href: '/insights', label: 'Insights', icon: BarChart3 },
   { href: '/plans', label: 'Plans', icon: CreditCard },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
@@ -47,7 +45,6 @@ const viewerNavItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
-  { href: '/insights', label: 'Insights', icon: BarChart3 },
 ]
 
 interface SidebarProps {
