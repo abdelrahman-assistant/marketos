@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, Fragment } from 'react'
-import { Check, CheckCircle, Globe, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users, Eye } from 'lucide-react'
+import { Check, CheckCircle, Globe, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users, Eye, Gift } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -40,11 +40,21 @@ interface SettingsClientProps {
   role: 'owner' | 'editor' | 'viewer' | null
 }
 
+type TabId = 'plan' | 'publishing' | 'members' | 'referrals'
+
+const tabs: { id: TabId; label: string; icon: typeof CreditCard }[] = [
+  { id: 'plan', label: 'Plan & Billing', icon: CreditCard },
+  { id: 'publishing', label: 'Publishing', icon: Globe },
+  { id: 'members', label: 'Members', icon: Users },
+  { id: 'referrals', label: 'Referrals', icon: Gift },
+]
+
 export default function SettingsClient({
   current, allPlans, workspaceId,
   connectedAccounts: initialAccounts, publishLogs: initialLogs, canPublish, subscription, referralCount, role,
 }: SettingsClientProps) {
   const { toast } = useToast()
+  const [activeTab, setActiveTab] = useState<TabId>('plan')
   const [accounts, setAccounts] = useState(initialAccounts)
   const [disconnecting, setDisconnecting] = useState<string | null>(null)
   const [subscribing, setSubscribing] = useState<string | null>(null)
@@ -130,299 +140,344 @@ export default function SettingsClient({
         )}
       </div>
 
+      <div className="flex items-center gap-1 overflow-x-auto mb-6 border-b border-[var(--color-border)] pb-px">
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+          const isActive = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-2 px-4 py-2.5 -mb-px text-sm font-medium rounded-t-[var(--radius-md)] border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                isActive
+                  ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
+                  : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {tab.label}
+            </button>
+          )
+        })}
+      </div>
+
       <div className="max-w-2xl space-y-8">
-        {/* Plan Card */}
-        <Card>
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-1">Current plan</h2>
-          <p className="text-xs text-[var(--color-text-muted)] mb-4 capitalize">
-            {current.plan.name} &mdash; {current.plan.price_egp === 0 ? 'Free' : `${current.plan.price_egp} EGP/month`}
-          </p>
-          <div className="space-y-3">
-            <UsageBar label="Workspaces" used={current.usage.workspaces} limit={current.plan.workspace_limit} />
-            <UsageBar label="Posts this month" used={current.usage.postsThisMonth} limit={current.plan.posts_per_month} />
-          </div>
-        </Card>
-
-        {/* Connected Accounts */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Connected Accounts</h2>
-            {!canPublish && <UpgradeBadge />}
-          </div>
-
-          {canPublish ? (
-            <>
-              {accounts.length === 0 ? (
-                <Card>
-                  <div className="flex flex-col items-center py-6">
-                    <Globe className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
-                    <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">No accounts connected</p>
-                    <p className="text-xs text-[var(--color-text-muted)] mb-4">Connect a Globe page to publish content.</p>
-                    <Button variant="secondary" onClick={handleConnect}>
-                      <Globe className="h-4 w-4" />
-                      Connect Globe
-                    </Button>
-                  </div>
-                </Card>
-              ) : (
-                <div className="space-y-3">
-                  {accounts.map((account) => (
-                    <Card key={account.id} padding={false}>
-                      <div className="flex items-center justify-between p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="rounded-full bg-[var(--color-primary)]/10 p-2">
-                            <Globe className="h-5 w-5 text-[var(--color-primary)]" />
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium text-[var(--color-text-primary)]">{account.account_name}</p>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className={`inline-block h-1.5 w-1.5 rounded-full ${
-                                account.status === 'connected' ? 'bg-[var(--color-success)]' : account.status === 'expired' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-danger)]'
-                              }`} />
-                              <span className="text-xs text-[var(--color-text-muted)] capitalize">{account.status}</span>
-                              {account.token_expires_at && (
-                                <span className="text-xs text-[var(--color-text-muted)]">
-                                  Expires {formatDate(account.token_expires_at)}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {account.status === 'expired' && (
-                            <Button variant="ghost" onClick={handleConnect}>
-                              <RefreshCw className="h-4 w-4" />
-                              Reconnect
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            loading={disconnecting === account.id}
-                            onClick={() => handleDisconnect(account.id)}
-                          >
-                            <Trash2 className="h-4 w-4 text-[var(--color-danger)]" />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-                  <Button variant="secondary" onClick={handleConnect}>
-                    <Globe className="h-4 w-4" />
-                    Connect another account
-                  </Button>
-                </div>
-              )}
-            </>
-          ) : (
+        {activeTab === 'plan' && (
+          <>
+            {/* Plan Card */}
             <Card>
-              <div className="flex flex-col items-center py-6">
-                <Globe className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
-                <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">Publishing requires a paid plan</p>
-                <p className="text-xs text-[var(--color-text-muted)] mb-4 text-center">Upgrade to Starter or Pro to connect accounts and publish content.</p>
-                <Button variant="primary" onClick={() => window.location.href = '/settings'}>
-                  View plans
-                </Button>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-1">Current plan</h2>
+              <p className="text-xs text-[var(--color-text-muted)] mb-4 capitalize">
+                {current.plan.name} &mdash; {current.plan.price_egp === 0 ? 'Free' : `${current.plan.price_egp} EGP/month`}
+              </p>
+              <div className="space-y-3">
+                <UsageBar label="Workspaces" used={current.usage.workspaces} limit={current.plan.workspace_limit} />
+                <UsageBar label="Posts this month" used={current.usage.postsThisMonth} limit={current.plan.posts_per_month} />
               </div>
             </Card>
-          )}
-        </div>
 
-        {/* Subscription Management */}
-        {subscription.status === 'pending' ? null : (
-          <div>
-            <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Subscription</h2>
-            <Card>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className={`inline-block h-2 w-2 rounded-full ${
-                      subscription.status === 'active' ? 'bg-[var(--color-success)]' :
-                      subscription.status === 'canceled' ? 'bg-[var(--color-warning)]' :
-                      'bg-[var(--color-text-muted)]'
-                    }`} />
-                    <p className="text-sm font-medium text-[var(--color-text-primary)] capitalize">{subscription.status}</p>
-                  </div>
-                  {subscription.expires_at && (
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      {subscription.status === 'canceled' ? 'Access until ' : 'Expires '}
-                      {formatDate(subscription.expires_at)}
-                    </p>
-                  )}
-                  {subscription.amount_egp && (
-                    <p className="text-xs text-[var(--color-text-muted)]">{subscription.amount_egp} EGP/month</p>
-                  )}
-                </div>
-                {subscription.status === 'active' && (
-                  <div className="flex items-center gap-2">
-                    {showCancelConfirm ? (
-                      <>
-                        <Button variant="ghost" onClick={() => setShowCancelConfirm(false)}>Keep plan</Button>
-                        <Button variant="secondary" loading={cancelling} onClick={handleCancel}>
-                          <XCircle className="h-4 w-4" />
-                          Confirm cancel
-                        </Button>
-                      </>
-                    ) : (
-                      <Button variant="ghost" onClick={() => setShowCancelConfirm(true)}>
-                        <CreditCard className="h-4 w-4" />
-                        Cancel
+            {/* Subscription Management */}
+            {subscription.status === 'pending' ? null : (
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Subscription</h2>
+                <Card>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className={`inline-block h-2 w-2 rounded-full ${
+                          subscription.status === 'active' ? 'bg-[var(--color-success)]' :
+                          subscription.status === 'canceled' ? 'bg-[var(--color-warning)]' :
+                          'bg-[var(--color-text-muted)]'
+                        }`} />
+                        <p className="text-sm font-medium text-[var(--color-text-primary)] capitalize">{subscription.status}</p>
+                      </div>
+                      {subscription.expires_at && (
+                        <p className="text-xs text-[var(--color-text-muted)]">
+                          {subscription.status === 'canceled' ? 'Access until ' : 'Expires '}
+                          {formatDate(subscription.expires_at)}
+                        </p>
+                      )}
+                      {subscription.amount_egp && (
+                        <p className="text-xs text-[var(--color-text-muted)]">{subscription.amount_egp} EGP/month</p>
+                      )}
+                    </div>
+                    {subscription.status === 'active' && (
+                      <div className="flex items-center gap-2">
+                        {showCancelConfirm ? (
+                          <>
+                            <Button variant="ghost" onClick={() => setShowCancelConfirm(false)}>Keep plan</Button>
+                            <Button variant="secondary" loading={cancelling} onClick={handleCancel}>
+                              <XCircle className="h-4 w-4" />
+                              Confirm cancel
+                            </Button>
+                          </>
+                        ) : (
+                          <Button variant="ghost" onClick={() => setShowCancelConfirm(true)}>
+                            <CreditCard className="h-4 w-4" />
+                            Cancel
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                    {subscription.status === 'canceled' && (
+                      <Button variant="primary" loading={reactivating} onClick={handleReactivate}>
+                        <CheckCircle className="h-4 w-4" />
+                        Reactivate
                       </Button>
                     )}
                   </div>
-                )}
-                {subscription.status === 'canceled' && (
-                  <Button variant="primary" loading={reactivating} onClick={handleReactivate}>
-                    <CheckCircle className="h-4 w-4" />
-                    Reactivate
-                  </Button>
-                )}
+                </Card>
               </div>
-            </Card>
-          </div>
-        )}
+            )}
 
-        {/* Members */}
-        {workspaceId && role === 'owner' && (
-          <MembersSection workspaceId={workspaceId} currentRole={role} />
-        )}
+            {/* Compare Plans */}
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Compare plans</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--color-border)]">
+                      <th className="text-left py-3 pr-4 text-xs font-medium text-[var(--color-text-muted)]">Feature</th>
+                      {allPlans.map((p) => (
+                        <th key={p.id} className="py-3 px-4 text-left text-xs font-semibold text-[var(--color-text-primary)] capitalize">
+                          <div>{p.name}</div>
+                          <div className="text-[var(--color-text-muted)] font-normal mt-0.5">
+                            {p.price_egp === 0 ? 'Free' : `${p.price_egp} EGP/mo`}
+                          </div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(planFeatures).map(([group, features]) => (
+                      <Fragment key={group}>
+                        {group === 'features' && <tr key="spacer"><td colSpan={allPlans.length + 1} className="h-2" /></tr>}
+                        {features.map((f) => (
+                          <tr key={f.label} className="border-b border-[var(--color-border)] last:border-0">
+                            <td className="py-3 pr-4 text-sm text-[var(--color-text-secondary)]">{f.label}</td>
+                            {allPlans.map((p) => (
+                              <td key={p.id} className={`py-3 px-4 ${current.plan.name === p.name ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}>
+                                {f.values[p.name] ?? '—'}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
-        {/* Publishing History */}
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Publishing History</h2>
-          {initialLogs.length === 0 ? (
-            <Card>
-              <p className="text-sm text-[var(--color-text-muted)] text-center py-6">No publishing history yet.</p>
-            </Card>
-          ) : (
-            <div className="space-y-2">
-              {initialLogs.slice(0, 20).map((log) => (
-                <Card key={log.id} padding={false}>
-                  <div className="flex items-center justify-between p-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`rounded-full p-1.5 shrink-0 ${
-                        log.status === 'published' ? 'bg-[var(--color-success)]/10' :
-                        log.status === 'failed' ? 'bg-[var(--color-danger)]/10' :
-                        log.status === 'publishing' ? 'bg-[var(--color-warning)]/10' : 'bg-[var(--color-surface-secondary)]'
-                      }`}>
-                        {log.status === 'published' ? <CheckCircle className="h-4 w-4 text-[var(--color-success)]" /> :
-                         log.status === 'failed' ? <AlertCircle className="h-4 w-4 text-[var(--color-danger)]" /> :
-                         <RefreshCw className="h-4 w-4 text-[var(--color-warning)] animate-spin" />}
+            {/* Upgrade */}
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Upgrade</h2>
+              <div className="grid sm:grid-cols-2 gap-4">
+                {allPlans.filter((p) => p.name !== 'free').map((plan) => (
+                  <Card key={plan.id}>
+                    <h3 className="text-base font-bold text-[var(--color-text-primary)] capitalize mb-1">{plan.name}</h3>
+                    <p className="text-2xl font-bold text-[var(--color-text-primary)] mb-4">
+                      {plan.price_egp} <span className="text-sm font-normal text-[var(--color-text-muted)]">EGP/month</span>
+                    </p>
+                    <ul className="space-y-2 mb-6 text-sm text-[var(--color-text-secondary)]">
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.workspace_limit} workspaces</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.posts_per_month < 0 ? 'Unlimited' : `${plan.posts_per_month.toLocaleString()} posts/month`}</li>
+                      {plan.has_publishing && <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />Scheduled publishing</li>}
+                    </ul>
+                    {current.plan.name === plan.name ? (
+                      <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                        <CheckCircle className="h-4 w-4 text-[var(--color-success)]" />
+                        Current plan
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-sm text-[var(--color-text-primary)] truncate capitalize">{log.status}</p>
-                        <p className="text-xs text-[var(--color-text-muted)]">{formatDate(log.attempted_at)}</p>
-                        {log.error_message && (
-                          <p className="text-xs text-[var(--color-danger)] mt-0.5 truncate max-w-[250px]">{log.error_message}</p>
-                        )}
-                      </div>
-                    </div>
-                    {log.platform_post_url && (
-                      <a
-                        href={log.platform_post_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        onClick={() => handleSubscribe(plan.name)}
+                        loading={subscribing === plan.name}
+                        className="w-full"
                       >
-                        <ExternalLink className="h-4 w-4" />
-                      </a>
+                        <CreditCard className="h-4 w-4" />
+                        Subscribe
+                      </Button>
                     )}
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'publishing' && (
+          <>
+            {/* Connected Accounts */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Connected Accounts</h2>
+                {!canPublish && <UpgradeBadge />}
+              </div>
+
+              {canPublish ? (
+                <>
+                  {accounts.length === 0 ? (
+                    <Card>
+                      <div className="flex flex-col items-center py-6">
+                        <Globe className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
+                        <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">No accounts connected</p>
+                        <p className="text-xs text-[var(--color-text-muted)] mb-4">Connect a Globe page to publish content.</p>
+                        <Button variant="secondary" onClick={handleConnect}>
+                          <Globe className="h-4 w-4" />
+                          Connect Globe
+                        </Button>
+                      </div>
+                    </Card>
+                  ) : (
+                    <div className="space-y-3">
+                      {accounts.map((account) => (
+                        <Card key={account.id} padding={false}>
+                          <div className="flex items-center justify-between p-4">
+                            <div className="flex items-center gap-3">
+                              <div className="rounded-full bg-[var(--color-primary)]/10 p-2">
+                                <Globe className="h-5 w-5 text-[var(--color-primary)]" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-[var(--color-text-primary)]">{account.account_name}</p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className={`inline-block h-1.5 w-1.5 rounded-full ${
+                                    account.status === 'connected' ? 'bg-[var(--color-success)]' : account.status === 'expired' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-danger)]'
+                                  }`} />
+                                  <span className="text-xs text-[var(--color-text-muted)] capitalize">{account.status}</span>
+                                  {account.token_expires_at && (
+                                    <span className="text-xs text-[var(--color-text-muted)]">
+                                      Expires {formatDate(account.token_expires_at)}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {account.status === 'expired' && (
+                                <Button variant="ghost" onClick={handleConnect}>
+                                  <RefreshCw className="h-4 w-4" />
+                                  Reconnect
+                                </Button>
+                              )}
+                              <Button
+                                variant="ghost"
+                                loading={disconnecting === account.id}
+                                onClick={() => handleDisconnect(account.id)}
+                              >
+                                <Trash2 className="h-4 w-4 text-[var(--color-danger)]" />
+                              </Button>
+                            </div>
+                          </div>
+                        </Card>
+                      ))}
+                      <Button variant="secondary" onClick={handleConnect}>
+                        <Globe className="h-4 w-4" />
+                        Connect another account
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Card>
+                  <div className="flex flex-col items-center py-6">
+                    <Globe className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
+                    <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">Publishing requires a paid plan</p>
+                    <p className="text-xs text-[var(--color-text-muted)] mb-4 text-center">Upgrade to Pro to connect accounts and publish content.</p>
+                    <Button variant="primary" onClick={() => window.location.href = '/settings'}>
+                      View plans
+                    </Button>
                   </div>
                 </Card>
-              ))}
+              )}
             </div>
-          )}
-        </div>
 
-        {/* Referrals */}
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Referrals</h2>
-          <Card>
-            <div className="flex items-center gap-4">
-              <div className="rounded-full bg-[var(--color-primary)]/10 p-3">
-                <Users className="h-5 w-5 text-[var(--color-primary)]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{referralCount}</p>
-                <p className="text-xs text-[var(--color-text-muted)]">people signed up through your shared calendar</p>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Compare Plans */}
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Compare plans</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[var(--color-border)]">
-                  <th className="text-left py-3 pr-4 text-xs font-medium text-[var(--color-text-muted)]">Feature</th>
-                  {allPlans.map((p) => (
-                    <th key={p.id} className="py-3 px-4 text-left text-xs font-semibold text-[var(--color-text-primary)] capitalize">
-                      <div>{p.name}</div>
-                      <div className="text-[var(--color-text-muted)] font-normal mt-0.5">
-                        {p.price_egp === 0 ? 'Free' : `${p.price_egp} EGP/mo`}
+            {/* Publishing History */}
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Publishing History</h2>
+              {initialLogs.length === 0 ? (
+                <Card>
+                  <p className="text-sm text-[var(--color-text-muted)] text-center py-6">No publishing history yet.</p>
+                </Card>
+              ) : (
+                <div className="space-y-2">
+                  {initialLogs.slice(0, 20).map((log) => (
+                    <Card key={log.id} padding={false}>
+                      <div className="flex items-center justify-between p-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`rounded-full p-1.5 shrink-0 ${
+                            log.status === 'published' ? 'bg-[var(--color-success)]/10' :
+                            log.status === 'failed' ? 'bg-[var(--color-danger)]/10' :
+                            log.status === 'publishing' ? 'bg-[var(--color-warning)]/10' : 'bg-[var(--color-surface-secondary)]'
+                          }`}>
+                            {log.status === 'published' ? <CheckCircle className="h-4 w-4 text-[var(--color-success)]" /> :
+                             log.status === 'failed' ? <AlertCircle className="h-4 w-4 text-[var(--color-danger)]" /> :
+                             <RefreshCw className="h-4 w-4 text-[var(--color-warning)] animate-spin" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm text-[var(--color-text-primary)] truncate capitalize">{log.status}</p>
+                            <p className="text-xs text-[var(--color-text-muted)]">{formatDate(log.attempted_at)}</p>
+                            {log.error_message && (
+                              <p className="text-xs text-[var(--color-danger)] mt-0.5 truncate max-w-[250px]">{log.error_message}</p>
+                            )}
+                          </div>
+                        </div>
+                        {log.platform_post_url && (
+                          <a
+                            href={log.platform_post_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </a>
+                        )}
                       </div>
-                    </th>
+                    </Card>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(planFeatures).map(([group, features]) => (
-                  <Fragment key={group}>
-                    {group === 'features' && <tr key="spacer"><td colSpan={allPlans.length + 1} className="h-2" /></tr>}
-                    {features.map((f) => (
-                      <tr key={f.label} className="border-b border-[var(--color-border)] last:border-0">
-                        <td className="py-3 pr-4 text-sm text-[var(--color-text-secondary)]">{f.label}</td>
-                        {allPlans.map((p) => (
-                          <td key={p.id} className={`py-3 px-4 ${current.plan.name === p.name ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}>
-                            {f.values[p.name] ?? '—'}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
 
-        {/* Upgrade */}
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Upgrade</h2>
-          <div className="grid sm:grid-cols-2 gap-4">
-            {allPlans.filter((p) => p.name !== 'free').map((plan) => (
-              <Card key={plan.id}>
-                <h3 className="text-base font-bold text-[var(--color-text-primary)] capitalize mb-1">{plan.name}</h3>
-                <p className="text-2xl font-bold text-[var(--color-text-primary)] mb-4">
-                  {plan.price_egp} <span className="text-sm font-normal text-[var(--color-text-muted)]">EGP/month</span>
+        {activeTab === 'members' && (
+          workspaceId && role === 'owner' ? (
+            <MembersSection workspaceId={workspaceId} currentRole={role} />
+          ) : (
+            <Card>
+              <div className="flex flex-col items-center py-8">
+                <Users className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
+                <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">
+                  {workspaceId ? 'Only workspace owners can manage members' : 'No workspace selected'}
                 </p>
-                <ul className="space-y-2 mb-6 text-sm text-[var(--color-text-secondary)]">
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.workspace_limit} workspaces</li>
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.posts_per_month < 0 ? 'Unlimited' : `${plan.posts_per_month.toLocaleString()} posts/month`}</li>
-                  {plan.has_publishing && <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />Scheduled publishing</li>}
-                </ul>
-                {current.plan.name === plan.name ? (
-                  <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                    <CheckCircle className="h-4 w-4 text-[var(--color-success)]" />
-                    Current plan
-                  </div>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleSubscribe(plan.name)}
-                    loading={subscribing === plan.name}
-                    className="w-full"
-                  >
-                    <CreditCard className="h-4 w-4" />
-                    Subscribe
-                  </Button>
-                )}
-              </Card>
-            ))}
+                <p className="text-xs text-[var(--color-text-muted)] text-center">
+                  {workspaceId
+                    ? 'Ask the workspace owner to invite you or grant owner access.'
+                    : 'Open a workspace from the Workspaces page to manage its members.'}
+                </p>
+              </div>
+            </Card>
+          )
+        )}
+
+        {activeTab === 'referrals' && (
+          <div>
+            <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Referrals</h2>
+            <Card>
+              <div className="flex items-center gap-4">
+                <div className="rounded-full bg-[var(--color-primary)]/10 p-3">
+                  <Users className="h-5 w-5 text-[var(--color-primary)]" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-[var(--color-text-primary)]">{referralCount}</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">people signed up through your shared calendar</p>
+                </div>
+              </div>
+            </Card>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )
