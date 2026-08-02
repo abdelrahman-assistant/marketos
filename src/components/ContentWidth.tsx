@@ -1,0 +1,22 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+
+// Decides the page content width from the current route instead of request
+// headers, so the layout is correct on first client-side navigation (App
+// Router layouts are not re-rendered when only the page segment changes).
+export function ContentWidth({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() ?? ''
+
+  // Planning editor: workspace-style, edge-to-edge, no wrapper padding.
+  if (pathname.startsWith('/planning/')) {
+    return <div className="w-full">{children}</div>
+  }
+
+  // Content Studio: nearly full width.
+  if (pathname.startsWith('/content')) {
+    return <div className="mx-auto w-[95%] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+  }
+
+  return <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+}
