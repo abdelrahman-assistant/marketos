@@ -1,0 +1,75 @@
+import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
+import { getPublicPlanning, getPublicPlanningItems } from '@/lib/actions/planning-documents'
+import { getPlatformName } from '@/lib/platform'
+import { PlanningShareClient } from '@/components/planning/PlanningShareClient'
+import type { PlanningItem } from '@/types'
+
+interface Props {
+  params: Promise<{ slug: string }>
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params
+  const data = await getPublicPlanning(slug)
+
+  if (!data) {
+    return { title: 'Planning not found | Marktos' }
+  }
+
+  const platformName = await getPlatformName()
+  const title = `Content Planning — ${data.workspace.brand_name || data.workspace.name} | ${platformName}`
+  const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/planning/${slug}`
+
+  return {
+    title,
+    description: `Content planning sheet for ${data.workspace.brand_name || data.workspace.name}. Plan, organize, and track your marketing content.`,
+    openGraph: {
+      title,
+      description: `Content planning sheet created with ${platformName}`,
+      url,
+      type: 'website',
+      siteName: platformName,
+      images: data.workspace.logo_url ? [{ url: data.workspace.logo_url, width: 200, height: 200 }] : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description: `Content planning sheet created with ${platformName}`,
+      images: data.workspace.logo_url ? [data.workspace.logo_url] : undefined,
+    },
+    alternates: { canonical: url },
+  }
+}
+
+export default async function SharePlanningPage({ params }: Props) {
+  const { slug } = await params
+  const [data, platformName] = await Promise.all([
+    getPublicPlanning(slug),
+    getPlatformName(),
+  ])
+
+  if (!data) notFound()
+
+  let allItems: PlanningItem[] = []
+  try {
+    allItems = await getPublicPlanningItems(data.document.id)
+  } catch {
+    allItems = []
+  }
+
+  return (
+    <div className="min-h-screen">
+      <PlanningShareClient
+        items={allItems}
+        workspace={{
+          name: data.workspace.name,
+          logo_url: data.workspace.logo_url,
+          brand_name: data.workspace.brand_name,
+        }}
+        platformName={platformName}
+        registerUrl="/register"
+      />
+    </div>
+  )
+}

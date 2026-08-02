@@ -127,7 +127,7 @@ export async function updateContent(id: string, updates: Partial<Content>) {
 
   const { data: content } = await supabase
     .from('content')
-    .select('id, workspace_id')
+    .select('id, workspace_id, status')
     .eq('id', id)
     .single()
 
@@ -151,8 +151,27 @@ export async function updateContent(id: string, updates: Partial<Content>) {
     .eq('id', id)
 
   if (error) throw new Error(error.message)
+
+  // Sync status to linked planning item (Planning → Content Studio workflow)
+  if (safe.status && safe.status !== content.status) {
+    const planningStatusMap: Record<string, string> = {
+      draft: 'draft',
+      scheduled: 'scheduled',
+      published: 'published',
+    }
+    const planningStatus = planningStatusMap[safe.status as string]
+    if (planningStatus) {
+      await supabase
+        .from('planning_items')
+        .update({ status: planningStatus, updated_at: new Date().toISOString() })
+        .eq('content_id', id)
+        .is('deleted_at', null)
+    }
+  }
+
   revalidatePath('/content')
   revalidatePath('/calendar')
+  revalidatePath('/planning')
 }
 
 export async function softDeleteContent(id: string) {
@@ -167,6 +186,7 @@ export async function softDeleteContent(id: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/content')
   revalidatePath('/calendar')
+  revalidatePath('/planning')
 }
 
 export async function restoreContent(id: string) {

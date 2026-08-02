@@ -19,13 +19,14 @@ import { CalendarEventContent } from './CalendarEventContent'
 import { CalendarPostDrawer, type CalendarPostDrawerActions } from './CalendarPostDrawer'
 import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel } from './PlatformSelector'
-import { contentToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
 import {
   getScheduledContent, updateContent, duplicateContent, softDeleteContent,
 } from '@/lib/actions/content'
+import { listPlanningItemsInRange, updatePlanningItem } from '@/lib/actions/planning'
 import { publishSingleItem, getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
 import { getWorkspaces } from '@/lib/actions/workspace'
-import type { Content, ConnectedAccount, PublishLog, Workspace } from '@/types'
+import { contentToEvent, planningToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
+import type { Content, ConnectedAccount, PlanningItem, PublishLog, Workspace } from '@/types'
 
 const VIEWS = ['month', 'week', 'day'] as const
 type ViewType = typeof VIEWS[number]
@@ -52,6 +53,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   const router = useRouter()
   const calendarRef = useRef<FullCalendar>(null)
   const [contents, setContents] = useState<Content[]>([])
+  const [planningItems, setPlanningItems] = useState<PlanningItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedContent, setSelectedContent] = useState<Content | null>(null)
@@ -69,11 +71,13 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
 
   const fetchContents = useCallback(async (start: string, end: string) => {
     try {
-      const [data, logs] = await Promise.all([
+      const [data, logs, planning] = await Promise.all([
         getScheduledContent(workspaceId, start, end),
         getPublishLogsByWorkspace(workspaceId),
+        listPlanningItemsInRange(workspaceId, start, end),
       ])
       setContents(data)
+      setPlanningItems(planning)
       const logMap = new Map<string, PublishLog>()
       for (const log of logs) {
         if (!logMap.has(log.content_id)) logMap.set(log.content_id, log)
@@ -118,17 +122,52 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
     setQuickCreate(arg.date)
   }, [])
 
-  const handleEventClick = useCallback((arg: { event: { extendedProps: { content: Content } } }) => {
-    setSelectedContent(arg.event.extendedProps.content)
-  }, [])
+  const handleEventClick = useCallback((arg: {
+    event: { extendedProps: { content?: Content; planningItem?: PlanningItem } }
+  }) => {
+    const planning = arg.event.extendedProps.planningItem
+    if (planning) {
+      if (planning.content_id) {
+        router.push(`/content/${planning.content_id}`)
+      } else {
+        router.push(`/planning/${planning.document_id}`)
+      }
+      return
+    }
+    const content = arg.event.extendedProps.content
+    if (content) setSelectedContent(content)
+  }, [router])
 
   const handleEventDrop = useCallback(async (arg: any) => {
-    const contentId = arg.event.id
+    const eventId = arg.event.id
     const newDate = arg.event.start
     if (!newDate) return
-
     const updated = newDate.toISOString()
     const previous = arg.oldEvent?.start ? arg.oldEvent.start.toISOString() : null
+
+    // Planning placeholder — just reschedule the planned date
+    if (eventId.startsWith('planning:')) {
+      const planningId = eventId.slice('planning:'.length)
+      const existing = planningItems.find((p) => p.id === planningId)
+      if (existing?.planned_date === updated) {
+        arg.revert()
+        return
+      }
+      setPlanningItems((prev) =>
+        prev.map((p) => p.id === planningId ? { ...p, planned_date: updated } : p),
+      )
+      try {
+        await updatePlanningItem(planningId, { planned_date: updated })
+        toast('success', 'Planned date moved')
+      } catch {
+        arg.revert()
+        toast('error', 'Failed to save new date')
+        fetchContents(currentRange.start, currentRange.end)
+      }
+      return
+    }
+
+    const contentId = eventId
     const existing = contents.find((c) => c.id === contentId)
     if (existing?.scheduled_at === updated) {
       arg.revert()
@@ -163,7 +202,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
       toast('error', 'Failed to save new date')
       fetchContents(currentRange.start, currentRange.end)
     }
-  }, [contents, fetchContents, currentRange, toast])
+  }, [contents, planningItems, fetchContents, currentRange, toast])
 
   const refreshFCEvent = useCallback((content: Content) => {
     const api = calendarRef.current?.getApi()
@@ -295,12 +334,17 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   const scheduledCount = contents.filter((c) => c.status === 'scheduled').length
   const publishedCount = contents.filter((c) => c.status === 'published').length
   const draftCount = contents.filter((c) => c.status === 'draft').length
-  const events = contents.map(contentToEvent)
+  const plannedCount = planningItems.length
+  const events = [...contents.map(contentToEvent), ...planningItems.map(planningToEvent)]
 
   const dayContents = view === 'day'
     ? contents
         .filter((c) => isSameDay(c.scheduled_at, viewDate))
         .sort((a, b) => (a.scheduled_at || '').localeCompare(b.scheduled_at || ''))
+    : []
+
+  const dayPlanningItems = view === 'day'
+    ? planningItems.filter((p) => isSameDay(p.planned_date, viewDate))
     : []
 
   const agendaTitle = viewDate.toLocaleDateString('en-US', {
@@ -392,6 +436,10 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
           <span className="h-2 w-2 rounded-full bg-[var(--color-text-muted)]" />
           {draftCount} drafts
         </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full border border-dashed border-[var(--color-text-muted)] bg-transparent" />
+          {plannedCount} planned
+        </span>
       </div>
 
       {contents.length === 0 && (
@@ -419,6 +467,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
               <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{agendaTitle}</h2>
               <p className="text-xs text-[var(--color-text-muted)]">
                 {dayContents.length} post{dayContents.length === 1 ? '' : 's'} scheduled
+                {dayPlanningItems.length > 0 ? ` · ${dayPlanningItems.length} planned` : ''}
               </p>
             </div>
             <Button variant="secondary" onClick={() => setQuickCreate(viewDate)}>
@@ -471,7 +520,43 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
               </button>
             ))}
 
-            {dayContents.length === 0 && (
+            {dayPlanningItems.map((p) => (
+              <button
+                key={p.id}
+                onClick={() => router.push(p.content_id ? `/content/${p.content_id}` : `/planning/${p.document_id}`)}
+                className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-dashed border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
+              >
+                <div className="h-20 w-20 rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] flex items-center justify-center shrink-0">
+                  <CalendarDays className="h-7 w-7 text-[var(--color-text-muted)]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
+                      <PlatformIcon platform={p.platform} className="h-3.5 w-3.5" />
+                      {getPlatformLabel(p.platform)}
+                    </span>
+                    <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                      <Clock className="h-3 w-3" />
+                      {formatTime(p.planned_date)}
+                    </span>
+                    <span className="ml-auto rounded-full bg-[var(--color-text-muted)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+                      Planned
+                    </span>
+                  </div>
+                  <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
+                    {p.topic || 'Planned post'}
+                  </p>
+                  {p.notes && (
+                    <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
+                      {p.notes}
+                    </p>
+                  )}
+                </div>
+                <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
+              </button>
+            ))}
+
+            {dayContents.length === 0 && dayPlanningItems.length === 0 && (
               <button
                 onClick={() => setQuickCreate(viewDate)}
                 className="flex flex-col items-center justify-center py-12 px-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-sm text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] transition-colors cursor-pointer"
@@ -494,12 +579,37 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
             dateClick={handleDateClick as any}
             eventClick={handleEventClick as any}
             eventDrop={handleEventDrop as any}
-            eventContent={(arg) => (
-              <CalendarEventContent
-                content={arg.event.extendedProps?.content}
-                viewType={arg.view.type}
-              />
-            )}
+            eventContent={(arg) => {
+              const planning = arg.event.extendedProps?.planningItem
+              if (planning) {
+                return (
+                  <CalendarEventContent
+                    content={{
+                      id: planning.id,
+                      workspace_id: planning.workspace_id,
+                      title: planning.topic || 'Planned post',
+                      caption: planning.notes ?? '',
+                      platform: planning.platform as Content['platform'],
+                      status: 'draft',
+                      campaign_id: null,
+                      media_urls: [],
+                      scheduled_at: planning.planned_date,
+                      published_at: null,
+                      created_at: planning.created_at,
+                      updated_at: planning.updated_at,
+                      deleted_at: null,
+                    }}
+                    viewType={arg.view.type}
+                  />
+                )
+              }
+              return (
+                <CalendarEventContent
+                  content={arg.event.extendedProps?.content}
+                  viewType={arg.view.type}
+                />
+              )
+            }}
             eventClassNames={eventClassNames as any}
             editable={true}
             eventDragMinDistance={10}
@@ -558,6 +668,15 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
           content: ' ⟳';
           color: var(--color-warning);
           font-size: 0.7em;
+        }
+        .planning-placeholder {
+          opacity: 0.85;
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+        }
+        .planning-placeholder .fc-event-title::after {
+          content: ' (planned)';
+          font-size: 0.75em;
+          opacity: 0.8;
         }
       `}</style>
     </>

@@ -1,9 +1,11 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { getCampaigns, getCampaignPostCounts } from '@/lib/actions/campaign'
-import { getContents } from '@/lib/actions/content'
-import PlanningClient from './PlanningClient'
+import { listPlanningDocuments } from '@/lib/actions/planning-documents'
+import { getWorkspace } from '@/lib/workspace'
+import { PlanningLibraryClient } from '@/components/planning/PlanningLibraryClient'
+import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
+import type { PlanningItem } from '@/types'
 
 export default async function PlanningPage() {
   const cookieStore = await cookies()
@@ -12,35 +14,36 @@ export default async function PlanningPage() {
 
   if (!user) redirect('/login')
 
-  const { data: workspaces } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .is('deleted_at', null)
-    .limit(1)
-
-  const workspaceId = workspaces?.[0]?.id || null
-
-  if (!workspaceId) {
+  const workspace = await getWorkspace()
+  if (!workspace?.id) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <p className="text-sm text-[var(--color-text-muted)]">No workspace found. Create one first.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">Create a workspace to get started.</p>
       </div>
     )
   }
 
-  const [campaigns, postCounts, contents] = await Promise.all([
-    getCampaigns(workspaceId),
-    getCampaignPostCounts(workspaceId),
-    getContents(workspaceId),
-  ])
+  let documents: PlanningDocumentWithCount[] = []
+  let initialError: string | null = null
+  let itemSummary: { document_id: string; platform: string; status: string }[] = []
+  try {
+    documents = await listPlanningDocuments(workspace.id)
+    const { data } = await supabase
+      .from('planning_items')
+      .select('document_id, platform, status')
+      .eq('workspace_id', workspace.id)
+      .is('deleted_at', null)
+    itemSummary = (data as Pick<PlanningItem, 'document_id' | 'platform' | 'status'>[]) || []
+  } catch (err) {
+    initialError = err instanceof Error ? err.message : 'Failed to load planning documents'
+  }
 
   return (
-    <PlanningClient
-      workspaceId={workspaceId}
-      campaigns={campaigns}
-      postCounts={postCounts}
-      contents={contents}
+    <PlanningLibraryClient
+      workspaceId={workspace.id}
+      initialDocuments={documents}
+      itemSummary={itemSummary}
+      initialError={initialError}
     />
   )
 }

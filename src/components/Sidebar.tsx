@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   LayoutDashboard,
   PenSquare,
@@ -19,9 +19,16 @@ import {
   Image,
   BarChart3,
   CreditCard,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 import { useMounted } from '@/lib/hooks/useMounted'
+import { useStoredState } from '@/lib/hooks/useStoredState'
+
+const SIDEBAR_COLLAPSED_KEY = 'marktos:sidebar-collapsed'
+const SIDEBAR_EXPANDED_WIDTH = '16rem'
+const SIDEBAR_RAIL_WIDTH = '4rem'
 
 const allNavItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -53,6 +60,19 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsed, setCollapsed] = useStoredState<boolean>(
+    SIDEBAR_COLLAPSED_KEY,
+    false,
+    (value) => (typeof value === 'boolean' ? value : false),
+  )
+
+  // Drive the shared --sidebar-width token so <main> padding follows
+  useEffect(() => {
+    window.document.documentElement.style.setProperty(
+      '--sidebar-width',
+      collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_EXPANDED_WIDTH,
+    )
+  }, [collapsed])
 
   const navItems = role === 'viewer' ? viewerNavItems : allNavItems
 
@@ -63,13 +83,15 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
     window.location.href = '/login'
   }
 
+  const toggleCollapsed = () => setCollapsed((c) => !c)
+
   const sidebarContent = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 px-6 py-6">
-        <div className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] text-white text-sm font-bold">
+      <div className={`flex items-center gap-3 py-6 ${collapsed ? 'lg:justify-center lg:px-0' : 'px-6'}`}>
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] text-white text-sm font-bold">
           M
         </div>
-        <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+        <span className={`text-sm font-semibold text-[var(--color-text-primary)] ${collapsed ? 'lg:hidden' : ''}`}>
           {workspaceName}
         </span>
       </div>
@@ -83,14 +105,17 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
+              title={collapsed ? item.label : undefined}
               className={`flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
+                collapsed ? 'lg:justify-center lg:px-0' : ''
+              } ${
                 active
                   ? 'bg-[var(--color-primary)] text-white'
                   : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
             >
-              <Icon className="h-5 w-5" />
-              {item.label}
+              <Icon className="h-5 w-5 shrink-0" />
+              <span className={collapsed ? 'lg:hidden' : ''}>{item.label}</span>
             </Link>
           )
         })}
@@ -99,22 +124,41 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
       <div className="border-t border-[var(--color-border)] px-3 py-3 space-y-1">
         <button
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-          className="flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer"
+          title="Toggle theme"
+          className={`flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer ${
+            collapsed ? 'lg:justify-center lg:px-0' : ''
+          }`}
         >
           {mounted && resolvedTheme === 'dark' ? (
-            <Sun className="h-5 w-5" />
+            <Sun className="h-5 w-5 shrink-0" />
           ) : (
-            <Moon className="h-5 w-5" />
+            <Moon className="h-5 w-5 shrink-0" />
           )}
-          {mounted && resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+          <span className={collapsed ? 'lg:hidden' : ''}>
+            {mounted && resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+          </span>
         </button>
 
         <button
           onClick={handleSignout}
-          className="flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger)] transition-all duration-150 cursor-pointer"
+          title="Sign out"
+          className={`flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger)] transition-all duration-150 cursor-pointer ${
+            collapsed ? 'lg:justify-center lg:px-0' : ''
+          }`}
         >
-          <LogOut className="h-5 w-5" />
-          Sign out
+          <LogOut className="h-5 w-5 shrink-0" />
+          <span className={collapsed ? 'lg:hidden' : ''}>Sign out</span>
+        </button>
+
+        <button
+          onClick={toggleCollapsed}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className={`hidden lg:flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer ${
+            collapsed ? 'lg:justify-center lg:px-0' : ''
+          }`}
+        >
+          {collapsed ? <PanelRightOpen className="h-5 w-5 shrink-0" /> : <PanelRightClose className="h-5 w-5 shrink-0" />}
+          <span className={collapsed ? 'lg:hidden' : ''}>{collapsed ? 'Expand' : 'Collapse'}</span>
         </button>
       </div>
     </div>
@@ -151,7 +195,7 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
         {sidebarContent}
       </aside>
 
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
+      <aside className="hidden lg:flex lg:w-[var(--sidebar-width)] lg:flex-col lg:fixed lg:inset-y-0 border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-[width] duration-200 ease-out">
         {sidebarContent}
       </aside>
     </>

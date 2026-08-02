@@ -1,0 +1,141 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { X, Link, Copy, Check } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/Toast'
+import {
+  createPlanningShare, getPlanningShare, revokePlanningShare,
+} from '@/lib/actions/planning-documents'
+
+interface SharePlanningModalProps {
+  documentId: string | null
+  documentName: string
+  open: boolean
+  onClose: () => void
+}
+
+export function SharePlanningModal({ documentId, documentName, open, onClose }: SharePlanningModalProps) {
+  const [link, setLink] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const { toast } = useToast()
+
+  useEffect(() => {
+    if (!open || !documentId) return
+    getPlanningShare(documentId)
+      .then((share) => {
+        if (share) setLink(`${window.location.origin}/share/planning/${share.public_id}`)
+        else setLink(null)
+      })
+      .catch(() => setLink(null))
+  }, [documentId, open])
+
+  useEffect(() => {
+    if (!open) return
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [open, onClose])
+
+  const handleGenerate = useCallback(async () => {
+    if (!documentId) return
+    setLoading(true)
+    try {
+      const created = await createPlanningShare(documentId)
+      setLink(`${window.location.origin}/share/planning/${created.public_id}`)
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to create share link')
+    } finally {
+      setLoading(false)
+    }
+  }, [documentId, toast])
+
+  const handleRevoke = useCallback(async () => {
+    if (!documentId) return
+    setLoading(true)
+    try {
+      const share = await getPlanningShare(documentId)
+      if (share) await revokePlanningShare(share.id)
+      setLink(null)
+      toast('success', 'Share link disabled')
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to disable share link')
+    } finally {
+      setLoading(false)
+    }
+  }, [documentId, toast])
+
+  const handleCopy = useCallback(() => {
+    if (!link) return
+    navigator.clipboard.writeText(link).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }, [link])
+
+  if (!open || !documentId) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-[var(--radius-lg)] bg-[var(--color-surface)] shadow-[var(--shadow-xl)] border border-[var(--color-border)] p-6 mx-4"
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2">
+            <Link className="h-5 w-5" />
+            Share planning
+          </h2>
+          <button
+            onClick={onClose}
+            className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <p className="mb-4 truncate text-xs text-[var(--color-text-muted)]">{documentName}</p>
+
+        {!link ? (
+          <div className="space-y-4">
+            <p className="text-sm text-[var(--color-text-secondary)]">
+              Generate a secure view-only link for this planning document. Anyone with the link
+              can browse the plan, but no one can edit it.
+            </p>
+            <Button onClick={handleGenerate} loading={loading} className="w-full">
+              <Link className="h-4 w-4" />
+              Generate public link
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2">
+              <input
+                readOnly
+                value={link}
+                className="flex-1 bg-transparent text-sm text-[var(--color-text-primary)] focus:outline-none"
+              />
+              <button
+                onClick={handleCopy}
+                className="cursor-pointer shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+                aria-label="Copy link"
+              >
+                {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
+            <Button variant="danger" onClick={handleRevoke} loading={loading} className="w-full">
+              Disable link
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

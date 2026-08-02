@@ -10,7 +10,9 @@ import { Zap } from 'lucide-react'
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies()
   const headerList = await headers()
-  const fullBleed = headerList.get('x-full-bleed') === '1'
+  const bleedMode = headerList.get('x-full-bleed') ?? ''
+  const fullBleed = bleedMode === '1'
+  const sheetBleed = bleedMode === 'sheet'
   const supabase = createClient(cookieStore)
 
   const {
@@ -70,7 +72,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
   return (
     <div className="min-h-screen">
       <Sidebar workspaceName={workspaceName} role={role} />
-      <main className="lg:pl-64 pt-14 lg:pt-0 min-h-screen">
+      <main className="lg:pl-[var(--sidebar-width)] pt-14 lg:pt-0 min-h-screen transition-[padding-left] duration-200 ease-out">
         {isFree && user && (
           <div className="flex items-center justify-center gap-2 bg-[var(--color-primary)]/5 border-b border-[var(--color-primary)]/10 py-2 px-4">
             <span className="text-xs text-[var(--color-text-muted)]">
@@ -85,9 +87,13 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
             </a>
           </div>
         )}
-        <div className={fullBleed ? 'mx-auto w-[95%] px-4 py-6 sm:px-6 lg:px-8' : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8'}>
-          {children}
-        </div>
+        {sheetBleed ? (
+          <div className="w-full">{children}</div>
+        ) : (
+          <div className={fullBleed ? 'mx-auto w-[95%] px-4 py-6 sm:px-6 lg:px-8' : 'mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8'}>
+            {children}
+          </div>
+        )}
       </main>
     </div>
   )

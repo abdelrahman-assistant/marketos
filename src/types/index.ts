@@ -2,6 +2,7 @@ export interface Workspace {
   id: string
   name: string
   owner_id: string
+  logo_url: string | null
   settings: Record<string, unknown>
   created_at: string
   updated_at: string
@@ -266,4 +267,57 @@ export interface StrategyComment {
   selection: Record<string, unknown> | null
   resolved_at: string | null
   created_at: string
+}
+
+export type PlanningStatus = 'planning' | 'draft' | 'writing' | 'review' | 'approved' | 'scheduled' | 'published'
+
+export type ContentType = 'post' | 'reel' | 'story' | 'video' | 'carousel' | 'article' | 'email' | 'other'
+
+export type Platform = 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads' | 'youtube' | 'email' | 'blog'
+
+export interface PlanningItem {
+  id: string
+  workspace_id: string
+  document_id: string
+  week: string
+  planned_date: string | null
+  platform: Platform
+  content_type: ContentType
+  topic: string
+  goal: string
+  content_pillar: string
+  campaign: string | null
+  cta: string | null
+  status: PlanningStatus
+  notes: string | null
+  content_id: string | null
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface PlanningDocument {
+  id: string
+  workspace_id: string
+  name: string
+  brand: string
+  month: number | null
+  year: number | null
+  description: string
+  color: string
+  template: string
+  status: 'draft' | 'published'
+  owner_name: string
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
+export interface PlanningShare {
+  id: string
+  document_id: string
+  public_id: string
+  created_at: string
+  created_by: string | null
+  revoked_at: string | null
 }

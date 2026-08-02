@@ -1,5 +1,5 @@
 import { getPlatformColor } from '@/components/PlatformSelector'
-import type { Content } from '@/types'
+import type { Content, PlanningItem } from '@/types'
 
 function hexToRgb(hex: string) {
   const h = hex.replace('#', '')
@@ -46,5 +46,21 @@ export function contentToEvent(c: Content) {
     backgroundColor: platformColor,
     borderColor: 'transparent',
     textColor: eventTextColor(c.platform),
+  }
+}
+
+// Planning rows appear on the calendar as "Planned" placeholders (not real posts yet)
+export function planningToEvent(item: PlanningItem) {
+  const platformColor = getPlatformColor(item.platform)
+  return {
+    id: `planning:${item.id}`,
+    title: item.topic || 'Planned post',
+    start: item.planned_date || undefined,
+    allDay: false as const,
+    extendedProps: { planningItem: item },
+    backgroundColor: platformColor,
+    borderColor: 'transparent',
+    textColor: eventTextColor(item.platform),
+    classNames: ['planning-placeholder'],
   }
 }
