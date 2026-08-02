@@ -128,7 +128,7 @@ export async function login(_prevState: { error?: string; success?: string } | u
   }
 
   revalidatePath('/', 'layout')
-  redirect('/')
+  redirect('/workspace')
 }
 
 export async function resetPassword(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {

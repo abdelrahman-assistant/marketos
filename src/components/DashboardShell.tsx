@@ -6,6 +6,7 @@ import { Sidebar } from './Sidebar'
 import { ContentWidth } from './ContentWidth'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { getWorkspaceRole } from '@/lib/actions/members'
+import { getUserWorkspaceId } from '@/lib/workspace'
 import { Zap } from 'lucide-react'
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -21,37 +22,15 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
   let role: 'owner' | 'editor' | 'viewer' | null = null
 
   if (user) {
-    let workspaceId: string | null = null
+    const workspaceId = await getUserWorkspaceId()
 
-    const [{ data: owned }] = await Promise.all([
-      supabase
+    if (workspaceId) {
+      const { data: ws } = await supabase
         .from('workspaces')
-        .select('id, name')
-        .eq('owner_id', user.id)
-        .is('deleted_at', null)
-        .limit(1),
-    ])
-
-    if (owned && owned.length > 0) {
-      workspaceId = owned[0].id
-      workspaceName = owned[0].name
-    } else {
-      const { data: memberWorkspaces } = await supabase
-        .from('workspace_members')
-        .select('workspace_id')
-        .eq('user_id', user.id)
-        .not('accepted_at', 'is', null)
-        .limit(1)
-
-      if (memberWorkspaces && memberWorkspaces.length > 0) {
-        workspaceId = memberWorkspaces[0].workspace_id
-        const { data: ws } = await supabase
-          .from('workspaces')
-          .select('name')
-          .eq('id', workspaceId)
-          .single()
-        if (ws) workspaceName = ws.name
-      }
+        .select('name')
+        .eq('id', workspaceId)
+        .single()
+      if (ws) workspaceName = ws.name
     }
 
     if (workspaceId) {

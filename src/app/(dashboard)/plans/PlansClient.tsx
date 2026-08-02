@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, CheckCircle, CreditCard, ArrowLeft } from 'lucide-react'
+import { Check, CheckCircle, CreditCard, ArrowLeft, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -13,17 +13,54 @@ interface Props {
   allPlans: Plan[]
 }
 
-const featureRows: { label: string; feature: keyof Plan | 'has_publishing'; format?: (v: unknown) => string }[] = [
-  { label: 'Workspaces', feature: 'workspace_limit', format: (v) => `${v}` },
-  { label: 'Posts per month', feature: 'posts_per_month', format: (v) => Number(v).toLocaleString() },
-  { label: 'Storage', feature: 'storage_mb', format: (v) => `${v} MB` },
-  { label: 'AI generations/day', feature: 'ai_generations_per_day', format: (v) => `${v}` },
-  { label: 'Scheduled publishing', feature: 'has_publishing', format: (v) => v ? '✓' : '—' },
-]
+interface PlanCardData {
+  name: string
+  priceLabel: string
+  limitRows: { label: string; value: string }[]
+  features: string[]
+  highlight?: boolean
+}
+
+function buildCardData(plan: Plan): PlanCardData {
+  const isPro = plan.name === 'pro'
+  return {
+    name: plan.name,
+    priceLabel: plan.price_egp === 0 ? 'Free' : `${plan.price_egp} EGP/month`,
+    limitRows: [
+      { label: 'Workspaces', value: `${plan.workspace_limit}` },
+      {
+        label: 'Posts per month',
+        value: plan.posts_per_month < 0 ? 'Unlimited' : `${plan.posts_per_month}`,
+      },
+    ],
+    features: isPro
+      ? [
+          'Strategy',
+          'Planning',
+          'Post Studio',
+          'Calendar',
+          'Media Library',
+          'Share Links',
+          'Scheduled publishing',
+        ]
+      : [
+          'Strategy',
+          'Planning',
+          'Post Studio',
+          'Calendar',
+          'Media Library',
+          'Share Links',
+          'Manual publishing',
+        ],
+    highlight: isPro,
+  }
+}
 
 export function PlansClient({ current, allPlans }: Props) {
   const { toast } = useToast()
   const [subscribing, setSubscribing] = useState<string | null>(null)
+
+  const plans = allPlans.filter((p) => p.name === 'free' || p.name === 'pro')
 
   const handleSubscribe = async (planName: string) => {
     setSubscribing(planName)
@@ -35,7 +72,7 @@ export function PlansClient({ current, allPlans }: Props) {
       })
       const data = await res.json()
       if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl
+        window.location.assign(data.checkoutUrl)
       } else {
         toast('error', data.error || 'Failed to start payment')
       }
@@ -58,30 +95,38 @@ export function PlansClient({ current, allPlans }: Props) {
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-3 gap-4 mb-8">
-        {allPlans.map((plan) => {
+      <div className="grid sm:grid-cols-2 gap-4 mb-8">
+        {plans.map((plan) => {
+          const data = buildCardData(plan)
           const isCurrent = current.plan.name === plan.name
           return (
-            <Card key={plan.id} className={isCurrent ? 'ring-2 ring-[var(--color-primary)]' : ''}>
+            <Card
+              key={plan.id}
+              className={`relative ${isCurrent ? 'ring-2 ring-[var(--color-primary)]' : ''} ${data.highlight ? 'border-[var(--color-primary)]' : ''}`}
+            >
+              {data.highlight && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--color-primary)] text-white text-xs font-medium">
+                  <Zap className="h-3 w-3" />
+                  Most popular
+                </span>
+              )}
               <div className="text-center">
-                <h3 className="text-lg font-bold text-[var(--color-text-primary)] capitalize mb-1">{plan.name}</h3>
-                <p className="text-3xl font-bold text-[var(--color-text-primary)] mb-1">
-                  {plan.price_egp === 0 ? 'Free' : `${plan.price_egp}`}
-                  {plan.price_egp > 0 && <span className="text-sm font-normal text-[var(--color-text-muted)]"> EGP/month</span>}
-                </p>
+                <h3 className="text-lg font-bold text-[var(--color-text-primary)] capitalize mb-1">{data.name}</h3>
+                <p className="text-3xl font-bold text-[var(--color-text-primary)] mb-1">{data.priceLabel}</p>
                 <ul className="space-y-2 my-6 text-sm text-left">
-                  {featureRows.map((row) => {
-                    const value = row.feature === 'has_publishing'
-                      ? plan.has_publishing
-                      : (plan as unknown as Record<string, unknown>)[row.feature]
-                    const display = row.format ? row.format(value) : String(value ?? '—')
-                    return (
-                      <li key={row.label} className="flex items-center gap-2">
-                        <Check className={`h-4 w-4 shrink-0 ${display === '✓' ? 'text-[var(--color-success)]' : display === '—' ? 'text-[var(--color-text-muted)]' : 'text-[var(--color-primary)]'}`} />
-                        <span className="text-[var(--color-text-secondary)]">{row.label}: <span className="font-medium text-[var(--color-text-primary)]">{display}</span></span>
-                      </li>
-                    )
-                  })}
+                  {data.limitRows.map((row) => (
+                    <li key={row.label} className="flex items-center gap-2">
+                      <Check className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
+                      <span className="text-[var(--color-text-secondary)]">{row.label}: <span className="font-medium text-[var(--color-text-primary)]">{row.value}</span></span>
+                    </li>
+                  ))}
+                  <li className="pt-2 border-t border-[var(--color-border)]" />
+                  {data.features.map((feature) => (
+                    <li key={feature} className="flex items-center gap-2">
+                      <Check className="h-4 w-4 shrink-0 text-[var(--color-success)]" />
+                      <span className="text-[var(--color-text-secondary)]">{feature}</span>
+                    </li>
+                  ))}
                 </ul>
                 {isCurrent ? (
                   <div className="flex items-center justify-center gap-1.5 text-xs text-[var(--color-text-muted)]">
@@ -90,13 +135,17 @@ export function PlansClient({ current, allPlans }: Props) {
                   </div>
                 ) : (
                   <Button
-                    variant={plan.price_egp === 0 ? 'ghost' : 'primary'}
-                    onClick={() => plan.name !== 'free' && handleSubscribe(plan.name)}
+                    variant={data.highlight ? 'primary' : 'ghost'}
+                    onClick={() => handleSubscribe(plan.name)}
                     loading={subscribing === plan.name}
-                    disabled={plan.name === 'free'}
+                    disabled={!data.highlight}
                     className="w-full"
                   >
-                    {plan.name === 'free' ? 'Free' : <><CreditCard className="h-4 w-4" /> Subscribe</>}
+                    {data.highlight ? (
+                      <><CreditCard className="h-4 w-4" /> Subscribe</>
+                    ) : (
+                      'Free'
+                    )}
                   </Button>
                 )}
               </div>

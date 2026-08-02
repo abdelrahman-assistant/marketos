@@ -1,13 +1,17 @@
 'use client'
 
+import { useState } from 'react'
 import { useActionState } from 'react'
 import { createWorkspace } from '@/lib/actions/workspace'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
+import { UpgradeModal } from '@/components/UpgradeModal'
 
 export default function CreateWorkspacePage() {
   const [state, action, pending] = useActionState(createWorkspace, undefined)
+  const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const limitReached = state?.code === 'workspace_limit'
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
@@ -30,17 +34,36 @@ export default function CreateWorkspacePage() {
             required
           />
 
-          {state?.error && (
+          {state?.error && !limitReached && (
             <p className="text-sm text-[var(--color-danger)] bg-[var(--color-danger)]/10 rounded-[var(--radius-sm)] px-3 py-2">
               {state.error}
             </p>
           )}
 
-          <Button type="submit" loading={pending} className="w-full">
+          {limitReached && (
+            <p className="text-sm text-[var(--color-danger)] bg-[var(--color-danger)]/10 rounded-[var(--radius-sm)] px-3 py-2">
+              You have reached the maximum number of workspaces on your current plan.
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            loading={pending}
+            className="w-full"
+            onClick={() => {
+              if (limitReached) {
+                setUpgradeOpen(true)
+              }
+            }}
+          >
             Create workspace
           </Button>
         </form>
       </Card>
+
+      {upgradeOpen && (
+        <UpgradeModal onClose={() => setUpgradeOpen(false)} />
+      )}
     </div>
   )
 }

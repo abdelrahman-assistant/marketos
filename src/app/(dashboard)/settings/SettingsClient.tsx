@@ -12,17 +12,19 @@ import { MembersSection } from './MembersSection'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan, ConnectedAccount, PublishLog, Subscription } from '@/types'
 
-const planFeatures: Record<string, { label: string; free: string; starter: string; pro: string }[]> = {
+const planFeatures: Record<string, { label: string; values: Record<string, string> }[]> = {
   basics: [
-    { label: 'Workspaces', free: '1', starter: '3', pro: '10' },
-    { label: 'Posts per month', free: '50', starter: '500', pro: '5,000' },
-    { label: 'Storage', free: '100 MB', starter: '1 GB', pro: '10 GB' },
+    { label: 'Workspaces', values: { free: '1', pro: '5' } },
+    { label: 'Posts per month', values: { free: '30', pro: 'Unlimited' } },
   ],
   features: [
-    { label: 'AI generations/day', free: '5', starter: '50', pro: '200' },
-    { label: 'Scheduled publishing', free: '—', starter: '✓', pro: '✓' },
-    { label: 'Calendar sharing', free: '—', starter: '✓', pro: '✓' },
-    { label: 'Priority support', free: '—', starter: '—', pro: '✓' },
+    { label: 'Strategy', values: { free: '✓', pro: '✓' } },
+    { label: 'Planning', values: { free: '✓', pro: '✓' } },
+    { label: 'Post Studio', values: { free: '✓', pro: '✓' } },
+    { label: 'Calendar', values: { free: '✓', pro: '✓' } },
+    { label: 'Media Library', values: { free: '✓', pro: '✓' } },
+    { label: 'Share Links', values: { free: '✓', pro: '✓' } },
+    { label: 'Scheduled publishing', values: { free: '—', pro: '✓' } },
   ],
 }
 
@@ -138,8 +140,6 @@ export default function SettingsClient({
           <div className="space-y-3">
             <UsageBar label="Workspaces" used={current.usage.workspaces} limit={current.plan.workspace_limit} />
             <UsageBar label="Posts this month" used={current.usage.postsThisMonth} limit={current.plan.posts_per_month} />
-            <UsageBar label="AI generations today" used={current.usage.aiToday} limit={current.plan.ai_generations_per_day} />
-            <UsageBar label="Storage" used={current.usage.storageMb} limit={current.plan.storage_mb} unit="MB" />
           </div>
         </Card>
 
@@ -370,13 +370,15 @@ export default function SettingsClient({
               <tbody>
                 {Object.entries(planFeatures).map(([group, features]) => (
                   <Fragment key={group}>
-                    {group === 'features' && <tr key="spacer"><td colSpan={4} className="h-2" /></tr>}
+                    {group === 'features' && <tr key="spacer"><td colSpan={allPlans.length + 1} className="h-2" /></tr>}
                     {features.map((f) => (
                       <tr key={f.label} className="border-b border-[var(--color-border)] last:border-0">
                         <td className="py-3 pr-4 text-sm text-[var(--color-text-secondary)]">{f.label}</td>
-                        <td className={`py-3 px-4 ${current.plan.name === 'free' ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}>{f.free}</td>
-                        <td className={`py-3 px-4 ${current.plan.name === 'starter' ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}>{f.starter}</td>
-                        <td className={`py-3 px-4 ${current.plan.name === 'pro' ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}>{f.pro}</td>
+                        {allPlans.map((p) => (
+                          <td key={p.id} className={`py-3 px-4 ${current.plan.name === p.name ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}>
+                            {f.values[p.name] ?? '—'}
+                          </td>
+                        ))}
                       </tr>
                     ))}
                   </Fragment>
@@ -398,8 +400,7 @@ export default function SettingsClient({
                 </p>
                 <ul className="space-y-2 mb-6 text-sm text-[var(--color-text-secondary)]">
                   <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.workspace_limit} workspaces</li>
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.posts_per_month.toLocaleString()} posts/month</li>
-                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.ai_generations_per_day} AI generations/day</li>
+                  <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.posts_per_month < 0 ? 'Unlimited' : `${plan.posts_per_month.toLocaleString()} posts/month`}</li>
                   {plan.has_publishing && <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />Scheduled publishing</li>}
                 </ul>
                 {current.plan.name === plan.name ? (
@@ -428,12 +429,13 @@ export default function SettingsClient({
 }
 
 function UsageBar({ label, used, limit, unit }: { label: string; used: number; limit: number; unit?: string }) {
-  const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0
+  const unlimited = limit < 0
+  const pct = !unlimited && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
         <span className="text-xs text-[var(--color-text-secondary)]">{label}</span>
-        <span className="text-xs text-[var(--color-text-muted)]">{used}{unit || ''} / {limit}{unit || ''}</span>
+        <span className="text-xs text-[var(--color-text-muted)]">{used}{unit || ''}{unlimited ? ' used' : ` / ${limit}${unit || ''}`}</span>
       </div>
       <div className="h-2 rounded-full bg-[var(--color-surface-secondary)] overflow-hidden">
         <div className={`h-full rounded-full transition-all ${pct >= 90 ? 'bg-[var(--color-danger)]' : pct >= 70 ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-primary)]'}`} style={{ width: `${pct}%` }} />

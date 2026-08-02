@@ -30,7 +30,7 @@ const SIDEBAR_EXPANDED_WIDTH = '16rem'
 const SIDEBAR_RAIL_WIDTH = '4rem'
 
 const allNavItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/workspace', label: 'Workspaces', icon: LayoutDashboard },
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/strategy', label: 'Strategy', icon: Target },
@@ -42,7 +42,7 @@ const allNavItems = [
 
 // Viewers see limited navigation
 const viewerNavItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/workspace', label: 'Workspaces', icon: LayoutDashboard },
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
 ]

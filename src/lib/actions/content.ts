@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceOwner, requireContentOwner } from '@/lib/actions/auth'
+import { checkMonthlyPostLimit } from '@/lib/actions/billing'
 import type { Content } from '@/types'
 
 export async function getScheduledContent(workspaceId: string, monthStart: string, monthEnd: string) {
@@ -68,6 +69,13 @@ export async function createContent(workspaceId: string, data: CreateContentData
   await requireWorkspaceOwner(workspaceId)
   const { supabase } = await requireUser()
 
+  const limitCheck = await checkMonthlyPostLimit(workspaceId)
+  if (!limitCheck.allowed) {
+    throw new Error(
+      `You've reached the monthly limit of ${limitCheck.limit} posts on the Free plan. Upgrade to Pro for unlimited posts.`,
+    )
+  }
+
   const { data: inserted, error } = await supabase
     .from('content')
     .insert({
@@ -100,6 +108,13 @@ export async function duplicateContent(id: string) {
 
   if (!original) throw new Error('Content not found')
   if (original.workspaces.owner_id !== user.id) throw new Error('Forbidden')
+
+  const limitCheck = await checkMonthlyPostLimit(original.workspace_id)
+  if (!limitCheck.allowed) {
+    throw new Error(
+      `You've reached the monthly limit of ${limitCheck.limit} posts on the Free plan. Upgrade to Pro for unlimited posts.`,
+    )
+  }
 
   const { data: copy, error } = await supabase
     .from('content')

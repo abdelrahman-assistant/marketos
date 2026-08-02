@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/actions/auth'
-import type { Plan, Subscription, Lead, Content } from '@/types'
+import type { Plan, Subscription, Content } from '@/types'
 import type { AiInput, AiOutput } from '@/lib/ai/types'
 import { generateAiSuggestions } from '@/lib/ai/service'
 
@@ -133,6 +133,37 @@ export async function checkAiGenerationLimit(): Promise<{ allowed: boolean; rema
 export async function checkWorkspaceCreationLimit(): Promise<{ allowed: boolean; limit: number; current: number }> {
   const { plan, usage } = await getCurrentPlanInfo()
   return { allowed: usage.workspaces < plan.workspace_limit, limit: plan.workspace_limit, current: usage.workspaces }
+}
+
+export async function checkMonthlyPostLimit(workspaceId: string): Promise<{ allowed: boolean; limit: number; used: number }> {
+  const { supabase } = await requireUser()
+
+  const { data: sub } = await supabase
+    .from('subscriptions')
+    .select('*, plans(*)')
+    .eq('workspace_id', workspaceId)
+    .is('deleted_at', null)
+    .in('status', ['active', 'trial'])
+    .maybeSingle()
+
+  const plan = (sub?.plans as Plan | undefined) || (await getCurrentPlanInfo()).plan
+
+  const now = new Date()
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
+
+  const { count } = await supabase
+    .from('content')
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', workspaceId)
+    .gte('created_at', monthStart)
+    .lt('created_at', monthEnd)
+    .is('deleted_at', null)
+
+  const used = count || 0
+  const limit = plan.posts_per_month
+  const allowed = limit < 0 || used < limit
+  return { allowed, limit, used }
 }
 
 export async function checkPublishingAllowed(): Promise<boolean> {

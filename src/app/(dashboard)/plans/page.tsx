@@ -14,5 +14,7 @@ export default async function PlansPage() {
     getPlans(),
   ])
 
-  return <PlansClient current={current} allPlans={allPlans} />
+  const plans = allPlans.filter((p) => p.name === 'free' || p.name === 'pro')
+
+  return <PlansClient current={current} allPlans={plans} />
 }
