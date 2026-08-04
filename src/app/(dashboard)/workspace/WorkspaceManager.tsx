@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { UpgradeModal } from '@/components/UpgradeModal'
 import {
-  activateWorkspace, archiveWorkspace, createWorkspace, updateWorkspaceName,
+  activateWorkspace, archiveWorkspace, createWorkspace, getWorkspaceManagementData, updateWorkspaceName,
   type WorkspaceManagementData,
 } from '@/lib/actions/workspace'
 
@@ -74,6 +74,12 @@ export function WorkspaceManager({ initialWorkspaces }: { initialWorkspaces: Wor
         setUpgradeOpen(true)
       } else if (res?.error) {
         toast('error', res.error)
+      } else if (res?.success) {
+        setCreateName('')
+        setCreateOpen(false)
+        const fresh = await getWorkspaceManagementData()
+        setWorkspaces(fresh)
+        toast('success', 'Workspace created')
       }
     } catch {
       toast('error', 'Failed to create workspace')

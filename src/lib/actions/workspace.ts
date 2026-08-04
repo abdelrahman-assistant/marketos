@@ -8,7 +8,7 @@ import { checkWorkspaceCreationLimit } from './billing'
 import { createReferral } from './referrals'
 import type { Workspace } from '@/types'
 
-export type WorkspaceState = { error?: string; code?: string } | undefined
+export type WorkspaceState = { error?: string; code?: string; success?: boolean } | undefined
 
 export interface WorkspaceManagementData {
   id: string
@@ -59,7 +59,8 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
   }
 
   revalidatePath('/', 'layout')
-  redirect('/workspace')
+  revalidatePath('/workspace')
+  return { success: true }
 }
 
 export async function getWorkspaces() {

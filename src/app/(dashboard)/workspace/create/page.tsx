@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useActionState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createWorkspace } from '@/lib/actions/workspace'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -9,9 +10,16 @@ import { Card } from '@/components/ui/Card'
 import { UpgradeModal } from '@/components/UpgradeModal'
 
 export default function CreateWorkspacePage() {
+  const router = useRouter()
   const [state, action, pending] = useActionState(createWorkspace, undefined)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const limitReached = state?.code === 'workspace_limit'
+
+  useEffect(() => {
+    if (state?.success) {
+      router.push('/workspace')
+    }
+  }, [state, router])
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
