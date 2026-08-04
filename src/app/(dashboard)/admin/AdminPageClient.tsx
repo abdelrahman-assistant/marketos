@@ -1,0 +1,660 @@
+'use client'
+
+import { useState, useCallback, useEffect } from 'react'
+import { Eye, Trash2, Search, ChevronLeft, ChevronRight, Edit2, X, Check, User, Mail, Calendar, CreditCard, Building2, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { Drawer } from '@/components/ui/Drawer'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { Card } from '@/components/ui/Card'
+import type { AdminStats, AdminUser, AdminWorkspace, AdminSubscription } from '@/lib/actions/admin'
+import type { Plan } from '@/types'
+
+interface UsersData {
+  users: AdminUser[]
+  total: number
+  totalPages: number
+}
+
+async function fetchJson<T>(url: string, options?: RequestInit): Promise<T | null> {
+  const response = await fetch(url, options)
+  const contentType = response.headers.get('content-type') || ''
+  if (!response.ok || !contentType.includes('application/json')) {
+    throw new Error(`Request failed with status ${response.status}`)
+  }
+  return (await response.json()) as T
+}
+
+interface AdminPageClientProps {
+  stats: AdminStats
+  usersData: UsersData
+  plans: Plan[]
+  currentPage: number
+  search?: string
+  planFilter?: string
+  userId: string
+}
+
+export function AdminPageClient({
+  stats,
+  usersData,
+  plans,
+  currentPage,
+  search: initialSearch,
+  planFilter: initialPlanFilter,
+  userId: currentUserId,
+}: AdminPageClientProps) {
+  const [users, setUsers] = useState(usersData.users)
+  const [total, setTotal] = useState(usersData.total)
+  const [totalPages, setTotalPages] = useState(usersData.totalPages)
+  const [loading, setLoading] = useState(false)
+  const [search, setSearch] = useState(initialSearch || '')
+  const [planFilter, setPlanFilter] = useState(initialPlanFilter || '')
+  const [page, setPage] = useState(currentPage)
+  
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
+  const [userWorkspaces, setUserWorkspaces] = useState<AdminWorkspace[]>([])
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [userToDelete, setUserToDelete] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  
+  const [editMode, setEditMode] = useState(false)
+  const [editName, setEditName] = useState('')
+  const [editEmail, setEditEmail] = useState('')
+  const [editPlan, setEditPlan] = useState('')
+
+  const loadUsers = useCallback(async () => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams({
+        page: page.toString(),
+      })
+      if (search) params.set('search', search)
+      if (planFilter) params.set('plan', planFilter)
+      
+      const data = await fetchJson<UsersData>(`/admin/api?${params.toString()}`)
+      if (!data) return
+      
+      setUsers(data.users || [])
+      setTotal(data.total || 0)
+      setTotalPages(data.totalPages || 1)
+    } catch (error) {
+      console.error('Failed to load users:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [page, search, planFilter])
+
+  useEffect(() => {
+    loadUsers()
+  }, [loadUsers])
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    setPage(1)
+    loadUsers()
+  }
+
+  const handlePlanFilter = (planId: string) => {
+    setPlanFilter(planId === planFilter ? '' : planId)
+    setPage(1)
+  }
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setPage(newPage)
+      window.history.pushState({}, '', `/admin?page=${newPage}${search ? `&search=${search}` : ''}${planFilter ? `&plan=${planFilter}` : ''}`)
+    }
+  }
+
+  const openUserDrawer = async (user: AdminUser) => {
+    setSelectedUser(user)
+    setEditName(user.display_name || '')
+    setEditEmail(user.email)
+    setEditPlan(user.current_plan)
+    setEditMode(false)
+    
+    try {
+      const workspaces = await fetchJson<AdminWorkspace[]>(`/admin/api/${user.id}/workspaces`)
+      if (workspaces) {
+        setUserWorkspaces(workspaces)
+      }
+    } catch (error) {
+      console.error('Failed to load user workspaces:', error)
+    }
+    
+    setDrawerOpen(true)
+  }
+
+  const closeDrawer = () => {
+    setDrawerOpen(false)
+    setSelectedUser(null)
+    setUserWorkspaces([])
+  }
+
+  const handleEdit = () => {
+    setEditMode(true)
+  }
+
+  const handleCancelEdit = () => {
+    setEditMode(false)
+    if (selectedUser) {
+      setEditName(selectedUser.display_name || '')
+      setEditEmail(selectedUser.email)
+      setEditPlan(selectedUser.current_plan)
+    }
+  }
+
+  const handleSave = async () => {
+    if (!selectedUser) return
+    
+    setSaving(true)
+    try {
+      const data = await fetchJson<{ success?: boolean; error?: string }>(`/admin/api/${selectedUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          displayName: editName,
+          email: editEmail,
+          planName: editPlan,
+        }),
+      })
+      
+      if (data?.success) {
+        setEditMode(false)
+        closeDrawer()
+        loadUsers()
+      }
+    } catch (error) {
+      console.error('Failed to save user:', error)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const openDeleteConfirm = (userId: string) => {
+    setUserToDelete(userId)
+    setConfirmDeleteOpen(true)
+  }
+
+  const closeDeleteConfirm = () => {
+    setUserToDelete(null)
+    setConfirmDeleteOpen(false)
+  }
+
+  const handleDelete = async () => {
+    if (!userToDelete) return
+    
+    setDeleting(true)
+    try {
+      const data = await fetchJson<{ success?: boolean; error?: string }>(`/admin/api/${userToDelete}`, {
+        method: 'DELETE',
+      })
+      
+      if (data?.success) {
+        closeDeleteConfirm()
+        loadUsers()
+      }
+    } catch (error) {
+      console.error('Failed to delete user:', error)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-EG', {
+      style: 'currency',
+      currency: 'EGP',
+      minimumFractionDigits: 0,
+    }).format(amount)
+  }
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return 'Never'
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+
+  const getPlanColor = (planName: string) => {
+    const plan = plans.find(p => p.name === planName)
+    if (planName === 'free') return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+    if (planName === 'pro') return 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400'
+    if (planName === 'business') return 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
+    if (planName === 'enterprise') return 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400'
+    return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+  }
+
+  const getStatusColor = (status: string) => {
+    if (status === 'active') return 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
+    if (status === 'inactive') return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+    if (status === 'suspended') return 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400'
+    return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+  }
+
+  return (
+    <div className="min-h-screen space-y-6 p-4 lg:p-6">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Admin Dashboard</h1>
+        
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="glass-card">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                <User className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Total Users</p>
+                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.total_users}</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="glass-card">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-success)]/10 text-[var(--color-success)]">
+                <CreditCard className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Active Subscribers</p>
+                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.active_subscribers}</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="glass-card">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 text-[var(--color-warning)]">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Workspaces</p>
+                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.total_workspaces}</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="glass-card">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                <CreditCard className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Revenue</p>
+                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{formatCurrency(stats.total_revenue)}</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <Card className="glass-card">
+        <div className="space-y-4">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <form onSubmit={handleSearch} className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
+                <input
+                  type="text"
+                  placeholder="Search by name or email..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-10 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-0"
+                />
+              </div>
+            </form>
+
+            <div className="flex items-center gap-2 overflow-x-auto">
+              <button
+                onClick={() => handlePlanFilter('')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors ${
+                  !planFilter 
+                    ? 'bg-[var(--color-primary)] text-white' 
+                    : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
+                }`}
+              >
+                All Plans
+              </button>
+              {plans.map((plan) => (
+                <button
+                  key={plan.id}
+                  onClick={() => handlePlanFilter(plan.name)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors ${
+                    planFilter === plan.name
+                      ? 'bg-[var(--color-primary)] text-white'
+                      : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
+                  }`}
+                >
+                  {plan.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-[var(--color-border)]">
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">User</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Email</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Plan</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Workspaces</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Created</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Status</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center">
+                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" />
+                    </td>
+                  </tr>
+                ) : users.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--color-text-muted)]">
+                      No users found
+                    </td>
+                  </tr>
+                ) : (
+                  users.map((user) => (
+                    <tr
+                      key={user.id}
+                      className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors"
+                    >
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-3">
+                          {user.avatar_url ? (
+                            <img
+                              src={user.avatar_url}
+                              alt={user.display_name || 'User'}
+                              className="h-8 w-8 rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] text-sm font-medium">
+                              {(user.display_name || user.email).charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <span className="text-sm font-medium text-[var(--color-text-primary)]">
+                            {user.display_name || user.email.split('@')[0]}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">
+                        {user.email}
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className={`px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] ${getPlanColor(user.current_plan)}`}>
+                          {user.current_plan}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">
+                        {user.workspaces_count}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">
+                        {formatDate(user.created_at)}
+                      </td>
+                      <td className="px-4 py-4">
+                        <span className={`px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] ${getStatusColor(user.status)}`}>
+                          {user.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => openUserDrawer(user)}
+                            className="p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] rounded-[var(--radius-sm)] transition-colors"
+                            title="View"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          {user.id !== currentUserId && (
+                            <button
+                              onClick={() => openDeleteConfirm(user.id)}
+                              className="p-2 text-[var(--color-text-muted)] hover:bg-red-500/10 hover:text-red-500 rounded-[var(--radius-sm)] transition-colors"
+                              title="Delete"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-4">
+              <p className="text-sm text-[var(--color-text-muted)]">
+                Showing {page} of {totalPages} pages ({total} total users)
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  onClick={() => handlePageChange(page - 1)}
+                  disabled={page <= 1}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-sm text-[var(--color-text-secondary)]">
+                  Page {page} of {totalPages}
+                </span>
+                <Button
+                  variant="ghost"
+                  onClick={() => handlePageChange(page + 1)}
+                  disabled={page >= totalPages}
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Drawer open={drawerOpen} onClose={closeDrawer} title="User Details" wide>
+        {selectedUser && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              {selectedUser.avatar_url ? (
+                <img
+                  src={selectedUser.avatar_url}
+                  alt={selectedUser.display_name || 'User'}
+                  className="h-16 w-16 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] text-2xl font-medium">
+                  {(selectedUser.display_name || selectedUser.email).charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div>
+                <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">
+                  {selectedUser.display_name || selectedUser.email.split('@')[0]}
+                </h2>
+                <p className="text-sm text-[var(--color-text-muted)]">{selectedUser.email}</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Profile</h3>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-[var(--color-text-muted)]" />
+                    <span className="text-sm text-[var(--color-text-secondary)]">
+                      {selectedUser.display_name || 'N/A'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-[var(--color-text-muted)]" />
+                    <span className="text-sm text-[var(--color-text-secondary)]">{selectedUser.email}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-[var(--color-text-muted)]" />
+                    <span className="text-sm text-[var(--color-text-secondary)]">
+                      Created: {formatDate(selectedUser.created_at)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-[var(--color-text-muted)]" />
+                    <span className="text-sm text-[var(--color-text-secondary)]">
+                      Last Login: {formatDate(selectedUser.last_login)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Subscription</h3>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className="h-4 w-4 text-[var(--color-text-muted)]" />
+                    <span className="text-sm text-[var(--color-text-secondary)]">
+                      Current Plan: {selectedUser.current_plan}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-[var(--color-text-secondary)]">
+                      Status: 
+                      <span className={`px-2 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] ${getStatusColor(selectedUser.status)}`}>
+                        {selectedUser.status}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                
+                {selectedUser.subscriptions.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <h4 className="text-sm font-medium text-[var(--color-text-muted)]">Subscription History</h4>
+                    <div className="space-y-2">
+                      {selectedUser.subscriptions.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className="flex items-center justify-between p-2 bg-[var(--color-surface-secondary)] rounded-[var(--radius-sm)]"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className={`px-2 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] ${getPlanColor(sub.plan_name)}`}>
+                              {sub.plan_name}
+                            </span>
+                            <span className="text-xs text-[var(--color-text-muted)]">
+                              {formatDate(sub.started_at)} - {sub.expires_at ? formatDate(sub.expires_at) : 'No expiry'}
+                            </span>
+                          </div>
+                          <span className={`text-xs font-medium ${getStatusColor(sub.status)}`}>
+                            {sub.status}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Workspaces</h3>
+                {userWorkspaces.length > 0 ? (
+                  <div className="space-y-2">
+                    {userWorkspaces.map((workspace) => (
+                      <div
+                        key={workspace.id}
+                        className="flex items-center justify-between p-2 bg-[var(--color-surface-secondary)] rounded-[var(--radius-sm)]"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-4 w-4 text-[var(--color-text-muted)]" />
+                          <span className="text-sm text-[var(--color-text-secondary)]">{workspace.name}</span>
+                        </div>
+                        <span className="text-xs text-[var(--color-text-muted)]">
+                          {formatDate(workspace.created_at)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-muted)]">No workspaces</p>
+                )}
+              </div>
+            </div>
+
+            {!editMode ? (
+              <div className="flex justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
+                <Button variant="secondary" onClick={handleEdit}>
+                  <Edit2 className="h-4 w-4 mr-2" />
+                  Edit
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4 pt-4 border-t border-[var(--color-border)]">
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Edit User</h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">Name</label>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">Email</label>
+                    <input
+                      type="email"
+                      value={editEmail}
+                      onChange={(e) => setEditEmail(e.target.value)}
+                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">Plan</label>
+                    <select
+                      value={editPlan}
+                      onChange={(e) => setEditPlan(e.target.value)}
+                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    >
+                      {plans.map((plan) => (
+                        <option key={plan.id} value={plan.name}>
+                          {plan.name} - {formatCurrency(plan.price_egp)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button variant="ghost" onClick={handleCancelEdit} disabled={saving}>
+                    <X className="h-4 w-4 mr-2" />
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSave} loading={saving}>
+                    <Check className="h-4 w-4 mr-2" />
+                    Save Changes
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Drawer>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        onClose={closeDeleteConfirm}
+        onConfirm={handleDelete}
+        title="Delete User"
+        message="Are you sure you want to delete this user? This action cannot be undone and will permanently remove the user and all their data."
+        confirmLabel="Delete User"
+        variant="danger"
+        loading={deleting}
+      />
+    </div>
+  )
+}

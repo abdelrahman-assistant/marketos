@@ -7,6 +7,7 @@ import { ContentWidth } from './ContentWidth'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { getWorkspaceRole } from '@/lib/actions/members'
 import { getUserWorkspaceId } from '@/lib/workspace'
+import { isAdminUser } from '@/lib/actions/admin'
 import { Zap } from 'lucide-react'
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
   let workspaceName = 'MarketOS'
   let planName = 'free'
   let role: 'owner' | 'editor' | 'viewer' | null = null
+  let isAdmin = false
 
   if (user) {
     const workspaceId = await getUserWorkspaceId()
@@ -41,13 +43,15 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
     if (planInfo) {
       planName = planInfo.plan.name
     }
+
+    isAdmin = await isAdminUser(user.id)
   }
 
   const isFree = planName === 'free'
 
   return (
     <div className="min-h-screen">
-      <Sidebar workspaceName={workspaceName} role={role} />
+       <Sidebar workspaceName={workspaceName} role={role} isAdmin={isAdmin} />
       <main className="lg:pl-[var(--sidebar-width)] pt-14 lg:pt-0 min-h-screen transition-[padding-left] duration-200 ease-out">
         {isFree && user && (
           <div className="flex items-center justify-center gap-2 bg-[var(--color-primary)]/5 border-b border-[var(--color-primary)]/10 py-2 px-4">

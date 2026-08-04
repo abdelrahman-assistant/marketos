@@ -20,12 +20,16 @@ export interface CurrentPlanInfo {
 export async function getCurrentPlanInfo(): Promise<CurrentPlanInfo> {
   const { supabase, user } = await requireUser()
 
-  let { data: sub } = await supabase
+  const { data: subs } = await supabase
     .from('subscriptions')
     .select('*, plans(*)')
     .eq('user_id', user.id)
     .eq('status', 'active')
-    .maybeSingle()
+    .is('deleted_at', null)
+    .order('started_at', { ascending: false })
+    .limit(1)
+
+  let sub = subs?.[0] || null
 
   if (!sub) {
     const { data: freePlan } = await supabase
@@ -138,15 +142,16 @@ export async function checkWorkspaceCreationLimit(): Promise<{ allowed: boolean;
 export async function checkMonthlyPostLimit(workspaceId: string): Promise<{ allowed: boolean; limit: number; used: number }> {
   const { supabase } = await requireUser()
 
-  const { data: sub } = await supabase
+  const { data: subs } = await supabase
     .from('subscriptions')
     .select('*, plans(*)')
     .eq('workspace_id', workspaceId)
     .is('deleted_at', null)
     .in('status', ['active', 'trial'])
-    .maybeSingle()
+    .order('started_at', { ascending: false })
+    .limit(1)
 
-  const plan = (sub?.plans as Plan | undefined) || (await getCurrentPlanInfo()).plan
+  const plan = (subs?.[0]?.plans as Plan | undefined) || (await getCurrentPlanInfo()).plan
 
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
@@ -194,12 +199,16 @@ export async function generateAiWithLimit(input: AiInput & { workspaceId?: strin
 export async function cancelSubscription() {
   const { supabase, user } = await requireUser()
 
-  const { data: sub } = await supabase
+  const { data: subs } = await supabase
     .from('subscriptions')
     .select('id, expires_at, plan_id')
     .eq('user_id', user.id)
     .eq('status', 'active')
-    .maybeSingle()
+    .is('deleted_at', null)
+    .order('started_at', { ascending: false })
+    .limit(1)
+
+  const sub = subs?.[0] || null
 
   if (!sub) throw new Error('No active subscription found')
 
@@ -231,12 +240,16 @@ export async function cancelSubscription() {
 export async function reactivateSubscription() {
   const { supabase, user } = await requireUser()
 
-  const { data: sub } = await supabase
+  const { data: subs } = await supabase
     .from('subscriptions')
     .select('id, plan_id, expires_at')
     .eq('user_id', user.id)
     .eq('status', 'canceled')
-    .maybeSingle()
+    .is('deleted_at', null)
+    .order('started_at', { ascending: false })
+    .limit(1)
+
+  const sub = subs?.[0] || null
 
   if (!sub) throw new Error('No canceled subscription found')
 

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireUser } from '@/lib/actions/auth'
 import type { Plan, Subscription } from '@/types'
 
@@ -16,19 +17,54 @@ export interface WorkspacePlanInfo {
   }
 }
 
+interface SubWithPlan {
+  id: string
+  user_id: string
+  workspace_id: string | null
+  plan_id: string
+  status: string
+  started_at: string
+  expires_at: string | null
+  canceled_at: string | null
+  trial_started_at: string | null
+  trial_ends_at: string | null
+  grace_period_ends_at: string | null
+  payment_provider: string | null
+  payment_id: string | null
+  amount_egp: number | null
+  deleted_at: string | null
+  plans: Plan | null
+}
+
 export async function getWorkspacePlanInfo(workspaceId: string): Promise<WorkspacePlanInfo> {
   const { supabase, user } = await requireUser()
 
-  const { data: sub } = await supabase
+  const { data: workspaceSubs } = await supabase
     .from('subscriptions')
     .select('*, plans(*)')
     .eq('workspace_id', workspaceId)
     .is('deleted_at', null)
     .in('status', ['active', 'trial'])
-    .maybeSingle()
+    .order('started_at', { ascending: false })
+    .limit(1)
+
+  let sub = (workspaceSubs?.[0] as unknown as SubWithPlan | undefined) || null
+
+  if (!sub) {
+    const { data: userSubs } = await supabase
+      .from('subscriptions')
+      .select('*, plans(*)')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .is('deleted_at', null)
+      .order('started_at', { ascending: false })
+      .limit(1)
+
+    sub = (userSubs?.[0] as unknown as SubWithPlan | undefined) || null
+  }
 
   if (sub) {
-    return buildPlanInfo(supabase, sub as any, workspaceId)
+    return buildPlanInfo(supabase, sub, workspaceId)
   }
 
   const { data: settings } = await supabase
@@ -62,10 +98,10 @@ export async function getWorkspacePlanInfo(workspaceId: string): Promise<Workspa
 
   if (!newSub) throw new Error('Failed to create subscription')
 
-  return buildPlanInfo(supabase, newSub as any, workspaceId)
+  return buildPlanInfo(supabase, newSub as unknown as SubWithPlan, workspaceId)
 }
 
-async function buildPlanInfo(supabase: any, sub: any, workspaceId: string): Promise<WorkspacePlanInfo> {
+async function buildPlanInfo(supabase: SupabaseClient, sub: SubWithPlan, workspaceId: string): Promise<WorkspacePlanInfo> {
   const plan = sub.plans as Plan
 
   const subscription = {
@@ -116,7 +152,7 @@ async function buildPlanInfo(supabase: any, sub: any, workspaceId: string): Prom
   const contentList = (content || []) as { media_urls: string[] | null; created_at: string }[]
 
   monthPosts = contentList.filter((c) => c.created_at >= monthStart && c.created_at < monthEnd).length
-  storageMb = contentList.reduce((acc: number, c: any) => acc + (c.media_urls?.length || 0) * 2, 0)
+  storageMb = contentList.reduce((acc: number, c: { media_urls: string[] | null }) => acc + (c.media_urls?.length || 0) * 2, 0)
 
   return {
     plan,
@@ -161,12 +197,16 @@ export async function cancelWorkspaceSubscription(workspaceId: string) {
 
   const graceDays = settings ? Number(settings.value) : 3
 
-  const { data: sub } = await supabase
+  const { data: subs } = await supabase
     .from('subscriptions')
     .select('id, expires_at')
     .eq('workspace_id', workspaceId)
     .eq('status', 'active')
-    .maybeSingle()
+    .is('deleted_at', null)
+    .order('started_at', { ascending: false })
+    .limit(1)
+
+  const sub = subs?.[0] || null
 
   if (!sub) throw new Error('No active subscription found for this workspace')
 

@@ -73,6 +73,16 @@ body {
     scrollbar-width: thin;
     scrollbar-color: var(--color-border) transparent;
   }
+  
+  .glass-card {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  
+  .dark .glass-card {
+    background: rgba(29, 33, 38, 0.6);
+  }
 }
 
 *:focus-visible {

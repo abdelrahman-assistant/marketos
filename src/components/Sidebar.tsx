@@ -20,6 +20,7 @@ import {
   CreditCard,
   PanelRightClose,
   PanelRightOpen,
+  ShieldCheck,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 import { useMounted } from '@/lib/hooks/useMounted'
@@ -38,6 +39,7 @@ const allNavItems = [
   { href: '/media', label: 'Media', icon: Image },
   { href: '/plans', label: 'Plans', icon: CreditCard },
   { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/admin', label: 'Admin', icon: ShieldCheck },
 ]
 
 // Viewers see limited navigation
@@ -50,9 +52,10 @@ const viewerNavItems = [
 interface SidebarProps {
   workspaceName?: string
   role?: 'owner' | 'editor' | 'viewer' | null
+  isAdmin?: boolean
 }
 
-export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
+export function Sidebar({ workspaceName = 'MarketOS', role, isAdmin = false }: SidebarProps) {
   const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
@@ -71,7 +74,7 @@ export function Sidebar({ workspaceName = 'MarketOS', role }: SidebarProps) {
     )
   }, [collapsed])
 
-  const navItems = role === 'viewer' ? viewerNavItems : allNavItems
+  const navItems = role === 'viewer' ? viewerNavItems : allNavItems.filter(item => item.href !== '/admin' || isAdmin)
 
   const isActive = (href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href)
 
