@@ -20,12 +20,57 @@ const SECTIONS = [
       'When you sign in with a third-party provider, we receive only the identity information that provider shares with us — such as your name, email address, and provider account identifier — and we use it solely to create and secure your MarketOS account.',
     ],
   },
-  {
+{
     id: 'connected-social-accounts',
     title: 'Connected Social Accounts',
     paragraphs: [
       'To publish content on your behalf, you can connect business accounts on Meta platforms (Facebook and Instagram), and other supported networks such as LinkedIn and X (Twitter). We store the access tokens and page or profile identifiers needed to perform the publishing operations you request.',
       'We only publish content when you initiate it, and we never post to your connected accounts without your explicit action. Connected accounts can be disconnected at any time from your workspace settings, after which we stop accessing them.',
+    ],
+  },
+  {
+    id: 'meta-platform-data',
+    title: 'Meta Platform Data',
+    paragraphs: [
+      'When you connect a Facebook Page or Instagram Business account, Meta authorizes us to access certain data through the Facebook Login and Graph API. We collect only the data required to provide publishing: your page and/or Instagram business account name, ID, and profile picture, and the access token Meta issues to us. These permissions are governed by Facebook\'s own Platform Terms and Policies.',
+      'Access tokens and refresh tokens are encrypted at rest in our database and decrypted only when a publishing operation you initiate requires them. We do not sell, share, or use this data for advertising, profiling, or any purpose other than providing the publishing service you request.',
+      'You can revoke MarketOS\'s access to your Meta account at any time from your workspace settings, or directly through Facebook and Instagram settings (see our Data Deletion Instructions). Revoking access stops all access to your connected account within MarketOS; content already published remains on the platform under the platform\'s own terms.',
+    ],
+  },
+  {
+    id: 'meta-permissions',
+    title: 'Meta Permissions',
+    paragraphs: [
+      'To publish on Facebook and Instagram, we request the following data-access permissions from Meta. Each is used only for the purpose described:',
+    ],
+    stringList: [
+      'pages_show_list — to list the Facebook Pages you manage so you can choose where to publish.',
+      'pages_manage_posts — to create and publish posts on the Facebook Page you select.',
+      'publish_video — to upload and publish video content to Facebook and Instagram.',
+      'instagram_basic — to read your Instagram business account information (ID, username, and profile picture).',
+      'instagram_content_publish — to publish images and videos to the Instagram account you connect.',
+    ],
+  },
+  {
+    id: 'x-platform-data',
+    title: 'X Platform Data',
+    paragraphs: [
+      'When you connect an X (Twitter) account, X authorizes us to access certain data through the X OAuth 2.0 flow. We collect only the data required to provide publishing: your X account ID, username, display name, and profile picture, plus the access token X issues to us under the scopes you approve.',
+      'We use X Data solely to publish content you schedule or approve, and to evaluate our Service. We do not use X Data to attract, track, or profile you, display it to other users, or transfer it to third parties except as needed to provide the Service or where you direct us. Access tokens and refresh tokens are encrypted at rest and decrypted only when a publishing operation you initiate requires them, consistent with X Developer Terms and X Privacy Policy.',
+      'You can revoke MarketOS\'s access to your X account at any time from your workspace settings or directly through your X account settings. Revoking access stops all access to your connected account within MarketOS.',
+    ],
+  },
+  {
+    id: 'x-permissions',
+    title: 'X Permissions',
+    paragraphs: [
+      'To publish on X, we request the following OAuth 2.0 scopes from X. Each is used only for the purpose described:',
+    ],
+    stringList: [
+      'tweet.write — to create and publish posts (tweets) on the X account you connect.',
+      'tweet.read — to read your X account profile and confirm publishing results.',
+      'users.read — to read your X account identifiers and profile information.',
+      'offline.access — to refresh your access token so scheduled publishing can continue without requiring you to sign in each time.',
     ],
   },
   {
@@ -179,6 +224,13 @@ export default function PrivacyPage() {
                     {p}
                   </p>
                 ))}
+                {section.stringList && (
+                  <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
+                    {section.stringList.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
                 {section.list && (
                   <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
                     {section.list.map((item) => (

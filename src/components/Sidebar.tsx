@@ -22,6 +22,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   ShieldCheck,
+  Bell,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 import { useMounted } from '@/lib/hooks/useMounted'
@@ -41,6 +42,7 @@ const allNavItems = [
   { href: '/media', label: 'Media', icon: Image },
   { href: '/plans', label: 'Plans', icon: CreditCard },
   { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/notifications', label: 'Notifications', icon: Bell },
   { href: '/admin', label: 'Admin', icon: ShieldCheck },
 ]
 
@@ -55,9 +57,10 @@ interface SidebarProps {
   workspaceName?: string
   role?: 'owner' | 'editor' | 'viewer' | null
   isAdmin?: boolean
+  unreadNotifications?: number
 }
 
-export function Sidebar({ workspaceName = 'MarketOS', role, isAdmin = false }: SidebarProps) {
+export function Sidebar({ workspaceName = 'MarketOS', role, isAdmin = false, unreadNotifications = 0 }: SidebarProps) {
   const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
@@ -118,6 +121,15 @@ export function Sidebar({ workspaceName = 'MarketOS', role, isAdmin = false }: S
             >
               <Icon className="h-5 w-5 shrink-0" />
               <span className={collapsed ? 'lg:hidden' : ''}>{item.label}</span>
+              {item.href === '/notifications' && unreadNotifications > 0 && (
+                <span
+                  className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                    active ? 'bg-white/25 text-white' : 'bg-[var(--color-primary)] text-white'
+                  } ${collapsed ? 'lg:hidden' : ''}`}
+                >
+                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                </span>
+              )}
             </Link>
           )
         })}

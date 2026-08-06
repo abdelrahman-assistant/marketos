@@ -10,6 +10,12 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "kv_namespaces": [
+    {
+      "binding": "PUBLISH_QUEUE_LOCK",
+      "id": "89e3801ad4da48378532df299ec1e7b2"
+    }
+  ],
   "observability": {
     "enabled": true
   }

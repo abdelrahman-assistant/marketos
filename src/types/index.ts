@@ -128,10 +128,11 @@ export interface Lead {
 export interface ConnectedAccount {
   id: string
   workspace_id: string
-  platform: 'facebook' | 'instagram'
+  platform: 'facebook' | 'instagram' | 'x'
   account_name: string
   account_id: string
   access_token: string
+  refresh_token: string | null
   token_expires_at: string | null
   status: 'connected' | 'expired' | 'revoked'
   created_at: string

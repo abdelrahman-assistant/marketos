@@ -1,13 +1,15 @@
 'use client'
 
 import { useState, useCallback, Fragment } from 'react'
-import { Check, CheckCircle, Globe, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users, Eye, Gift } from 'lucide-react'
+import Link from 'next/link'
+import { Check, CheckCircle, Globe, Camera, AtSign, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users, Eye, Gift, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { UpgradeBadge } from '@/components/UpgradeOverlay'
 import { cancelSubscription, reactivateSubscription } from '@/lib/actions/billing'
 import { disconnectAccount } from '@/lib/actions/publishing'
+import { getAccountExpiryLabel } from '@/lib/publishing/validation'
 import { MembersSection } from './MembersSection'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan, ConnectedAccount, PublishLog, Subscription } from '@/types'
@@ -75,9 +77,13 @@ export default function SettingsClient({
     }
   }, [toast])
 
-  const handleConnect = useCallback(() => {
+  const handleConnect = useCallback((platform: 'facebook' | 'instagram' | 'x' = 'facebook') => {
     if (!workspaceId) return
-    window.location.href = `/api/auth/meta?workspace_id=${workspaceId}&platform=facebook`
+    if (platform === 'x') {
+      window.location.href = `/api/auth/x?workspace_id=${workspaceId}`
+      return
+    }
+    window.location.href = `/api/auth/meta?workspace_id=${workspaceId}&platform=${platform}`
   }, [workspaceId])
 
   const handleSubscribe = useCallback(async (planName: string) => {
@@ -127,6 +133,12 @@ export default function SettingsClient({
   }, [toast])
 
   const formatDate = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+  const platformIcon = (platform: ConnectedAccount['platform']) => {
+    if (platform === 'x') return AtSign
+    if (platform === 'instagram') return Camera
+    return Globe
+  }
 
   return (
     <div>
@@ -323,59 +335,100 @@ export default function SettingsClient({
                       <div className="flex flex-col items-center py-6">
                         <Globe className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
                         <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">No accounts connected</p>
-                        <p className="text-xs text-[var(--color-text-muted)] mb-4">Connect a Globe page to publish content.</p>
-                        <Button variant="secondary" onClick={handleConnect}>
-                          <Globe className="h-4 w-4" />
-                          Connect Globe
-                        </Button>
+                        <p className="text-xs text-[var(--color-text-muted)] mb-4">Connect a social account to publish content.</p>
+                        <div className="flex flex-wrap justify-center gap-2">
+                          <Button variant="secondary" onClick={() => handleConnect('facebook')}>
+                            <Globe className="h-4 w-4" />
+                            Connect Facebook
+                          </Button>
+                          <Button variant="secondary" onClick={() => handleConnect('instagram')}>
+                            <Camera className="h-4 w-4" />
+                            Connect Instagram
+                          </Button>
+                          <Button variant="secondary" onClick={() => handleConnect('x')}>
+                            <AtSign className="h-4 w-4" />
+                            Connect X
+                          </Button>
+                        </div>
                       </div>
                     </Card>
                   ) : (
                     <div className="space-y-3">
-                      {accounts.map((account) => (
-                        <Card key={account.id} padding={false}>
-                          <div className="flex items-center justify-between p-4">
-                            <div className="flex items-center gap-3">
-                              <div className="rounded-full bg-[var(--color-primary)]/10 p-2">
-                                <Globe className="h-5 w-5 text-[var(--color-primary)]" />
-                              </div>
-                              <div>
-                                <p className="text-sm font-medium text-[var(--color-text-primary)]">{account.account_name}</p>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <span className={`inline-block h-1.5 w-1.5 rounded-full ${
-                                    account.status === 'connected' ? 'bg-[var(--color-success)]' : account.status === 'expired' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-danger)]'
-                                  }`} />
-                                  <span className="text-xs text-[var(--color-text-muted)] capitalize">{account.status}</span>
-                                  {account.token_expires_at && (
-                                    <span className="text-xs text-[var(--color-text-muted)]">
-                                      Expires {formatDate(account.token_expires_at)}
-                                    </span>
+                      {accounts.map((account) => {
+                        const expiry = getAccountExpiryLabel(account)
+                        const Icon = platformIcon(account.platform)
+                        return (
+                          <Card key={account.id} padding={false}>
+                            <div className="flex items-center justify-between p-4">
+                              <div className="flex items-center gap-3">
+                                <div className="rounded-full bg-[var(--color-primary)]/10 p-2">
+                                  <Icon className="h-5 w-5 text-[var(--color-primary)]" />
+                                </div>
+                                <div>
+                                  <p className="text-sm font-medium text-[var(--color-text-primary)]">{account.account_name}</p>
+                                  <div className="flex items-center gap-2 mt-0.5">
+                                    <span className={`inline-block h-1.5 w-1.5 rounded-full ${
+                                      account.status === 'connected' ? 'bg-[var(--color-success)]' : account.status === 'expired' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-danger)]'
+                                    }`} />
+                                    <span className="text-xs text-[var(--color-text-muted)] capitalize">{account.status}</span>
+                                    {account.token_expires_at && (
+                                      <span className="text-xs text-[var(--color-text-muted)]">
+                                        Expires {formatDate(account.token_expires_at)}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {expiry && (
+                                    <div className={`mt-1.5 inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium ${
+                                      expiry.state === 'expired'
+                                        ? 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]'
+                                        : 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]'
+                                    }`}>
+                                      <AlertTriangle className="h-3.5 w-3.5" />
+                                      {expiry.message}
+                                    </div>
                                   )}
                                 </div>
                               </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {account.status === 'expired' && (
-                                <Button variant="ghost" onClick={handleConnect}>
-                                  <RefreshCw className="h-4 w-4" />
-                                  Reconnect
+                              <div className="flex items-center gap-2">
+                                {(expiry?.state === 'expired') && (
+                                  <Button variant="ghost" onClick={() => handleConnect(account.platform)}>
+                                    <RefreshCw className="h-4 w-4" />
+                                    Reconnect
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  loading={disconnecting === account.id}
+                                  onClick={() => handleDisconnect(account.id)}
+                                >
+                                  <Trash2 className="h-4 w-4 text-[var(--color-danger)]" />
                                 </Button>
-                              )}
-                              <Button
-                                variant="ghost"
-                                loading={disconnecting === account.id}
-                                onClick={() => handleDisconnect(account.id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-[var(--color-danger)]" />
-                              </Button>
+                              </div>
                             </div>
-                          </div>
-                        </Card>
-                      ))}
-                      <Button variant="secondary" onClick={handleConnect}>
-                        <Globe className="h-4 w-4" />
-                        Connect another account
-                      </Button>
+                          </Card>
+                        )
+                      })}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex gap-2">
+                          <Button variant="secondary" onClick={() => handleConnect('facebook')}>
+                            <Globe className="h-4 w-4" />
+                            Facebook
+                          </Button>
+                          <Button variant="secondary" onClick={() => handleConnect('instagram')}>
+                            <Camera className="h-4 w-4" />
+                            Instagram
+                          </Button>
+                          <Button variant="secondary" onClick={() => handleConnect('x')}>
+                            <AtSign className="h-4 w-4" />
+                            X
+                          </Button>
+                        </div>
+                        <Link href="/settings/accounts">
+                          <Button variant="ghost">
+                            Manage all accounts
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
                   )}
                 </>

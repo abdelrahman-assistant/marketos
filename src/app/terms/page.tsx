@@ -39,6 +39,24 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'publishing-responsibilities',
+    title: 'Publishing Responsibilities & Platform Compliance',
+    paragraphs: [
+      'You are solely responsible for the content you create, schedule, and publish through MarketOS, including its accuracy, legality, and compliance with the terms, policies, and community guidelines of each social platform you publish to. You retain all rights in your content, and you grant MarketOS the limited permission to transmit it to the platforms you authorize.',
+      'You agree not to publish content that infringes intellectual property rights, contains false or misleading claims, violates applicable advertising laws, or would reasonably be rejected by a platform\'s policies. We do not review or approve content before publishing and are not responsible for platform actions taken against you or your accounts, including content takedowns or account restrictions.',
+      'Access tokens we store on your behalf are encrypted and used only to perform the publishing operations you initiate. You may revoke our access to any platform at any time, after which we stop accessing that account.',
+    ],
+  },
+  {
+    id: 'x-terms',
+    title: 'X Platform Terms',
+    paragraphs: [
+      'Connecting an X (Twitter) account to MarketOS is subject to X\'s Developer Agreement and Policy and X\'s Terms of Service. By connecting an X account, you confirm you have the authority to authorize third-party access to that account.',
+      'MarketOS uses X OAuth 2.0 with the minimum scopes required for publishing (posting tweets, reading your profile, and refreshing access). We do not sell or misuse X Data, and we do not transfer X Data to third parties except as required to provide the publishing service you request or as you otherwise direct.',
+      'If X takes action against your account (for example, restricting posting or revoking app access), MarketOS is not responsible for resulting publishing failures. You can disconnect your X account at any time from your workspace settings; disconnecting revokes MarketOS\'s access to your X account.',
+    ],
+  },
+  {
     id: 'intellectual-property',
     title: 'Intellectual Property',
     paragraphs: [

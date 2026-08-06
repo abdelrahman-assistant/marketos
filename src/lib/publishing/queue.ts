@@ -1,7 +1,22 @@
-import { getConnectedAccounts, getPublishableContent, upsertPublishLog } from '@/lib/actions/publishing'
-import { updateContent } from '@/lib/actions/content'
+import { getCloudflareContext } from '@opennextjs/cloudflare'
+import { createAdminClient } from '@/lib/supabase/server'
+import { encryptToken, decryptToken } from '@/lib/crypto'
 import { publishToFacebook, publishToInstagram, getFacebookPostUrl, validateContentLength, refreshToken } from '@/lib/meta/client'
-import type { ConnectedAccount } from '@/types'
+import { publishTweet } from '@/lib/x/client'
+import { refreshAccessToken } from '@/lib/x/oauth'
+import { assertAccountUsableForContent } from '@/lib/publishing/validation'
+import { createNotification } from '@/lib/actions/notifications'
+import type { ConnectedAccount, Content, PublishLog } from '@/types'
+
+const MAX_RETRIES = 3
+const LOCK_TTL_SECONDS = 600
+const MAX_CONCURRENT_ACCOUNT_GROUPS = 3
+
+interface QueueItemResult {
+  contentId: string
+  status: 'published' | 'failed'
+  error?: string
+}
 
 function getConnectedAccount(accounts: ConnectedAccount[], platform?: string) {
   if (platform) {
@@ -13,119 +28,364 @@ function getConnectedAccount(accounts: ConnectedAccount[], platform?: string) {
   )
 }
 
+function platformLabel(platform: string): string {
+  switch (platform) {
+    case 'x': return 'X'
+    case 'instagram': return 'Instagram'
+    default: return 'Facebook'
+  }
+}
+
 function isTokenExpired(account: ConnectedAccount): boolean {
   if (!account.token_expires_at) return false
   const expiry = new Date(account.token_expires_at)
   return expiry.getTime() < Date.now()
 }
 
-export async function processPublishingQueue(workspaceId: string) {
-  const accounts = await getConnectedAccounts(workspaceId)
-  const items = await getPublishableContent(workspaceId)
+async function acquireQueueLock(workspaceId: string): Promise<boolean> {
+  try {
+    const ctx = await getCloudflareContext({ async: true })
+    const kv = ctx.env.PUBLISH_QUEUE_LOCK
+    if (!kv) return true
 
-  if (items.length === 0) {
-    return { processed: 0, errors: [] }
-  }
-
-  const results: { contentId: string; status: string; error?: string }[] = []
-
-  for (const item of items) {
-    const itemPlatform = (item as { platform?: string }).platform
-    const connectedAccount = getConnectedAccount(accounts, itemPlatform)
-
-    if (!connectedAccount) {
-      results.push({ contentId: item.id, status: 'failed', error: 'No connected account for this platform' })
-      continue
-    }
-
-    if (isTokenExpired(connectedAccount)) {
-      results.push({ contentId: item.id, status: 'failed', error: 'Your Facebook connection expired. Reconnect to publish.' })
-      continue
-    }
+    const key = `queue-lock:${workspaceId}`
+    const existing = await kv.get(key)
+    if (existing) return false
 
     try {
-      const caption = item.caption
-      if (!caption) {
-        throw new Error('Content has no caption or title')
-      }
-
-      const platform = connectedAccount.platform
-      const lengthError = validateContentLength(platform, caption, item.title)
-      if (lengthError) {
-        throw new Error(lengthError)
-      }
-
-      const mediaUrls = (item as { media_urls?: string[] }).media_urls
-      if (platform === 'instagram' && (!mediaUrls || mediaUrls.length === 0)) {
-        throw new Error('Instagram requires media (image or video) to publish')
-      }
-
-      await upsertPublishLog({
-        content_id: item.id,
-        connected_account_id: connectedAccount.id,
-        status: 'publishing',
+      await kv.put(key, String(Date.now()), {
+        expirationTtl: LOCK_TTL_SECONDS,
       })
+      return true
+    } catch {
+      return false
+    }
+  } catch {
+    return true
+  }
+}
 
-      let accessToken = connectedAccount.access_token
+async function releaseQueueLock(workspaceId: string): Promise<void> {
+  try {
+    const ctx = await getCloudflareContext({ async: true })
+    await ctx.env.PUBLISH_QUEUE_LOCK?.delete(`queue-lock:${workspaceId}`)
+  } catch {
+    // best effort
+  }
+}
 
-      const result = platform === 'instagram'
-        ? await publishToInstagram(connectedAccount.account_id, accessToken, caption, mediaUrls?.[0])
-        : await publishToFacebook(connectedAccount.account_id, accessToken, caption, mediaUrls)
+async function runWithConcurrency<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
+  let index = 0
+  const workerCount = Math.max(1, Math.min(limit, items.length))
 
-      if (!result.success) {
-        if (result.errorType === 'token_expired') {
-          try {
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (index < items.length) {
+        const item = items[index++]
+        await fn(item)
+      }
+    }),
+  )
+}
+
+async function notify(
+  workspaceId: string,
+  ownerId: string | undefined,
+  params: { type: 'success' | 'error'; title: string; body?: string; link?: string },
+) {
+  if (!ownerId) return
+  await createNotification({ workspaceId, userId: ownerId, ...params })
+}
+
+export async function processPublishingQueue(workspaceId: string) {
+  const admin = createAdminClient()
+
+  const acquired = await acquireQueueLock(workspaceId)
+  if (!acquired) {
+    return { processed: 0, errors: ['Queue is locked by another run'], locked: true }
+  }
+
+  try {
+    const { data: workspace } = await admin
+      .from('workspaces')
+      .select('owner_id')
+      .eq('id', workspaceId)
+      .single()
+    const ownerId = workspace?.owner_id
+
+    const now = new Date().toISOString()
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+
+    const [{ data: accountsRaw }, { data: items }] = await Promise.all([
+      admin.from('connected_accounts').select('*').eq('workspace_id', workspaceId),
+      admin
+        .from('content')
+        .select('*')
+        .eq('workspace_id', workspaceId)
+        .eq('status', 'scheduled')
+        .is('deleted_at', null)
+        .lte('scheduled_at', now)
+        .gte('scheduled_at', sevenDaysAgo),
+    ])
+
+    const accounts: ConnectedAccount[] = (accountsRaw || []).map((account) => ({
+      ...(account as ConnectedAccount),
+      access_token: decryptToken((account as ConnectedAccount).access_token) || '',
+      refresh_token: decryptToken((account as ConnectedAccount).refresh_token),
+    }))
+
+    const results: QueueItemResult[] = []
+
+    if ((items || []).length === 0) {
+      return { processed: 0, errors: [] }
+    }
+
+    const itemIds = (items as Content[]).map((item) => item.id)
+    const { data: failedLogs } = await admin
+      .from('publish_logs')
+      .select('content_id')
+      .eq('status', 'failed')
+      .in('content_id', itemIds)
+
+    const failedCounts = new Map<string, number>()
+    for (const log of failedLogs || []) {
+      failedCounts.set(log.content_id, (failedCounts.get(log.content_id) || 0) + 1)
+    }
+
+    const groups = new Map<string, Content[]>()
+
+    for (const rawItem of items as Content[]) {
+      const failedCount = failedCounts.get(rawItem.id) || 0
+      if (failedCount >= MAX_RETRIES) {
+        results.push({
+          contentId: rawItem.id,
+          status: 'failed',
+          error: `Skipped after ${MAX_RETRIES} failed attempts.`,
+        })
+        continue
+      }
+
+      const connectedAccount = getConnectedAccount(accounts, rawItem.platform)
+
+      if (!connectedAccount) {
+        results.push({ contentId: rawItem.id, status: 'failed', error: 'No connected account for this platform' })
+        await notify(workspaceId, ownerId, {
+          type: 'error',
+          title: `Failed to publish ${rawItem.platform}`,
+          body: 'No connected account for this platform.',
+        })
+        continue
+      }
+
+      try {
+        assertAccountUsableForContent(connectedAccount, rawItem)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Account validation failed'
+        results.push({ contentId: rawItem.id, status: 'failed', error: message })
+        await notify(workspaceId, ownerId, { type: 'error', title: 'Publishing failed', body: message })
+        continue
+      }
+
+      const group = groups.get(connectedAccount.id) || []
+      group.push(rawItem)
+      groups.set(connectedAccount.id, group)
+    }
+
+    const publishItem = async (connectedAccount: ConnectedAccount, item: Content) => {
+      const label = platformLabel(connectedAccount.platform)
+      const platform = connectedAccount.platform
+      const canRefresh = platform === 'x' && !!connectedAccount.refresh_token
+      if (isTokenExpired(connectedAccount) && !canRefresh) {
+        const message = `Your ${label} connection expired. Reconnect to publish.`
+        results.push({ contentId: item.id, status: 'failed', error: message })
+        await notify(workspaceId, ownerId, { type: 'error', title: 'Publishing failed', body: message })
+        return
+      }
+
+      const caption = item.caption
+
+      try {
+        const lengthError = validateContentLength(platform, caption || '', item.title)
+        if (lengthError) throw new Error(lengthError)
+
+        const mediaUrls = item.media_urls
+        if (platform === 'instagram' && (!mediaUrls || mediaUrls.length === 0)) {
+          throw new Error('Instagram requires media (image or video) to publish')
+        }
+
+        await admin.from('publish_logs').insert({
+          content_id: item.id,
+          connected_account_id: connectedAccount.id,
+          status: 'publishing',
+        })
+
+        let accessToken = connectedAccount.access_token
+
+        if (platform === 'x') {
+          if (isTokenExpired(connectedAccount) && connectedAccount.refresh_token) {
+            const refreshed = await refreshAccessToken(connectedAccount.refresh_token)
+            accessToken = refreshed.access_token
+
+            await admin
+              .from('connected_accounts')
+              .update({
+                access_token: encryptToken(refreshed.access_token),
+                refresh_token: refreshed.refresh_token ? encryptToken(refreshed.refresh_token) : connectedAccount.refresh_token ? encryptToken(connectedAccount.refresh_token) : null,
+                token_expires_at: refreshed.expires_in
+                  ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
+                  : connectedAccount.token_expires_at,
+              })
+              .eq('id', connectedAccount.id)
+          }
+
+          const result = await publishTweet(accessToken, caption || '')
+
+          if (!result.success) {
+            if (result.errorType === 'token_expired' && connectedAccount.refresh_token) {
+              const refreshed = await refreshAccessToken(connectedAccount.refresh_token)
+              accessToken = refreshed.access_token
+
+              await admin
+                .from('connected_accounts')
+                .update({
+                  access_token: encryptToken(refreshed.access_token),
+                  refresh_token: refreshed.refresh_token ? encryptToken(refreshed.refresh_token) : connectedAccount.refresh_token ? encryptToken(connectedAccount.refresh_token) : null,
+                  token_expires_at: refreshed.expires_in
+                    ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
+                    : connectedAccount.token_expires_at,
+                })
+                .eq('id', connectedAccount.id)
+
+              const retryResult = await publishTweet(accessToken, caption || '')
+              if (!retryResult.success) throw new Error(retryResult.error || 'Publish failed after token refresh')
+              result.success = retryResult.success
+              result.tweetId = retryResult.tweetId
+              result.tweetUrl = retryResult.tweetUrl
+            } else {
+              throw new Error(result.error || 'Publish failed')
+            }
+          }
+
+          const postUrl = result.tweetUrl || (result.tweetId ? `https://x.com/i/web/status/${result.tweetId}` : '')
+
+          await admin.from('publish_logs').insert({
+            content_id: item.id,
+            connected_account_id: connectedAccount.id,
+            status: 'published',
+            platform_post_id: result.tweetId,
+            platform_post_url: postUrl,
+          })
+
+          await admin
+            .from('content')
+            .update({ status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+            .eq('id', item.id)
+
+          results.push({ contentId: item.id, status: 'published' })
+
+          await notify(workspaceId, ownerId, {
+            type: 'success',
+            title: `Post published to ${label}`,
+            body: (caption || '').slice(0, 120),
+            link: postUrl,
+          })
+          return
+        }
+
+        const result =
+          platform === 'instagram'
+            ? await publishToInstagram(connectedAccount.account_id, accessToken, caption || '', mediaUrls?.[0])
+            : await publishToFacebook(connectedAccount.account_id, accessToken, caption || '', mediaUrls)
+
+        if (!result.success) {
+          if (result.errorType === 'token_expired') {
             const refreshed = await refreshToken(accessToken)
             accessToken = refreshed.access_token
-            const retryResult = platform === 'instagram'
-              ? await publishToInstagram(connectedAccount.account_id, accessToken, caption, mediaUrls?.[0])
-              : await publishToFacebook(connectedAccount.account_id, accessToken, caption, mediaUrls)
+
+            await admin
+              .from('connected_accounts')
+              .update({
+                access_token: encryptToken(refreshed.access_token),
+                token_expires_at: refreshed.expires_in
+                  ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
+                  : connectedAccount.token_expires_at,
+              })
+              .eq('id', connectedAccount.id)
+
+            const retryResult =
+              platform === 'instagram'
+                ? await publishToInstagram(connectedAccount.account_id, accessToken, caption || '', mediaUrls?.[0])
+                : await publishToFacebook(connectedAccount.account_id, accessToken, caption || '', mediaUrls)
             if (!retryResult.success) throw new Error(retryResult.error || 'Publish failed after token refresh')
             result.success = retryResult.success
             result.postId = retryResult.postId
             result.postUrl = retryResult.postUrl
-          } catch {
-            throw new Error('Your Facebook connection expired. Reconnect to publish.')
+          } else {
+            throw new Error(result.error || 'Publish failed')
           }
-        } else {
-          throw new Error(result.error || 'Publish failed')
         }
+
+        const postUrl =
+          platform === 'instagram'
+            ? result.postUrl || `https://instagram.com/p/${result.postId}/`
+            : getFacebookPostUrl(connectedAccount.account_id, result.postId!)
+
+        await admin.from('publish_logs').insert({
+          content_id: item.id,
+          connected_account_id: connectedAccount.id,
+          status: 'published',
+          platform_post_id: result.postId,
+          platform_post_url: postUrl,
+        })
+
+        await admin
+          .from('content')
+          .update({ status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+          .eq('id', item.id)
+
+        results.push({ contentId: item.id, status: 'published' })
+
+        await notify(workspaceId, ownerId, {
+          type: 'success',
+          title: `Post published to ${label}`,
+          body: (caption || '').slice(0, 120),
+          link: postUrl,
+        })
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : 'Unknown error'
+
+        await admin.from('publish_logs').insert({
+          content_id: item.id,
+          connected_account_id: connectedAccount.id,
+          status: 'failed',
+          error_message: errorMsg,
+        })
+
+        results.push({ contentId: item.id, status: 'failed', error: errorMsg })
+
+        await notify(workspaceId, ownerId, {
+          type: 'error',
+          title: `Failed to publish to ${label}`,
+          body: errorMsg,
+        })
       }
-
-      const postUrl = platform === 'instagram'
-        ? (result.postUrl || `https://instagram.com/p/${result.postId}/`)
-        : getFacebookPostUrl(connectedAccount.account_id, result.postId!)
-
-      await upsertPublishLog({
-        content_id: item.id,
-        connected_account_id: connectedAccount.id,
-        status: 'published',
-        platform_post_id: result.postId!,
-        platform_post_url: postUrl,
-      })
-
-      await updateContent(item.id, {
-        status: 'published' as const,
-        published_at: new Date().toISOString(),
-      })
-
-      results.push({ contentId: item.id, status: 'published' })
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Unknown error'
-
-      await upsertPublishLog({
-        content_id: item.id,
-        connected_account_id: connectedAccount.id,
-        status: 'failed',
-        error_message: errorMsg,
-      })
-
-      results.push({ contentId: item.id, status: 'failed', error: errorMsg })
     }
-  }
 
-  return {
-    processed: results.filter((r) => r.status === 'published').length,
-    errors: results.filter((r) => r.status === 'failed').map((r) => r.error!).filter(Boolean),
+    await runWithConcurrency([...groups.entries()], MAX_CONCURRENT_ACCOUNT_GROUPS, async ([accountId, items]) => {
+      const connectedAccount = accounts.find((a) => a.id === accountId)
+      if (!connectedAccount) return
+      for (const item of items) {
+        await publishItem(connectedAccount, item)
+      }
+    })
+
+    return {
+      processed: results.filter((r) => r.status === 'published').length,
+      errors: results.filter((r) => r.status === 'failed').map((r) => r.error!).filter(Boolean),
+    }
+  } finally {
+    await releaseQueueLock(workspaceId)
   }
 }
+
+export type { PublishLog }

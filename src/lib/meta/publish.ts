@@ -1,10 +1,47 @@
 import type { FacebookPostResponse, InstagramMediaResponse, PublishResult } from './types'
 import { fetchWithTimeout, parseMetaError } from './errors'
+import { getRateLimitDelay, trackPlatformCall, retryWithBackoff, sleep } from '@/lib/rate-limit'
 
 const API_VERSION = process.env.META_API_VERSION || 'v22.0'
 const GRAPH_URL = `https://graph.facebook.com/${API_VERSION}`
 
-async function handleMetaResponse(res: Response, label: string): Promise<PublishResult> {
+async function graphRequest(
+  platform: 'facebook' | 'instagram',
+  url: string,
+  options: RequestInit & { timeout?: number } = {},
+): Promise<Response> {
+  const delay = getRateLimitDelay(platform)
+  if (delay > 0) await sleep(delay)
+
+  return retryWithBackoff(
+    async () => {
+      const res = await fetchWithTimeout(url, options)
+
+      if (res.status === 429 || res.status >= 500) {
+        trackPlatformCall(platform)
+        const text = await res.text().catch(() => '')
+        const classified = parseMetaError(text, res.status)
+        if (classified.retryable && (classified.type === 'rate_limited' || classified.type === 'platform_unavailable')) {
+          const err = new Error(classified.message) as Error & { retryable?: boolean }
+          err.retryable = true
+          throw err
+        }
+        return res
+      }
+
+      trackPlatformCall(platform)
+      return res
+    },
+    {
+      maxRetries: 2,
+      baseDelayMs: 2000,
+      maxDelayMs: 15000,
+      isRetryable: (err) => (err as { retryable?: boolean }).retryable === true,
+    },
+  )
+}
+
+async function handleMetaResponse(res: Response): Promise<PublishResult> {
   if (!res.ok) {
     const text = await res.text()
     const classified = parseMetaError(text, res.status)
@@ -22,13 +59,13 @@ async function uploadFacebookPhoto(
   const body: Record<string, unknown> = { url, access_token: pageAccessToken }
   if (caption) body.caption = caption
 
-  const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/photos`, {
+  const res = await graphRequest('facebook', `${GRAPH_URL}/${pageId}/photos`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
 
-  const handled = await handleMetaResponse(res, 'Facebook photo upload')
+  const handled = await handleMetaResponse(res)
   if (!handled.success) throw new Error(handled.error || 'Facebook photo upload failed')
 
   const data: { id: string } = await res.json()
@@ -45,13 +82,13 @@ export async function publishToFacebook(
     const images = (mediaUrls || []).filter(Boolean)
 
     if (images.length === 0) {
-      const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/feed`, {
+      const res = await graphRequest('facebook', `${GRAPH_URL}/${pageId}/feed`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message, access_token: pageAccessToken }),
       })
 
-      const handled = await handleMetaResponse(res, 'Facebook post')
+      const handled = await handleMetaResponse(res)
       if (!handled.success) return handled
 
       const data: FacebookPostResponse = await res.json()
@@ -68,7 +105,7 @@ export async function publishToFacebook(
       uploaded.push(await uploadFacebookPhoto(pageId, pageAccessToken, url))
     }
 
-    const res = await fetchWithTimeout(`${GRAPH_URL}/${pageId}/feed`, {
+    const res = await graphRequest('facebook', `${GRAPH_URL}/${pageId}/feed`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -78,7 +115,7 @@ export async function publishToFacebook(
       }),
     })
 
-    const handled = await handleMetaResponse(res, 'Facebook post')
+    const handled = await handleMetaResponse(res)
     if (!handled.success) return handled
 
     const data: FacebookPostResponse = await res.json()
@@ -111,24 +148,24 @@ export async function publishToInstagram(
     }
     if (mediaType) body.media_type = mediaType
 
-    const containerRes = await fetchWithTimeout(`${GRAPH_URL}/${instagramAccountId}/media`, {
+    const containerRes = await graphRequest('instagram', `${GRAPH_URL}/${instagramAccountId}/media`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
 
-    const handled = await handleMetaResponse(containerRes, 'Instagram container creation')
+    const handled = await handleMetaResponse(containerRes)
     if (!handled.success) return handled
 
     const container: InstagramMediaResponse = await containerRes.json()
 
-    const publishRes = await fetchWithTimeout(`${GRAPH_URL}/${instagramAccountId}/media_publish`, {
+    const publishRes = await graphRequest('instagram', `${GRAPH_URL}/${instagramAccountId}/media_publish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ creation_id: container.id, access_token: pageAccessToken }),
     })
 
-    const publishHandled = await handleMetaResponse(publishRes, 'Instagram publish')
+    const publishHandled = await handleMetaResponse(publishRes)
     if (!publishHandled.success) return publishHandled
 
     const result: InstagramMediaResponse = await publishRes.json()

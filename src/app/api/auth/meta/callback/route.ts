@@ -5,20 +5,53 @@ import { createClient } from '@/lib/supabase/server'
 import { exchangeCodeForToken, exchangeShortLivedForLongLived, getUserPages as getPages } from '@/lib/meta/client'
 import { storeConnectedAccount } from '@/lib/actions/publishing'
 
+const STATE_REGEX = /^[a-f0-9]{32}$/i
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const VALID_PLATFORMS = new Set(['facebook', 'instagram'])
+
+function isValidCode(code: string): boolean {
+  return typeof code === 'string' && code.length > 0 && code.length <= 512 && /^[A-Za-z0-9_\-]+$/.test(code)
+}
+
+function isValidState(state: string): boolean {
+  return STATE_REGEX.test(state)
+}
+
+function isValidWorkspaceId(id: string): boolean {
+  return UUID_REGEX.test(id)
+}
+
+function isValidPlatform(value: string): value is 'facebook' | 'instagram' {
+  return VALID_PLATFORMS.has(value)
+}
+
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get('code')
+  const code = request.nextUrl.searchParams.get('code') || ''
   const errorParam = request.nextUrl.searchParams.get('error')
-  const returnedState = request.nextUrl.searchParams.get('state')
+  const returnedState = request.nextUrl.searchParams.get('state') || ''
 
-  const storedState = request.cookies.get('meta_oauth_state')?.value
-  const workspaceId = request.cookies.get('meta_workspace_id')?.value
-  const platform = (request.cookies.get('meta_platform')?.value || 'facebook') as 'facebook' | 'instagram'
-
-  if (errorParam || !code || !workspaceId) {
+  if (errorParam && errorParam.length > 1024) {
     return NextResponse.redirect(new URL('/settings?meta=error', request.url))
   }
 
-  if (!storedState || returnedState !== storedState) {
+  const storedState = request.cookies.get('meta_oauth_state')?.value || ''
+  const workspaceId = request.cookies.get('meta_workspace_id')?.value || ''
+  const platformCookie = request.cookies.get('meta_platform')?.value || ''
+
+  if (!isValidPlatform(platformCookie)) {
+    return NextResponse.redirect(new URL('/settings?meta=error', request.url))
+  }
+  const platform = platformCookie
+
+  if (errorParam) {
+    return NextResponse.redirect(new URL('/settings?meta=error', request.url))
+  }
+
+  if (!isValidCode(code) || !isValidWorkspaceId(workspaceId)) {
+    return NextResponse.redirect(new URL('/settings?meta=error', request.url))
+  }
+
+  if (!isValidState(returnedState) || returnedState !== storedState) {
     return NextResponse.redirect(new URL('/settings?meta=error', request.url))
   }
 
@@ -44,7 +77,7 @@ export async function GET(request: NextRequest) {
 
     const { access_token: shortLived } = await exchangeCodeForToken(code, redirectUri)
 
-    const { access_token: longLived, expires_in } = await exchangeShortLivedForLongLived(shortLived)
+    const { access_token: longLived, expires_in, refresh_token } = await exchangeShortLivedForLongLived(shortLived)
 
     const accounts = await getPages(longLived)
 
@@ -62,6 +95,7 @@ export async function GET(request: NextRequest) {
       account_id: account.id,
       access_token: account.access_token,
       token_expires_at: expiresAt,
+      refresh_token: refresh_token || null,
     })
 
     const response = NextResponse.redirect(new URL('/settings?meta=connected', request.url))

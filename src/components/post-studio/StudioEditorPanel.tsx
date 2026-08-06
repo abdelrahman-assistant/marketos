@@ -8,6 +8,10 @@ import { validateContentLength } from '@/lib/meta/client'
 const captionLimits: Record<string, number> = {
   facebook: 63206,
   instagram: 2200,
+  x: 280,
+  linkedin: 3000,
+  threads: 500,
+  tiktok: 2200,
 }
 
 export const MAX_IMAGES = 10

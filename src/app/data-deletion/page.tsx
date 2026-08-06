@@ -36,6 +36,19 @@ const SECTIONS = [
       'We will review your request and process your data deletion request within a reasonable timeframe. Once completed, your personal data will be permanently removed from our systems unless retention is required by law.',
     ],
   },
+  {
+    id: 'social-platform-token-revocation',
+    icon: <Info className="h-4 w-4 text-[var(--color-primary)]" />,
+    title: 'Social Platform Token Revocation',
+    paragraphs: [
+      'If you connected a Facebook or Instagram account to publish content, you can revoke MarketOS\'s access directly through Meta — this takes effect immediately and does not require a deletion request. To revoke access:',
+    ],
+    list: [
+      'Facebook: Visit Settings & Privacy → Settings → Apps and websites (or Business Integrations), find MarketOS, and remove it.',
+      'Instagram: Visit Settings → Apps and websites (or Permissions → Apps and websites), find MarketOS, and remove it.',
+      'Alternatively, use the Meta Accounts Center (accountscenter.facebook.com) → Apps and websites → remove MarketOS.',
+    ],
+  },
 ]
 
 export function generateMetadata(): Metadata {
