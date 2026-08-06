@@ -7,13 +7,16 @@ import { useToast } from '@/components/ui/Toast'
 import { getShareLink, createShareLink, toggleShareLink } from '@/lib/actions/shared-links'
 import type { SharedLink } from '@/types'
 
-interface ShareCalendarModalProps {
+interface ShareModalProps {
   workspaceId: string
   open: boolean
   onClose: () => void
+  title: string
+  description: string
+  path: string
 }
 
-export function ShareCalendarModal({ workspaceId, open, onClose }: ShareCalendarModalProps) {
+export function ShareModal({ workspaceId, open, onClose, title, description, path }: ShareModalProps) {
   const [link, setLink] = useState<SharedLink | null>(null)
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -21,7 +24,7 @@ export function ShareCalendarModal({ workspaceId, open, onClose }: ShareCalendar
 
   useEffect(() => {
     if (!open) return
-    getShareLink(workspaceId).then(setLink)
+    getShareLink(workspaceId).then(setLink).catch(() => setLink(null))
   }, [workspaceId, open])
 
   useEffect(() => {
@@ -56,20 +59,20 @@ export function ShareCalendarModal({ workspaceId, open, onClose }: ShareCalendar
     } finally {
       setLoading(false)
     }
-  }, [link])
+  }, [link, toast])
 
   const handleCopy = useCallback(() => {
     if (!link) return
-    const url = `${window.location.origin}/share/${link.slug}`
+    const url = `${window.location.origin}${path}/${link.slug}`
     navigator.clipboard.writeText(url).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     })
-  }, [link])
+  }, [link, path])
 
   if (!open) return null
 
-  const shareUrl = link ? `${window.location.origin}/share/${link.slug}` : ''
+  const shareUrl = link ? `${window.location.origin}${path}/${link.slug}` : ''
 
   return (
     <div
@@ -83,7 +86,7 @@ export function ShareCalendarModal({ workspaceId, open, onClose }: ShareCalendar
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2">
             <Link className="h-5 w-5" />
-            Share calendar
+            {title}
           </h2>
           <button
             onClick={onClose}
@@ -96,10 +99,7 @@ export function ShareCalendarModal({ workspaceId, open, onClose }: ShareCalendar
 
         {!link ? (
           <div className="space-y-4">
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              Generate a public link to share your calendar with clients or team members.
-              Anyone with the link can view your scheduled content.
-            </p>
+            <p className="text-sm text-[var(--color-text-secondary)]">{description}</p>
             <Button onClick={handleGenerate} loading={loading} className="w-full">
               <Link className="h-4 w-4" />
               Generate public link

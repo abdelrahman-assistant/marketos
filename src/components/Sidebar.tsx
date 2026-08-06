@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   ClipboardList,
+  Layers,
   Image,
   CreditCard,
   PanelRightClose,
@@ -32,6 +33,7 @@ const SIDEBAR_RAIL_WIDTH = '4rem'
 
 const allNavItems = [
   { href: '/workspace', label: 'Workspaces', icon: LayoutDashboard },
+  { href: '/swot', label: 'SWOT', icon: Layers },
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/strategy', label: 'Strategy', icon: Target },

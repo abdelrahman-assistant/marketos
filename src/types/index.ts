@@ -313,6 +313,26 @@ export interface PlanningDocument {
   deleted_at: string | null
 }
 
+export type SwotCategory = 'strengths' | 'weaknesses' | 'opportunities' | 'threats'
+
+export type SwotPriority = 'low' | 'medium' | 'high'
+
+export interface SwotCard {
+  id: string
+  workspace_id: string
+  category: SwotCategory
+  title: string
+  description: string
+  priority: SwotPriority
+  owner_id: string | null
+  tags: string[]
+  notes: string
+  order_num: number
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
+
 export interface PlanningShare {
   id: string
   document_id: string
