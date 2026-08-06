@@ -11,6 +11,7 @@ import type { ConnectedAccount, Content, PublishLog } from '@/types'
 const MAX_RETRIES = 3
 const LOCK_TTL_SECONDS = 600
 const MAX_CONCURRENT_ACCOUNT_GROUPS = 3
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|avi|mkv)(\?|$)/i
 
 interface QueueItemResult {
   contentId: string
@@ -31,6 +32,7 @@ function getConnectedAccount(accounts: ConnectedAccount[], platform?: string) {
 function platformLabel(platform: string): string {
   switch (platform) {
     case 'x': return 'X'
+    case 'tiktok': return 'TikTok'
     case 'instagram': return 'Instagram'
     default: return 'Facebook'
   }
@@ -194,7 +196,7 @@ export async function processPublishingQueue(workspaceId: string) {
     const publishItem = async (connectedAccount: ConnectedAccount, item: Content) => {
       const label = platformLabel(connectedAccount.platform)
       const platform = connectedAccount.platform
-      const canRefresh = platform === 'x' && !!connectedAccount.refresh_token
+      const canRefresh = (platform === 'x' || platform === 'tiktok') && !!connectedAccount.refresh_token
       if (isTokenExpired(connectedAccount) && !canRefresh) {
         const message = `Your ${label} connection expired. Reconnect to publish.`
         results.push({ contentId: item.id, status: 'failed', error: message })
@@ -292,6 +294,83 @@ export async function processPublishingQueue(workspaceId: string) {
           return
         }
 
+        if (platform === 'tiktok') {
+          if (isTokenExpired(connectedAccount) && connectedAccount.refresh_token) {
+            const { refreshAccessToken: refreshTikTokToken } = await import('@/lib/tiktok/oauth')
+            const refreshed = await refreshTikTokToken(connectedAccount.refresh_token)
+            accessToken = refreshed.access_token
+
+            await admin
+              .from('connected_accounts')
+              .update({
+                access_token: encryptToken(refreshed.access_token),
+                refresh_token: refreshed.refresh_token ? encryptToken(refreshed.refresh_token) : connectedAccount.refresh_token ? encryptToken(connectedAccount.refresh_token) : null,
+                token_expires_at: refreshed.expires_in
+                  ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
+                  : connectedAccount.token_expires_at,
+              })
+              .eq('id', connectedAccount.id)
+          }
+
+          const videoUrl = (mediaUrls || []).find((url) => VIDEO_EXT_REGEX.test(url)) || null
+          if (!videoUrl) throw new Error('TikTok requires a video to publish')
+
+          const { publishVideoToTikTok, getTikTokPostUrl } = await import('@/lib/tiktok/client')
+          const result = await publishVideoToTikTok(accessToken, videoUrl, caption || '')
+
+          if (!result.success) {
+            if (result.errorType === 'token_expired' && connectedAccount.refresh_token) {
+              const { refreshAccessToken: refreshTikTokToken } = await import('@/lib/tiktok/oauth')
+              const refreshed = await refreshTikTokToken(connectedAccount.refresh_token)
+              accessToken = refreshed.access_token
+
+              await admin
+                .from('connected_accounts')
+                .update({
+                  access_token: encryptToken(refreshed.access_token),
+                  refresh_token: refreshed.refresh_token ? encryptToken(refreshed.refresh_token) : connectedAccount.refresh_token ? encryptToken(connectedAccount.refresh_token) : null,
+                  token_expires_at: refreshed.expires_in
+                    ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
+                    : connectedAccount.token_expires_at,
+                })
+                .eq('id', connectedAccount.id)
+
+              const retryResult = await publishVideoToTikTok(accessToken, videoUrl, caption || '')
+              if (!retryResult.success) throw new Error(retryResult.error || 'Publish failed after token refresh')
+              result.success = retryResult.success
+              result.postId = retryResult.postId
+              result.publishId = retryResult.publishId
+            } else {
+              throw new Error(result.error || 'Publish failed')
+            }
+          }
+
+          const postUrl = getTikTokPostUrl(connectedAccount.account_name, result.postId)
+
+          await admin.from('publish_logs').insert({
+            content_id: item.id,
+            connected_account_id: connectedAccount.id,
+            status: 'published',
+            platform_post_id: result.postId || result.publishId,
+            platform_post_url: postUrl,
+          })
+
+          await admin
+            .from('content')
+            .update({ status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+            .eq('id', item.id)
+
+          results.push({ contentId: item.id, status: 'published' })
+
+          await notify(workspaceId, ownerId, {
+            type: 'success',
+            title: `Post published to ${label}`,
+            body: (caption || '').slice(0, 120),
+            link: postUrl ?? undefined,
+          })
+          return
+        }
+
         const result =
           platform === 'instagram'
             ? await publishToInstagram(connectedAccount.account_id, accessToken, caption || '', mediaUrls?.[0])
@@ -345,12 +424,12 @@ export async function processPublishingQueue(workspaceId: string) {
 
         results.push({ contentId: item.id, status: 'published' })
 
-        await notify(workspaceId, ownerId, {
-          type: 'success',
-          title: `Post published to ${label}`,
-          body: (caption || '').slice(0, 120),
-          link: postUrl,
-        })
+          await notify(workspaceId, ownerId, {
+            type: 'success',
+            title: `Post published to ${label}`,
+            body: (caption || '').slice(0, 120),
+            link: postUrl ?? undefined,
+          })
       } catch (err) {
         const errorMsg = err instanceof Error ? err.message : 'Unknown error'
 

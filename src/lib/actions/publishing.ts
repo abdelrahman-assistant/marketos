@@ -44,6 +44,9 @@ export async function disconnectAccount(id: string) {
       if (account.platform === 'x') {
         const { revokeXToken } = await import('@/lib/x/oauth')
         await revokeXToken(accessToken)
+      } else if (account.platform === 'tiktok') {
+        const { revokeTikTokToken } = await import('@/lib/tiktok/oauth')
+        await revokeTikTokToken(accessToken)
       } else {
         await revokeToken(accessToken)
       }
@@ -160,7 +163,7 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
 
   if (!content) throw new Error('Content not found')
 
-  const platform = content.platform as 'facebook' | 'instagram' | 'x'
+  const platform = content.platform as 'facebook' | 'instagram' | 'x' | 'tiktok'
 
   const accounts = await getConnectedAccounts(workspaceId)
   const connectedAccount = accounts.find((a) => a.status === 'connected' && a.platform === platform)
@@ -174,8 +177,8 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
   const contentRecord = content as Content
   assertAccountUsableForContent(connectedAccount, contentRecord)
 
-  const canRefreshX = platform === 'x' && !!connectedAccount.refresh_token
-  if (connectedAccount.token_expires_at && new Date(connectedAccount.token_expires_at).getTime() < Date.now() && !canRefreshX) {
+  const canRefreshToken = (platform === 'x' || platform === 'tiktok') && !!connectedAccount.refresh_token
+  if (connectedAccount.token_expires_at && new Date(connectedAccount.token_expires_at).getTime() < Date.now() && !canRefreshToken) {
     throw new Error(`Your ${platformLabel(platform)} connection expired. Reconnect to publish.`)
   }
 
@@ -260,8 +263,73 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
       return { success: true, postUrl }
     }
 
-    const result = platform === 'instagram'
-      ? await publishToInstagram(connectedAccount.account_id, accessToken, caption, mediaUrls?.[0])
+    if (platform === 'tiktok') {
+      const tokenExpired = !!connectedAccount.token_expires_at && new Date(connectedAccount.token_expires_at).getTime() < Date.now()
+      if (tokenExpired && connectedAccount.refresh_token) {
+        const { refreshAccessToken } = await import('@/lib/tiktok/oauth')
+        const refreshed = await refreshAccessToken(connectedAccount.refresh_token)
+        accessToken = refreshed.access_token
+
+        await supabase
+          .from('connected_accounts')
+          .update({
+            access_token: encryptToken(refreshed.access_token),
+            refresh_token: refreshed.refresh_token
+              ? encryptToken(refreshed.refresh_token)
+              : connectedAccount.refresh_token
+                ? encryptToken(connectedAccount.refresh_token)
+                : null,
+            token_expires_at: refreshed.expires_in
+              ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
+              : connectedAccount.token_expires_at,
+          })
+          .eq('id', connectedAccount.id)
+      }
+
+      const videoUrl = findVideoUrl(mediaUrls)
+      if (!videoUrl) throw new Error('TikTok requires a video to publish')
+
+      const { publishVideoToTikTok, getTikTokPostUrl } = await import('@/lib/tiktok/client')
+      const result = await publishVideoToTikTok(accessToken, videoUrl, caption)
+
+      if (!result.success) {
+        if (result.errorType === 'token_expired' && connectedAccount.refresh_token) {
+          const { refreshAccessToken } = await import('@/lib/tiktok/oauth')
+          try {
+            const refreshed = await refreshAccessToken(connectedAccount.refresh_token)
+            accessToken = refreshed.access_token
+            const retryResult = await publishVideoToTikTok(accessToken, videoUrl, caption)
+            if (!retryResult.success) throw new Error(retryResult.error || 'Publish failed after token refresh')
+            result.success = retryResult.success
+            result.postId = retryResult.postId
+            result.publishId = retryResult.publishId
+          } catch {
+            throw new Error('Your TikTok connection expired. Reconnect to publish.')
+          }
+        } else {
+          throw new Error(result.error || 'Publish failed')
+        }
+      }
+
+      const postUrl = getTikTokPostUrl(connectedAccount.account_name, result.postId)
+
+      await upsertPublishLog({
+        content_id: contentId,
+        connected_account_id: connectedAccount.id,
+        status: 'published',
+        platform_post_id: result.postId || result.publishId || undefined,
+        platform_post_url: postUrl ?? undefined,
+      })
+
+      await supabase
+        .from('content')
+        .update({ status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('id', contentId)
+
+      return { success: true, postUrl }
+    }
+
+    const result = platform === 'instagram' ? await publishToInstagram(connectedAccount.account_id, accessToken, caption, mediaUrls?.[0])
       : await publishToFacebook(connectedAccount.account_id, accessToken, caption, mediaUrls)
 
     if (!result.success) {
@@ -316,9 +384,17 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
   }
 }
 
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|avi|mkv)(\?|$)/i
+
+function findVideoUrl(mediaUrls: string[] | null | undefined): string | null {
+  if (!mediaUrls || mediaUrls.length === 0) return null
+  return mediaUrls.find((url) => VIDEO_EXT_REGEX.test(url)) ?? null
+}
+
 function platformLabel(platform: string): string {
   switch (platform) {
     case 'x': return 'X'
+    case 'tiktok': return 'TikTok'
     case 'instagram': return 'Instagram'
     default: return 'Facebook'
   }
@@ -326,7 +402,7 @@ function platformLabel(platform: string): string {
 
 export async function storeConnectedAccount(params: {
   workspace_id: string
-  platform: 'facebook' | 'instagram' | 'x'
+  platform: 'facebook' | 'instagram' | 'x' | 'tiktok'
   account_name: string
   account_id: string
   access_token: string

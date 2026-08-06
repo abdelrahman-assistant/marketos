@@ -2,7 +2,7 @@
 
 import { useState, useCallback, Fragment } from 'react'
 import Link from 'next/link'
-import { Check, CheckCircle, Globe, Camera, AtSign, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users, Eye, Gift, AlertTriangle } from 'lucide-react'
+import { Check, CheckCircle, Globe, Camera, AtSign, Music2, ExternalLink, RefreshCw, Trash2, AlertCircle, CreditCard, XCircle, Users, Eye, Gift, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -77,10 +77,14 @@ export default function SettingsClient({
     }
   }, [toast])
 
-  const handleConnect = useCallback((platform: 'facebook' | 'instagram' | 'x' = 'facebook') => {
+  const handleConnect = useCallback((platform: 'facebook' | 'instagram' | 'x' | 'tiktok' = 'facebook') => {
     if (!workspaceId) return
     if (platform === 'x') {
       window.location.href = `/api/auth/x?workspace_id=${workspaceId}`
+      return
+    }
+    if (platform === 'tiktok') {
+      window.location.href = `/api/auth/tiktok?workspace_id=${workspaceId}`
       return
     }
     window.location.href = `/api/auth/meta?workspace_id=${workspaceId}&platform=${platform}`
@@ -136,6 +140,7 @@ export default function SettingsClient({
 
   const platformIcon = (platform: ConnectedAccount['platform']) => {
     if (platform === 'x') return AtSign
+    if (platform === 'tiktok') return Music2
     if (platform === 'instagram') return Camera
     return Globe
   }
@@ -349,6 +354,10 @@ export default function SettingsClient({
                             <AtSign className="h-4 w-4" />
                             Connect X
                           </Button>
+                          <Button variant="secondary" onClick={() => handleConnect('tiktok')}>
+                            <Music2 className="h-4 w-4" />
+                            Connect TikTok
+                          </Button>
                         </div>
                       </div>
                     </Card>
@@ -421,6 +430,10 @@ export default function SettingsClient({
                           <Button variant="secondary" onClick={() => handleConnect('x')}>
                             <AtSign className="h-4 w-4" />
                             X
+                          </Button>
+                          <Button variant="secondary" onClick={() => handleConnect('tiktok')}>
+                            <Music2 className="h-4 w-4" />
+                            TikTok
                           </Button>
                         </div>
                         <Link href="/settings/accounts">

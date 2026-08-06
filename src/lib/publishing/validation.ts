@@ -22,6 +22,7 @@ export function assertAccountUsableForContent(account: ConnectedAccount, content
 function platformLabel(platform: string): string {
   switch (platform) {
     case 'x': return 'X'
+    case 'tiktok': return 'TikTok'
     case 'instagram': return 'Instagram'
     default: return 'Facebook'
   }

@@ -57,6 +57,15 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'tiktok-terms',
+    title: 'TikTok Platform Terms',
+    paragraphs: [
+      'Connecting a TikTok account to MarketOS is subject to TikTok\'s Platform Terms and TikTok\'s Terms of Service. By connecting a TikTok account, you confirm you have the authority to authorize third-party access to that account, and that the account is eligible to receive content through the TikTok Content Posting API.',
+      'TikTok publishing is asynchronous: MarketOS uploads the video you schedule and TikTok processes it before it goes live, which can take time. Videos you publish must comply with TikTok\'s Community Guidelines, including its rules on copyright, music, and prohibited content.',
+      'TikTok may restrict publishing — for example, until the MarketOS application passes TikTok\'s app review, or if your account or content violates TikTok\'s policies. MarketOS is not responsible for resulting publishing failures. You can disconnect your TikTok account at any time from your workspace settings; disconnecting revokes MarketOS\'s access to your TikTok account.',
+    ],
+  },
+  {
     id: 'intellectual-property',
     title: 'Intellectual Property',
     paragraphs: [

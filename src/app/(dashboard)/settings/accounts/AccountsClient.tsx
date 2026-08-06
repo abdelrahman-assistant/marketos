@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import Link from 'next/link'
-import { Globe, Camera, AtSign, RefreshCw, Trash2, AlertTriangle, Plus, ArrowLeft } from 'lucide-react'
+import { Globe, Camera, AtSign, Music2, RefreshCw, Trash2, AlertTriangle, Plus, ArrowLeft } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
@@ -20,6 +20,7 @@ const PLATFORM_CONFIG: Record<ConnectedAccount['platform'], { label: string; ico
   instagram: { label: 'Instagram', icon: Camera },
   facebook: { label: 'Facebook', icon: Globe },
   x: { label: 'X', icon: AtSign },
+  tiktok: { label: 'TikTok', icon: Music2 },
 }
 
 function PlatformBadge({ platform }: { platform: ConnectedAccount['platform'] }) {
@@ -35,6 +36,7 @@ function PlatformBadge({ platform }: { platform: ConnectedAccount['platform'] })
 
 function platformConnectUrl(workspaceId: string, platform: ConnectedAccount['platform']): string {
   if (platform === 'x') return `/api/auth/x?workspace_id=${workspaceId}`
+  if (platform === 'tiktok') return `/api/auth/tiktok?workspace_id=${workspaceId}`
   return `/api/auth/meta?workspace_id=${workspaceId}&platform=${platform}`
 }
 
@@ -105,10 +107,10 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
             <Plus className="h-10 w-10 text-[var(--color-text-muted)]" />
             <p className="text-sm font-medium text-[var(--color-text-primary)]">No accounts connected</p>
             <p className="max-w-sm text-xs text-[var(--color-text-muted)]">
-              Connect a Facebook Page or Instagram Business account to schedule and publish content.
+              Connect a Facebook, Instagram, X, or TikTok account to schedule and publish content.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {(['facebook', 'instagram', 'x'] as const).map((platform) => {
+              {(['facebook', 'instagram', 'x', 'tiktok'] as const).map((platform) => {
                 const config = PLATFORM_CONFIG[platform]
                 const Icon = config.icon
                 return (
@@ -119,6 +121,9 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
                 )
               })}
             </div>
+            <p className="max-w-sm text-[11px] text-[var(--color-text-muted)]">
+              TikTok publishing requires a creator or business account and TikTok app approval.
+            </p>
           </div>
         </Card>
       ) : (
@@ -195,7 +200,7 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
           <div className="pt-2">
             <p className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">Connect another account</p>
             <div className="flex flex-wrap gap-2">
-              {(['facebook', 'instagram', 'x'] as const).map((platform) => {
+              {(['facebook', 'instagram', 'x', 'tiktok'] as const).map((platform) => {
                 const config = PLATFORM_CONFIG[platform]
                 const Icon = config.icon
                 return (

@@ -18,7 +18,7 @@ interface QuickCreateModalProps {
   onCreated: () => void
 }
 
-const PLATFORMS: Content['platform'][] = ['instagram', 'facebook']
+const PLATFORMS: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
 
 function formatForInput(date: Date) {
   const y = date.getFullYear()

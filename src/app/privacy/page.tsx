@@ -74,6 +74,27 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'tiktok-platform-data',
+    title: 'TikTok Platform Data',
+    paragraphs: [
+      'When you connect a TikTok account, TikTok authorizes us to access certain data through the TikTok OAuth 2.0 flow (Login Kit). We collect only the data required to provide publishing: your TikTok open ID, username, display name, and avatar, plus the access and refresh tokens TikTok issues under the scopes you approve.',
+      'We use TikTok data solely to publish content you schedule or approve. We do not sell it, share it with other users, or use it to track or profile you outside the Service. Access and refresh tokens are encrypted at rest and decrypted only when a publishing operation you initiate requires them, consistent with TikTok\'s Platform Terms and Privacy Policy.',
+      'TikTok video publishing processes videos through TikTok\'s servers under your privacy settings. You can revoke MarketOS\'s access to your TikTok account at any time from your workspace settings or through your TikTok account settings. Revoking access stops all access to your connected account within MarketOS.',
+    ],
+  },
+  {
+    id: 'tiktok-permissions',
+    title: 'TikTok Permissions',
+    paragraphs: [
+      'To publish on TikTok, we request the following OAuth 2.0 scopes from TikTok. Each is used only for the purpose described:',
+    ],
+    stringList: [
+      'user.info.basic — to read your TikTok profile (open ID, username, display name, and avatar) so we can identify and display your connected account.',
+      'video.upload — to upload the videos you schedule to TikTok for publishing.',
+      'video.publish — to publish the uploaded videos to your TikTok account and confirm their status.',
+    ],
+  },
+  {
     id: 'published-content',
     title: 'Published Content',
     paragraphs: [
@@ -145,6 +166,7 @@ const SECTIONS = [
       { name: 'Google', url: 'https://policies.google.com/privacy' },
       { name: 'LinkedIn', url: 'https://www.linkedin.com/legal/privacy-policy' },
       { name: 'X (Twitter)', url: 'https://x.com/privacy' },
+      { name: 'TikTok', url: 'https://www.tiktok.com/legal/page/row/privacy-policy/en' },
       { name: 'Cloudflare', url: 'https://www.cloudflare.com/privacypolicy/' },
       { name: 'Supabase', url: 'https://supabase.com/privacy' },
       { name: 'Resend', url: 'https://resend.com/privacy' },

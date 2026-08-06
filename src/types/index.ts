@@ -128,7 +128,7 @@ export interface Lead {
 export interface ConnectedAccount {
   id: string
   workspace_id: string
-  platform: 'facebook' | 'instagram' | 'x'
+  platform: 'facebook' | 'instagram' | 'x' | 'tiktok'
   account_name: string
   account_id: string
   access_token: string

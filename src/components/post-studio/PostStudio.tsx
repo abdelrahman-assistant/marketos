@@ -15,10 +15,11 @@ import { useAutosave } from '@/hooks/useAutosave'
 import { updateContent, softDeleteContent } from '@/lib/actions/content'
 import { getPublishLogsForContent, publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
 import { validateContentLength } from '@/lib/meta/client'
+import { getPlatformLabel } from '@/components/PlatformSelector'
 import { MAX_IMAGES } from './StudioEditorPanel'
 import type { Content, PublishLog, ConnectedAccount } from '@/types'
 
-const validPlatforms: Content['platform'][] = ['instagram', 'facebook']
+const validPlatforms: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
 const validStatuses: Content['status'][] = ['draft', 'scheduled', 'published']
 
 function isPlatform(v: string): v is Content['platform'] {
@@ -26,6 +27,36 @@ function isPlatform(v: string): v is Content['platform'] {
 }
 function isStatus(v: string): v is Content['status'] {
   return validStatuses.includes(v as Content['status'])
+}
+
+const X_TWEET_LIMIT = 280
+const TIKTOK_VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v)(\?|$)/i
+
+function getPublishGate(
+  platform: string,
+  caption: string,
+  mediaUrls: string[],
+  action: 'publish' | 'schedule',
+): string | null {
+  const verb = action === 'publish' ? 'publish' : 'schedule'
+
+  if (platform === 'x') {
+    if (!caption.trim()) {
+      return `Write a tweet before ${verb === 'publish' ? 'publishing' : 'scheduling'} to X.`
+    }
+    if (caption.length > X_TWEET_LIMIT) {
+      return `Tweets are limited to ${X_TWEET_LIMIT} characters. Remove ${caption.length - X_TWEET_LIMIT} more to ${verb}.`
+    }
+    return null
+  }
+
+  if (platform === 'tiktok') {
+    if (!mediaUrls || mediaUrls.length === 0 || !mediaUrls.some((u) => TIKTOK_VIDEO_EXT_REGEX.test(u))) {
+      return `TikTok requires a video (MP4, WebM, MOV, or M4V) to ${verb}.`
+    }
+  }
+
+  return null
 }
 
 interface PostStudioProps {
@@ -167,11 +198,21 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
       toast('error', 'Pick a schedule time first')
       return
     }
+    const xError = getPublishGate(platform, caption, mediaUrls, 'schedule')
+    if (xError) {
+      toast('error', xError)
+      return
+    }
     await saveWithStatus('scheduled')
-  }, [scheduledAt, saveWithStatus, toast])
+  }, [scheduledAt, saveWithStatus, toast, platform, caption, mediaUrls])
 
   const handlePublishNow = useCallback(async () => {
     if (!content || !workspaceId) return
+    const xError = getPublishGate(platform, caption, mediaUrls, 'publish')
+    if (xError) {
+      toast('error', xError)
+      return
+    }
     const lengthError = validateContentLength(platform, caption, title)
     if (lengthError) {
       toast('error', lengthError)
@@ -193,7 +234,7 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
     } finally {
       setPublishingNow(false)
     }
-  }, [content, workspaceId, platform, caption, title, currentData, handleSave, router, toast])
+  }, [content, workspaceId, platform, caption, title, currentData, handleSave, router, toast, mediaUrls])
 
   const handleDelete = useCallback(async () => {
     if (!content) return
@@ -230,7 +271,7 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
   const hasConnected = connectedAccounts.some((a) => a.status === 'connected')
   const canRunPublish = canPublish && hasConnected && (status === 'draft' || status === 'scheduled')
 
-  const platformLabel = platform === 'instagram' ? 'Instagram' : 'Facebook'
+  const platformLabel = getPlatformLabel(platform)
   const publishHint = !canPublish
     ? 'Your plan does not include publishing. Upgrade to publish posts.'
     : !hasConnected

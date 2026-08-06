@@ -19,6 +19,26 @@ const TOKEN_ERROR_CODES = [40100, 40101, 40102, 40103, 40104, 40105]
 const RATE_LIMIT_CODES = [40008, 40004]
 const PERMISSION_CODES = [40106, 40002, 43002, 43003]
 
+export const TIKTOK_CAPTION_LIMIT = 2200
+export const TIKTOK_VIDEO_MAX_SIZE_BYTES = 128 * 1024 * 1024
+export const TIKTOK_VIDEO_ALLOWED_EXTENSIONS = ['mp4', 'webm', 'mov', 'm4v']
+
+export function validateTikTokVideoUrl(url: string): string | null {
+  const cleanUrl = url.split('?')[0].toLowerCase()
+  const ext = cleanUrl.split('.').pop() || ''
+  if (!TIKTOK_VIDEO_ALLOWED_EXTENSIONS.includes(ext)) {
+    return 'TikTok requires a video file (MP4, WebM, MOV, or M4V). Images and audio-only files are not supported.'
+  }
+  return null
+}
+
+export function validateTikTokCaption(caption: string): string | null {
+  if (caption.length > TIKTOK_CAPTION_LIMIT) {
+    return `TikTok captions are limited to ${TIKTOK_CAPTION_LIMIT} characters (currently ${caption.length}).`
+  }
+  return null
+}
+
 export function parseTikTokError(body: string, status: number): TikTokClassifiedError {
   if (status === 429) {
     return {
