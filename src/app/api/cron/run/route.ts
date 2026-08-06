@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
 
   const perWorkspace = []
   let totalProcessed = 0
+  let totalDeferred = 0
   const totalErrors: string[] = []
 
   for (const workspaceId of workspaceIds) {
@@ -38,6 +39,7 @@ export async function GET(request: NextRequest) {
       const result = await processPublishingQueue(workspaceId)
       perWorkspace.push({ workspaceId, ...result })
       totalProcessed += result.processed
+      totalDeferred += result.deferred || 0
       if (result.errors) totalErrors.push(...result.errors)
     } catch (err) {
       perWorkspace.push({
@@ -52,6 +54,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     workspaces: workspaceIds.length,
     processed: totalProcessed,
+    deferred: totalDeferred,
     errors: totalErrors.slice(0, 50),
     perWorkspace,
   })

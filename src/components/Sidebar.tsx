@@ -23,6 +23,7 @@ import {
   PanelRightOpen,
   ShieldCheck,
   Bell,
+  BarChart3,
 } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 import { useMounted } from '@/lib/hooks/useMounted'
@@ -40,6 +41,7 @@ const allNavItems = [
   { href: '/strategy', label: 'Strategy', icon: Target },
   { href: '/planning', label: 'Planning', icon: ClipboardList },
   { href: '/media', label: 'Media', icon: Image },
+  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/plans', label: 'Plans', icon: CreditCard },
   { href: '/settings', label: 'Settings', icon: Settings },
   { href: '/notifications', label: 'Notifications', icon: Bell },

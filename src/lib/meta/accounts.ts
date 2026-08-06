@@ -44,22 +44,28 @@ export async function getAllAccounts(userAccessToken: string): Promise<AccountIn
     accessToken: p.access_token,
   }))
 
-  for (const page of pages) {
-    try {
-      const ig = await getPageInstagramAccount(page.id, page.access_token)
-      if (ig) {
-        accounts.push({
-          id: ig.id,
-          name: ig.name || ig.username,
-          platform: 'instagram' as const,
-          accessToken: page.access_token,
-          picture: ig.profile_picture_url,
-          instagramBusinessAccount: ig,
-        })
+  const igAccounts = await Promise.all(
+    pages.map(async (page) => {
+      try {
+        const ig = await getPageInstagramAccount(page.id, page.access_token)
+        return ig ? { page, ig } : null
+      } catch {
+        return null
       }
-    } catch {
-      // continue to next page if Instagram fetch fails
-    }
+    }),
+  )
+
+  for (const result of igAccounts) {
+    if (!result) continue
+    const { page, ig } = result
+    accounts.push({
+      id: ig.id,
+      name: ig.name || ig.username,
+      platform: 'instagram' as const,
+      accessToken: page.access_token,
+      picture: ig.profile_picture_url,
+      instagramBusinessAccount: ig,
+    })
   }
 
   return accounts

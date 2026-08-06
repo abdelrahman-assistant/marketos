@@ -10,13 +10,19 @@ import type { ConnectedAccount, Content, PublishLog } from '@/types'
 
 const MAX_RETRIES = 3
 const LOCK_TTL_SECONDS = 600
-const MAX_CONCURRENT_ACCOUNT_GROUPS = 3
+const BACKOFF_BASE_MS = 10 * 60 * 1000
+const BACKOFF_MAX_MS = 24 * 60 * 60 * 1000
+const MAX_CONCURRENT_ACCOUNT_GROUPS = Number(process.env.QUEUE_MAX_CONCURRENT_GROUPS) || 3
 const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|avi|mkv)(\?|$)/i
 
 interface QueueItemResult {
   contentId: string
-  status: 'published' | 'failed'
+  status: 'published' | 'failed' | 'skipped'
   error?: string
+}
+
+function backoffDelay(attempts: number): number {
+  return Math.min(BACKOFF_BASE_MS * 2 ** Math.max(attempts - 1, 0), BACKOFF_MAX_MS)
 }
 
 function getConnectedAccount(accounts: ConnectedAccount[], platform?: string) {
@@ -145,13 +151,18 @@ export async function processPublishingQueue(workspaceId: string) {
     const itemIds = (items as Content[]).map((item) => item.id)
     const { data: failedLogs } = await admin
       .from('publish_logs')
-      .select('content_id')
+      .select('content_id, attempted_at')
       .eq('status', 'failed')
       .in('content_id', itemIds)
+      .order('attempted_at', { ascending: false })
 
     const failedCounts = new Map<string, number>()
+    const lastFailedAt = new Map<string, number>()
     for (const log of failedLogs || []) {
-      failedCounts.set(log.content_id, (failedCounts.get(log.content_id) || 0) + 1)
+      const contentId = log.content_id
+      failedCounts.set(contentId, (failedCounts.get(contentId) || 0) + 1)
+      const time = log.attempted_at ? new Date(log.attempted_at).getTime() : 0
+      if (time > (lastFailedAt.get(contentId) || 0)) lastFailedAt.set(contentId, time)
     }
 
     const groups = new Map<string, Content[]>()
@@ -165,6 +176,20 @@ export async function processPublishingQueue(workspaceId: string) {
           error: `Skipped after ${MAX_RETRIES} failed attempts.`,
         })
         continue
+      }
+
+      const lastFailed = lastFailedAt.get(rawItem.id)
+      if (lastFailed) {
+        const delayMs = backoffDelay(failedCount)
+        const waitRemaining = lastFailed + delayMs - Date.now()
+        if (waitRemaining > 0) {
+          results.push({
+            contentId: rawItem.id,
+            status: 'skipped',
+            error: `Retry paused (exponential backoff). Next attempt in ${Math.ceil(waitRemaining / 60000)}m.`,
+          })
+          continue
+        }
       }
 
       const connectedAccount = getConnectedAccount(accounts, rawItem.platform)
@@ -460,6 +485,7 @@ export async function processPublishingQueue(workspaceId: string) {
 
     return {
       processed: results.filter((r) => r.status === 'published').length,
+      deferred: results.filter((r) => r.status === 'skipped').length,
       errors: results.filter((r) => r.status === 'failed').map((r) => r.error!).filter(Boolean),
     }
   } finally {
