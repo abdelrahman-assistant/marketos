@@ -134,7 +134,7 @@ export function Pricing() {
       <Reveal delay={250}>
         <p className="mt-8 text-center text-xs text-[var(--color-text-muted)]">
           Prices in EGP. Need a custom plan for your agency?{' '}
-          <a href="mailto:hello@marketos.com" className="font-medium text-[var(--color-primary)] hover:underline">
+          <a href="mailto:hello@marktos.online" className="font-medium text-[var(--color-primary)] hover:underline">
             Contact us
           </a>
           .

@@ -489,7 +489,7 @@ export function WorkspaceMock() {
 export function HeroPreview() {
   return (
     <div className="relative">
-      <Chrome url="app.marketos.com/calendar" className="w-full">
+      <Chrome url="app.marktos.online/calendar" className="w-full">
         <div className="flex h-[380px] sm:h-[420px]">
           <SidebarMock active="calendar" collapsed />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">

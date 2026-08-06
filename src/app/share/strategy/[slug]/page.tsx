@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getPublicStrategy, getPublicStrategyVersions } from '@/lib/actions/strategy-shares'
 import { getPlatformName } from '@/lib/platform'
+import { getAppUrl } from '@/lib/urls'
 import { ShareStrategyClient } from '@/components/strategy-studio/ShareStrategyClient'
 import '@/styles/strategy-editor.css'
 
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const platformName = await getPlatformName()
   const title = `${data.strategy.title || 'استراتيجية'} — ${data.workspace.brand_name || data.workspace.name}`
   const excerpt = extractText(data.strategy.content).slice(0, 160)
-  const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/strategy/${slug}`
+  const url = `${getAppUrl()}/share/strategy/${slug}`
 
   return {
     title,
@@ -70,13 +71,13 @@ export default async function ShareStrategyPage({ params }: Props) {
 
   const versionsData = await getPublicStrategyVersions(data.strategy.id)
   const refParam = `?ref=${data.strategy.workspace_id}`
-  const canonicalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/strategy/${slug}`
+  const canonicalUrl = `${getAppUrl()}/share/strategy/${slug}`
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: data.strategy.title || 'استراتيجية',
     author: { '@type': 'Person', name: data.authorEmail || data.workspace.brand_name || 'Owner' },
-    publisher: { '@type': 'Organization', name: platformName, url: 'https://marketos.com' },
+    publisher: { '@type': 'Organization', name: platformName, url: getAppUrl() },
     dateModified: data.strategy.updated_at,
     url: canonicalUrl,
   }

@@ -414,7 +414,7 @@ It is the exact same Share implementation used by Strategy, Planning, Calendar, 
 
 ---
 
-1. ناقص Definition of Done (مهم جدًا)
+ 1. ناقص Definition of Done (مهم جدًا)
 
 في آخر الملف أضف قسم:
 

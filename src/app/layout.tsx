@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/ui/Toast'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { PlatformProvider } from '@/components/PlatformProvider'
 import { getPlatformName } from '@/lib/platform'
+import { getAppUrl } from '@/lib/urls'
 import './globals.css'
 
 const inter = Inter({
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     'Plan, write, schedule, and publish social media content with AI-powered tools. The operating system for marketing teams.'
 
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'),
+    metadataBase: new URL(getAppUrl()),
     title: {
       default: title,
       template: `%s | ${name}`,
@@ -29,16 +30,16 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      url: 'https://marketos.com',
+      url: getAppUrl(),
       siteName: name,
       type: 'website',
-      images: '/opengraph-image',
+      images: '/opengraph.png',
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: '/opengraph-image',
+      images: '/opengraph.png',
     },
   }
 }

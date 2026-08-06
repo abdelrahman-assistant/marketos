@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getPublicPlanning, getPublicPlanningItems } from '@/lib/actions/planning-documents'
 import { getPlatformName } from '@/lib/platform'
+import { getAppUrl } from '@/lib/urls'
 import { PlanningShareClient } from '@/components/planning/PlanningShareClient'
 import type { PlanningItem } from '@/types'
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const platformName = await getPlatformName()
   const title = `Content Planning — ${data.workspace.brand_name || data.workspace.name} | ${platformName}`
-  const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/planning/${slug}`
+  const url = `${getAppUrl()}/share/planning/${slug}`
 
   return {
     title,

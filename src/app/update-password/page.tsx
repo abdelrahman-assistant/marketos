@@ -1,13 +1,40 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useActionState } from 'react'
 import { updatePassword } from '@/lib/actions/auth'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
+import { createClient } from '@/lib/supabase/client'
 
 export default function UpdatePasswordPage() {
   const [state, action, pending] = useActionState(updatePassword, undefined)
+  const [recovering, setRecovering] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    const supabase = createClient()
+
+    async function recover() {
+      try {
+        const params = new URLSearchParams(window.location.search)
+        if (params.get('code')) {
+          await supabase.auth.exchangeCodeForSession(params.get('code')!)
+        }
+        await supabase.auth.getSession()
+      } catch {
+        // session recovery is best-effort; the action will surface errors
+      } finally {
+        if (!cancelled) setRecovering(false)
+      }
+    }
+
+    recover()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
@@ -37,7 +64,7 @@ export default function UpdatePasswordPage() {
             </p>
           )}
 
-          <Button type="submit" loading={pending} className="w-full">
+          <Button type="submit" loading={pending} disabled={recovering} className="w-full">
             Update password
           </Button>
         </form>

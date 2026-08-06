@@ -17,6 +17,7 @@ export function InviteMemberModal({ workspaceId, onClose }: InviteMemberModalPro
   const [role, setRole] = useState<'editor' | 'viewer'>('editor')
   const [loading, setLoading] = useState(false)
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
+  const [sentByEmail, setSentByEmail] = useState(false)
   const [copied, setCopied] = useState(false)
   const { toast } = useToast()
 
@@ -28,8 +29,13 @@ export function InviteMemberModal({ workspaceId, onClose }: InviteMemberModalPro
     setLoading(true)
     try {
       const result = await inviteMember(workspaceId, email, role)
-      setInviteUrl(result.inviteUrl)
-      toast('success', 'Invitation created')
+      if (result.sentByEmail) {
+        setSentByEmail(true)
+        toast('success', 'Invitation sent')
+      } else {
+        setInviteUrl(result.inviteUrl)
+        toast('success', 'Invitation created')
+      }
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create invitation')
     } finally {
@@ -58,21 +64,37 @@ export function InviteMemberModal({ workspaceId, onClose }: InviteMemberModalPro
           </button>
         </div>
 
-        {inviteUrl ? (
+        {inviteUrl || sentByEmail ? (
           <div className="space-y-4">
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              Share this link with <strong className="text-[var(--color-text-primary)]">{email}</strong> to let them join:
-            </p>
-            <div className="flex items-center gap-2">
-              <input
-                readOnly
-                value={inviteUrl}
-                className="flex-1 text-xs p-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)] truncate"
-              />
-              <Button variant="secondary" onClick={handleCopy}>
-                {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
-              </Button>
-            </div>
+            {sentByEmail ? (
+              <div className="flex flex-col items-center py-2 text-center">
+                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-success)]/10">
+                  <Check className="h-6 w-6 text-[var(--color-success)]" />
+                </div>
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  Invitation email sent to{' '}
+                  <strong className="text-[var(--color-text-primary)]">{email}</strong>.
+                  They&apos;ll use the link in the email to join.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  This person already has an account. Share this link with{' '}
+                  <strong className="text-[var(--color-text-primary)]">{email}</strong> to let them join:
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    readOnly
+                    value={inviteUrl!}
+                    className="flex-1 text-xs p-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)] truncate"
+                  />
+                  <Button variant="secondary" onClick={handleCopy}>
+                    {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="flex justify-end">
               <Button variant="ghost" onClick={onClose}>Done</Button>
             </div>

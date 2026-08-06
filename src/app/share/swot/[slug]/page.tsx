@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { getShareLinkBySlug, getPublicWorkspaceBrand } from '@/lib/actions/shared-links'
 import { getPublicSwotCards } from '@/lib/actions/swot'
 import { getPlatformName } from '@/lib/platform'
+import { getAppUrl } from '@/lib/urls'
 import { SwotShareClient } from '@/components/swot/SwotShareClient'
 
 interface Props {
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const brand = await getPublicWorkspaceBrand(link.workspace_id)
   const platformName = await getPlatformName()
   const displayName = brand?.brand_name || workspaceName
-  const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/share/swot/${slug}`
+  const url = `${getAppUrl()}/share/swot/${slug}`
 
   return {
     title: `${displayName} SWOT Analysis`,

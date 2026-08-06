@@ -11,6 +11,8 @@ const NAV_LINKS = [
 const LEGAL_LINKS = [
   { href: '/privacy', label: 'Privacy Policy' },
   { href: '/terms', label: 'Terms of Service' },
+  { href: '/contact', label: 'Contact Us' },
+  { href: '/data-deletion', label: 'Data Deletion' },
 ]
 
 export function Footer() {

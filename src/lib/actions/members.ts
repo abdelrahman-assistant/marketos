@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/server'
+import { getSiteUrl } from '@/lib/urls'
 
 export type WorkspaceMember = {
   id: string
@@ -81,16 +83,25 @@ export async function getWorkspaceMembers(workspaceId: string) {
 
 export type MemberWithProfile = Awaited<ReturnType<typeof getWorkspaceMembers>>[number]
 
-export async function inviteMember(workspaceId: string, email: string, role: 'editor' | 'viewer') {
+export type InviteMemberResult =
+  | { sentByEmail: true; inviteUrl?: never }
+  | { sentByEmail: false; inviteUrl: string }
+
+export async function inviteMember(
+  workspaceId: string,
+  email: string,
+  role: 'editor' | 'viewer',
+): Promise<InviteMemberResult> {
   const { supabase, user } = await requireWorkspaceAccess(workspaceId, 'owner')
 
-  if (!email || !email.includes('@')) throw new Error('Valid email is required')
+  const normalizedEmail = email.trim().toLowerCase()
+  if (!normalizedEmail || !normalizedEmail.includes('@')) throw new Error('Valid email is required')
 
   const { data: existing } = await supabase
     .from('workspace_members')
     .select('id, email, user_id, accepted_at')
     .eq('workspace_id', workspaceId)
-    .or(`email.eq.${email},user_id.eq.${email}`)
+    .or(`email.eq.${normalizedEmail},user_id.eq.${normalizedEmail}`)
     .maybeSingle()
 
   if (existing) {
@@ -98,13 +109,25 @@ export async function inviteMember(workspaceId: string, email: string, role: 'ed
     throw new Error('An invitation has already been sent to this email')
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  const admin = createAdminClient()
+
+  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(normalizedEmail, {
+    redirectTo: `${getSiteUrl()}/accept-invite`,
+    data: { invited_by: user.id, invited_role: role },
+  })
+
+  const userAlreadyExists =
+    inviteError && (inviteError.code === 'user_already_exists' || /already been registered/i.test(inviteError.message))
+
+  if (inviteError && !userAlreadyExists) {
+    throw new Error(inviteError.message)
+  }
 
   const { data: invite, error } = await supabase
     .from('workspace_members')
     .insert({
       workspace_id: workspaceId,
-      email,
+      email: normalizedEmail,
       role,
       invite_token: crypto.randomUUID(),
     })
@@ -113,28 +136,76 @@ export async function inviteMember(workspaceId: string, email: string, role: 'ed
 
   if (error) throw new Error(error.message)
 
-  const inviteUrl = `${baseUrl}/accept-invite?token=${invite.invite_token}`
-
   revalidatePath('/settings')
-  return { inviteUrl, token: invite.invite_token }
+
+  if (userAlreadyExists) {
+    const baseUrl = getSiteUrl()
+    const inviteUrl = `${baseUrl}/accept-invite?token=${invite.invite_token}`
+    return { sentByEmail: false, inviteUrl }
+  }
+
+  return { sentByEmail: true }
 }
 
-export async function acceptInvite(token: string) {
+export interface InviteContext {
+  workspaceId: string
+  workspaceName: string
+  role: 'editor' | 'viewer'
+  email: string
+}
+
+export async function getInviteContext(token: string | null): Promise<InviteContext | null> {
   const { supabase, user } = await requireUser()
 
-  const { data: invite, error: fetchError } = await supabase
+  const { data: invite } = await supabase
     .from('workspace_members')
-    .select('*')
-    .eq('invite_token', token)
+    .select('*, workspaces!inner(name)')
+    .order('invited_at', { ascending: true })
+    .limit(1)
+    .is('accepted_at', null)
+    .eq('email', user.email)
     .maybeSingle()
 
+  if (!invite || (token && invite.invite_token !== token)) {
+    return null
+  }
+
+  if (invite.email && invite.email.toLowerCase() !== (user.email || '').toLowerCase()) {
+    return null
+  }
+
+  return {
+    workspaceId: invite.workspace_id,
+    workspaceName: invite.workspaces?.name || 'a workspace',
+    role: invite.role,
+    email: invite.email || user.email || '',
+  }
+}
+
+export async function acceptInvite(token: string | null): Promise<{ workspaceId: string }> {
+  const { supabase, user } = await requireUser()
+
+  const query = supabase
+    .from('workspace_members')
+    .select('*')
+    .order('invited_at', { ascending: true })
+
+  if (token) {
+    query.eq('invite_token', token)
+  } else {
+    query.eq('email', user.email).is('accepted_at', null)
+  }
+
+  const { data: invites, error: fetchError } = await query.limit(1)
+
   if (fetchError) throw new Error(fetchError.message)
+  const invite = invites?.[0]
   if (!invite) throw new Error('Invite not found')
   if (invite.accepted_at) throw new Error('Invite has already been accepted')
   if (invite.user_id && invite.user_id !== user.id) throw new Error('This invite was sent to a different user')
 
   const userEmail = user.email
-  if (invite.email && invite.email !== userEmail) {
+  if (invite.email && invite.email.toLowerCase() !== (userEmail || '').toLowerCase()) {
     throw new Error(`This invite was sent to ${invite.email}, but you are logged in as ${userEmail}`)
   }
 

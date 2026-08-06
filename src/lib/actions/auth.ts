@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { getSiteUrl, getSafeRedirect } from '@/lib/urls'
 
 async function requireUser() {
   const cookieStore = await cookies()
@@ -92,18 +93,26 @@ export async function signup(_prevState: { error?: string; success?: string } | 
     metadata.referred_by = ref
   }
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: metadata },
+    options: {
+      data: metadata,
+      emailRedirectTo: `${getSiteUrl()}/auth/callback`,
+    },
   })
 
   if (error) {
     return { error: error.message }
   }
 
+  if (!data.session) {
+    redirect('/verify-email')
+  }
+
+  const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace/create')
   revalidatePath('/', 'layout')
-  redirect('/workspace/create')
+  redirect(redirectTarget)
 }
 
 export async function login(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
@@ -127,8 +136,9 @@ export async function login(_prevState: { error?: string; success?: string } | u
     return { error: error.message }
   }
 
+  const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace')
   revalidatePath('/', 'layout')
-  redirect('/workspace')
+  redirect(redirectTarget)
 }
 
 export async function resetPassword(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
@@ -142,7 +152,7 @@ export async function resetPassword(_prevState: { error?: string; success?: stri
   }
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/update-password`,
+    redirectTo: `${getSiteUrl()}/update-password`,
   })
 
   if (error) {
@@ -168,7 +178,7 @@ export async function updatePassword(_prevState: { error?: string; success?: str
     return { error: error.message }
   }
 
-  redirect('/')
+  redirect('/login?reset=success')
 }
 
 export async function signout() {

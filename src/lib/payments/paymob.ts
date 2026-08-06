@@ -99,7 +99,7 @@ export async function createPaymentIntent(planName: string, userEmail?: string, 
     order_id: order.id,
     billing_data: {
       apartment: 'NA',
-      email: userEmail || 'no-reply@marketos.com',
+      email: userEmail || 'no-reply@marktos.online',
       floor: 'NA',
       first_name: userName || 'MarketOS',
       street: 'NA',

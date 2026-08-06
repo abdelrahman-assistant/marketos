@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getShareLinkBySlug, getPublicContent, getPublicWorkspaceBrand } from '@/lib/actions/shared-links'
+import { getAppUrl } from '@/lib/urls'
 import { PublicCalendarClient } from './[slug]/PublicCalendarClient'
 import { getPlatformName } from '@/lib/platform'
 import '@/styles/calendar.css'
@@ -18,7 +19,7 @@ export async function publicCalendarMetadata(slug: string, basePath: string): Pr
   const displayName = brand?.brand_name || workspaceName
   const title = `${displayName} Content Calendar`
   const description = `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with ${platformName}.`
-  const url = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}${basePath}/${slug}`
+  const url = `${getAppUrl()}${basePath}/${slug}`
   const ogImages = brand?.logo_url
     ? [{ url: brand.logo_url, width: 200, height: 200, alt: displayName }]
     : undefined
@@ -64,7 +65,7 @@ export async function PublicCalendarView({ slug, basePath }: { slug: string; bas
   const displayName = brand?.brand_name || workspaceName
   const platformName = await getPlatformName()
   const refParam = `?ref=${link.workspace_id}`
-  const canonicalUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}${basePath}/${slug}`
+  const canonicalUrl = `${getAppUrl()}${basePath}/${slug}`
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -74,7 +75,7 @@ export async function PublicCalendarView({ slug, basePath }: { slug: string; bas
     publisher: {
       '@type': 'Organization',
       name: platformName,
-      url: 'https://marketos.com',
+      url: getAppUrl(),
     },
     url: canonicalUrl,
   }

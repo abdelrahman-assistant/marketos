@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { getAppUrl } from '@/lib/urls'
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/content', '/calendar', '/settings', '/api/'],
       },
     ],
-    sitemap: `${process.env.NEXT_PUBLIC_APP_URL || 'https://marketos.com'}/sitemap.xml`,
+    sitemap: `${getAppUrl()}/sitemap.xml`,
   }
 }

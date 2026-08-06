@@ -1,9 +1,8 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
 import { signup } from '@/lib/actions/auth'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -12,11 +11,13 @@ import { Card } from '@/components/ui/Card'
 function RegisterForm() {
   const searchParams = useSearchParams()
   const ref = searchParams.get('ref') || ''
+  const redirectTarget = searchParams.get('redirect') || ''
   const [state, action, pending] = useActionState(signup, undefined)
 
   return (
     <form action={action} className="space-y-4">
       {ref && <input type="hidden" name="ref" value={ref} />}
+      {redirectTarget && <input type="hidden" name="redirect" value={redirectTarget} />}
       <Input
         label="Display name"
         name="displayName"
