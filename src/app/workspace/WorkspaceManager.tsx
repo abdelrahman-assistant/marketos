@@ -132,7 +132,7 @@ export function WorkspaceManager({ initialWorkspaces }: { initialWorkspaces: Wor
   }
 
   return (
-    <div>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Workspaces</h1>
@@ -182,9 +182,17 @@ export function WorkspaceManager({ initialWorkspaces }: { initialWorkspaces: Wor
                     <h3 className="text-sm font-semibold text-[var(--color-text-primary)] truncate">
                       {workspace.name}
                     </h3>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      {workspace.posts_count} posts
-                    </p>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-xs text-[var(--color-text-muted)]">
+                        {workspace.members_count} member{workspace.members_count === 1 ? '' : 's'}
+                      </span>
+                      <span className="text-xs text-[var(--color-text-muted)]">
+                        {workspace.tasks_count} open task{workspace.tasks_count === 1 ? '' : 's'}
+                      </span>
+                      <span className="text-xs text-[var(--color-text-muted)]">
+                        {workspace.posts_count} post{workspace.posts_count === 1 ? '' : 's'}
+                      </span>
+                    </div>
                   </div>
                   <div className="flex items-center gap-1">
                     <button

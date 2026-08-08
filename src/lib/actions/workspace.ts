@@ -17,6 +17,8 @@ export interface WorkspaceManagementData {
   created_at: string
   updated_at: string
   posts_count: number
+  members_count: number
+  tasks_count: number
   platforms: string[]
   last_activity: string
 }
@@ -120,17 +122,23 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
 
   const ids = workspaces.map((w) => w.id)
 
-  const [{ data: contentRows }, { data: platformRows }] = await Promise.all([
-    supabase
-      .from('content')
-      .select('workspace_id, updated_at, created_at')
-      .in('workspace_id', ids)
-      .is('deleted_at', null),
-    supabase
-      .from('connected_accounts')
-      .select('workspace_id, platform')
-      .in('workspace_id', ids),
-  ])
+  const [{ data: contentRows }, { data: platformRows }, { data: memberRows }] =
+    await Promise.all([
+      supabase
+        .from('content')
+        .select('workspace_id, updated_at, created_at')
+        .in('workspace_id', ids)
+        .is('deleted_at', null),
+      supabase
+        .from('connected_accounts')
+        .select('workspace_id, platform')
+        .in('workspace_id', ids),
+      supabase
+        .from('workspace_members')
+        .select('workspace_id')
+        .in('workspace_id', ids)
+        .not('accepted_at', 'is', null),
+    ])
 
   const byWorkspace = new Map<string, { posts: number; lastActivity: string }>()
   for (const w of workspaces) {
@@ -142,6 +150,11 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
     entry.posts += 1
     const activity = c.updated_at || c.created_at
     if (activity > entry.lastActivity) entry.lastActivity = activity
+  }
+
+  const membersByWorkspace = new Map<string, number>()
+  for (const m of (memberRows as { workspace_id: string }[]) || []) {
+    membersByWorkspace.set(m.workspace_id, (membersByWorkspace.get(m.workspace_id) || 0) + 1)
   }
 
   const platformsByWorkspace = new Map<string, Set<string>>()
@@ -159,6 +172,8 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
       created_at: w.created_at,
       updated_at: w.updated_at,
       posts_count: stats?.posts || 0,
+      members_count: membersByWorkspace.get(w.id) || 0,
+      tasks_count: 0,
       platforms: [...(platformsByWorkspace.get(w.id) || [])],
       last_activity: stats?.lastActivity || w.created_at,
     }
