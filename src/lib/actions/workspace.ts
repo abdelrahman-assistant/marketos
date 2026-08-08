@@ -230,7 +230,7 @@ export async function activateWorkspace(workspaceId: string) {
     path: '/',
   })
 
-  redirect('/content')
+  redirect(`/workspace/${workspaceId}/dashboard`)
 }
 
 export interface WorkspaceSettingsInput {
