@@ -46,9 +46,8 @@ const SECTIONS = [
     stringList: [
       'pages_show_list — to list the Facebook Pages you manage so you can choose where to publish.',
       'pages_manage_posts — to create and publish posts on the Facebook Page you select.',
-      'publish_video — to upload and publish video content to Facebook and Instagram.',
-      'instagram_basic — to read your Instagram business account information (ID, username, and profile picture).',
-      'instagram_content_publish — to publish images and videos to the Instagram account you connect.',
+      'instagram_business_basic — to read your Instagram business account information (ID, username, and profile picture).',
+      'instagram_business_content_publish — to publish images and videos to the Instagram account you connect.',
     ],
   },
   {

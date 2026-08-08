@@ -34,7 +34,7 @@ interface SettingsClientProps {
   current: CurrentPlanInfo
   allPlans: Plan[]
   workspaceId: string | null
-  connectedAccounts: ConnectedAccount[]
+  connectedAccounts: Omit<ConnectedAccount, 'access_token' | 'refresh_token'>[]
   publishLogs: PublishLog[]
   canPublish: boolean
   subscription: Subscription

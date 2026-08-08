@@ -183,11 +183,11 @@ MarketOS currently has **partial Meta (Facebook/Instagram) integration** with a 
 
 ### Scopes Requested
 ```
-pages_show_list,pages_manage_posts,publish_video,instagram_basic,instagram_content_publish
+pages_show_list,pages_manage_posts,instagram_business_basic,instagram_business_content_publish
 ```
 **Status: WARNING**
 - Missing `pages_read_engagement` for reading insights
-- `publish_video` may not be needed for all use cases
+- Deprecated scopes (`publish_video`, `instagram_basic`, `instagram_content_publish`) removed 2026-08-07; Instagram short-form scopes renamed to `instagram_business_*`
 
 ### File Paths
 | Component | Path | Lines |
@@ -446,9 +446,8 @@ We use these permissions for the following purposes:
 - `pages_show_list`: Display your available Pages to connect
 - `pages_manage_posts`: Create, edit, and delete posts on your Page
 - `pages_read_engagement`: Read post insights and engagement metrics
-- `publish_video`: Upload and publish videos to your Page
-- `instagram_basic`: Access your Instagram Business account information
-- `instagram_content_publish`: Publish content to your Instagram Business account
+- `instagram_business_basic`: Access your Instagram Business account information
+- `instagram_business_content_publish`: Publish content to your Instagram Business account
 
 Your access tokens are stored securely and used only to perform publishing actions you initiate. We never post to your accounts without your explicit action.
 
@@ -544,9 +543,8 @@ By connecting, you agree to our Terms of Service and Privacy Policy.
 | `pages_show_list` | Display your available Pages | Shown in connection flow for selection |
 | `pages_read_engagement` | Access post insights | Display engagement metrics in dashboard |
 | `pages_manage_posts` | Create and manage posts | Publish scheduled content to your Page |
-| `publish_video` | Upload video content | Publish video posts to your Page |
-| `instagram_basic` | Access Instagram Business info | Display connected Instagram account details |
-| `instagram_content_publish` | Publish to Instagram | Publish images and videos to Instagram |
+| `instagram_business_basic` | Access Instagram Business info | Display connected Instagram account details |
+| `instagram_business_content_publish` | Publish to Instagram | Publish images and videos to Instagram |
 
 #### X/Twitter
 
@@ -592,9 +590,8 @@ You can disconnect at any time from Settings > Publishing > Connected Accounts.
 | Meta | `pages_show_list` | Display available Pages for connection | src/lib/meta/accounts.ts:7-18 | YES - App Review |
 | Meta | `pages_read_engagement` | Access post insights and metrics | NOT USED | YES - Add for analytics |
 | Meta | `pages_manage_posts` | Create, edit, delete posts | src/lib/meta/publish.ts:38-93 | YES - App Review |
-| Meta | `publish_video` | Upload and publish videos | src/lib/meta/publish.ts:16-36 | YES - App Review |
-| Meta | `instagram_basic` | Access Instagram Business account info | src/lib/meta/accounts.ts:20-36 | YES - App Review |
-| Meta | `instagram_content_publish` | Publish content to Instagram | src/lib/meta/publish.ts:95-143 | YES - App Review |
+| Meta | `instagram_business_basic` | Access Instagram Business account info | src/lib/meta/accounts.ts:20-36 | YES - App Review |
+| Meta | `instagram_business_content_publish` | Publish content to Instagram | src/lib/meta/publish.ts:95-143 | YES - App Review |
 | X/Twitter | `tweet.read` | Read tweets for verification | NOT IMPLEMENTED | YES - App Review |
 | X/Twitter | `tweet.write` | Create tweets | NOT IMPLEMENTED | YES - App Review |
 | X/Twitter | `users.read` | Access user profile | NOT IMPLEMENTED | YES - App Review |

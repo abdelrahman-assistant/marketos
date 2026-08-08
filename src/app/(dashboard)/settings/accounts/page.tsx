@@ -34,15 +34,27 @@ export default async function AccountsPage() {
     workspaceId = memberWorkspaces?.[0]?.workspace_id || null
   }
 
-  const [accounts, planInfo] = await Promise.all([
+  const [rawAccounts, planInfo] = await Promise.all([
     workspaceId ? getConnectedAccounts(workspaceId) : Promise.resolve([]),
     getCurrentPlanInfo(),
   ])
 
+  const initialAccounts = rawAccounts.map((a) => ({
+    id: a.id,
+    workspace_id: a.workspace_id,
+    platform: a.platform,
+    account_name: a.account_name,
+    account_id: a.account_id,
+    token_expires_at: a.token_expires_at,
+    status: a.status,
+    created_at: a.created_at,
+    updated_at: a.updated_at,
+  }))
+
   return (
     <AccountsClient
       workspaceId={workspaceId}
-      initialAccounts={accounts}
+      initialAccounts={initialAccounts}
       canPublish={planInfo.plan.has_publishing}
     />
   )

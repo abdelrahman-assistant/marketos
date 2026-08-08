@@ -8,7 +8,10 @@ const OAUTH_URL = `https://www.facebook.com/${API_VERSION}/dialog/oauth`
 function getAppCredentials() {
   const appId = process.env.META_APP_ID
   const appSecret = process.env.META_APP_SECRET
-  if (!appId || !appSecret) throw new Error('META_APP_ID and META_APP_SECRET must be set')
+  if (!appId || !appSecret) {
+    const missing = [appId ? null : 'META_APP_ID', appSecret ? null : 'META_APP_SECRET'].filter(Boolean).join(' and ')
+    throw new Error(`Missing Meta app credentials: ${missing} not set in the server environment. Set them with: wrangler secret put ${missing}`)
+  }
   return { appId, appSecret }
 }
 
@@ -18,7 +21,7 @@ export function getAuthorizationUrl(redirectUri: string, state: string): string 
     client_id: appId,
     redirect_uri: redirectUri,
     state,
-    scope: 'pages_show_list,pages_manage_posts,publish_video,instagram_basic,instagram_content_publish',
+    scope: 'pages_show_list,pages_manage_posts,instagram_business_basic,instagram_business_content_publish',
     response_type: 'code',
   })
   return `${OAUTH_URL}?${params.toString()}`
@@ -27,11 +30,15 @@ export function getAuthorizationUrl(redirectUri: string, state: string): string 
 export async function exchangeCodeForToken(code: string, redirectUri: string): Promise<MetaTokenResponse> {
   const { appId, appSecret } = getAppCredentials()
 
-  const res = await fetchWithTimeout(`${GRAPH_URL}/oauth/access_token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ client_id: appId, client_secret: appSecret, redirect_uri: redirectUri, code }),
+  const params = new URLSearchParams({
+    client_id: appId,
+    client_secret: appSecret,
+    grant_type: 'authorization_code',
+    redirect_uri: redirectUri,
+    code,
   })
+
+  const res = await fetchWithTimeout(`${GRAPH_URL}/oauth/access_token?${params.toString()}`)
 
   if (!res.ok) {
     const text = await res.text()
@@ -57,7 +64,16 @@ export async function exchangeShortLivedForLongLived(shortLivedToken: string): P
 }
 
 export async function refreshToken(token: string): Promise<MetaTokenResponse> {
-  const res = await fetchWithTimeout(`${GRAPH_URL}/oauth/access_token?grant_type=fb_exchange_token&fb_exchange_token=${token}`)
+  const { appId, appSecret } = getAppCredentials()
+
+  const params = new URLSearchParams({
+    grant_type: 'fb_exchange_token',
+    client_id: appId,
+    client_secret: appSecret,
+    fb_exchange_token: token,
+  })
+
+  const res = await fetchWithTimeout(`${GRAPH_URL}/oauth/access_token?${params.toString()}`)
 
   if (!res.ok) {
     const text = await res.text()

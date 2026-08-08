@@ -4,6 +4,7 @@ import { getRateLimitDelay, trackPlatformCall, retryWithBackoff, sleep } from '@
 
 const API_VERSION = process.env.META_API_VERSION || 'v22.0'
 const GRAPH_URL = `https://graph.facebook.com/${API_VERSION}`
+const VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v|avi|mkv)(\?|$)/i
 
 async function graphRequest(
   platform: 'facebook' | 'instagram',
@@ -55,8 +56,9 @@ async function uploadFacebookPhoto(
   pageAccessToken: string,
   url: string,
   caption?: string,
+  published = true,
 ): Promise<{ id: string }> {
-  const body: Record<string, unknown> = { url, access_token: pageAccessToken }
+  const body: Record<string, unknown> = { url, access_token: pageAccessToken, published }
   if (caption) body.caption = caption
 
   const res = await graphRequest('facebook', `${GRAPH_URL}/${pageId}/photos`, {
@@ -102,7 +104,7 @@ export async function publishToFacebook(
 
     const uploaded: { id: string }[] = []
     for (const url of images) {
-      uploaded.push(await uploadFacebookPhoto(pageId, pageAccessToken, url))
+      uploaded.push(await uploadFacebookPhoto(pageId, pageAccessToken, url, undefined, false))
     }
 
     const res = await graphRequest('facebook', `${GRAPH_URL}/${pageId}/feed`, {
@@ -141,12 +143,20 @@ export async function publishToInstagram(
       return { success: false, error: 'Instagram requires media (image or video) to publish', errorType: 'media_error', retryable: false }
     }
 
+    const isVideo = mediaType === 'VIDEO' || mediaType === 'REELS' || (!mediaType && VIDEO_EXT_REGEX.test(mediaUrl))
+    const effectiveType = mediaType === 'REELS' ? 'REELS' : isVideo ? 'VIDEO' : 'IMAGE'
+
     const body: Record<string, unknown> = {
-      image_url: mediaUrl,
       caption,
       access_token: pageAccessToken,
     }
-    if (mediaType) body.media_type = mediaType
+    if (isVideo) {
+      body.video_url = mediaUrl
+      body.media_type = effectiveType
+    } else {
+      body.image_url = mediaUrl
+      if (mediaType) body.media_type = mediaType
+    }
 
     const containerRes = await graphRequest('instagram', `${GRAPH_URL}/${instagramAccountId}/media`, {
       method: 'POST',

@@ -12,7 +12,7 @@ import type { ConnectedAccount } from '@/types'
 
 interface AccountsClientProps {
   workspaceId: string | null
-  initialAccounts: ConnectedAccount[]
+  initialAccounts: Omit<ConnectedAccount, 'access_token' | 'refresh_token'>[]
   canPublish: boolean
 }
 

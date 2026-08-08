@@ -13,7 +13,7 @@
 ## Task 9.2: Meta OAuth Integration
 
 - Register app in Meta Developers
-- Create Facebook Login app with publish_pages, pages_manage_posts, instagram_basic permissions
+- Create Facebook Login app with pages_show_list, pages_manage_posts, instagram_business_basic, instagram_business_content_publish permissions
 - Build OAuth redirect flow:
   - `/api/auth/meta` → redirects to Meta OAuth dialog
   - `/api/auth/meta/callback` → exchanges code for short-lived token

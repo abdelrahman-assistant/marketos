@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { exchangeCodeForToken, exchangeShortLivedForLongLived, getUserPages as getPages } from '@/lib/meta/client'
+import { exchangeCodeForToken, exchangeShortLivedForLongLived, getUserPages as getPages, getPageInstagramAccount } from '@/lib/meta/client'
 import { storeConnectedAccount } from '@/lib/actions/publishing'
 
 const STATE_REGEX = /^[a-f0-9]{32}$/i
@@ -86,17 +86,43 @@ export async function GET(request: NextRequest) {
     }
 
     const expiresAt = expires_in ? new Date(Date.now() + expires_in * 1000).toISOString() : null
-    const account = accounts[0]
 
-    await storeConnectedAccount({
-      workspace_id: workspaceId,
-      platform,
-      account_name: account.name,
-      account_id: account.id,
-      access_token: account.access_token,
-      token_expires_at: expiresAt,
-      refresh_token: refresh_token || null,
-    })
+    if (platform === 'facebook') {
+      for (const page of accounts) {
+        await storeConnectedAccount({
+          workspace_id: workspaceId,
+          platform,
+          account_name: page.name,
+          account_id: page.id,
+          access_token: page.access_token,
+          token_expires_at: expiresAt,
+          refresh_token: refresh_token || null,
+        })
+      }
+    } else {
+      let stored = 0
+      for (const page of accounts) {
+        try {
+          const igAccount = await getPageInstagramAccount(page.id, page.access_token)
+          if (!igAccount) continue
+          await storeConnectedAccount({
+            workspace_id: workspaceId,
+            platform: 'instagram',
+            account_name: igAccount.name || igAccount.username,
+            account_id: igAccount.id,
+            access_token: page.access_token,
+            token_expires_at: expiresAt,
+            refresh_token: refresh_token || null,
+          })
+          stored++
+        } catch {
+          // page without a linked Instagram Business account
+        }
+      }
+      if (stored === 0) {
+        return NextResponse.redirect(new URL('/settings?meta=noig', request.url))
+      }
+    }
 
     const response = NextResponse.redirect(new URL('/settings?meta=connected', request.url))
     response.cookies.delete('meta_oauth_state')

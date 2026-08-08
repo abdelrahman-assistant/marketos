@@ -36,13 +36,25 @@ export default async function SettingsPage() {
 
   const role = workspaceId ? await getWorkspaceRole(workspaceId) : null
 
-  const [current, allPlans, connectedAccounts, publishLogs, referralCount] = await Promise.all([
+  const [current, allPlans, rawConnectedAccounts, publishLogs, referralCount] = await Promise.all([
     getCurrentPlanInfo(),
     getPlans(),
     workspaceId ? getConnectedAccounts(workspaceId) : Promise.resolve([]),
     workspaceId ? getPublishLogsByWorkspace(workspaceId) : Promise.resolve([]),
     workspaceId ? getReferralCount(workspaceId) : Promise.resolve(0),
   ])
+
+  const connectedAccounts = rawConnectedAccounts.map((a) => ({
+    id: a.id,
+    workspace_id: a.workspace_id,
+    platform: a.platform,
+    account_name: a.account_name,
+    account_id: a.account_id,
+    token_expires_at: a.token_expires_at,
+    status: a.status,
+    created_at: a.created_at,
+    updated_at: a.updated_at,
+  }))
 
   return (
     <SettingsClient

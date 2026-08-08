@@ -28,7 +28,7 @@ function platformLabel(platform: string): string {
   }
 }
 
-export function getAccountExpiryLabel(account: ConnectedAccount): {
+export function getAccountExpiryLabel(account: Pick<ConnectedAccount, 'token_expires_at'>): {
   state: 'expired' | 'expiring' | 'ok'
   message: string
 } | null {
