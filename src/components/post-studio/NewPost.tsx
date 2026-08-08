@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { PenSquare } from 'lucide-react'
 import { createContent } from '@/lib/actions/content'
 import { useToast } from '@/components/ui/Toast'
+import { wsContentPath, wsPath } from '@/lib/workspace-paths'
 
 export function NewPost({ workspaceId }: { workspaceId: string | null }) {
   const router = useRouter()
@@ -15,12 +16,12 @@ export function NewPost({ workspaceId }: { workspaceId: string | null }) {
     let cancelled = false
     createContent(workspaceId)
       .then((content) => {
-        if (!cancelled) router.replace(`/content/${content.id}`)
+        if (!cancelled) router.replace(wsContentPath(workspaceId, content.id))
       })
       .catch(() => {
         if (!cancelled) {
           toast('error', 'Failed to create content')
-          router.replace('/content')
+          router.replace(wsPath(workspaceId, 'content'))
         }
       })
     return () => {

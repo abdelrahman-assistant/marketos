@@ -23,6 +23,7 @@ import {
   createStrategyShare, revokeStrategyShare, getStrategyShare,
 } from '@/lib/actions/strategy-shares'
 import { createTemplate } from '@/lib/actions/strategy-templates'
+import { wsPath } from '@/lib/workspace-paths'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import {
   listStrategyComments, addStrategyComment, resolveStrategyComment,
@@ -265,12 +266,14 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
       await saveNow()
       await saveStrategyDraft(strategyId)
       toast('success', 'Strategy saved as draft')
-      router.push('/strategy')
+      router.push(wsPath(workspaceId, 'strategy'))
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to save strategy')
       setSaving(false)
     }
-  }, [strategyId, router, toast, saveNow])
+  }, [
+    strategyId, router, toast, saveNow, workspaceId,
+  ])
 
   const handleSave = useCallback(async () => {
     setSavingNow(true)
@@ -523,7 +526,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     <div className="flex h-[calc(100vh-7rem)] flex-col -mx-4 sm:-mx-6 lg:-mx-8">
       <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/80 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-8">
         <button
-          onClick={() => router.push('/strategy')}
+          onClick={() => router.push(wsPath(workspaceId, 'strategy'))}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />

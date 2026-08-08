@@ -14,6 +14,7 @@ import {
 } from '@/lib/actions/strategy-templates'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import type { StrategyTemplate } from '@/types'
+import { wsPath, wsStrategyPath } from '@/lib/workspace-paths'
 
 interface TemplatesGalleryProps {
   workspaceId: string
@@ -70,7 +71,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
       try {
         const strategy = await createStrategyFromTemplate(workspaceId, t.id)
         toast('success', `Created strategy from template ${t.name}`)
-        router.push(`/strategy/${strategy.id}`)
+        router.push(wsStrategyPath(workspaceId, strategy.id))
       } catch (err) {
         toast('error', err instanceof Error ? err.message : 'Failed to create strategy')
         setUsingId(null)
@@ -164,7 +165,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => router.push('/strategy')}
+            onClick={() => router.push(wsPath(workspaceId, 'strategy'))}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />

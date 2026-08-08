@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { getContents, createContent, softDeleteContent, restoreContent } from '@/lib/actions/content'
+import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
 
 const PAGE_SIZE = 12
@@ -90,7 +91,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
     if (!workspaceId) return
     try {
       const newContent = await createContent(workspaceId)
-      router.push(`/content/${newContent.id}`)
+      router.push(wsContentPath(workspaceId, newContent.id))
     } catch {
       toast('error', 'Failed to create content')
     }
@@ -206,7 +207,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
                 key={item.id}
                 content={item}
                 canManage={role !== 'viewer'}
-                onOpen={() => router.push(`/content/${item.id}`)}
+                onOpen={() => router.push(wsContentPath(workspaceId, item.id))}
                 onDelete={() => handleDelete(item.id)}
               />
             ))}

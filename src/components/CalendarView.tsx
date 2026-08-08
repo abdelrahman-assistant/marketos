@@ -24,6 +24,7 @@ import {
 } from '@/lib/actions/content'
 import { listPlanningItemsInRange, updatePlanningItem } from '@/lib/actions/planning'
 import { publishSingleItem, getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
+import { wsContentPath, wsPlanningPath } from '@/lib/workspace-paths'
 import { getWorkspaces } from '@/lib/actions/workspace'
 import { contentToEvent, planningToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
 import type { Content, ConnectedAccount, PlanningItem, PublishLog, Workspace } from '@/types'
@@ -128,15 +129,15 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
     const planning = arg.event.extendedProps.planningItem
     if (planning) {
       if (planning.content_id) {
-        router.push(`/content/${planning.content_id}`)
+        router.push(wsContentPath(workspaceId, planning.content_id))
       } else {
-        router.push(`/planning/${planning.document_id}`)
+        router.push(wsPlanningPath(workspaceId, planning.document_id))
       }
       return
     }
     const content = arg.event.extendedProps.content
     if (content) setSelectedContent(content)
-  }, [router])
+  }, [router, workspaceId])
 
   const handleEventDrop = useCallback(async (arg: any) => {
     const eventId = arg.event.id
@@ -316,7 +317,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
     canPublish,
     hasConnectedAccount,
     onEdit: () => {
-      if (selectedContent) router.push(`/content/${selectedContent.id}`)
+      if (selectedContent) router.push(wsContentPath(workspaceId, selectedContent.id))
     },
     onPublishNow: handlePublishNow,
     publishingNow: !!publishingMeta,
@@ -523,7 +524,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
             {dayPlanningItems.map((p) => (
               <button
                 key={p.id}
-                onClick={() => router.push(p.content_id ? `/content/${p.content_id}` : `/planning/${p.document_id}`)}
+                onClick={() => router.push(p.content_id ? wsContentPath(workspaceId, p.content_id) : wsPlanningPath(workspaceId, p.document_id))}
                 className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-dashed border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
               >
                 <div className="h-20 w-20 rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] flex items-center justify-center shrink-0">

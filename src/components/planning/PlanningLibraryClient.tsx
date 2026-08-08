@@ -15,6 +15,7 @@ import {
   renamePlanningDocument, deletePlanningDocument,
 } from '@/lib/actions/planning-documents'
 import { PLANNING_TEMPLATES } from '@/lib/planning-templates'
+import { wsPlanningPath } from '@/lib/workspace-paths'
 import { PlatformIcon } from '@/components/PlatformIcon'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
 
@@ -151,7 +152,7 @@ export function PlanningLibraryClient({
         })
         toast('success', 'Planning document created')
         setCreateOpen(false)
-        router.push(`/planning/${doc.id}`)
+        router.push(wsPlanningPath(workspaceId, doc.id))
       } catch (err) {
         toast('error', err instanceof Error ? err.message : 'Failed to create planning document')
       } finally {
@@ -276,7 +277,7 @@ export function PlanningLibraryClient({
               <div
                 key={doc.id}
                 className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] hover:border-[var(--color-primary)]/40"
-                onClick={() => router.push(`/planning/${doc.id}`)}
+                onClick={() => router.push(wsPlanningPath(workspaceId, doc.id))}
               >
                 {/* Cover color */}
                 <div
@@ -320,7 +321,7 @@ export function PlanningLibraryClient({
                       </button>
                       {menuFor === doc.id && (
                         <div className="absolute right-0 top-8 z-20 w-44 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
-                          <MenuAction label="Open" icon={FileText} onClick={() => router.push(`/planning/${doc.id}`)} />
+                          <MenuAction label="Open" icon={FileText} onClick={() => router.push(wsPlanningPath(workspaceId, doc.id))} />
                           <MenuAction label="Duplicate" icon={Copy} onClick={() => handleDuplicate(doc.id)} />
                           <MenuAction label="Rename" icon={Pencil} onClick={() => setRenameFor(doc)} />
                           <MenuAction label="Share" icon={Share} onClick={() => setShareFor(doc)} />

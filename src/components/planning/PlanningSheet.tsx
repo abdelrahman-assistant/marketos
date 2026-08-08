@@ -16,6 +16,7 @@ import {
 import { createContent } from '@/lib/actions/content'
 import { PlatformIcon } from '@/components/PlatformIcon'
 import { useStoredState } from '@/lib/hooks/useStoredState'
+import { wsContentPath, wsPath } from '@/lib/workspace-paths'
 import type { PlanningDocument, PlanningItem, PlanningStatus, ContentType, Platform } from '@/types'
 import type { Content } from '@/types'
 
@@ -641,7 +642,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
       setCreatingContent(true)
       try {
         if (item.content_id) {
-          router.push(`/content/${item.content_id}`)
+          router.push(wsContentPath(workspaceId, item.content_id))
           return
         }
         // Save any pending edits first so the post gets the latest row data
@@ -665,7 +666,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
         setItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, content_id: content.id, status: 'draft' } : i)),
         )
-        router.push(`/content/${content.id}`)
+        router.push(wsContentPath(workspaceId, content.id))
         toast('success', 'Post Studio opened — pre-filled from this row')
       } catch (err) {
         toast('error', err instanceof Error ? err.message : 'Failed to create content')
@@ -691,7 +692,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
         } else {
           toast('success', 'Already on the calendar — open /calendar to see it', {
             label: 'Open',
-            onClick: () => router.push('/calendar'),
+            onClick: () => router.push(wsPath(workspaceId, 'calendar')),
           })
         }
       } catch (err) {
@@ -700,7 +701,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
         setAddingToCalendar(false)
       }
     },
-    [router, toast],
+    [router, toast, workspaceId],
   )
 
   const handleDuplicateRow = useCallback(
@@ -778,7 +779,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
       {/* Document toolbar */}
       <header className="z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 sm:gap-3 sm:px-4">
         <button
-          onClick={() => router.push('/planning')}
+          onClick={() => router.push(wsPath(workspaceId, 'planning'))}
           className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
           aria-label="Back to planning"
         >

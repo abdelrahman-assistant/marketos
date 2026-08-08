@@ -17,6 +17,7 @@ import {
   listStrategies, createStrategy, archiveStrategy, restoreStrategy, deleteStrategy,
 } from '@/lib/actions/strategy'
 import { listTemplatesSummary, createStrategyFromTemplate } from '@/lib/actions/strategy-templates'
+import { wsPath, wsStrategyPath } from '@/lib/workspace-paths'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import { BrandLogoUploader } from './StrategyMetaSidebar'
 import type { Strategy, StrategyTemplate } from '@/types'
@@ -151,7 +152,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
       try {
         const strategy = await createStrategyFromTemplate(workspaceId, t.id)
         toast('success', `Created strategy from template "${t.name}"`)
-        router.push(`/strategy/${strategy.id}`)
+        router.push(wsStrategyPath(workspaceId, strategy.id))
       } catch (err) {
         toast('error', err instanceof Error ? err.message : 'Failed to create strategy')
         setCreating(false)
@@ -168,7 +169,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         logo_url: newLogo,
       })
       toast('success', 'Strategy created')
-      router.push(`/strategy/${strategy.id}`)
+      router.push(wsStrategyPath(workspaceId, strategy.id))
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create strategy')
       setCreating(false)
@@ -191,7 +192,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         },
       })
       toast('success', 'Document imported')
-      router.push(`/strategy/${strategy.id}`)
+      router.push(wsStrategyPath(workspaceId, strategy.id))
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Import failed')
       setCreating(false)
@@ -295,7 +296,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
           <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">Marketing and content plans for your brand — written and shared from one place.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" className="h-10" onClick={() => router.push('/strategy/templates')}>
+          <Button variant="secondary" className="h-10" onClick={() => router.push(wsPath(workspaceId, 'strategy/templates'))}>
             <LayoutTemplate className="h-4 w-4" />
             Templates
           </Button>
@@ -356,7 +357,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
               <FilePlus2 className="h-4 w-4" />
               Blank strategy
             </Button>
-            <Button variant="secondary" className="h-11 px-5" onClick={() => router.push('/strategy/templates')}>
+            <Button variant="secondary" className="h-11 px-5" onClick={() => router.push(wsPath(workspaceId, 'strategy/templates'))}>
               <LayoutTemplate className="h-4 w-4" />
               Pick a template
             </Button>
@@ -377,7 +378,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
           {filtered.map((s) => (
             <div
               key={s.id}
-              onClick={() => router.push(`/strategy/${s.id}`)}
+              onClick={() => router.push(wsStrategyPath(workspaceId, s.id))}
               className="group relative flex cursor-pointer flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-sm)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] hover:border-[var(--color-primary)]/40"
             >
               <div className="mb-4 flex items-start justify-between gap-2">

@@ -1,8 +1,16 @@
 import Link from 'next/link'
 import { ArrowLeft, Construction } from 'lucide-react'
-import { redirect } from 'next/navigation'
 import { requireWorkspaceAccess } from '@/lib/actions/members'
 import { workspaceModuleTitle } from '@/lib/workspace-modules'
+
+/**
+ * Fallback for modules that are intentionally deferred to later phases:
+ * - Tasks   → Phase 04
+ * - Reports → Phase 09
+ * Every other module under /workspace/[id]/ has a real implemented route
+ * that takes precedence over this catch-all.
+ */
+const DEFERRED_MODULES = new Set(['tasks', 'reports'])
 
 interface PageProps {
   params: Promise<{ id: string; module: string }>
@@ -10,7 +18,12 @@ interface PageProps {
 
 export default async function WorkspaceModuleStubPage({ params }: PageProps) {
   const { id, module } = await params
-  await requireWorkspaceAccess(id, 'viewer').catch(() => redirect('/workspace'))
+
+  if (!DEFERRED_MODULES.has(module)) {
+    return null
+  }
+
+  await requireWorkspaceAccess(id, 'viewer')
 
   const title = workspaceModuleTitle(module)
 
@@ -22,7 +35,7 @@ export default async function WorkspaceModuleStubPage({ params }: PageProps) {
         </div>
         <h1 className="mb-2 text-lg font-semibold text-[var(--color-text-primary)]">{title}</h1>
         <p className="mb-6 text-sm text-[var(--color-text-muted)]">
-          This module is part of a later MVP phase and is not available yet.
+          This module is planned for a later phase and is not available yet.
         </p>
         <Link
           href={`/workspace/${id}/dashboard`}

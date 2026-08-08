@@ -16,11 +16,16 @@ import { updateContent, softDeleteContent } from '@/lib/actions/content'
 import { getPublishLogsForContent, publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
 import { validateContentLength } from '@/lib/meta/client'
 import { getPlatformLabel } from '@/components/PlatformSelector'
+import { wsPath } from '@/lib/workspace-paths'
 import { MAX_IMAGES } from './StudioEditorPanel'
 import type { Content, PublishLog, ConnectedAccount } from '@/types'
 
 const validPlatforms: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
 const validStatuses: Content['status'][] = ['draft', 'scheduled', 'published']
+
+function wsContentListPath(workspaceId: string | null | undefined) {
+  return wsPath(workspaceId, 'content')
+}
 
 function isPlatform(v: string): v is Content['platform'] {
   return validPlatforms.includes(v as Content['platform'])
@@ -184,13 +189,15 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
         await updateContent(content.id, { status: nextStatus as Content['status'] })
         setStatus(nextStatus)
         toast('success', nextStatus === 'scheduled' ? 'Post scheduled successfully' : 'Draft saved successfully')
-        router.push('/content')
+        router.push(wsContentListPath(workspaceId))
       } catch {
         toast('error', 'Failed to save')
         setBusy(false)
       }
     },
-    [content, router, toast],
+    [
+    content, router, toast, workspaceId,
+  ],
   )
 
   const handleSchedule = useCallback(async () => {
@@ -226,7 +233,7 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
       if (log.length > 0) setPublishLog(log[0])
       setStatus('published')
       toast('success', 'Post published successfully')
-      router.push('/content')
+      router.push(wsContentListPath(workspaceId))
     } catch (e) {
       toast('error', e instanceof Error ? e.message : 'Failed to publish')
       const log = await getPublishLogsForContent(content.id)
@@ -243,14 +250,16 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
       await softDeleteContent(content.id)
       toast('success', 'Post deleted', {
         label: 'Undo',
-        onClick: () => router.push('/content'),
+        onClick: () => router.push(wsContentListPath(workspaceId)),
       })
-      router.push('/content')
+      router.push(wsContentListPath(workspaceId))
     } catch {
       toast('error', 'Failed to delete post')
       setDeleting(false)
     }
-  }, [content, router, toast])
+  }, [
+    content, router, toast, workspaceId,
+  ])
 
   if (!workspaceId) {
     return (
@@ -282,7 +291,7 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
     <div className="flex h-[calc(100vh-7rem)] flex-col -mx-4 sm:-mx-6 lg:-mx-8">
       <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--color-border)] px-4 py-3 sm:px-6 lg:px-8">
         <button
-          onClick={() => router.push('/content')}
+          onClick={() => router.push(wsContentListPath(workspaceId))}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />

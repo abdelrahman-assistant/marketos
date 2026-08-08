@@ -19,6 +19,7 @@ import { SwotColumn } from './SwotColumn'
 import { SwotInsightsPanel } from './SwotInsightsPanel'
 import { SwotGenerateDialog } from './SwotGenerateDialog'
 import type { SwotFormValues } from './SwotCardForm'
+import { wsStrategyPath } from '@/lib/workspace-paths'
 
 const CATEGORY_ORDER: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
 
@@ -270,7 +271,7 @@ export function SwotBoard({
       const result = await generateStrategyFromSwot(workspaceId)
       setGenerateOpen(false)
       toast('success', 'Brand strategy generated')
-      router.push(`/strategy/${result.strategyId}`)
+      router.push(wsStrategyPath(workspaceId, result.strategyId))
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Generation failed')
     } finally {
