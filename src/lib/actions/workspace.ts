@@ -10,18 +10,23 @@ import type { Workspace } from '@/types'
 
 export type WorkspaceState = { error?: string; code?: string; success?: boolean } | undefined
 
+export type WorkspaceStatus = 'active' | 'paused' | 'archived'
+
 export interface WorkspaceManagementData {
   id: string
   name: string
   logo_url: string | null
   created_at: string
   updated_at: string
+  status: WorkspaceStatus
   posts_count: number
   members_count: number
   tasks_count: number
   platforms: string[]
   last_activity: string
 }
+
+type WorkspaceRow = Workspace & { suspended_at?: string | null }
 
 export async function createWorkspace(_prevState: WorkspaceState, formData: FormData) {
   const cookieStore = await cookies()
@@ -117,7 +122,7 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
 
   if (!user) return []
 
-  const workspaces = (await getWorkspaces()) as Workspace[]
+  const workspaces = (await getWorkspaces()) as WorkspaceRow[]
   if (workspaces.length === 0) return []
 
   const ids = workspaces.map((w) => w.id)
@@ -171,6 +176,7 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
       logo_url: w.logo_url,
       created_at: w.created_at,
       updated_at: w.updated_at,
+      status: w.suspended_at ? 'paused' : 'active',
       posts_count: stats?.posts || 0,
       members_count: membersByWorkspace.get(w.id) || 0,
       tasks_count: 0,
