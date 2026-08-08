@@ -135,21 +135,39 @@ function WorkspaceLogo({ workspace }: { workspace: WorkspaceManagementData }) {
 
   if (workspace.logo_url) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={workspace.logo_url}
-        alt=""
-        className="h-11 w-11 shrink-0 rounded-[var(--radius-sm)] object-cover"
-        style={{ boxShadow: `0 0 0 1px color-mix(in srgb, ${accent} 30%, transparent)` }}
-      />
+      <div className="relative shrink-0">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -inset-2 rounded-full"
+          style={{
+            background: `radial-gradient(closest-side, color-mix(in srgb, ${accent} 20%, transparent), transparent)`,
+          }}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={workspace.logo_url}
+          alt=""
+          className="relative h-11 w-11 rounded-[var(--radius-sm)] object-cover"
+          style={{ boxShadow: `0 0 0 1px color-mix(in srgb, ${accent} 22%, transparent)` }}
+        />
+      </div>
     )
   }
   return (
-    <div
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-base font-bold"
-      style={tileStyle}
-    >
-      {workspace.name.charAt(0).toUpperCase()}
+    <div className="relative shrink-0">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -inset-2 rounded-full"
+        style={{
+          background: `radial-gradient(closest-side, color-mix(in srgb, ${accent} 22%, transparent), transparent)`,
+        }}
+      />
+      <div
+        className="relative flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] text-base font-bold"
+        style={tileStyle}
+      >
+        {workspace.name.charAt(0).toUpperCase()}
+      </div>
     </div>
   )
 }
@@ -309,13 +327,8 @@ function WorkspaceCard({
   return (
     <article
       style={accentStyle(workspace)}
-      className="group relative flex flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 pt-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--ws-accent)] hover:shadow-[0_0_24px_color-mix(in_srgb,var(--ws-accent)_18%,_transparent)]"
+      className="group relative flex flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 pt-6 transition-all duration-200 ease-out hover:-translate-y-1 hover:border-[color-mix(in_srgb,var(--ws-accent)_45%,_transparent)] hover:shadow-[0_12px_32px_-8px_color-mix(in_srgb,var(--ws-accent)_14%,_transparent)]"
     >
-      <span
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-[3px] rounded-t-[13px] bg-[var(--ws-accent)]"
-      />
-
       <div className="flex items-start gap-3">
         <WorkspaceLogo workspace={workspace} />
         <div className="min-w-0 flex-1">
@@ -405,7 +418,7 @@ function WorkspaceListRow({
   return (
     <article
       style={accentStyle(workspace)}
-      className="group flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-all duration-200 hover:border-[var(--ws-accent)] hover:shadow-[0_0_24px_color-mix(in_srgb,var(--ws-accent)_15%,_transparent)] sm:flex-row sm:items-center"
+      className="group flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--ws-accent)_45%,_transparent)] hover:shadow-[0_10px_28px_-8px_color-mix(in_srgb,var(--ws-accent)_12%,_transparent)] sm:flex-row sm:items-center"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <WorkspaceLogo workspace={workspace} />
