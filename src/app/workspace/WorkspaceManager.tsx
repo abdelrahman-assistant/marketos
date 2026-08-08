@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
-  ArrowRight, ChevronDown, FileText, LayoutGrid, List, ListTodo, LogOut, MoreVertical,
-  Pencil, Plus, Search, Settings, Trash2, Users, X,
+  AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
+  MoreVertical, Pencil, Plus, Search, Settings, Trash2, Upload, Users, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -16,8 +16,10 @@ import { UpgradeModal } from '@/components/UpgradeModal'
 import { useMounted } from '@/lib/hooks/useMounted'
 import { useStoredState } from '@/lib/hooks/useStoredState'
 import { signout } from '@/lib/actions/auth'
+import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
 import {
-  activateWorkspace, archiveWorkspace, createWorkspace, getWorkspaceManagementData, updateWorkspaceName,
+  activateWorkspace, archiveWorkspace, changeWorkspaceStatus, createWorkspace,
+  getWorkspaceManagementData, updateWorkspaceSettings,
   type WorkspaceManagementData, type WorkspaceStatus,
 } from '@/lib/actions/workspace'
 
@@ -30,6 +32,26 @@ export interface WorkspaceUser {
 type ViewMode = 'grid' | 'list'
 type StatusFilter = 'all' | WorkspaceStatus
 type SortMode = 'recent' | 'name'
+
+const DEFAULT_ACCENT = '#14B8A6'
+
+export const THEME_COLORS: { value: string; label: string }[] = [
+  { value: '#14B8A6', label: 'Teal' },
+  { value: '#3B82F6', label: 'Blue' },
+  { value: '#8B5CF6', label: 'Purple' },
+  { value: '#EC4899', label: 'Pink' },
+  { value: '#F97316', label: 'Orange' },
+  { value: '#F59E0B', label: 'Amber' },
+  { value: '#EF4444', label: 'Red' },
+  { value: '#22C55E', label: 'Green' },
+  { value: '#6366F1', label: 'Indigo' },
+]
+
+export const STATUS_OPTIONS: { value: WorkspaceStatus; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'paused', label: 'Paused' },
+  { value: 'archived', label: 'Archived' },
+]
 
 const statusStyles: Record<WorkspaceStatus, string> = {
   active: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]',
@@ -92,7 +114,25 @@ function StatusPill({ status }: { status: WorkspaceStatus }) {
   )
 }
 
+function workspaceCategory(workspace: WorkspaceManagementData): string {
+  if (workspace.description?.trim()) return workspace.description.trim()
+  if (workspace.platforms.length > 0) {
+    return workspace.platforms
+      .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+      .join(' · ')
+  }
+  return ''
+}
+
 function WorkspaceLogo({ workspace }: { workspace: WorkspaceManagementData }) {
+  const accent = workspace.theme_color || DEFAULT_ACCENT
+  const tileStyle = {
+    backgroundColor: workspace.theme_color
+      ? `color-mix(in srgb, ${workspace.theme_color} 14%, transparent)`
+      : 'var(--color-primary-light)',
+    color: workspace.theme_color || 'var(--color-primary)',
+  } as React.CSSProperties
+
   if (workspace.logo_url) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -100,11 +140,15 @@ function WorkspaceLogo({ workspace }: { workspace: WorkspaceManagementData }) {
         src={workspace.logo_url}
         alt=""
         className="h-11 w-11 shrink-0 rounded-[var(--radius-sm)] object-cover"
+        style={{ boxShadow: `0 0 0 1px color-mix(in srgb, ${accent} 30%, transparent)` }}
       />
     )
   }
   return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-gradient-to-br from-[var(--color-primary)] to-[#0E7490] text-base font-bold text-white">
+    <div
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-base font-bold"
+      style={tileStyle}
+    >
       {workspace.name.charAt(0).toUpperCase()}
     </div>
   )
@@ -112,17 +156,21 @@ function WorkspaceLogo({ workspace }: { workspace: WorkspaceManagementData }) {
 
 function WorkspaceMenu({
   workspace,
-  archiving,
   onEdit,
-  onArchive,
+  onStatusChange,
+  onDelete,
+  deleting,
+  statusUpdating,
 }: {
   workspace: WorkspaceManagementData
-  archiving: boolean
   onEdit: () => void
-  onArchive: () => void
+  onStatusChange: (status: WorkspaceStatus) => void
+  onDelete: () => void
+  deleting: boolean
+  statusUpdating: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -143,8 +191,11 @@ function WorkspaceMenu({
 
   const close = () => {
     setOpen(false)
-    setConfirming(false)
+    setStatusOpen(false)
   }
+
+  const menuItem =
+    'flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] cursor-pointer'
 
   return (
     <div ref={ref} className="relative shrink-0">
@@ -162,79 +213,109 @@ function WorkspaceMenu({
         <div
           role="menu"
           aria-label={`Actions for ${workspace.name}`}
-          className="absolute right-0 top-full z-30 mt-1 w-48 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
+          className="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
         >
-          {confirming ? (
-            <>
-              <button
-                role="menuitem"
-                onClick={() => {
-                  onArchive()
-                  close()
-                }}
-                disabled={archiving}
-                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm font-medium text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/10 disabled:opacity-50 cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-                {archiving ? 'Archiving…' : 'Confirm archive'}
-              </button>
-              <button
-                role="menuitem"
-                onClick={() => setConfirming(false)}
-                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] cursor-pointer"
-              >
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                role="menuitem"
-                onClick={() => {
-                  onEdit()
-                  close()
-                }}
-                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] cursor-pointer"
-              >
-                <Pencil className="h-4 w-4" />
-                Edit
-              </button>
-              <button
-                role="menuitem"
-                onClick={() => setConfirming(true)}
-                className="flex w-full items-center gap-2 border-t border-[var(--color-border)] px-3.5 py-2.5 text-left text-sm text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/10 cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-                Archive
-              </button>
-            </>
+          <button role="menuitem" onClick={() => { onEdit(); close() }} className={menuItem}>
+            <Pencil className="h-4 w-4" />
+            Edit workspace
+          </button>
+
+          <button
+            role="menuitem"
+            aria-expanded={statusOpen}
+            onClick={() => setStatusOpen((v) => !v)}
+            className={menuItem}
+          >
+            <Settings className="h-4 w-4" />
+            Change status
+            <ChevronDown
+              className={`ml-auto h-4 w-4 transition-transform duration-200 ${statusOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {statusOpen && (
+            <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-1.5 py-1.5">
+              {STATUS_OPTIONS.map((option) => {
+                const selected = option.value === workspace.status
+                return (
+                  <button
+                    key={option.value}
+                    role="menuitemradio"
+                    aria-checked={selected}
+                    disabled={statusUpdating || selected}
+                    onClick={() => {
+                      onStatusChange(option.value)
+                      close()
+                    }}
+                    className={`flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+                      selected
+                        ? 'font-medium text-[var(--color-primary)]'
+                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        option.value === 'active'
+                          ? 'bg-[var(--color-primary)]'
+                          : option.value === 'paused'
+                            ? 'bg-[var(--color-warning)]'
+                            : 'bg-[var(--color-text-muted)]'
+                      }`}
+                    />
+                    {option.label}
+                    {selected && <Check className="ml-auto h-4 w-4" />}
+                  </button>
+                )
+              })}
+            </div>
           )}
+
+          <button
+            role="menuitem"
+            onClick={() => { onDelete(); close() }}
+            disabled={deleting}
+            className={`${menuItem} border-t border-[var(--color-border)] text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)] disabled:opacity-50`}
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete workspace
+          </button>
         </div>
       )}
     </div>
   )
 }
 
+function accentStyle(workspace: WorkspaceManagementData): React.CSSProperties {
+  return { '--ws-accent': workspace.theme_color || DEFAULT_ACCENT } as React.CSSProperties
+}
+
 function WorkspaceCard({
   workspace,
   onEdit,
-  onArchive,
-  archiving,
+  onStatusChange,
+  onDelete,
+  deleting,
+  statusUpdating,
 }: {
   workspace: WorkspaceManagementData
   onEdit: () => void
-  onArchive: () => void
-  archiving: boolean
+  onStatusChange: (status: WorkspaceStatus) => void
+  onDelete: () => void
+  deleting: boolean
+  statusUpdating: boolean
 }) {
-  const category =
-    workspace.platforms.length > 0
-      ? workspace.platforms
-          .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-          .join(' · ')
-      : 'No platforms connected'
+  const category = workspaceCategory(workspace)
 
   return (
-    <article className="group flex flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-primary)]/40 hover:shadow-[0_0_24px_rgba(45,212,191,0.12)]">
+    <article
+      style={accentStyle(workspace)}
+      className="group relative flex flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 pt-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--ws-accent)] hover:shadow-[0_0_24px_color-mix(in_srgb,var(--ws-accent)_18%,_transparent)]"
+    >
+      <span
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-[3px] rounded-t-[13px] bg-[var(--ws-accent)]"
+      />
+
       <div className="flex items-start gap-3">
         <WorkspaceLogo workspace={workspace} />
         <div className="min-w-0 flex-1">
@@ -242,16 +323,24 @@ function WorkspaceCard({
             <h2 className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
               {workspace.name}
             </h2>
+          </div>
+          {category && (
+            <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]">{category}</p>
+          )}
+          <div className="mt-1.5">
             <StatusPill status={workspace.status} />
           </div>
-          <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]">{category}</p>
         </div>
-        <WorkspaceMenu
-          workspace={workspace}
-          archiving={archiving}
-          onEdit={onEdit}
-          onArchive={onArchive}
-        />
+        {workspace.is_owner && (
+          <WorkspaceMenu
+            workspace={workspace}
+            deleting={deleting}
+            statusUpdating={statusUpdating}
+            onEdit={onEdit}
+            onStatusChange={onStatusChange}
+            onDelete={onDelete}
+          />
+        )}
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--color-border)] pt-4">
@@ -278,14 +367,15 @@ function WorkspaceCard({
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-text-muted)]">
-        <span className="truncate">Recent activity {timeAgo(workspace.last_activity)}</span>
-        <span className="shrink-0">Updated {formatLastUpdated(workspace.updated_at)}</span>
+        <span className="truncate">Last activity {timeAgo(workspace.last_activity)}</span>
+        <span className="shrink-0">{formatLastUpdated(workspace.updated_at)}</span>
       </div>
 
       <div className="mt-4 flex justify-end">
         <Button
           onClick={() => activateWorkspace(workspace.id)}
-          className="px-4 py-2 transition-colors duration-200 group-hover:bg-[var(--color-primary-hover)]"
+          style={{ backgroundColor: 'var(--ws-accent)' }}
+          className="px-4 py-2 transition-colors duration-200 group-hover:brightness-110"
         >
           Open workspace
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -298,33 +388,35 @@ function WorkspaceCard({
 function WorkspaceListRow({
   workspace,
   onEdit,
-  onArchive,
-  archiving,
+  onStatusChange,
+  onDelete,
+  deleting,
+  statusUpdating,
 }: {
   workspace: WorkspaceManagementData
   onEdit: () => void
-  onArchive: () => void
-  archiving: boolean
+  onStatusChange: (status: WorkspaceStatus) => void
+  onDelete: () => void
+  deleting: boolean
+  statusUpdating: boolean
 }) {
-  const category =
-    workspace.platforms.length > 0
-      ? workspace.platforms
-          .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-          .join(' · ')
-      : 'No platforms connected'
+  const category = workspaceCategory(workspace)
 
   return (
-    <article className="group flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-all duration-200 hover:border-[var(--color-primary)]/40 hover:shadow-[0_0_24px_rgba(45,212,191,0.12)] sm:flex-row sm:items-center">
+    <article
+      style={accentStyle(workspace)}
+      className="group flex flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-all duration-200 hover:border-[var(--ws-accent)] hover:shadow-[0_0_24px_color-mix(in_srgb,var(--ws-accent)_15%,_transparent)] sm:flex-row sm:items-center"
+    >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <WorkspaceLogo workspace={workspace} />
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
-              {workspace.name}
-            </h2>
+          <h2 className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
+            {workspace.name}
+          </h2>
+          <p className="mt-0.5 flex items-center gap-2 truncate text-xs text-[var(--color-text-muted)]">
+            {category && <span className="truncate">{category}</span>}
             <StatusPill status={workspace.status} />
-          </div>
-          <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]">{category}</p>
+          </p>
         </div>
       </div>
 
@@ -345,24 +437,29 @@ function WorkspaceListRow({
           )
         })}
         <span className="hidden text-[var(--color-text-muted)] lg:inline">
-          Recent activity {timeAgo(workspace.last_activity)}
+          Last activity {timeAgo(workspace.last_activity)}
         </span>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
         <Button
           onClick={() => activateWorkspace(workspace.id)}
-          className="px-3.5 py-2 transition-colors duration-200 group-hover:bg-[var(--color-primary-hover)]"
+          style={{ backgroundColor: 'var(--ws-accent)' }}
+          className="px-3.5 py-2 transition-colors duration-200 group-hover:brightness-110"
         >
           Open
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </Button>
-        <WorkspaceMenu
-          workspace={workspace}
-          archiving={archiving}
-          onEdit={onEdit}
-          onArchive={onArchive}
-        />
+        {workspace.is_owner && (
+          <WorkspaceMenu
+            workspace={workspace}
+            deleting={deleting}
+            statusUpdating={statusUpdating}
+            onEdit={onEdit}
+            onStatusChange={onStatusChange}
+            onDelete={onDelete}
+          />
+        )}
       </div>
     </article>
   )
@@ -585,7 +682,7 @@ function WorkspaceToolbar({
                 : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
             }`}
           >
-            <List className="h-4 w-4" />
+            <LayoutList className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -641,17 +738,31 @@ export function WorkspaceManager({
   const [createName, setCreateName] = useState('')
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<WorkspaceManagementData | null>(null)
-  const [editName, setEditName] = useState('')
-  const [savingName, setSavingName] = useState(false)
-  const [archiving, setArchiving] = useState<string | null>(null)
+  const [editForm, setEditForm] = useState({
+    name: '',
+    description: '',
+    theme_color: DEFAULT_ACCENT,
+    status: 'active' as WorkspaceStatus,
+  })
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoPreview, setLogoPreview] = useState('')
+  const [removeLogo, setRemoveLogo] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceManagementData | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState('')
+  const [deleting, setDeleting] = useState(false)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
+  const logoInputRef = useRef<HTMLInputElement>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return workspaces.filter((workspace) => {
       if (status !== 'all' && workspace.status !== status) return false
       if (!q) return true
-      const haystack = `${workspace.name} ${workspace.platforms.join(' ')} ${workspace.status}`.toLowerCase()
+      const haystack = `${workspace.name} ${workspace.platforms.join(' ')} ${
+        workspace.description || ''
+      } ${workspace.status}`.toLowerCase()
       return haystack.includes(q)
     })
   }, [workspaces, query, status])
@@ -672,6 +783,11 @@ export function WorkspaceManager({
     setSort('recent')
   }
 
+  const refreshWorkspaces = async () => {
+    const fresh = await getWorkspaceManagementData()
+    setWorkspaces(fresh)
+  }
+
   const handleCreate = async () => {
     if (!createName.trim()) {
       toast('error', 'Workspace name is required')
@@ -690,8 +806,7 @@ export function WorkspaceManager({
       } else if (res?.success) {
         setCreateName('')
         setCreateOpen(false)
-        const fresh = await getWorkspaceManagementData()
-        setWorkspaces(fresh)
+        await refreshWorkspaces()
         toast('success', 'Workspace created')
       }
     } catch {
@@ -701,45 +816,102 @@ export function WorkspaceManager({
     }
   }
 
-  const handleRename = async () => {
+  const openEdit = (workspace: WorkspaceManagementData) => {
+    setEditing(workspace)
+    setEditForm({
+      name: workspace.name,
+      description: workspace.description || '',
+      theme_color: workspace.theme_color || DEFAULT_ACCENT,
+      status: workspace.status,
+    })
+    setLogoFile(null)
+    setLogoPreview(workspace.logo_url || '')
+    setRemoveLogo(false)
+  }
+
+  const handleLogoChange = (file: File | null) => {
+    if (!file) return
+    const error = validateFile(file, true)
+    if (error) {
+      toast('error', error)
+      return
+    }
+    setLogoFile(file)
+    setLogoPreview(URL.createObjectURL(file))
+    setRemoveLogo(false)
+  }
+
+  const handleSaveSettings = async () => {
     if (!editing) return
-    if (!editName.trim()) {
+    if (!editForm.name.trim()) {
       toast('error', 'Workspace name is required')
       return
     }
-    setSavingName(true)
+    setSaving(true)
     try {
-      const res = await updateWorkspaceName(editing.id, editName)
+      let logo_url: string | null = editing.logo_url
+      if (removeLogo) {
+        logo_url = null
+      } else if (logoFile) {
+        logo_url = (await uploadToCloudinary(logoFile)).url
+      }
+      const res = await updateWorkspaceSettings(editing.id, {
+        name: editForm.name,
+        description: editForm.description,
+        logo_url,
+        theme_color: editForm.theme_color,
+        status: editForm.status,
+      })
       if (res.error) {
         toast('error', res.error)
       } else {
-        setWorkspaces((prev) =>
-          prev.map((w) => (w.id === editing.id ? { ...w, name: editName.trim() } : w)),
-        )
         setEditing(null)
+        await refreshWorkspaces()
         toast('success', 'Workspace updated')
       }
     } catch {
       toast('error', 'Failed to update workspace')
     } finally {
-      setSavingName(false)
+      setSaving(false)
     }
   }
 
-  const handleArchive = async (id: string) => {
-    setArchiving(id)
+  const handleStatusChange = async (workspace: WorkspaceManagementData, next: WorkspaceStatus) => {
+    if (next === workspace.status) return
+    setUpdatingStatus(workspace.id)
     try {
-      const res = await archiveWorkspace(id)
+      const res = await changeWorkspaceStatus(workspace.id, next)
       if (res.error) {
         toast('error', res.error)
       } else {
-        setWorkspaces((prev) => prev.filter((w) => w.id !== id))
-        toast('success', 'Workspace archived')
+        await refreshWorkspaces()
+        toast('success', `Workspace ${next === 'active' ? 'activated' : next}`)
       }
     } catch {
-      toast('error', 'Failed to archive workspace')
+      toast('error', 'Failed to change status')
     } finally {
-      setArchiving(null)
+      setUpdatingStatus(null)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return
+    if (deleteConfirm !== deleteTarget.name) return
+    setDeleting(true)
+    try {
+      const res = await archiveWorkspace(deleteTarget.id)
+      if (res.error) {
+        toast('error', res.error)
+      } else {
+        setDeleteTarget(null)
+        setDeleteConfirm('')
+        await refreshWorkspaces()
+        toast('success', 'Workspace moved to Trash')
+      }
+    } catch {
+      toast('error', 'Failed to delete workspace')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -817,12 +989,14 @@ export function WorkspaceManager({
                 <WorkspaceCard
                   key={workspace.id}
                   workspace={workspace}
-                  archiving={archiving === workspace.id}
-                  onEdit={() => {
-                    setEditing(workspace)
-                    setEditName(workspace.name)
+                  deleting={deleting}
+                  statusUpdating={updatingStatus === workspace.id}
+                  onEdit={() => openEdit(workspace)}
+                  onStatusChange={(next) => handleStatusChange(workspace, next)}
+                  onDelete={() => {
+                    setDeleteConfirm('')
+                    setDeleteTarget(workspace)
                   }}
-                  onArchive={() => handleArchive(workspace.id)}
                 />
               ))}
               <button
@@ -843,12 +1017,14 @@ export function WorkspaceManager({
                 <WorkspaceListRow
                   key={workspace.id}
                   workspace={workspace}
-                  archiving={archiving === workspace.id}
-                  onEdit={() => {
-                    setEditing(workspace)
-                    setEditName(workspace.name)
+                  deleting={deleting}
+                  statusUpdating={updatingStatus === workspace.id}
+                  onEdit={() => openEdit(workspace)}
+                  onStatusChange={(status) => handleStatusChange(workspace, status)}
+                  onDelete={() => {
+                    setDeleteConfirm('')
+                    setDeleteTarget(workspace)
                   }}
-                  onArchive={() => handleArchive(workspace.id)}
                 />
               ))}
               <button
@@ -914,40 +1090,260 @@ export function WorkspaceManager({
 
       {editing && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-          onClick={() => setEditing(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Edit workspace"
         >
-          <div onClick={(e) => e.stopPropagation()}>
-            <Card className="w-full max-w-md p-6">
-              <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-5">
+          <div onClick={(e) => e.stopPropagation()} className="my-8 w-full max-w-lg">
+            <Card className="w-full p-6">
+              <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-1">
                 Edit workspace
               </h2>
-              <div className="space-y-4">
+              <p className="text-sm text-[var(--color-text-muted)] mb-5">
+                Manage branding, status and details.
+              </p>
+
+              <div className="space-y-5">
                 <Input
                   label="Workspace name"
                   name="name"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
+                  value={editForm.name}
+                  onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
                   autoComplete="off"
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      handleRename()
-                    }
-                  }}
+                  required
                 />
-                <div className="flex items-center gap-3">
+
+                <div>
+                  <label
+                    htmlFor="workspace-description"
+                    className="mb-1.5 block text-sm font-medium text-[var(--color-text-primary)]"
+                  >
+                    Description
+                  </label>
+                  <textarea
+                    id="workspace-description"
+                    value={editForm.description}
+                    onChange={(e) =>
+                      setEditForm((f) => ({ ...f, description: e.target.value }))
+                    }
+                    placeholder="e.g. Marketing & Branding"
+                    rows={3}
+                    className="w-full resize-none rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] outline-none transition-colors focus:border-[var(--color-primary)] placeholder:text-[var(--color-text-muted)]"
+                  />
+                </div>
+
+                <div>
+                  <span className="mb-2 block text-sm font-medium text-[var(--color-text-primary)]">
+                    Workspace logo
+                  </span>
+                  <div className="flex items-center gap-4">
+                    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
+                      {logoPreview ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={logoPreview}
+                          alt="Workspace logo preview"
+                          className="h-full w-full rounded-[var(--radius-md)] object-cover"
+                        />
+                      ) : (
+                        <span className="text-xl font-bold text-[var(--color-primary)]">
+                          {editForm.name.charAt(0).toUpperCase() || 'M'}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      aria-label="Upload workspace logo"
+                      onChange={(e) => handleLogoChange(e.target.files?.[0] || null)}
+                    />
+                    <div className="flex flex-col gap-2">
+                      <Button
+                        variant="secondary"
+                        className="px-3 py-2 text-xs"
+                        onClick={() => logoInputRef.current?.click()}
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        {logoPreview ? 'Change logo' : 'Upload logo'}
+                      </Button>
+                      {logoPreview && (
+                        <button
+                          onClick={() => {
+                            setLogoFile(null)
+                            setLogoPreview('')
+                            setRemoveLogo(true)
+                          }}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-danger)] transition-opacity hover:opacity-80 cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Remove logo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="mb-2 block text-sm font-medium text-[var(--color-text-primary)]">
+                    Theme color
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {THEME_COLORS.map((color) => (
+                      <button
+                        key={color.value}
+                        onClick={() =>
+                          setEditForm((f) => ({ ...f, theme_color: color.value }))
+                        }
+                        aria-label={`Theme color ${color.label}`}
+                        aria-pressed={editForm.theme_color === color.value}
+                        className="flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 cursor-pointer"
+                        style={{
+                          backgroundColor: color.value,
+                          boxShadow:
+                            editForm.theme_color === color.value
+                              ? `0 0 0 2px var(--color-page), 0 0 0 4px ${color.value}`
+                              : 'none',
+                        }}
+                      >
+                        {editForm.theme_color === color.value && (
+                          <Check className="h-4 w-4 text-white" />
+                        )}
+                      </button>
+                    ))}
+                    <label className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]">
+                      <span
+                        className="h-3 w-3 rounded-full"
+                        style={{
+                          backgroundColor: editForm.theme_color,
+                          boxShadow: '0 0 0 1px rgba(255,255,255,0.25)',
+                        }}
+                      />
+                      Custom
+                      <input
+                        type="color"
+                        value={editForm.theme_color}
+                        onChange={(e) =>
+                          setEditForm((f) => ({ ...f, theme_color: e.target.value }))
+                        }
+                        className="sr-only"
+                        aria-label="Custom theme color"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="mb-2 block text-sm font-medium text-[var(--color-text-primary)]">
+                    Status
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {STATUS_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        onClick={() =>
+                          setEditForm((f) => ({ ...f, status: option.value }))
+                        }
+                        aria-pressed={editForm.status === option.value}
+                        className={`rounded-[var(--radius-sm)] border px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                          editForm.status === option.value
+                            ? 'border-[var(--color-primary)]/50 bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
+                            : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
                   <Button variant="secondary" className="flex-1" onClick={() => setEditing(null)}>
                     Cancel
                   </Button>
-                  <Button className="flex-1" onClick={handleRename} loading={savingName}>
-                    Save
+                  <Button className="flex-1" onClick={handleSaveSettings} loading={saving}>
+                    Save changes
                   </Button>
                 </div>
+              </div>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={() => {
+            setDeleteTarget(null)
+            setDeleteConfirm('')
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete workspace"
+        >
+          <div onClick={(e) => e.stopPropagation()}>
+            <Card className="w-full max-w-md p-6">
+              <div className="flex items-start gap-3.5 mb-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-danger)]/10">
+                  <AlertTriangle className="h-5 w-5 text-[var(--color-danger)]" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
+                    Delete workspace?
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                    You&apos;re about to move &quot;{deleteTarget.name}&quot; to Trash. Deleted
+                    workspaces can be restored for 15 days before they are permanently removed.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <Input
+                  label={`Type "${deleteTarget.name}" to confirm`}
+                  name="delete-confirm"
+                  value={deleteConfirm}
+                  onChange={(e) => setDeleteConfirm(e.target.value)}
+                  placeholder={deleteTarget.name}
+                  autoComplete="off"
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && deleteConfirm === deleteTarget.name) {
+                      e.preventDefault()
+                      handleDelete()
+                    }
+                  }}
+                />
+                {deleteConfirm && deleteConfirm !== deleteTarget.name && (
+                  <p className="mt-1.5 text-xs text-[var(--color-danger)]">
+                    Workspace name doesn&apos;t match.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Button
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => {
+                    setDeleteTarget(null)
+                    setDeleteConfirm('')
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="flex-1 bg-[var(--color-danger)] hover:bg-[var(--color-danger)]"
+                  disabled={deleteConfirm !== deleteTarget.name}
+                  loading={deleting}
+                  onClick={handleDelete}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Move to Trash
+                </Button>
               </div>
             </Card>
           </div>

@@ -15,10 +15,13 @@ export type WorkspaceStatus = 'active' | 'paused' | 'archived'
 export interface WorkspaceManagementData {
   id: string
   name: string
+  description: string | null
   logo_url: string | null
+  theme_color: string | null
   created_at: string
   updated_at: string
   status: WorkspaceStatus
+  is_owner: boolean
   posts_count: number
   members_count: number
   tasks_count: number
@@ -26,7 +29,7 @@ export interface WorkspaceManagementData {
   last_activity: string
 }
 
-type WorkspaceRow = Workspace & { suspended_at?: string | null }
+type WorkspaceRow = Workspace & { suspended_at?: string | null; archived_at?: string | null }
 
 export async function createWorkspace(_prevState: WorkspaceState, formData: FormData) {
   const cookieStore = await cookies()
@@ -173,10 +176,13 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
     return {
       id: w.id,
       name: w.name,
+      description: w.description ?? null,
       logo_url: w.logo_url,
+      theme_color: w.theme_color ?? null,
       created_at: w.created_at,
       updated_at: w.updated_at,
-      status: w.suspended_at ? 'paused' : 'active',
+      status: w.suspended_at ? 'paused' : w.archived_at ? 'archived' : 'active',
+      is_owner: w.owner_id === user.id,
       posts_count: stats?.posts || 0,
       members_count: membersByWorkspace.get(w.id) || 0,
       tasks_count: 0,
@@ -227,7 +233,18 @@ export async function activateWorkspace(workspaceId: string) {
   redirect('/content')
 }
 
-export async function updateWorkspaceName(id: string, name: string): Promise<{ error?: string }> {
+export interface WorkspaceSettingsInput {
+  name: string
+  description?: string | null
+  logo_url?: string | null
+  theme_color?: string | null
+  status?: WorkspaceStatus
+}
+
+export async function updateWorkspaceSettings(
+  id: string,
+  input: WorkspaceSettingsInput,
+): Promise<{ error?: string }> {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -237,8 +254,8 @@ export async function updateWorkspaceName(id: string, name: string): Promise<{ e
 
   if (!user) return { error: 'You must be logged in' }
 
-  const trimmed = name.trim()
-  if (!trimmed) return { error: 'Workspace name is required' }
+  const trimmedName = input.name.trim()
+  if (!trimmedName) return { error: 'Workspace name is required' }
 
   const { data: workspace } = await supabase
     .from('workspaces')
@@ -250,9 +267,65 @@ export async function updateWorkspaceName(id: string, name: string): Promise<{ e
     return { error: 'You can only edit workspaces you own' }
   }
 
+  const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
+  const status = input.status && allowedStatuses.includes(input.status) ? input.status : undefined
+
+  const themeColor = input.theme_color?.trim() || null
+  const validColor =
+    themeColor === null || /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(themeColor)
+
+  const updates: Record<string, string | null> = {
+    name: trimmedName,
+    description: input.description?.trim() ? input.description.trim() : null,
+    logo_url: input.logo_url ?? null,
+    theme_color: validColor ? themeColor : null,
+  }
+
+  if (status) {
+    updates.suspended_at = status === 'paused' ? new Date().toISOString() : null
+    updates.archived_at = status === 'archived' ? new Date().toISOString() : null
+  }
+
+  const { error } = await supabase.from('workspaces').update(updates).eq('id', id)
+
+  if (error) return { error: error.message }
+
+  revalidatePath('/workspace')
+  return {}
+}
+
+export async function changeWorkspaceStatus(
+  id: string,
+  status: WorkspaceStatus,
+): Promise<{ error?: string }> {
+  const cookieStore = await cookies()
+  const supabase = createClient(cookieStore)
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { error: 'You must be logged in' }
+
+  const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
+  if (!allowedStatuses.includes(status)) return { error: 'Invalid status' }
+
+  const { data: workspace } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', id)
+    .single()
+
+  if (!workspace || workspace.owner_id !== user.id) {
+    return { error: 'You can only change the status of workspaces you own' }
+  }
+
   const { error } = await supabase
     .from('workspaces')
-    .update({ name: trimmed })
+    .update({
+      suspended_at: status === 'paused' ? new Date().toISOString() : null,
+      archived_at: status === 'archived' ? new Date().toISOString() : null,
+    })
     .eq('id', id)
 
   if (error) return { error: error.message }

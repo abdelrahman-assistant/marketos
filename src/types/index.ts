@@ -3,10 +3,14 @@ export interface Workspace {
   name: string
   owner_id: string
   logo_url: string | null
+  description: string | null
+  theme_color: string | null
   settings: Record<string, unknown>
   created_at: string
   updated_at: string
   deleted_at: string | null
+  suspended_at: string | null
+  archived_at: string | null
 }
 
 export interface Profile {
