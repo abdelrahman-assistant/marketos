@@ -50,6 +50,25 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
     return { error: 'You must be logged in' }
   }
 
+  const { data: memberships } = await supabase
+    .from('workspace_members')
+    .select('id')
+    .eq('user_id', user.id)
+    .not('accepted_at', 'is', null)
+    .limit(1)
+
+  if ((memberships?.length ?? 0) > 0) {
+    const { count: ownedCount } = await supabase
+      .from('workspaces')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', user.id)
+      .is('deleted_at', null)
+
+    if ((ownedCount ?? 0) === 0) {
+      return { error: 'Only workspace admins can create workspaces' }
+    }
+  }
+
   const limitCheck = await checkWorkspaceCreationLimit()
   if (!limitCheck.allowed) {
     return { error: 'Workspace limit reached', code: 'workspace_limit' }

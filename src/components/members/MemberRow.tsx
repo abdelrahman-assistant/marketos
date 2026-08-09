@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { Trash2, User, Crown } from 'lucide-react'
+import { Trash2, User, Crown, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
-import { removeMember, changeMemberRole, type MemberWithProfile } from '@/lib/actions/members'
+import { removeMember, changeMemberRole, resetMemberPassword, type MemberWithProfile } from '@/lib/actions/members'
 import { hasPermission } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { RoleBadge } from './RoleBadge'
@@ -19,6 +19,7 @@ interface MemberRowProps {
 export function MemberRow({ member, currentRole, workspaceId, onUpdate }: MemberRowProps) {
   const [removing, setRemoving] = useState(false)
   const [changing, setChanging] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const { toast } = useToast()
 
   const isOrgAdmin = member.role === 'admin'
@@ -30,6 +31,8 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
     (isManager
       ? hasPermission(currentRole, 'members:remove:manager')
       : hasPermission(currentRole, 'members:remove:employee'))
+
+  const canResetPassword = Boolean(member.user_id) && canRemove
 
   const handleRemove = useCallback(async () => {
     setRemoving(true)
@@ -52,6 +55,20 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to change role')
       setChanging(false)
+    }
+  }, [workspaceId, member.id, toast, onUpdate])
+
+  const handleResetPassword = useCallback(async () => {
+    const newPassword = window.prompt('Enter a new password (at least 6 characters)')
+    if (newPassword === null) return
+    setResetting(true)
+    try {
+      await resetMemberPassword(workspaceId, member.id, newPassword)
+      toast('success', 'Password reset — share the new password with the member')
+      onUpdate()
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to reset password')
+      setResetting(false)
     }
   }, [workspaceId, member.id, toast, onUpdate])
 
@@ -84,8 +101,20 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
                 Pending
               </span>
             )}
+            {!isPending && (
+              <span className="inline-flex rounded-full bg-[var(--color-success)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--color-success)]">
+                Active
+              </span>
+            )}
           </div>
-          <p className="text-xs text-[var(--color-text-muted)] truncate">{member.email || 'No email'}</p>
+          <p className="text-xs text-[var(--color-text-muted)] truncate">
+            {member.email || 'No email'} · Added{' '}
+            {new Date(member.invited_at).toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+            })}
+          </p>
         </div>
       </div>
 
@@ -115,6 +144,17 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
               Employee
             </button>
           </div>
+        )}
+        {canResetPassword && (
+          <Button
+            variant="ghost"
+            loading={resetting}
+            onClick={handleResetPassword}
+            aria-label={`Reset password for ${member.display_name || member.email || 'member'}`}
+            title="Reset password"
+          >
+            <KeyRound className="h-4 w-4 text-[var(--color-text-muted)]" />
+          </Button>
         )}
         {canRemove && (
           <Button

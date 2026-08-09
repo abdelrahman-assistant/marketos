@@ -521,7 +521,7 @@ export default function SettingsClient({
                 </p>
                 <p className="text-xs text-[var(--color-text-muted)] text-center">
                   {workspaceId
-                    ? 'Ask the workspace owner to invite you as a manager.'
+                    ? 'Ask the workspace admin to manage members for you.'
                     : 'Open a workspace from the Workspaces page to manage its members.'}
                 </p>
               </div>

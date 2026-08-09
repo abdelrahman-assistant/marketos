@@ -1,5 +1,9 @@
 'use client'
 
+// FUTURE FEATURE — email-based invitations (deferred).
+// Manual user creation (CreateMemberModal) is the current MVP flow. This modal
+// is preserved for the future email-delivery integration (e.g. Resend) and is
+// intentionally not wired into the Members page — do not delete it.
 import { useState, useCallback } from 'react'
 import { X, Send, Copy, Check } from 'lucide-react'
 import { Button } from '@/components/ui/Button'

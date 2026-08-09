@@ -733,9 +733,11 @@ export function WorkspaceCardSkeleton() {
 export function WorkspaceManager({
   initialWorkspaces,
   user,
+  canCreateWorkspace,
 }: {
   initialWorkspaces: WorkspaceManagementData[]
   user: WorkspaceUser
+  canCreateWorkspace: boolean
 }) {
   const { toast } = useToast()
   const [workspaces, setWorkspaces] = useState(initialWorkspaces)
@@ -945,10 +947,12 @@ export function WorkspaceManager({
               Select a workspace to continue managing your clients and projects.
             </p>
           </div>
-          <Button onClick={() => setCreateOpen(true)} className="shrink-0">
-            <Plus className="h-4 w-4" />
-            New workspace
-          </Button>
+          {canCreateWorkspace && (
+            <Button onClick={() => setCreateOpen(true)} className="shrink-0">
+              <Plus className="h-4 w-4" />
+              New workspace
+            </Button>
+          )}
         </section>
 
         <WorkspaceToolbar
@@ -969,15 +973,19 @@ export function WorkspaceManager({
                 <LayoutGrid className="h-7 w-7 text-[var(--color-primary)]" />
               </div>
               <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-                No workspaces yet
+                {canCreateWorkspace ? 'No workspaces yet' : 'No workspaces assigned'}
               </h2>
               <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--color-text-muted)]">
-                Create your first workspace to start managing your clients and projects.
+                {canCreateWorkspace
+                  ? 'Create your first workspace to start managing your clients and projects.'
+                  : 'Your workspace admin has not assigned you to a workspace yet. You will see it here once you are added.'}
               </p>
-              <Button className="mt-6" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" />
-                Create workspace
-              </Button>
+              {canCreateWorkspace && (
+                <Button className="mt-6" onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  Create workspace
+                </Button>
+              )}
             </div>
           ) : visible.length === 0 ? (
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-16 text-center">

@@ -125,6 +125,130 @@ export type InviteMemberResult =
   | { sentByEmail: true; inviteUrl?: never }
   | { sentByEmail: false; inviteUrl: string }
 
+// ---------------------------------------------------------------------------
+// FUTURE FEATURE — email-based invitations
+// ---------------------------------------------------------------------------
+// Manual user creation (createMember below) is the current MVP flow for adding
+// people to a workspace — the Admin/Manager picks a role and an initial
+// password, and the new user can sign in immediately.
+//
+// The email-invitation flow that follows (inviteMember, assignManagerToWorkspace,
+// getInviteContext, acceptInvite, src/app/accept-invite) is PRESERVED for a
+// future email-delivery integration (e.g. Resend). When email sending lands:
+//   - wire inviteMember's invite_url / sentByEmail result into an email send,
+//   - flip the primary Members UI back to invitation links,
+//   - and remove the manual password step from createMember.
+// Do NOT delete this code — acceptInvite/getInviteContext back the
+// /accept-invite route, and workspace_members.invite_token is still used.
+// ---------------------------------------------------------------------------
+
+export type CreateMemberResult = { status: 'created' | 'existing' }
+
+export async function createMember(
+  workspaceId: string,
+  input: { name: string; email: string; password: string; role: WorkspaceRole },
+): Promise<CreateMemberResult> {
+  const { supabase, user, role: callerRole } = await requireWorkspaceAccess(workspaceId, 'any')
+
+  if (input.role === 'admin') throw new Error('You cannot create an Admin — the Admin is the workspace owner')
+  if (input.role === 'manager' && !hasPermission(callerRole, 'members:invite:manager')) {
+    throw new Error('Forbidden')
+  }
+  if (input.role === 'employee' && !hasPermission(callerRole, 'members:invite:employee')) {
+    throw new Error('Forbidden')
+  }
+
+  const normalizedEmail = input.email.trim().toLowerCase()
+  if (!normalizedEmail || !normalizedEmail.includes('@')) throw new Error('Valid email is required')
+  if (!input.name.trim()) throw new Error('Name is required')
+  if (!input.password || input.password.length < 6) throw new Error('Password must be at least 6 characters')
+
+  const { data: existing } = await supabase
+    .from('workspace_members')
+    .select('id, email, user_id, accepted_at')
+    .eq('workspace_id', workspaceId)
+    .or(`email.eq.${normalizedEmail},user_id.eq.${normalizedEmail}`)
+    .maybeSingle()
+
+  if (existing) {
+    if (existing.accepted_at) throw new Error('User is already a member of this workspace')
+    throw new Error('An invitation has already been sent to this email')
+  }
+
+  const admin = createAdminClient()
+  const displayName = input.name.trim()
+
+  const { data: createdUser, error: createError } = await admin.auth.admin.createUser({
+    email: normalizedEmail,
+    password: input.password,
+    email_confirm: true,
+    user_metadata: { display_name: displayName },
+  })
+
+  let targetUserId: string | null = createdUser?.user?.id ?? null
+  let status: CreateMemberResult['status'] = 'created'
+
+  if (!targetUserId) {
+    const alreadyRegistered =
+      createError && (createError.code === 'user_already_exists' || /already been registered/i.test(createError.message))
+
+    if (!alreadyRegistered) throw new Error(createError?.message || 'Failed to create the account')
+
+    const existingUsers = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
+    const match = (existingUsers.data.users || []).find((u) => u.email === normalizedEmail)
+    if (!match) throw new Error('User already exists with this email, but could not be linked')
+
+    targetUserId = match.id
+    status = 'existing'
+  }
+
+  await admin.from('profiles').upsert({ id: targetUserId, display_name: displayName }, { onConflict: 'id' })
+
+  const { error } = await admin.from('workspace_members').insert({
+    workspace_id: workspaceId,
+    user_id: targetUserId,
+    email: normalizedEmail,
+    role: input.role,
+    invited_by: user.id,
+    invited_at: new Date().toISOString(),
+    accepted_at: new Date().toISOString(),
+  })
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/settings')
+  return { status }
+}
+
+export async function resetMemberPassword(workspaceId: string, memberId: string, newPassword: string) {
+  const { supabase, user, role } = await requireWorkspaceAccess(workspaceId, 'any')
+
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('user_id, role')
+    .eq('id', memberId)
+    .eq('workspace_id', workspaceId)
+    .single()
+
+  if (!member) throw new Error('Member not found')
+  if (!member.user_id) throw new Error('This member does not have an account yet')
+  if (member.user_id === user.id) throw new Error('Cannot reset your own password')
+  if (newPassword.length < 6) throw new Error('Password must be at least 6 characters')
+
+  const targetRole = normalizeRole(member.role)
+  if (targetRole === 'admin') throw new Error('Cannot reset the workspace Admin password')
+
+  const capability: Capability =
+    targetRole === 'manager' ? 'members:remove:manager' : 'members:remove:employee'
+  if (!hasPermission(role, capability)) throw new Error('Forbidden')
+
+  const admin = createAdminClient()
+  const { error } = await admin.auth.admin.updateUserById(member.user_id, { password: newPassword })
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/settings')
+}
+
 export async function inviteMember(
   workspaceId: string,
   email: string,

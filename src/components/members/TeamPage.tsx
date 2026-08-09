@@ -1,15 +1,14 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
-import { UserPlus, ShieldCheck, User } from 'lucide-react'
+import { UserPlus, User } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { getWorkspaceMembers, type MemberWithProfile } from '@/lib/actions/members'
 import { allowedRolesForInvite } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { MemberRow } from './MemberRow'
-import { InviteMemberModal } from './InviteMemberModal'
-import { WorkspaceAssignModal } from './WorkspaceAssignModal'
+import { CreateMemberModal } from './CreateMemberModal'
 
 interface TeamPageProps {
   workspaceId: string
@@ -17,19 +16,17 @@ interface TeamPageProps {
 }
 
 const ROLE_LEGEND: { role: WorkspaceRole; description: string }[] = [
-  { role: 'admin', description: 'Organization owner — creates workspaces, assigns managers' },
-  { role: 'manager', description: 'Runs the workspace — invites employees, manages content' },
+  { role: 'admin', description: 'Organization owner — creates workspaces, creates member accounts' },
+  { role: 'manager', description: 'Runs the workspace — creates employee accounts, manages content' },
   { role: 'employee', description: 'Sees only assigned work in this workspace' },
 ]
 
 export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
   const [members, setMembers] = useState<MemberWithProfile[]>([])
   const [loading, setLoading] = useState(true)
-  const [showInvite, setShowInvite] = useState(false)
-  const [showAssign, setShowAssign] = useState(false)
+  const [showCreate, setShowCreate] = useState(false)
 
-  const canInvite = allowedRolesForInvite(currentRole).length > 0
-  const isAdmin = currentRole === 'admin'
+  const canCreate = allowedRolesForInvite(currentRole).length > 0
 
   const fetchMembers = useCallback(async () => {
     setLoading(true)
@@ -76,16 +73,10 @@ export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isAdmin && (
-            <Button variant="secondary" onClick={() => setShowAssign(true)}>
-              <ShieldCheck className="h-4 w-4" />
-              Assign manager
-            </Button>
-          )}
-          {canInvite && (
-            <Button onClick={() => setShowInvite(true)}>
+          {canCreate && (
+            <Button onClick={() => setShowCreate(true)}>
               <UserPlus className="h-4 w-4" />
-              Invite member
+              Create member
             </Button>
           )}
         </div>
@@ -116,21 +107,13 @@ export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
         )}
       </Card>
 
-      {showInvite && (
-        <InviteMemberModal
+      {showCreate && (
+        <CreateMemberModal
           workspaceId={workspaceId}
           currentRole={currentRole}
-          onClose={() => {
-            setShowInvite(false)
-            fetchMembers()
-          }}
-        />
-      )}
-      {showAssign && (
-        <WorkspaceAssignModal
-          workspaceId={workspaceId}
-          onClose={() => {
-            setShowAssign(false)
+          onClose={() => setShowCreate(false)}
+          onCreated={() => {
+            setShowCreate(false)
             fetchMembers()
           }}
         />

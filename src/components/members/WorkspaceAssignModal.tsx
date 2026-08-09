@@ -1,5 +1,9 @@
 'use client'
 
+// FUTURE FEATURE — email-based invitations (deferred).
+// Manager assignment now happens through manual user creation
+// (CreateMemberModal with the manager role). This modal is preserved for the
+// future email-delivery integration — do not delete it.
 import { useState, useCallback } from 'react'
 import { X, Send, Copy, Check, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'

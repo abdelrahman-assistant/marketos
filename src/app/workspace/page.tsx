@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { requireUser } from '@/lib/supabase/guards'
 import { getWorkspaceManagementData } from '@/lib/actions/workspace'
@@ -21,6 +22,16 @@ export default async function WorkspacesPage() {
 
   const workspaces = await getWorkspaceManagementData()
 
+  const isAdmin = workspaces.some((w) => w.is_owner)
+
+  // Server-side landing: Admins (workspace owners) always get the workspace
+  // directory. Managers and Employees are routed straight into their assigned
+  // workspace when they have exactly one; otherwise they keep the directory,
+  // which only ever lists workspaces they are assigned to.
+  if (!isAdmin && workspaces.length === 1) {
+    redirect(`/workspace/${workspaces[0].id}/dashboard`)
+  }
+
   const displayName =
     profile?.display_name ||
     (typeof user.user_metadata?.name === 'string' ? user.user_metadata.name : '') ||
@@ -35,5 +46,5 @@ export default async function WorkspacesPage() {
       (typeof user.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : null),
   }
 
-  return <WorkspaceManager initialWorkspaces={workspaces} user={workspaceUser} />
+  return <WorkspaceManager initialWorkspaces={workspaces} user={workspaceUser} canCreateWorkspace={isAdmin} />
 }
