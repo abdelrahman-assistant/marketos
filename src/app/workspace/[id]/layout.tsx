@@ -14,7 +14,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
 
   const access = await requireWorkspaceAccess(id, 'viewer').catch(() => null)
   if (!access) redirect('/workspace')
-  const { supabase, user } = access
+  const { supabase, user, role } = access
 
   const core = supabase
     .from('workspaces')
@@ -50,7 +50,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   }
 
   return (
-    <WorkspaceShell workspace={shellWorkspace} user={shellUser}>
+    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role}>
       {children}
     </WorkspaceShell>
   )

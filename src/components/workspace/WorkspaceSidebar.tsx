@@ -2,24 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  BarChart3,
-  Calendar,
-  ClipboardList,
-  CreditCard,
-  FileText,
-  Image,
-  LayoutDashboard,
-  Layers,
-  Menu,
-  PenSquare,
-  Settings,
-  Target,
-  Users,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { Menu, X, LayoutDashboard } from 'lucide-react'
 import { useStoredState } from '@/lib/hooks/useStoredState'
+import { canSeeWorkspacesDirectory, getWorkspaceNavGroups } from '@/lib/navigation'
+import type { WorkspaceRole } from '@/types/roles'
 
 export interface ShellWorkspace {
   id: string
@@ -30,54 +16,6 @@ export interface ShellWorkspace {
 }
 
 const SIDEBAR_COLLAPSED_KEY = 'marketos:ws-shell-collapsed'
-
-interface NavItem {
-  href: string
-  label: string
-  icon: LucideIcon
-}
-
-const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  {
-    label: 'Work',
-    items: [
-      { href: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { href: 'tasks', label: 'Tasks', icon: ClipboardList },
-      { href: 'content', label: 'Content', icon: PenSquare },
-      { href: 'media', label: 'Media', icon: Image },
-    ],
-  },
-  {
-    label: 'Strategy',
-    items: [
-      { href: 'swot', label: 'SWOT', icon: Layers },
-      { href: 'strategy', label: 'Strategy', icon: Target },
-      { href: 'planning', label: 'Planning', icon: FileText },
-    ],
-  },
-  {
-    label: 'Calendar',
-    items: [{ href: 'calendar', label: 'Marketing Calendar', icon: Calendar }],
-  },
-  {
-    label: 'Insights',
-    items: [
-      { href: 'analytics', label: 'Analytics', icon: BarChart3 },
-      { href: 'reports', label: 'Reports', icon: FileText },
-    ],
-  },
-  {
-    label: 'Team',
-    items: [{ href: 'members', label: 'Members', icon: Users }],
-  },
-  {
-    label: 'Settings',
-    items: [
-      { href: 'settings', label: 'Workspace Settings', icon: Settings },
-      { href: 'settings/billing', label: 'Billing', icon: CreditCard },
-    ],
-  },
-]
 
 function WorkspaceLogo({ workspace }: { workspace: ShellWorkspace }) {
   const accent = workspace.themeColor || 'var(--color-primary)'
@@ -103,10 +41,12 @@ function WorkspaceLogo({ workspace }: { workspace: ShellWorkspace }) {
 
 export function WorkspaceSidebar({
   workspace,
+  role,
   mobileOpen,
   onClose,
 }: {
   workspace: ShellWorkspace
+  role?: WorkspaceRole | null
   mobileOpen: boolean
   onClose: () => void
 }) {
@@ -116,6 +56,9 @@ export function WorkspaceSidebar({
     false,
     (value) => (typeof value === 'boolean' ? value : false),
   )
+
+  const navGroups = getWorkspaceNavGroups(role)
+  const showWorkspacesDirectory = canSeeWorkspacesDirectory(role)
 
   const isActive = (href: string) => {
     const full = `/workspace/${workspace.id}/${href}`
@@ -149,7 +92,7 @@ export function WorkspaceSidebar({
       </div>
 
       <nav className="flex-1 space-y-4 px-3 pb-4">
-        {NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.label}>
             <p
               className={`px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-muted)] ${
@@ -187,17 +130,19 @@ export function WorkspaceSidebar({
       </nav>
 
       <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-3">
-        <Link
-          href="/workspace"
-          onClick={onClose}
-          title={collapsed ? 'All workspaces' : undefined}
-          className={`flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
-            collapsed ? 'lg:justify-center lg:px-0' : ''
-          }`}
-        >
-          <LayoutDashboard className="h-5 w-5 shrink-0" />
-          <span className={collapsed ? 'lg:hidden' : ''}>All workspaces</span>
-        </Link>
+        {showWorkspacesDirectory && (
+          <Link
+            href="/workspace"
+            onClick={onClose}
+            title={collapsed ? 'All workspaces' : undefined}
+            className={`flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
+              collapsed ? 'lg:justify-center lg:px-0' : ''
+            }`}
+          >
+            <LayoutDashboard className="h-5 w-5 shrink-0" />
+            <span className={collapsed ? 'lg:hidden' : ''}>All workspaces</span>
+          </Link>
+        )}
         <button
           onClick={() => setCollapsed((c) => !c)}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}

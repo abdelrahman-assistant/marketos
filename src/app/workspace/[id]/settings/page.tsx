@@ -1,7 +1,9 @@
+import { redirect } from 'next/navigation'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
 import { getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
 import { getReferralCount } from '@/lib/actions/referrals'
-import { getWorkspaceRole } from '@/lib/actions/members'
+import { getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
+import { getWorkspaceModuleMinRole } from '@/lib/navigation'
 import SettingsClient from '@/app/(dashboard)/settings/SettingsClient'
 
 interface PageProps {
@@ -10,6 +12,11 @@ interface PageProps {
 
 export default async function WorkspaceSettingsPage({ params }: PageProps) {
   const { id } = await params
+
+  const access = await requireWorkspaceAccess(id, getWorkspaceModuleMinRole('settings') ?? 'viewer').catch(
+    () => null,
+  )
+  if (!access) redirect(`/workspace/${id}/dashboard`)
 
   const role = await getWorkspaceRole(id)
 

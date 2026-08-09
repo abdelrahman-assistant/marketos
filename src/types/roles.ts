@@ -31,7 +31,7 @@ export type Capability =
 export const CAPABILITY_LEVEL: Record<Capability, WorkspaceRole> = {
   'workspace:create': 'admin',
   'workspace:manage': 'admin',
-  'workspace:settings': 'manager',
+  'workspace:settings': 'admin',
   'members:invite:manager': 'admin',
   'members:invite:employee': 'manager',
   'members:assign-manager': 'admin',

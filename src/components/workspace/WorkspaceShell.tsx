@@ -4,20 +4,23 @@ import { useState } from 'react'
 import { WorkspaceSidebar, type ShellWorkspace } from './WorkspaceSidebar'
 import { WorkspaceHeader, type ShellUser } from './WorkspaceHeader'
 import { WorkspaceContentWidth } from './WorkspaceContentWidth'
+import type { WorkspaceRole } from '@/types/roles'
 
 export interface WorkspaceShellProps {
   workspace: ShellWorkspace
   user: ShellUser
+  role?: WorkspaceRole | null
   children: React.ReactNode
 }
 
-export function WorkspaceShell({ workspace, user, children }: WorkspaceShellProps) {
+export function WorkspaceShell({ workspace, user, role, children }: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[var(--color-page)]">
       <WorkspaceSidebar
         workspace={workspace}
+        role={role}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
       />

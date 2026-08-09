@@ -36,6 +36,10 @@ export default async function SettingsPage() {
 
   const role = workspaceId ? await getWorkspaceRole(workspaceId) : null
 
+  if (workspaceId && role !== 'admin') {
+    redirect(`/workspace/${workspaceId}/dashboard`)
+  }
+
   const [current, allPlans, rawConnectedAccounts, publishLogs, referralCount] = await Promise.all([
     getCurrentPlanInfo(),
     getPlans(),

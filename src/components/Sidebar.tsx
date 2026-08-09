@@ -4,57 +4,16 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
-import {
-  LayoutDashboard,
-  PenSquare,
-  Calendar,
-  Target,
-  Settings,
-  Sun,
-  Moon,
-  LogOut,
-  Menu,
-  X,
-  ClipboardList,
-  Layers,
-  Image,
-  CreditCard,
-  PanelRightClose,
-  PanelRightOpen,
-  ShieldCheck,
-  Bell,
-  BarChart3,
-} from 'lucide-react'
+import { Sun, Moon, LogOut, Menu, X, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { signout } from '@/lib/actions/auth'
 import { useMounted } from '@/lib/hooks/useMounted'
 import { useStoredState } from '@/lib/hooks/useStoredState'
+import { getGlobalNavItems } from '@/lib/navigation'
 import type { WorkspaceRole } from '@/types/roles'
 
 const SIDEBAR_COLLAPSED_KEY = 'marktos:sidebar-collapsed'
 const SIDEBAR_EXPANDED_WIDTH = '16rem'
 const SIDEBAR_RAIL_WIDTH = '4rem'
-
-const allNavItems = [
-  { href: '/workspace', label: 'Workspaces', icon: LayoutDashboard },
-  { href: '/swot', label: 'SWOT', icon: Layers },
-  { href: '/content', label: 'Content', icon: PenSquare },
-  { href: '/calendar', label: 'Calendar', icon: Calendar },
-  { href: '/strategy', label: 'Strategy', icon: Target },
-  { href: '/planning', label: 'Planning', icon: ClipboardList },
-  { href: '/media', label: 'Media', icon: Image },
-  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/plans', label: 'Plans', icon: CreditCard },
-  { href: '/settings', label: 'Settings', icon: Settings },
-  { href: '/notifications', label: 'Notifications', icon: Bell },
-  { href: '/admin', label: 'Admin', icon: ShieldCheck },
-]
-
-// Employee members see limited navigation
-const employeeNavItems = [
-  { href: '/workspace', label: 'Workspaces', icon: LayoutDashboard },
-  { href: '/content', label: 'Content', icon: PenSquare },
-  { href: '/calendar', label: 'Calendar', icon: Calendar },
-]
 
 interface SidebarProps {
   workspaceName?: string
@@ -82,7 +41,7 @@ export function Sidebar({ workspaceName = 'MarketOS', role, isAdmin = false, unr
     )
   }, [collapsed])
 
-  const navItems = role === 'employee' ? employeeNavItems : allNavItems.filter(item => item.href !== '/admin' || isAdmin)
+  const navItems = getGlobalNavItems(role, { platformAdmin: isAdmin })
 
   const isActive = (href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href)
 

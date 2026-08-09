@@ -1,4 +1,7 @@
+import { redirect } from 'next/navigation'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
+import { requireWorkspaceAccess } from '@/lib/actions/members'
+import { getWorkspaceModuleMinRole } from '@/lib/navigation'
 import { PlansClient } from '@/app/(dashboard)/plans/PlansClient'
 
 interface PageProps {
@@ -6,7 +9,12 @@ interface PageProps {
 }
 
 export default async function WorkspaceSettingsBillingPage({ params }: PageProps) {
-  await params
+  const { id } = await params
+
+  const access = await requireWorkspaceAccess(id, getWorkspaceModuleMinRole('settings/billing') ?? 'viewer').catch(
+    () => null,
+  )
+  if (!access) redirect(`/workspace/${id}/dashboard`)
 
   const [current, allPlans] = await Promise.all([
     getCurrentPlanInfo(),
