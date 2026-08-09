@@ -1,9 +1,11 @@
 'use server'
 
-import { requireUser } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { destroyCloudinaryAsset } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
 
 export async function getMedia(workspaceId: string): Promise<MediaItem[]> {
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data } = await supabase
@@ -28,6 +30,7 @@ export async function createMedia(
     height: number | null
   },
 ): Promise<MediaItem> {
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data: media, error } = await supabase
@@ -44,7 +47,19 @@ export async function createMedia(
 }
 
 export async function deleteMedia(id: string, workspaceId: string): Promise<void> {
+  await requireWorkspaceAccess(workspaceId, 'manager')
   const { supabase } = await requireUser()
+
+  const { data: rows } = await supabase
+    .from('media')
+    .select('cloudinary_id')
+    .eq('id', id)
+    .eq('workspace_id', workspaceId)
+    .is('deleted_at', null)
+
+  if (rows?.length) {
+    await destroyCloudinaryAsset(rows[0].cloudinary_id)
+  }
 
   const { error } = await supabase
     .from('media')
@@ -65,11 +80,24 @@ export async function getMediaById(id: string): Promise<MediaItem | null> {
     .is('deleted_at', null)
     .single()
 
+  if (data) await requireWorkspaceAccess((data as MediaItem).workspace_id)
   return data || null
 }
 
 export async function deleteMediaBatch(ids: string[], workspaceId: string): Promise<void> {
+  await requireWorkspaceAccess(workspaceId, 'manager')
   const { supabase } = await requireUser()
+
+  const { data: rows } = await supabase
+    .from('media')
+    .select('id, cloudinary_id')
+    .in('id', ids)
+    .eq('workspace_id', workspaceId)
+    .is('deleted_at', null)
+
+  if (rows?.length) {
+    await Promise.all(rows.map((row) => destroyCloudinaryAsset(row.cloudinary_id)))
+  }
 
   const { error } = await supabase
     .from('media')

@@ -1,11 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import type { Strategy, StrategyVersion } from '@/types'
 
 export async function listStrategies(workspaceId: string): Promise<Strategy[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase
@@ -20,7 +20,7 @@ export async function listStrategies(workspaceId: string): Promise<Strategy[]> {
 }
 
 export async function getStrategy(workspaceId: string) {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase
@@ -37,7 +37,7 @@ export async function getStrategy(workspaceId: string) {
 }
 
 export async function getStrategyById(id: string) {
-  const { supabase, user } = await requireUser()
+  const { supabase } = await requireUser()
 
   const { data: strategy, error } = await supabase
     .from('strategy')
@@ -48,13 +48,7 @@ export async function getStrategyById(id: string) {
 
   if (error || !strategy) throw new Error('Strategy not found')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', strategy.workspace_id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  await requireWorkspaceAccess(strategy.workspace_id)
   return strategy as Strategy
 }
 
@@ -305,7 +299,7 @@ export async function restoreStrategy(id: string) {
 }
 
 export async function listStrategyVersions(id: string): Promise<StrategyVersion[]> {
-  const { supabase, user } = await requireUser()
+  const { supabase } = await requireUser()
 
   const { data: strategy } = await supabase
     .from('strategy')
@@ -315,13 +309,7 @@ export async function listStrategyVersions(id: string): Promise<StrategyVersion[
 
   if (!strategy) throw new Error('Strategy not found')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', strategy.workspace_id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  await requireWorkspaceAccess(strategy.workspace_id)
 
   const { data, error } = await supabase
     .from('strategy_versions')

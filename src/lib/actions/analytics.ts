@@ -1,4 +1,4 @@
-import { requireUser } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
 
 export interface PlatformStats {
   platform: string
@@ -42,6 +42,7 @@ const PLATFORM_LABELS: Record<string, string> = {
 }
 
 export async function getPublishingAnalytics(workspaceId: string): Promise<PublishingAnalytics> {
+  await requireWorkspaceAccess(workspaceId, 'manager')
   const { supabase } = await requireUser()
 
   const { data: logs } = await supabase

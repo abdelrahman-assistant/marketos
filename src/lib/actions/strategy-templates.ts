@@ -1,14 +1,14 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { createStrategy } from '@/lib/actions/strategy'
 import type { StrategyTemplate } from '@/types'
 
 const LIST_FIELDS = 'id, name, category, emoji, description, is_favorite, is_system, created_at, updated_at'
 
 export async function listTemplates(workspaceId: string): Promise<StrategyTemplate[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase
@@ -24,7 +24,7 @@ export async function listTemplates(workspaceId: string): Promise<StrategyTempla
 }
 
 export async function listTemplatesSummary(workspaceId: string): Promise<StrategyTemplate[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase

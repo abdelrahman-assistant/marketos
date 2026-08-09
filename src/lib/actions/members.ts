@@ -427,7 +427,38 @@ export async function removeMember(workspaceId: string, memberId: string) {
 
   if (error) throw new Error(error.message)
 
+  if (member.user_id && member.user_id !== owner?.owner_id && member.user_id !== user.id) {
+    await deleteOrphanedUser(member.user_id)
+  }
+
   revalidatePath('/settings')
+}
+
+async function deleteOrphanedUser(userId: string) {
+  const admin = createAdminClient()
+
+  const { data: remainingMemberships } = await admin
+    .from('workspace_members')
+    .select('id')
+    .eq('user_id', userId)
+    .limit(1)
+
+  if (remainingMemberships?.length) return
+
+  const { data: ownedWorkspaces } = await admin
+    .from('workspaces')
+    .select('id')
+    .eq('owner_id', userId)
+    .limit(1)
+
+  if (ownedWorkspaces?.length) return
+
+  try {
+    await admin.from('profiles').delete().eq('id', userId)
+    await admin.auth.admin.deleteUser(userId)
+  } catch (err) {
+    console.error('Failed to clean up removed user:', err)
+  }
 }
 
 export async function changeMemberRole(workspaceId: string, memberId: string, newRole: WorkspaceRole) {

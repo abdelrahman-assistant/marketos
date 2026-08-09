@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import type { PlanningItem } from '@/types'
 
 async function getDocumentWorkspaceId(documentId: string) {
@@ -14,7 +14,7 @@ async function getDocumentWorkspaceId(documentId: string) {
     .single()
 
   if (!doc) throw new Error('Planning document not found')
-  await requireWorkspaceOwner(doc.workspace_id)
+  await requireWorkspaceAccess(doc.workspace_id)
   return doc.workspace_id
 }
 
@@ -143,7 +143,7 @@ export async function listPlanningItemsInRange(
   start: string,
   end: string,
 ): Promise<PlanningItem[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase

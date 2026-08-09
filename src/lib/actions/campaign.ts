@@ -1,11 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import type { Campaign } from '@/types'
 
 export async function getCampaigns(workspaceId: string) {
-  const { supabase } = await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireWorkspaceAccess(workspaceId)
 
   const { data } = await supabase
     .from('campaigns')
@@ -28,7 +28,7 @@ export async function getCampaign(id: string) {
 
   if (error) throw new Error(error.message)
   if (!data) throw new Error('Campaign not found')
-  await requireWorkspaceOwner((data as Campaign).workspace_id)
+  await requireWorkspaceAccess((data as Campaign).workspace_id)
 
   return data as Campaign
 }
@@ -90,7 +90,7 @@ export async function deleteCampaign(id: string) {
 }
 
 export async function getCampaignPostCounts(workspaceId: string) {
-  const { supabase } = await requireWorkspaceOwner(workspaceId)
+  const { supabase } = await requireWorkspaceAccess(workspaceId)
 
   const { data } = await supabase
     .from('content')

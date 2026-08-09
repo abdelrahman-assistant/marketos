@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { createAdminClient } from '@/lib/supabase/server'
 import { PLANNING_TEMPLATES } from '@/lib/planning-templates'
 import type { PlanningDocument, PlanningItem, PlanningShare } from '@/types'
@@ -34,7 +34,7 @@ export interface PlanningDocumentWithCount extends PlanningDocument {
 }
 
 export async function listPlanningDocuments(workspaceId: string): Promise<PlanningDocumentWithCount[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase
@@ -53,7 +53,7 @@ export async function listPlanningDocuments(workspaceId: string): Promise<Planni
 }
 
 export async function getPlanningDocument(id: string): Promise<PlanningDocument | null> {
-  const { supabase, user } = await requireUser()
+  const { supabase } = await requireUser()
 
   const { data: doc } = await supabase
     .from('planning_documents')
@@ -64,13 +64,7 @@ export async function getPlanningDocument(id: string): Promise<PlanningDocument 
 
   if (!doc) return null
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', doc.workspace_id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  await requireWorkspaceAccess(doc.workspace_id)
   return doc as PlanningDocument
 }
 

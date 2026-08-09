@@ -1,12 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import type { SharedLink, Content } from '@/types'
 
 export async function getShareLink(workspaceId: string) {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data } = await supabase

@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
-  MoreVertical, Pencil, Plus, Search, Settings, Trash2, Upload, Users, X,
+  Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -481,6 +482,8 @@ function WorkspaceListRow({
 function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const mounted = useMounted()
+  const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
     if (!open) return
@@ -522,6 +525,22 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
           </span>
         </Link>
 
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+            aria-label="Toggle theme"
+          >
+            {mounted && (resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />)}
+          </button>
+          {/* FUTURE FEATURE: i18n — wire this button to the locale switcher once translations are added */}
+          <button
+            className="hidden h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] md:flex"
+            aria-label="Switch to Arabic (coming soon)"
+          >
+            العربية
+          </button>
+
         <div ref={ref} className="relative">
           <button
             onClick={() => setOpen((v) => !v)}
@@ -543,14 +562,11 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
               </span>
             )}
             <span className="hidden text-left sm:block">
-              <span className="block text-sm font-medium leading-tight text-[var(--color-text-primary)]">
-                {user.name}
-              </span>
-              <span className="block text-xs leading-tight text-[var(--color-text-muted)]">
-                Admin
-              </span>
+<span className="block text-sm font-medium leading-tight text-[var(--color-text-primary)]">
+              {user.name}
             </span>
-            <ChevronDown
+          </span>
+          <ChevronDown
               className={`h-4 w-4 text-[var(--color-text-muted)] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
             />
           </button>
@@ -590,6 +606,7 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
               </button>
             </div>
           )}
+        </div>
         </div>
       </div>
     </header>

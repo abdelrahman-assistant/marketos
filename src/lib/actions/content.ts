@@ -1,12 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireUser, requireWorkspaceOwner, requireContentOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireContentOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { checkMonthlyPostLimit } from '@/lib/actions/billing'
 import type { Content } from '@/types'
 
 export async function getScheduledContent(workspaceId: string, monthStart: string, monthEnd: string) {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase
@@ -23,7 +23,7 @@ export async function getScheduledContent(workspaceId: string, monthStart: strin
 }
 
 export async function getContents(workspaceId: string) {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
   const { data, error } = await supabase
@@ -38,7 +38,7 @@ export async function getContents(workspaceId: string) {
 }
 
 export async function getContent(id: string) {
-  const { supabase, user } = await requireUser()
+  const { supabase } = await requireUser()
 
   const { data, error } = await supabase
     .from('content')
@@ -50,7 +50,7 @@ export async function getContent(id: string) {
   if (!data) throw new Error('Content not found')
 
   const content = data as Content & { workspaces: { owner_id: string } }
-  if (content.workspaces.owner_id !== user.id) throw new Error('Forbidden')
+  await requireWorkspaceAccess(content.workspace_id)
 
   return content
 }
@@ -98,7 +98,7 @@ export async function createContent(workspaceId: string, data: CreateContentData
 }
 
 export async function duplicateContent(id: string) {
-  const { supabase, user } = await requireUser()
+  const { supabase } = await requireUser()
 
   const { data: original } = await supabase
     .from('content')
@@ -107,7 +107,7 @@ export async function duplicateContent(id: string) {
     .single()
 
   if (!original) throw new Error('Content not found')
-  if (original.workspaces.owner_id !== user.id) throw new Error('Forbidden')
+  await requireWorkspaceAccess(original.workspace_id, 'manager')
 
   const limitCheck = await checkMonthlyPostLimit(original.workspace_id)
   if (!limitCheck.allowed) {
@@ -138,7 +138,7 @@ export async function duplicateContent(id: string) {
 }
 
 export async function updateContent(id: string, updates: Partial<Content>) {
-  const { supabase, user } = await requireUser()
+  const { supabase } = await requireUser()
 
   const { data: content } = await supabase
     .from('content')
@@ -148,13 +148,7 @@ export async function updateContent(id: string, updates: Partial<Content>) {
 
   if (!content) throw new Error('Content not found')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', content.workspace_id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  await requireWorkspaceAccess(content.workspace_id, 'manager')
 
   const safe = { ...updates }
   delete (safe as Record<string, unknown>)['workspace_id']

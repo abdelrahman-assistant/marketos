@@ -63,3 +63,51 @@ export function getMimeCategory(mimeType: string): 'image' | 'video' | 'other' {
   if (mimeType.startsWith('video/')) return 'video'
   return 'other'
 }
+
+export async function destroyCloudinaryAsset(publicId: string): Promise<boolean> {
+  const apiKey = process.env.CLOUDINARY_API_KEY
+  const apiSecret = process.env.CLOUDINARY_API_SECRET
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    console.warn('Cloudinary destroy skipped: missing CLOUDINARY_API_KEY/CLOUDINARY_API_SECRET')
+    return false
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000).toString()
+  const signature = await buildCloudinaryDestroySignature(publicId, timestamp, apiSecret)
+
+  const form = new URLSearchParams({
+    public_id: publicId,
+    timestamp,
+    api_key: apiKey,
+    signature,
+  })
+
+  try {
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
+      method: 'POST',
+      body: form,
+    })
+    if (!res.ok) return false
+    const json = (await res.json()) as { result?: string }
+    return json.result === 'ok'
+  } catch (err) {
+    console.error('Cloudinary destroy failed:', err)
+    return false
+  }
+}
+
+export async function buildCloudinaryDestroySignature(
+  publicId: string,
+  timestamp: string,
+  apiSecret: string,
+): Promise<string> {
+  return sha1Hex(`public_id=${publicId}&timestamp=${timestamp}${apiSecret}`)
+}
+
+async function sha1Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(input))
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+}

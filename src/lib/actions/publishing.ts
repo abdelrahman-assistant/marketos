@@ -1,13 +1,13 @@
 'use server'
 
-import { requireUser, requireWorkspaceOwner } from '@/lib/actions/auth'
+import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { publishToFacebook, publishToInstagram, getFacebookPostUrl, validateContentLength, refreshToken, revokeToken } from '@/lib/meta/client'
 import { encryptToken, decryptToken } from '@/lib/crypto'
 import { assertAccountUsableForContent } from '@/lib/publishing/validation'
 import type { ConnectedAccount, PublishLog, Content } from '@/types'
 
 export async function getConnectedAccounts(workspaceId: string): Promise<ConnectedAccount[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
 
   const { supabase } = await requireUser()
 
@@ -64,7 +64,7 @@ export async function disconnectAccount(id: string) {
 }
 
 export async function getPublishLogsByWorkspace(workspaceId: string): Promise<PublishLog[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
 
   const { supabase } = await requireUser()
 
@@ -97,7 +97,7 @@ export async function getPublishLogsForContent(contentId: string): Promise<Publi
     .single()
 
   if (!content) throw new Error('Content not found')
-  await requireWorkspaceOwner(content.workspace_id)
+  await requireWorkspaceAccess(content.workspace_id)
 
   const { data } = await supabase
     .from('publish_logs')
@@ -109,7 +109,7 @@ export async function getPublishLogsForContent(contentId: string): Promise<Publi
 }
 
 export async function getPublishableContent(workspaceId: string): Promise<Content[]> {
-  await requireWorkspaceOwner(workspaceId)
+  await requireWorkspaceAccess(workspaceId)
 
   const { supabase } = await requireUser()
 

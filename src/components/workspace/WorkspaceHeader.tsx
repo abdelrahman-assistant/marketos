@@ -3,9 +3,11 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { LogOut, Menu } from 'lucide-react'
+import { Moon, LogOut, Menu, Sun } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import { signout } from '@/lib/actions/auth'
 import { workspaceModuleTitle } from '@/lib/workspace-modules'
+import { useMounted } from '@/lib/hooks/useMounted'
 import type { ShellWorkspace } from './WorkspaceSidebar'
 
 export interface ShellUser {
@@ -26,6 +28,8 @@ export function WorkspaceHeader({
   const pathname = usePathname()
   const [userOpen, setUserOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const mounted = useMounted()
+  const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
     if (!userOpen) return
@@ -84,12 +88,20 @@ export function WorkspaceHeader({
       </div>
 
       <div ref={ref} className="relative flex shrink-0 items-center gap-3">
-        <Link
-          href="/workspace"
-          className="hidden items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] md:flex"
+        <button
+          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+          aria-label="Toggle theme"
         >
-          All workspaces
-        </Link>
+          {mounted && (resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />)}
+        </button>
+        {/* FUTURE FEATURE: i18n — wire this button to the locale switcher once translations are added */}
+        <button
+          className="hidden h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] md:flex"
+          aria-label="Switch to Arabic (coming soon)"
+        >
+          العربية
+        </button>
 
         <button
           onClick={() => setUserOpen((v) => !v)}
