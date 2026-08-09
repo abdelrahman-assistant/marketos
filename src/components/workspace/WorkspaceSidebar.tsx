@@ -235,7 +235,7 @@ export function WorkspaceSidebar({
       </aside>
 
       <aside
-        className={`hidden lg:flex flex-col border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-[width] duration-200 ease-out ${
+        className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-[width] duration-200 ease-out ${
           collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64'
         }`}
       >

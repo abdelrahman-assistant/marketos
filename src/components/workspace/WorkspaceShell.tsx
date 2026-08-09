@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { WorkspaceSidebar, type ShellWorkspace } from './WorkspaceSidebar'
 import { WorkspaceHeader, type ShellUser } from './WorkspaceHeader'
+import { WorkspaceContentWidth } from './WorkspaceContentWidth'
 
 export interface WorkspaceShellProps {
   workspace: ShellWorkspace
@@ -20,13 +21,15 @@ export function WorkspaceShell({ workspace, user, children }: WorkspaceShellProp
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 w-full flex-1 flex-col">
         <WorkspaceHeader
           workspace={workspace}
           user={user}
           onMenuToggle={() => setMobileOpen(true)}
         />
-        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+        <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto">
+          <WorkspaceContentWidth>{children}</WorkspaceContentWidth>
+        </main>
       </div>
     </div>
   )
