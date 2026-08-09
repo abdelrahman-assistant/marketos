@@ -5,19 +5,32 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/server'
 import { getSiteUrl } from '@/lib/urls'
+import { hasPermission, allowedRolesForInvite, LEGACY_ROLE_MAP } from '@/lib/permissions'
+import { isWorkspaceRole, type WorkspaceRole, type Capability } from '@/types/roles'
 
 export type WorkspaceMember = {
   id: string
   workspace_id: string
   user_id: string | null
   email: string | null
-  role: 'owner' | 'editor' | 'viewer'
+  role: WorkspaceRole
+  invited_by: string | null
   invite_token: string | null
   invited_at: string
   accepted_at: string | null
 }
 
-async function requireUser() {
+export type Role = WorkspaceRole
+export type RoleCapability = Capability
+
+type MinRole = WorkspaceRole | 'viewer' | 'editor' | 'owner' | 'any'
+
+function normalizeRole(value: string | null | undefined): WorkspaceRole {
+  if (isWorkspaceRole(value)) return value
+  return LEGACY_ROLE_MAP[value ?? ''] ?? 'employee'
+}
+
+export async function requireUser() {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
   const { data: { user } } = await supabase.auth.getUser()
@@ -25,7 +38,7 @@ async function requireUser() {
   return { supabase, user }
 }
 
-export async function requireWorkspaceAccess(workspaceId: string, minRole: 'viewer' | 'editor' | 'owner' = 'viewer') {
+export async function requireWorkspaceAccess(workspaceId: string, minRole: MinRole = 'any') {
   const { supabase, user } = await requireUser()
 
   const { data: workspace } = await supabase
@@ -37,7 +50,7 @@ export async function requireWorkspaceAccess(workspaceId: string, minRole: 'view
   if (!workspace) throw new Error('Workspace not found')
 
   if (workspace.owner_id === user.id) {
-    return { supabase, user, role: 'owner' as const }
+    return { supabase, user, role: 'admin' as WorkspaceRole, workspaceId, ownerId: workspace.owner_id }
   }
 
   const { data: member } = await supabase
@@ -49,16 +62,37 @@ export async function requireWorkspaceAccess(workspaceId: string, minRole: 'view
 
   if (!member || !member.accepted_at) throw new Error('Forbidden')
 
-  const roleHierarchy: Record<string, number> = { viewer: 0, editor: 1, owner: 2 }
-  if (roleHierarchy[member.role] < roleHierarchy[minRole]) {
+  const role = normalizeRole(member.role)
+  const min = minRole === 'any' || minRole === 'viewer' || minRole === 'employee' ? 'employee' : normalizeRole(minRole)
+  if (roleLevel(role) < roleLevel(min)) {
     throw new Error('Forbidden')
   }
 
-  return { supabase, user, role: member.role as 'owner' | 'editor' | 'viewer' }
+  return { supabase, user, role, workspaceId, ownerId: workspace.owner_id }
+}
+
+function roleLevel(role: WorkspaceRole): number {
+  return { admin: 3, manager: 2, employee: 1 }[role]
+}
+
+export async function requireWorkspaceOwner(workspaceId: string) {
+  return requireWorkspaceAccess(workspaceId, 'manager')
+}
+
+export async function requireContentOwner(contentId: string) {
+  const { supabase, user } = await requireUser()
+  const { data: content } = await supabase
+    .from('content')
+    .select('id, workspace_id')
+    .eq('id', contentId)
+    .single()
+  if (!content) throw new Error('Content not found')
+  await requireWorkspaceAccess(content.workspace_id, 'manager')
+  return { supabase, user, content }
 }
 
 export async function getWorkspaceMembers(workspaceId: string) {
-  const { supabase } = await requireWorkspaceAccess(workspaceId, 'viewer')
+  const { supabase, role } = await requireWorkspaceAccess(workspaceId, 'any')
 
   const { data: members, error } = await supabase
     .from('workspace_members')
@@ -74,8 +108,12 @@ export async function getWorkspaceMembers(workspaceId: string) {
 
   const profileMap = new Map((profiles || []).map((p) => [p.id, p]))
 
+  const canSeeInvitedBy = hasPermission(role, 'members:view-invited-by')
+
   return (members || []).map((m) => ({
     ...m,
+    role: normalizeRole(m.role),
+    invited_by: canSeeInvitedBy ? m.invited_by : null,
     display_name: m.user_id ? profileMap.get(m.user_id)?.display_name || null : null,
     avatar_url: m.user_id ? profileMap.get(m.user_id)?.avatar_url || null : null,
   }))
@@ -90,9 +128,16 @@ export type InviteMemberResult =
 export async function inviteMember(
   workspaceId: string,
   email: string,
-  role: 'editor' | 'viewer',
+  role: WorkspaceRole,
 ): Promise<InviteMemberResult> {
-  const { supabase, user } = await requireWorkspaceAccess(workspaceId, 'owner')
+  const { supabase, user, role: callerRole } = await requireWorkspaceAccess(workspaceId, 'any')
+
+  if (role === 'admin') throw new Error('You cannot invite an Admin')
+  if (role === 'manager') {
+    if (!hasPermission(callerRole, 'members:invite:manager')) throw new Error('Forbidden')
+  } else {
+    if (!hasPermission(callerRole, 'members:invite:employee')) throw new Error('Forbidden')
+  }
 
   const normalizedEmail = email.trim().toLowerCase()
   if (!normalizedEmail || !normalizedEmail.includes('@')) throw new Error('Valid email is required')
@@ -129,6 +174,7 @@ export async function inviteMember(
       workspace_id: workspaceId,
       email: normalizedEmail,
       role,
+      invited_by: user.id,
       invite_token: crypto.randomUUID(),
     })
     .select()
@@ -147,10 +193,16 @@ export async function inviteMember(
   return { sentByEmail: true }
 }
 
+export async function assignManagerToWorkspace(workspaceId: string, email: string): Promise<InviteMemberResult> {
+  const { role } = await requireWorkspaceAccess(workspaceId, 'any')
+  if (!hasPermission(role, 'members:assign-manager')) throw new Error('Forbidden')
+  return inviteMember(workspaceId, email, 'manager')
+}
+
 export interface InviteContext {
   workspaceId: string
   workspaceName: string
-  role: 'editor' | 'viewer'
+  role: WorkspaceRole
   email: string
 }
 
@@ -177,7 +229,7 @@ export async function getInviteContext(token: string | null): Promise<InviteCont
   return {
     workspaceId: invite.workspace_id,
     workspaceName: invite.workspaces?.name || 'a workspace',
-    role: invite.role,
+    role: normalizeRole(invite.role),
     email: invite.email || user.email || '',
   }
 }
@@ -221,7 +273,12 @@ export async function acceptInvite(token: string | null): Promise<{ workspaceId:
 }
 
 export async function removeMember(workspaceId: string, memberId: string) {
-  const { supabase, user } = await requireWorkspaceAccess(workspaceId, 'owner')
+  const { supabase, user, role } = await requireWorkspaceAccess(workspaceId, 'any')
+  const { data: owner } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', workspaceId)
+    .single()
 
   const { data: member } = await supabase
     .from('workspace_members')
@@ -231,8 +288,13 @@ export async function removeMember(workspaceId: string, memberId: string) {
     .single()
 
   if (!member) throw new Error('Member not found')
-  if (member.role === 'owner') throw new Error('Cannot remove the workspace owner')
+  if (member.user_id === owner?.owner_id) throw new Error('Cannot remove the workspace owner')
   if (member.user_id === user.id) throw new Error('Cannot remove yourself')
+
+  const capability: Capability =
+    normalizeRole(member.role) === 'manager' ? 'members:remove:manager' : 'members:remove:employee'
+
+  if (!hasPermission(role, capability)) throw new Error('Forbidden')
 
   const { error } = await supabase
     .from('workspace_members')
@@ -244,18 +306,28 @@ export async function removeMember(workspaceId: string, memberId: string) {
   revalidatePath('/settings')
 }
 
-export async function changeMemberRole(workspaceId: string, memberId: string, newRole: 'editor' | 'viewer') {
-  const { supabase } = await requireWorkspaceAccess(workspaceId, 'owner')
+export async function changeMemberRole(workspaceId: string, memberId: string, newRole: WorkspaceRole) {
+  const { supabase, user, role } = await requireWorkspaceAccess(workspaceId, 'any')
+
+  if (!hasPermission(role, 'members:change-role')) throw new Error('Forbidden')
+  if (newRole === 'admin') throw new Error('Cannot assign the Admin role')
 
   const { data: member } = await supabase
     .from('workspace_members')
-    .select('role')
+    .select('role, user_id')
     .eq('id', memberId)
     .eq('workspace_id', workspaceId)
     .single()
 
   if (!member) throw new Error('Member not found')
-  if (member.role === 'owner') throw new Error('Cannot change the workspace owner role')
+  if (member.user_id === user.id) throw new Error('Cannot change your own role')
+
+  const { data: owner } = await supabase
+    .from('workspaces')
+    .select('owner_id')
+    .eq('id', workspaceId)
+    .single()
+  if (member.user_id === owner?.owner_id) throw new Error('Cannot change the workspace owner role')
 
   const { error } = await supabase
     .from('workspace_members')
@@ -267,7 +339,7 @@ export async function changeMemberRole(workspaceId: string, memberId: string, ne
   revalidatePath('/settings')
 }
 
-export async function getWorkspaceRole(workspaceId: string) {
+export async function getWorkspaceRole(workspaceId: string): Promise<WorkspaceRole | null> {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -281,7 +353,7 @@ export async function getWorkspaceRole(workspaceId: string) {
     .single()
 
   if (!workspace) return null
-  if (workspace.owner_id === user.id) return 'owner'
+  if (workspace.owner_id === user.id) return 'admin'
 
   const { data: member } = await supabase
     .from('workspace_members')
@@ -291,5 +363,7 @@ export async function getWorkspaceRole(workspaceId: string) {
     .maybeSingle()
 
   if (!member || !member.accepted_at) return null
-  return member.role as 'owner' | 'editor' | 'viewer'
+  return normalizeRole(member.role)
 }
+
+export { allowedRolesForInvite }

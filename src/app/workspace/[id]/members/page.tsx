@@ -1,5 +1,5 @@
 import { getWorkspaceRole } from '@/lib/actions/members'
-import { MembersSection } from '@/app/(dashboard)/settings/MembersSection'
+import { TeamPage } from '@/components/members/TeamPage'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -13,7 +13,7 @@ export default async function WorkspaceMembersPage({ params }: PageProps) {
   return (
     <div>
       <h1 className="text-xl font-bold text-[var(--color-text-primary)] mb-6">Members</h1>
-      <MembersSection workspaceId={id} currentRole={role} />
+      <TeamPage workspaceId={id} currentRole={role} />
     </div>
   )
 }

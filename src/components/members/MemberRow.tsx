@@ -1,0 +1,143 @@
+'use client'
+
+import { useState, useCallback } from 'react'
+import { Trash2, User, Crown } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/Toast'
+import { removeMember, changeMemberRole, type MemberWithProfile } from '@/lib/actions/members'
+import { hasPermission } from '@/lib/permissions'
+import type { WorkspaceRole } from '@/types/roles'
+import { RoleBadge } from './RoleBadge'
+
+interface MemberRowProps {
+  member: MemberWithProfile
+  currentRole: WorkspaceRole
+  workspaceId: string
+  onUpdate: () => void
+}
+
+export function MemberRow({ member, currentRole, workspaceId, onUpdate }: MemberRowProps) {
+  const [removing, setRemoving] = useState(false)
+  const [changing, setChanging] = useState(false)
+  const { toast } = useToast()
+
+  const isOrgAdmin = member.role === 'admin'
+  const isPending = !member.accepted_at
+  const isManager = member.role === 'manager'
+
+  const canRemove =
+    !isOrgAdmin &&
+    (isManager
+      ? hasPermission(currentRole, 'members:remove:manager')
+      : hasPermission(currentRole, 'members:remove:employee'))
+
+  const handleRemove = useCallback(async () => {
+    setRemoving(true)
+    try {
+      await removeMember(workspaceId, member.id)
+      toast('success', 'Member removed')
+      onUpdate()
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to remove member')
+      setRemoving(false)
+    }
+  }, [workspaceId, member.id, toast, onUpdate])
+
+  const handleRoleChange = useCallback(async (newRole: WorkspaceRole) => {
+    setChanging(true)
+    try {
+      await changeMemberRole(workspaceId, member.id, newRole)
+      toast('success', `Role changed to ${newRole}`)
+      onUpdate()
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to change role')
+      setChanging(false)
+    }
+  }, [workspaceId, member.id, toast, onUpdate])
+
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="h-9 w-9 rounded-full bg-[var(--color-primary)]/10 flex items-center justify-center shrink-0">
+          {member.display_name ? (
+            <span className="text-sm font-medium text-[var(--color-primary)]">
+              {member.display_name.charAt(0).toUpperCase()}
+            </span>
+          ) : (
+            <User className="h-4 w-4 text-[var(--color-text-muted)]" />
+          )}
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
+              {member.display_name || 'Invited user'}
+            </p>
+            <RoleBadge role={member.role} />
+            {isOrgAdmin && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--color-text-muted)]">
+                <Crown className="h-3 w-3" />
+                Workspace owner
+              </span>
+            )}
+            {isPending && (
+              <span className="inline-flex rounded-full bg-[var(--color-warning)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--color-warning)]">
+                Pending
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-[var(--color-text-muted)] truncate">{member.email || 'No email'}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        {canChangeMemberRole(currentRole, member.role) && (
+          <div className="flex items-center gap-1 border border-[var(--color-border)] rounded-[var(--radius-md)] p-0.5">
+            <button
+              onClick={() => handleRoleChange('manager')}
+              disabled={changing || !isAdmin(currentRole)}
+              className={`cursor-pointer text-[10px] px-2 py-1 rounded-[var(--radius-sm)] font-medium transition-colors ${
+                isManager
+                  ? 'bg-[var(--color-primary)] text-white'
+                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] disabled:opacity-40 disabled:cursor-not-allowed'
+              }`}
+            >
+              Manager
+            </button>
+            <button
+              onClick={() => handleRoleChange('employee')}
+              disabled={changing}
+              className={`cursor-pointer text-[10px] px-2 py-1 rounded-[var(--radius-sm)] font-medium transition-colors ${
+                !isManager
+                  ? 'bg-[var(--color-primary)] text-white'
+                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              Employee
+            </button>
+          </div>
+        )}
+        {canRemove && (
+          <Button
+            variant="ghost"
+            loading={removing}
+            onClick={handleRemove}
+            aria-label={`Remove ${member.display_name || member.email || 'member'}`}
+          >
+            <Trash2 className="h-4 w-4 text-[var(--color-danger)]" />
+          </Button>
+        )}
+        {!isOrgAdmin && !canChangeMemberRole(currentRole, member.role) && !canRemove && (
+          <span className="text-xs capitalize text-[var(--color-text-muted)]">{member.role}</span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function isAdmin(role: WorkspaceRole): boolean {
+  return role === 'admin'
+}
+
+function canChangeMemberRole(currentRole: WorkspaceRole, targetRole: WorkspaceRole): boolean {
+  return hasPermission(currentRole, 'members:change-role') && targetRole !== 'admin'
+}

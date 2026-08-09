@@ -28,6 +28,7 @@ import {
 import { signout } from '@/lib/actions/auth'
 import { useMounted } from '@/lib/hooks/useMounted'
 import { useStoredState } from '@/lib/hooks/useStoredState'
+import type { WorkspaceRole } from '@/types/roles'
 
 const SIDEBAR_COLLAPSED_KEY = 'marktos:sidebar-collapsed'
 const SIDEBAR_EXPANDED_WIDTH = '16rem'
@@ -48,8 +49,8 @@ const allNavItems = [
   { href: '/admin', label: 'Admin', icon: ShieldCheck },
 ]
 
-// Viewers see limited navigation
-const viewerNavItems = [
+// Employee members see limited navigation
+const employeeNavItems = [
   { href: '/workspace', label: 'Workspaces', icon: LayoutDashboard },
   { href: '/content', label: 'Content', icon: PenSquare },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
@@ -57,7 +58,7 @@ const viewerNavItems = [
 
 interface SidebarProps {
   workspaceName?: string
-  role?: 'owner' | 'editor' | 'viewer' | null
+  role?: WorkspaceRole | null
   isAdmin?: boolean
   unreadNotifications?: number
 }
@@ -81,7 +82,7 @@ export function Sidebar({ workspaceName = 'MarketOS', role, isAdmin = false, unr
     )
   }, [collapsed])
 
-  const navItems = role === 'viewer' ? viewerNavItems : allNavItems.filter(item => item.href !== '/admin' || isAdmin)
+  const navItems = role === 'employee' ? employeeNavItems : allNavItems.filter(item => item.href !== '/admin' || isAdmin)
 
   const isActive = (href: string) => href === '/' ? pathname === '/' : pathname.startsWith(href)
 

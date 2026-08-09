@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
+import type { WorkspaceRole } from '@/types/roles'
 import { updateContent, softDeleteContent } from '@/lib/actions/content'
 import { getPublishLogsForContent, publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
 import { validateContentLength } from '@/lib/meta/client'
@@ -67,14 +68,14 @@ function getPublishGate(
 interface PostStudioProps {
   workspaceId: string | null
   initialContent: Content | null
-  role?: 'owner' | 'editor' | 'viewer' | null
+  role?: WorkspaceRole | null
   canPublish?: boolean
 }
 
 export function PostStudio({ workspaceId, initialContent, role, canPublish = false }: PostStudioProps) {
   const router = useRouter()
   const { toast } = useToast()
-  const readOnly = role === 'viewer'
+  const readOnly = role === 'employee'
 
   const content = initialContent
 

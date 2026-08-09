@@ -53,7 +53,8 @@ export async function getPublishingAnalytics(workspaceId: string): Promise<Publi
     .limit(5000)
 
   const rows = (logs || []).filter(
-    (log) => log.content && Array.isArray(log.content) && log.content.length > 0,
+    (log: { content: { id: string } | { id: string }[] | null }) =>
+      log.content && Array.isArray(log.content) && log.content.length > 0,
   ) as Array<{
     id: string
     status: string

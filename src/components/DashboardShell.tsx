@@ -9,6 +9,7 @@ import { getWorkspaceRole } from '@/lib/actions/members'
 import { getUserWorkspaceId } from '@/lib/workspace'
 import { isAdminUser } from '@/lib/actions/admin'
 import { getUnreadNotificationsCount } from '@/lib/actions/notifications'
+import type { WorkspaceRole } from '@/types/roles'
 import { Zap } from 'lucide-react'
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -21,7 +22,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
 
   let workspaceName = 'MarketOS'
   let planName = 'free'
-  let role: 'owner' | 'editor' | 'viewer' | null = null
+  let role: WorkspaceRole | null = null
   let isAdmin = false
   let unreadNotifications = 0
 

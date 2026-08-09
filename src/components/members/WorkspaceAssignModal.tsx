@@ -1,47 +1,46 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { X, Send, Copy, Check } from 'lucide-react'
+import { X, Send, Copy, Check, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
-import { inviteMember } from '@/lib/actions/members'
+import { assignManagerToWorkspace } from '@/lib/actions/members'
 
-interface InviteMemberModalProps {
+interface WorkspaceAssignModalProps {
   workspaceId: string
   onClose: () => void
 }
 
-export function InviteMemberModal({ workspaceId, onClose }: InviteMemberModalProps) {
+export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignModalProps) {
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState<'editor' | 'viewer'>('editor')
   const [loading, setLoading] = useState(false)
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
   const [sentByEmail, setSentByEmail] = useState(false)
   const [copied, setCopied] = useState(false)
   const { toast } = useToast()
 
-  const handleInvite = useCallback(async () => {
+  const handleAssign = useCallback(async () => {
     if (!email.includes('@')) {
       toast('error', 'Please enter a valid email address')
       return
     }
     setLoading(true)
     try {
-      const result = await inviteMember(workspaceId, email, role)
+      const result = await assignManagerToWorkspace(workspaceId, email)
       if (result.sentByEmail) {
         setSentByEmail(true)
-        toast('success', 'Invitation sent')
+        toast('success', 'Manager invited')
       } else {
         setInviteUrl(result.inviteUrl)
-        toast('success', 'Invitation created')
+        toast('success', 'Manager assigned')
       }
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create invitation')
+      toast('error', err instanceof Error ? err.message : 'Failed to assign manager')
     } finally {
       setLoading(false)
     }
-  }, [email, role, workspaceId, toast])
+  }, [email, workspaceId, toast])
 
   const handleCopy = useCallback(async () => {
     if (inviteUrl) {
@@ -58,8 +57,11 @@ export function InviteMemberModal({ workspaceId, onClose }: InviteMemberModalPro
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Invite member</h2>
-          <button onClick={onClose} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]">
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Assign a manager</h2>
+          <button
+            onClick={onClose}
+            className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -72,16 +74,15 @@ export function InviteMemberModal({ workspaceId, onClose }: InviteMemberModalPro
                   <Check className="h-6 w-6 text-[var(--color-success)]" />
                 </div>
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  Invitation email sent to{' '}
-                  <strong className="text-[var(--color-text-primary)]">{email}</strong>.
-                  They&apos;ll use the link in the email to join.
+                  Manager invitation sent to{' '}
+                  <strong className="text-[var(--color-text-primary)]">{email}</strong>. They&apos;ll use the link in
+                  the email to start managing this workspace.
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  This person already has an account. Share this link with{' '}
-                  <strong className="text-[var(--color-text-primary)]">{email}</strong> to let them join:
+                  This person already has an account. Share this link to add them as a manager:
                 </p>
                 <div className="flex items-center gap-2">
                   <input
@@ -96,53 +97,38 @@ export function InviteMemberModal({ workspaceId, onClose }: InviteMemberModalPro
               </div>
             )}
             <div className="flex justify-end">
-              <Button variant="ghost" onClick={onClose}>Done</Button>
+              <Button variant="ghost" onClick={onClose}>
+                Done
+              </Button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
+            <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-info)]/20 bg-[var(--color-info)]/5 p-3">
+              <ShieldCheck className="h-4 w-4 text-[var(--color-info)] shrink-0 mt-0.5" />
+              <p className="text-xs text-[var(--color-text-secondary)]">
+                Managers run this workspace: invite employees, manage content, and keep operations moving. Only the
+                workspace owner can assign managers.
+              </p>
+            </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">Email address</label>
+              <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
+                Manager email
+              </label>
               <Input
                 type="email"
-                placeholder="colleague@example.com"
+                placeholder="manager@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">Role</label>
-              <div className="flex items-center gap-1 border border-[var(--color-border)] rounded-[var(--radius-md)] p-0.5">
-                <button
-                  onClick={() => setRole('editor')}
-                  className={`cursor-pointer flex-1 text-xs px-3 py-1.5 rounded-[var(--radius-sm)] font-medium transition-colors ${
-                    role === 'editor'
-                      ? 'bg-[var(--color-primary)] text-white'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Editor
-                </button>
-                <button
-                  onClick={() => setRole('viewer')}
-                  className={`cursor-pointer flex-1 text-xs px-3 py-1.5 rounded-[var(--radius-sm)] font-medium transition-colors ${
-                    role === 'viewer'
-                      ? 'bg-[var(--color-primary)] text-white'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Viewer
-                </button>
-              </div>
-              <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
-                {role === 'editor' ? 'Can create and edit content' : 'Can view content only'}
-              </p>
-            </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={onClose}>Cancel</Button>
-              <Button onClick={handleInvite} loading={loading}>
+              <Button variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button onClick={handleAssign} loading={loading}>
                 <Send className="h-4 w-4" />
-                Send invite
+                Assign manager
               </Button>
             </div>
           </div>

@@ -6,6 +6,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { checkWorkspaceCreationLimit } from './billing'
 import { createReferral } from './referrals'
+import { requireWorkspaceAccess } from './members'
 import type { Workspace } from '@/types'
 
 export type WorkspaceState = { error?: string; code?: string; success?: boolean } | undefined
@@ -245,27 +246,10 @@ export async function updateWorkspaceSettings(
   id: string,
   input: WorkspaceSettingsInput,
 ): Promise<{ error?: string }> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'You must be logged in' }
+  const { supabase } = await requireWorkspaceAccess(id, 'manager')
 
   const trimmedName = input.name.trim()
   if (!trimmedName) return { error: 'Workspace name is required' }
-
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) {
-    return { error: 'You can only edit workspaces you own' }
-  }
 
   const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
   const status = input.status && allowedStatuses.includes(input.status) ? input.status : undefined
@@ -298,27 +282,10 @@ export async function changeWorkspaceStatus(
   id: string,
   status: WorkspaceStatus,
 ): Promise<{ error?: string }> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'You must be logged in' }
+  const { supabase } = await requireWorkspaceAccess(id, 'admin')
 
   const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
   if (!allowedStatuses.includes(status)) return { error: 'Invalid status' }
-
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) {
-    return { error: 'You can only change the status of workspaces you own' }
-  }
 
   const { error } = await supabase
     .from('workspaces')
@@ -335,24 +302,7 @@ export async function changeWorkspaceStatus(
 }
 
 export async function archiveWorkspace(id: string): Promise<{ error?: string }> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'You must be logged in' }
-
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) {
-    return { error: 'You can only archive workspaces you own' }
-  }
+  const { supabase } = await requireWorkspaceAccess(id, 'admin')
 
   const { error } = await supabase
     .from('workspaces')
@@ -361,6 +311,7 @@ export async function archiveWorkspace(id: string): Promise<{ error?: string }> 
 
   if (error) return { error: error.message }
 
+  const cookieStore = await cookies()
   cookieStore.delete('active_workspace')
 
   revalidatePath('/workspace')

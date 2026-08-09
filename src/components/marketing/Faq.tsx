@@ -23,7 +23,7 @@ const FAQS = [
   {
     question: 'Can my clients and teammates join?',
     answer:
-      'Yes. Each workspace has its own team with editor, viewer and owner roles. Clients can review and approve without ever needing a second tool.',
+      'Yes. Each workspace has its own team with admin, manager and employee roles. Managers run operations and clients can review without ever needing a second tool.',
   },
   {
     question: 'Is the Free plan really free?',

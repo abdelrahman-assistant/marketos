@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { getWorkspaceRole } from '@/lib/actions/members'
+import type { WorkspaceRole } from '@/types/roles'
 
 export function useWorkspaceRole(workspaceId: string | null) {
-  const [role, setRole] = useState<'owner' | 'editor' | 'viewer' | null>(null)
+  const [role, setRole] = useState<WorkspaceRole | null>(null)
   const [loading, setLoading] = useState(true)
 
   const fetchRole = useCallback(async () => {

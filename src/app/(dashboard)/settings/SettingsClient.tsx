@@ -13,6 +13,7 @@ import { getAccountExpiryLabel } from '@/lib/publishing/validation'
 import { MembersSection } from './MembersSection'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan, ConnectedAccount, PublishLog, Subscription } from '@/types'
+import type { WorkspaceRole } from '@/types/roles'
 
 const planFeatures: Record<string, { label: string; values: Record<string, string> }[]> = {
   basics: [
@@ -39,7 +40,7 @@ interface SettingsClientProps {
   canPublish: boolean
   subscription: Subscription
   referralCount: number
-  role: 'owner' | 'editor' | 'viewer' | null
+  role: WorkspaceRole | null
 }
 
 type TabId = 'plan' | 'publishing' | 'members' | 'referrals'
@@ -149,10 +150,10 @@ export default function SettingsClient({
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Settings</h1>
-        {role === 'viewer' && (
+        {role === 'employee' && (
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 text-xs text-[var(--color-warning)] font-medium">
             <Eye className="h-3.5 w-3.5" />
-            Viewing as client
+            Employee access
           </div>
         )}
       </div>
@@ -509,18 +510,18 @@ export default function SettingsClient({
         )}
 
         {activeTab === 'members' && (
-          workspaceId && role === 'owner' ? (
+          workspaceId && (role === 'admin' || role === 'manager') ? (
             <MembersSection workspaceId={workspaceId} currentRole={role} />
           ) : (
             <Card>
               <div className="flex flex-col items-center py-8">
                 <Users className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
                 <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">
-                  {workspaceId ? 'Only workspace owners can manage members' : 'No workspace selected'}
+                  {workspaceId ? 'Only admins and managers can manage members' : 'No workspace selected'}
                 </p>
                 <p className="text-xs text-[var(--color-text-muted)] text-center">
                   {workspaceId
-                    ? 'Ask the workspace owner to invite you or grant owner access.'
+                    ? 'Ask the workspace owner to invite you as a manager.'
                     : 'Open a workspace from the Workspaces page to manage its members.'}
                 </p>
               </div>

@@ -293,7 +293,7 @@ const MODULES = [
     id: 'team',
     icon: Users,
     title: 'Team Collaboration',
-    description: 'Invite editors, viewers and clients. Comments, approvals and roles — all inside the workflow.',
+    description: 'Invite managers and employees with role-based access. Comments, approvals and permissions — all inside the workflow.',
     preview: <TeamPreview />,
   },
   {

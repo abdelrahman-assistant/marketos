@@ -27,7 +27,7 @@ export function WorkspaceShell({ workspace, user, children }: WorkspaceShellProp
           user={user}
           onMenuToggle={() => setMobileOpen(true)}
         />
-        <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto">
+        <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-clip">
           <WorkspaceContentWidth>{children}</WorkspaceContentWidth>
         </main>
       </div>

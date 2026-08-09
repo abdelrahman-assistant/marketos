@@ -20,6 +20,7 @@ import { SwotInsightsPanel } from './SwotInsightsPanel'
 import { SwotGenerateDialog } from './SwotGenerateDialog'
 import type { SwotFormValues } from './SwotCardForm'
 import { wsStrategyPath } from '@/lib/workspace-paths'
+import type { WorkspaceRole } from '@/types/roles'
 
 const CATEGORY_ORDER: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
 
@@ -41,7 +42,7 @@ interface SwotBoardProps {
   workspaceName: string
   initialCards: SwotCardType[]
   initialError: string | null
-  role: 'owner' | 'editor' | 'viewer' | null
+  role: WorkspaceRole | null
   memberOptions: { id: string; name: string }[]
 }
 
@@ -55,7 +56,7 @@ export function SwotBoard({
 }: SwotBoardProps) {
   const router = useRouter()
   const { toast } = useToast()
-  const canEdit = role !== 'viewer' && role !== null
+  const canEdit = role !== 'employee' && role !== null
 
   const [cards, setCards] = useState<SwotCardType[]>(initialCards)
   const [error, setError] = useState<string | null>(initialError)
@@ -336,9 +337,9 @@ export function SwotBoard({
         </div>
       </div>
 
-      {role === 'viewer' && (
+      {role === 'employee' && (
         <div className="mb-4 rounded-[var(--radius-md)] bg-[var(--color-info)]/10 px-4 py-2 text-xs text-[var(--color-info)]">
-          You have read-only access to this workspace. Ask a workspace editor to add or edit cards.
+          You have read-only access to this workspace. Ask a workspace manager to add or edit cards.
         </div>
       )}
 

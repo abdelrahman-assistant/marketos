@@ -13,12 +13,13 @@ import { SkeletonCard } from '@/components/ui/Skeleton'
 import { getContents, createContent, softDeleteContent, restoreContent } from '@/lib/actions/content'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
+import type { WorkspaceRole } from '@/types/roles'
 
 const PAGE_SIZE = 12
 
 interface ContentLibraryProps {
   workspaceId: string | null
-  role?: 'owner' | 'editor' | 'viewer' | null
+  role?: WorkspaceRole | null
 }
 
 export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
@@ -176,7 +177,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
             setPage(1)
           }}
           onNew={handleCreate}
-          canCreate={role !== 'viewer'}
+          canCreate={role !== 'employee'}
           totalCount={filtered.length}
         />
       </div>
@@ -192,9 +193,9 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
           <EmptyState
             icon={PenSquare}
             title="No content yet"
-            description={role === 'viewer' ? 'No content has been published yet.' : 'Your posts and drafts will appear here.'}
-            actionLabel={role === 'viewer' ? undefined : 'Create your first post'}
-            onAction={role === 'viewer' ? undefined : handleCreate}
+            description={role === 'employee' ? 'No content has been created yet.' : 'Your posts and drafts will appear here.'}
+            actionLabel={role === 'employee' ? undefined : 'Create your first post'}
+            onAction={role === 'employee' ? undefined : handleCreate}
           />
         ) : filtered.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)] text-center py-16">
@@ -206,7 +207,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
               <PostCard
                 key={item.id}
                 content={item}
-                canManage={role !== 'viewer'}
+                canManage={role !== 'employee'}
                 onOpen={() => router.push(wsContentPath(workspaceId, item.id))}
                 onDelete={() => handleDelete(item.id)}
               />
