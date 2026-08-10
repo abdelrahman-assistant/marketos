@@ -5,12 +5,11 @@ import { workspaceModuleTitle } from '@/lib/workspace-modules'
 
 /**
  * Fallback for modules that are intentionally deferred to later phases:
- * - Tasks   → Phase 04
  * - Reports → Phase 09
  * Every other module under /workspace/[id]/ has a real implemented route
  * that takes precedence over this catch-all.
  */
-const DEFERRED_MODULES = new Set(['tasks', 'reports'])
+const DEFERRED_MODULES = new Set(['reports'])
 
 interface PageProps {
   params: Promise<{ id: string; module: string }>

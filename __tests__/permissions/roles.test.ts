@@ -45,6 +45,18 @@ describe('Permission Hierarchy', () => {
   it('employee can update own assigned tasks only', () => {
     expect(hasPermission('employee', 'tasks:update:assigned')).toBe(true)
     expect(hasPermission('employee', 'tasks:update:any')).toBe(false)
+    expect(hasPermission('employee', 'tasks:create')).toBe(false)
+  })
+
+  it('manager can create and update any task', () => {
+    expect(hasPermission('manager', 'tasks:create')).toBe(true)
+    expect(hasPermission('manager', 'tasks:update:any')).toBe(true)
+    expect(hasPermission('manager', 'tasks:update:assigned')).toBe(true)
+  })
+
+  it('admin can create and update any task', () => {
+    expect(hasPermission('admin', 'tasks:create')).toBe(true)
+    expect(hasPermission('admin', 'tasks:update:any')).toBe(true)
   })
 
   it('employee never sees invited_by details', () => {

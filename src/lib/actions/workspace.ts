@@ -150,7 +150,7 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
 
   const ids = workspaces.map((w) => w.id)
 
-  const [{ data: contentRows }, { data: platformRows }, { data: memberRows }] =
+  const [{ data: contentRows }, { data: platformRows }, { data: memberRows }, { data: taskRows }] =
     await Promise.all([
       supabase
         .from('content')
@@ -166,6 +166,12 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
         .select('workspace_id')
         .in('workspace_id', ids)
         .not('accepted_at', 'is', null),
+      supabase
+        .from('tasks')
+        .select('workspace_id')
+        .in('workspace_id', ids)
+        .is('deleted_at', null)
+        .neq('status', 'done'),
     ])
 
   const byWorkspace = new Map<string, { posts: number; lastActivity: string }>()
@@ -191,6 +197,11 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
     platformsByWorkspace.get(p.workspace_id)!.add(p.platform)
   }
 
+  const tasksByWorkspace = new Map<string, number>()
+  for (const t of (taskRows as { workspace_id: string }[]) || []) {
+    tasksByWorkspace.set(t.workspace_id, (tasksByWorkspace.get(t.workspace_id) || 0) + 1)
+  }
+
   return workspaces.map((w) => {
     const stats = byWorkspace.get(w.id)
     return {
@@ -205,7 +216,7 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
       is_owner: w.owner_id === user.id,
       posts_count: stats?.posts || 0,
       members_count: membersByWorkspace.get(w.id) || 0,
-      tasks_count: 0,
+      tasks_count: tasksByWorkspace.get(w.id) || 0,
       platforms: [...(platformsByWorkspace.get(w.id) || [])],
       last_activity: stats?.lastActivity || w.created_at,
     }
