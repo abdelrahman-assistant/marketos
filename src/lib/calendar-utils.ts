@@ -29,6 +29,13 @@ export function formatTime(date: string | null) {
   return new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
+export function formatPlannedDate(date: string | null) {
+  if (!date) return ''
+  const d = new Date(date)
+  const dateLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return `${dateLabel} · ${formatTime(date)}`
+}
+
 export function isSameDay(date: string | null, ref: Date) {
   if (!date) return false
   const d = new Date(date)
@@ -40,7 +47,7 @@ export function contentToEvent(c: Content) {
   return {
     id: c.id,
     title: c.title || c.caption || 'Untitled',
-    start: c.scheduled_at || undefined,
+    start: c.planned_at || undefined,
     allDay: false as const,
     extendedProps: { content: c },
     backgroundColor: platformColor,

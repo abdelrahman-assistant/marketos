@@ -28,6 +28,7 @@ export function WorkspaceShell({ workspace, user, role, children }: WorkspaceShe
         <WorkspaceHeader
           workspace={workspace}
           user={user}
+          role={role}
           onMenuToggle={() => setMobileOpen(true)}
         />
         <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-clip">

@@ -1,8 +1,7 @@
 'use client'
 
-import { Heart, MessageCircle, Bookmark, Share2, Play } from 'lucide-react'
-
-const CAPTION_LIMIT = 2200
+import { Heart, MessageCircle, Bookmark, Share2, Play, MoreHorizontal, Music2 } from 'lucide-react'
+import { PostMedia } from './PostMedia'
 
 interface PreviewData {
   caption: string
@@ -11,54 +10,59 @@ interface PreviewData {
 
 export function TikTokPreview({ caption, mediaUrls }: PreviewData) {
   const captionText = caption || 'Your caption will appear here…'
-  const overLimit = caption.length > CAPTION_LIMIT
 
   return (
-    <div className="mx-auto flex w-full max-w-[340px] gap-2">
-      <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div className="flex items-center gap-2.5 px-3.5 py-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-[#25F4EE] via-[#25F4EE]/60 to-[#FE2C55] text-[11px] font-bold text-black">
+    <div className="mx-auto flex w-full max-w-[320px] gap-2">
+      <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+        <div className="flex items-center gap-2.5 px-3 py-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-tr from-[#25F4EE] via-[#25F4EE]/60 to-[#FE2C55] text-[10px] font-bold text-black">
             ♪
           </div>
-          <div className="leading-tight">
-            <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">yourbrand</p>
-            <p className="text-[11px] text-[var(--color-text-muted)]">Just now</p>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[12px] font-semibold text-[var(--color-text-primary)]">
+              yourbrand
+            </p>
+            <p className="text-[10px] text-[var(--color-text-muted)]">Just now</p>
           </div>
-          <span className="ml-auto text-lg leading-none text-[var(--color-text-muted)]">⋯</span>
+          <MoreHorizontal className="ml-auto h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
         </div>
 
-        <div className="relative flex aspect-[9/16] w-full items-center justify-center bg-gradient-to-b from-[#25F4EE]/20 via-[#FE2C55]/20 to-[#25F4EE]/25">
+        <div className="relative w-full bg-gradient-to-b from-[#25F4EE]/20 via-[#FE2C55]/20 to-[#25F4EE]/25">
           {mediaUrls.length > 0 ? (
-            <Play className="h-10 w-10 text-[var(--color-text-muted)]" />
-          ) : null}
-          <span className="absolute inset-x-0 bottom-3 text-center text-[11px] text-[var(--color-text-muted)]">
-            Video preview
-          </span>
+            <PostMedia urls={mediaUrls} aspect="square" />
+          ) : (
+            <div className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-2">
+              <Play className="h-9 w-9 text-[var(--color-text-muted)]" />
+              <span className="text-[10.5px] text-[var(--color-text-muted)]">Video preview</span>
+            </div>
+          )}
         </div>
 
-        <div className="px-3.5 py-3">
-          <p className="text-[12px] leading-relaxed text-[var(--color-text-primary)]">
-            <span className="font-semibold">yourbrand</span> <span className="text-[var(--color-text-secondary)]">{captionText}</span>
+        <div className="px-3 py-2.5">
+          <p className="text-[11.5px] leading-relaxed text-[var(--color-text-primary)]">
+            <span className="font-semibold">yourbrand</span>{' '}
+            <span className="text-[var(--color-text-secondary)]">{captionText}</span>
           </p>
-          <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">#fyp #trending</p>
-
-          <div
-            className={`mt-2 text-[11px] font-medium ${
-              overLimit ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'
-            }`}
-          >
-            {caption.length.toLocaleString()} / {CAPTION_LIMIT.toLocaleString()} characters
-          </div>
+          <p className="mt-1 text-[10.5px] text-[var(--color-text-muted)]">#fyp #trending</p>
+          <p className="mt-1.5 flex items-center gap-1 truncate text-[10.5px] text-[var(--color-text-muted)]">
+            <Music2 className="h-3 w-3 shrink-0" />
+            original sound — yourbrand
+          </p>
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col items-center gap-3 py-3 text-[var(--color-text-muted)]">
-        {[Heart, MessageCircle, Bookmark, Share2].map((Icon, index) => (
+      <div className="flex shrink-0 flex-col items-center gap-2.5 py-2.5 text-[var(--color-text-muted)]">
+        {[
+          { Icon: Heart, value: '1.2K' },
+          { Icon: MessageCircle, value: '48' },
+          { Icon: Bookmark, value: '126' },
+          { Icon: Share2, value: '' },
+        ].map(({ Icon, value }, index) => (
           <div key={index} className="flex flex-col items-center gap-0.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]">
               <Icon className="h-4 w-4" />
             </div>
-            <span className="text-[10px]">{index === 0 ? '1.2K' : index === 1 ? '48' : index === 2 ? '126' : ''}</span>
+            <span className="text-[9.5px]">{value}</span>
           </div>
         ))}
       </div>

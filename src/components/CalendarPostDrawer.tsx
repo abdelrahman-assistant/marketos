@@ -67,7 +67,7 @@ export function CalendarPostDrawer({
   }, [onClose])
 
   const openMove = useCallback(() => {
-    const date = content.scheduled_at ? new Date(content.scheduled_at) : new Date()
+    const date = content.planned_at ? new Date(content.planned_at) : new Date()
     const y = date.getFullYear()
     const m = String(date.getMonth() + 1).padStart(2, '0')
     const d = String(date.getDate()).padStart(2, '0')
@@ -76,7 +76,7 @@ export function CalendarPostDrawer({
       `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
     )
     setMoving(true)
-  }, [content.scheduled_at])
+  }, [content.planned_at])
 
   const handleMove = useCallback(async () => {
     if (!moveDate) return
@@ -84,8 +84,8 @@ export function CalendarPostDrawer({
     try {
       const newDate = new Date(`${moveDate}T${moveTime || '09:00'}`)
       if (isNaN(newDate.getTime())) throw new Error('Invalid date')
-      await updateContent(content.id, { scheduled_at: newDate.toISOString() })
-      const updated = { ...content, scheduled_at: newDate.toISOString() }
+      await updateContent(content.id, { planned_at: newDate.toISOString() })
+      const updated = { ...content, planned_at: newDate.toISOString() }
       setMoving(false)
       onMoved?.(updated)
       toast('success', `Post moved to ${newDate.toLocaleDateString('en-US', {
@@ -109,11 +109,11 @@ export function CalendarPostDrawer({
     }
   }, [actions])
 
-  const formattedDate = content.scheduled_at
-    ? new Date(content.scheduled_at).toLocaleDateString('en-US', {
+  const formattedDate = content.planned_at
+    ? new Date(content.planned_at).toLocaleDateString('en-US', {
         month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
       })
-    : 'Not scheduled'
+    : 'Not planned'
 
   return (
     <div className="fixed inset-0 z-50" onClick={onClose}>
@@ -168,7 +168,7 @@ export function CalendarPostDrawer({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-[var(--color-text-muted)]">Scheduled</span>
+              <span className="text-[13px] text-[var(--color-text-muted)]">Planned</span>
               <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-primary)]">
                 <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                 {formattedDate}
@@ -298,8 +298,7 @@ export function CalendarPostDrawer({
 
               {moving && (
                 <div className="mt-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] p-4 space-y-3">
-                  <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Move to a new date</p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Move to a new date</p>                  <div className="grid grid-cols-2 gap-3">
                     <Input
                       label="Date"
                       type="date"

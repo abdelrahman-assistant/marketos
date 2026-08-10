@@ -4,8 +4,9 @@ import { InstagramPreview } from './previews/InstagramPreview'
 import { FacebookPreview } from './previews/FacebookPreview'
 import { XPreview } from './previews/XPreview'
 import { TikTokPreview } from './previews/TikTokPreview'
-
-const tabOrder = ['facebook', 'instagram', 'x', 'tiktok'] as const
+import { LinkedInPreview } from './previews/LinkedInPreview'
+import { ThreadsPreview } from './previews/ThreadsPreview'
+import { PlatformGlyph, PLATFORM_ORDER, PLATFORM_BRANDS } from '@/components/platform-icons'
 
 interface StudioPreviewPanelProps {
   platform: string
@@ -15,45 +16,55 @@ interface StudioPreviewPanelProps {
   mediaUrls: string[]
 }
 
-const tabLabels: Record<string, string> = {
-  facebook: 'Facebook',
-  instagram: 'Instagram',
-  x: 'X',
-  tiktok: 'TikTok',
-}
-
-export function StudioPreviewPanel({ platform, onPlatformChange, title, caption, mediaUrls }: StudioPreviewPanelProps) {
-  const isInstagram = platform === 'instagram'
-  const isX = platform === 'x'
-
+export function StudioPreviewPanel({
+  platform,
+  onPlatformChange,
+  title,
+  caption,
+  mediaUrls,
+}: StudioPreviewPanelProps) {
   return (
-    <aside className="hidden w-[300px] shrink-0 overflow-y-auto border-l border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 scrollbar-thin xl:flex xl:flex-col">
-      <div className="shrink-0 border-b border-[var(--color-border)] px-4 py-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] mb-2">
-          Preview
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {tabOrder.map((p) => (
-            <button
-              key={p}
-              onClick={() => onPlatformChange(p)}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                platform === p
-                  ? 'bg-[var(--color-primary)] text-white'
-                  : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)]/40'
-              }`}
-            >
-              {tabLabels[p]}
-            </button>
-          ))}
+    <aside
+      data-qa="preview-col"
+      className="hidden w-[340px] shrink-0 flex-col border-l border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 lg:flex xl:w-[440px] 2xl:w-[480px]"
+    >
+      <div className="shrink-0 border-b border-[var(--color-border)] px-4 py-2 xl:px-5">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+            Preview
+          </p>
+          <p className="text-[11px] text-[var(--color-text-muted)]">{PLATFORM_BRANDS[platform as keyof typeof PLATFORM_BRANDS]?.label ?? platform}</p>
+        </div>
+        <div className="mt-2 flex rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5" data-qa="preview-tabs">
+          {PLATFORM_ORDER.map((p) => {
+            const active = platform === p
+            return (
+              <button
+                key={p}
+                title={PLATFORM_BRANDS[p].label}
+                onClick={() => onPlatformChange(p)}
+                aria-label={`Preview on ${PLATFORM_BRANDS[p].label}`}
+                aria-pressed={active}
+                className={`flex h-7 flex-1 items-center justify-center rounded-[8px] transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+                }`}
+              >
+                <PlatformGlyph platform={p} className="h-3.5 w-3.5" />
+              </button>
+            )
+          })}
         </div>
       </div>
 
-      <div className={`flex-1 px-4 py-6 ${isInstagram ? 'flex items-start justify-center' : ''}`}>
+      <div className="min-h-0 flex-1 overflow-hidden px-4 py-3 xl:px-5">
         {platform === 'facebook' && <FacebookPreview title={title} caption={caption} mediaUrls={mediaUrls} />}
         {platform === 'instagram' && <InstagramPreview title={title} caption={caption} mediaUrls={mediaUrls} />}
-        {isX && <XPreview caption={caption} />}
+        {platform === 'x' && <XPreview caption={caption} />}
         {platform === 'tiktok' && <TikTokPreview caption={caption} mediaUrls={mediaUrls} />}
+        {platform === 'linkedin' && <LinkedInPreview title={title} caption={caption} mediaUrls={mediaUrls} />}
+        {platform === 'threads' && <ThreadsPreview caption={caption} mediaUrls={mediaUrls} />}
       </div>
     </aside>
   )

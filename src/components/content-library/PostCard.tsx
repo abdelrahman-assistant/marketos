@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { MoreHorizontal, Image as ImageIcon, CalendarClock, Clock } from 'lucide-react'
+import { MoreHorizontal, Image as ImageIcon, CalendarClock, Clock, Check } from 'lucide-react'
 import { PlatformBadge } from '@/components/PlatformBadge'
 import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
+import { formatPlannedDate } from '@/lib/calendar-utils'
 import type { Content } from '@/types'
 
 function RelativeTime({ date }: { date: string }) {
@@ -25,10 +26,6 @@ function RelativeTime({ date }: { date: string }) {
   }, [date])
 
   return <span>{label}</span>
-}
-
-function formatScheduled(date: string) {
-  return new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
 interface PostCardProps {
@@ -74,17 +71,29 @@ export function PostCard({ content, canManage, onOpen, onDelete }: PostCardProps
           {content.caption || 'No caption yet'}
         </p>
 
+        {content.status === 'approved' && (
+          <p
+            data-qa="approved-line"
+            className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--color-success)]"
+          >
+            <Check className="h-3 w-3 shrink-0" strokeWidth={2.5} />
+            <span className="truncate">
+              Approved{content.approver_name ? ` · ${content.approver_name}` : ''}
+            </span>
+          </p>
+        )}
+
         <div className="mt-auto flex items-center justify-between pt-2">
           <ContentStatusBadge status={content.status} />
-          <span className="flex items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
-            {content.scheduled_at ? (
+          <span className="flex min-w-0 items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
+            {content.planned_at ? (
               <>
-                <CalendarClock className="h-3 w-3" />
-                {formatScheduled(content.scheduled_at)}
+                <CalendarClock className="h-3 w-3 shrink-0" />
+                <span className="truncate">{formatPlannedDate(content.planned_at)}</span>
               </>
             ) : (
               <>
-                <Clock className="h-3 w-3" />
+                <Clock className="h-3 w-3 shrink-0" />
                 <RelativeTime date={content.created_at} />
               </>
             )}

@@ -13,7 +13,12 @@ export function ContentWidth({ children }: { children: React.ReactNode }) {
     return <div className="w-full">{children}</div>
   }
 
-  // Content Studio: nearly full width.
+  // Content Studio (new + detail): workspace-style, edge-to-edge.
+  if (pathname.startsWith('/content/')) {
+    return <div className="w-full">{children}</div>
+  }
+
+  // Content list: nearly full width, padded.
   if (pathname.startsWith('/content')) {
     return <div className="mx-auto w-[95%] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
   }

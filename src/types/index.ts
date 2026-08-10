@@ -31,12 +31,16 @@ export interface Content {
   campaign_id: string | null
   media_urls: string[]
   scheduled_at: string | null
+  planned_at: string | null
   published_at: string | null
   assigned_to: string | null
   reviewer_id: string | null
   review_notes: string | null
   submitted_for_review_at: string | null
+  approved_by: string | null
   approved_at: string | null
+  /** Resolved display name of the approver (enriched server-side, not a DB column) */
+  approver_name?: string | null
   created_at: string
   updated_at: string
   deleted_at: string | null

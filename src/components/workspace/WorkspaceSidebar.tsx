@@ -68,9 +68,9 @@ export function WorkspaceSidebar({
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col overflow-y-auto">
+    <div className="flex h-full flex-col overflow-y-auto overflow-x-hidden">
       <div
-        className={`flex items-center gap-3 py-5 ${
+        className={`flex items-center gap-3 py-3 ${
           collapsed ? 'lg:justify-center lg:px-0' : 'px-4'
         }`}
       >
@@ -91,17 +91,17 @@ export function WorkspaceSidebar({
         </Link>
       </div>
 
-      <nav className="flex-1 space-y-4 px-3 pb-4">
-        {navGroups.map((group) => (
-          <div key={group.label}>
+      <nav className="min-h-0 flex-1 px-3 pb-3">
+        {navGroups.map((group, groupIndex) => (
+          <div key={group.label} className={groupIndex > 0 ? 'mt-2.5 border-t border-[var(--color-border)]/60 pt-2.5' : ''}>
             <p
-              className={`px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-muted)] ${
+              className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)] ${
                 collapsed ? 'lg:hidden' : ''
               }`}
             >
               {group.label}
             </p>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon
                 const active = isActive(item.href)
@@ -111,15 +111,18 @@ export function WorkspaceSidebar({
                     href={`/workspace/${workspace.id}/${item.href}`}
                     onClick={onClose}
                     title={collapsed ? item.label : undefined}
-                    className={`flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
+                    className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-all duration-150 ${
                       collapsed ? 'lg:justify-center lg:px-0' : ''
                     } ${
                       active
-                        ? 'bg-[var(--color-primary)] text-white'
+                        ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
                         : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'
                     }`}
                   >
-                    <Icon className="h-5 w-5 shrink-0" />
+                    {active && (
+                      <span className="absolute -left-3 top-1/2 hidden h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)] lg:block" />
+                    )}
+                    <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
                     <span className={collapsed ? 'lg:hidden' : ''}>{item.label}</span>
                   </Link>
                 )
@@ -129,31 +132,31 @@ export function WorkspaceSidebar({
         ))}
       </nav>
 
-      <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-3">
+      <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2">
         {showWorkspacesDirectory && (
           <Link
             href="/workspace"
             onClick={onClose}
             title={collapsed ? 'All workspaces' : undefined}
-            className={`flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
+            className={`flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
               collapsed ? 'lg:justify-center lg:px-0' : ''
             }`}
           >
-            <LayoutDashboard className="h-5 w-5 shrink-0" />
+            <LayoutDashboard className="h-4 w-4 shrink-0" />
             <span className={collapsed ? 'lg:hidden' : ''}>All workspaces</span>
           </Link>
         )}
         <button
           onClick={() => setCollapsed((c) => !c)}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`hidden lg:flex w-full items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer ${
+          className={`hidden lg:flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer ${
             collapsed ? 'lg:justify-center lg:px-0' : ''
           }`}
         >
           {collapsed ? (
-            <Menu className="h-5 w-5 shrink-0" />
+            <Menu className="h-4 w-4 shrink-0" />
           ) : (
-            <X className="h-5 w-5 shrink-0" />
+            <X className="h-4 w-4 shrink-0" />
           )}
           <span className={collapsed ? 'lg:hidden' : ''}>
             {collapsed ? 'Expand' : 'Collapse'}

@@ -56,7 +56,7 @@ export function PostMedia({ urls, aspect }: PostMediaProps) {
       </div>
 
       {isCarousel && (
-        <div className="flex gap-1.5 overflow-x-auto px-3 py-2 scrollbar-thin">
+        <div className="hidden gap-1.5 overflow-x-auto px-3 py-2 scrollbar-thin xl:flex">
           {urls.map((url, i) => (
             <button
               key={url}

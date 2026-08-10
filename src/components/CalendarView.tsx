@@ -20,7 +20,7 @@ import { CalendarPostDrawer, type CalendarPostDrawerActions } from './CalendarPo
 import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel } from './PlatformSelector'
 import {
-  getScheduledContent, updateContent, duplicateContent, softDeleteContent,
+  getPlannedContent, updateContent, duplicateContent, softDeleteContent,
 } from '@/lib/actions/content'
 import { listPlanningItemsInRange, updatePlanningItem } from '@/lib/actions/planning'
 import { getPublishLogsByWorkspace } from '@/lib/actions/publishing'
@@ -70,7 +70,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   const fetchContents = useCallback(async (start: string, end: string) => {
     try {
       const [data, logs, planning] = await Promise.all([
-        getScheduledContent(workspaceId, start, end),
+        getPlannedContent(workspaceId, start, end),
         getPublishLogsByWorkspace(workspaceId),
         listPlanningItemsInRange(workspaceId, start, end),
       ])
@@ -160,17 +160,17 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
     const contentId = eventId
     const existing = contents.find((c) => c.id === contentId)
-    if (existing?.scheduled_at === updated) {
+    if (existing?.planned_at === updated) {
       arg.revert()
       return
     }
 
     setContents((prev) =>
-      prev.map((c) => c.id === contentId ? { ...c, scheduled_at: updated } : c),
+      prev.map((c) => c.id === contentId ? { ...c, planned_at: updated } : c),
     )
 
     try {
-      await updateContent(contentId, { scheduled_at: updated })
+      await updateContent(contentId, { planned_at: updated })
       const movedLabel = new Date(updated).toLocaleDateString('en-US', {
         month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
       })
@@ -178,9 +178,9 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
         label: 'Undo',
         onClick: async () => {
           try {
-            await updateContent(contentId, { scheduled_at: previous })
+            await updateContent(contentId, { planned_at: previous })
             setContents((prev) =>
-              prev.map((c) => c.id === contentId ? { ...c, scheduled_at: previous } : c),
+              prev.map((c) => c.id === contentId ? { ...c, planned_at: previous } : c),
             )
             toast('success', 'Moved back')
           } catch {
@@ -200,7 +200,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
     if (!api) return
     const existing = api.getEventById(content.id)
     if (existing) existing.remove()
-    if (content.scheduled_at) {
+    if (content.planned_at) {
       api.addEvent(contentToEvent(content))
     }
   }, [])
@@ -302,8 +302,8 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
   const dayContents = view === 'day'
     ? contents
-        .filter((c) => isSameDay(c.scheduled_at, viewDate))
-        .sort((a, b) => (a.scheduled_at || '').localeCompare(b.scheduled_at || ''))
+        .filter((c) => isSameDay(c.planned_at, viewDate))
+        .sort((a, b) => (a.planned_at || '').localeCompare(b.planned_at || ''))
     : []
 
   const dayPlanningItems = view === 'day'
@@ -411,7 +411,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             <CalendarDays className="h-8 w-8 text-[var(--color-primary)]" />
           </div>
           <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">
-            Nothing scheduled yet
+            Nothing planned yet
           </h3>
           <p className="text-sm text-[var(--color-text-muted)] max-w-sm mb-6">
             Click any day to create your first post
@@ -429,7 +429,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             <div>
               <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{agendaTitle}</h2>
               <p className="text-xs text-[var(--color-text-muted)]">
-                {dayContents.length} post{dayContents.length === 1 ? '' : 's'} scheduled
+                {dayContents.length} post{dayContents.length === 1 ? '' : 's'} planned
                 {dayPlanningItems.length > 0 ? ` · ${dayPlanningItems.length} planned` : ''}
               </p>
             </div>
@@ -464,7 +464,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
                     </span>
                     <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
                       <Clock className="h-3 w-3" />
-                      {formatTime(c.scheduled_at)}
+                      {formatTime(c.planned_at)}
                     </span>
                     <span className="ml-auto">
                       <ContentStatusBadge status={c.status} />
@@ -525,7 +525,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
                 className="flex flex-col items-center justify-center py-12 px-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-sm text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] transition-colors cursor-pointer"
               >
                 <Plus className="h-6 w-6 mb-2" />
-                Nothing scheduled — click to create a post
+                Nothing planned — click to create a post
               </button>
             )}
           </div>
@@ -558,11 +558,13 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
                       campaign_id: null,
                       media_urls: [],
                       scheduled_at: planning.planned_date,
+                      planned_at: planning.planned_date,
                       published_at: null,
                       assigned_to: null,
                       reviewer_id: null,
                       review_notes: null,
                       submitted_for_review_at: null,
+                      approved_by: null,
                       approved_at: null,
                       created_at: planning.created_at,
                       updated_at: planning.updated_at,
@@ -595,7 +597,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             firstDay={0}
             locale="en"
             dayHeaderFormat={{ weekday: 'short' }}
-            noEventsText="Nothing scheduled"
+            noEventsText="Nothing planned"
           />
         </div>
       )}

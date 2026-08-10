@@ -11,7 +11,7 @@ interface CalendarEventContentProps {
 }
 
 export function CalendarEventContent({ content, viewType }: CalendarEventContentProps) {
-  const time = formatTime(content.scheduled_at)
+  const time = formatTime(content.planned_at)
   const title = content.title || content.caption || 'Untitled'
 
   if (viewType === 'timeGridWeek' || viewType === 'timeGridDay') {

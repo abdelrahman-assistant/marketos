@@ -31,3 +31,14 @@ export function canTransition(from: ContentStatus, to: ContentStatus): boolean {
 export function isContentStatus(value: string | null | undefined): value is ContentStatus {
   return CONTENT_STATUSES.includes(value as ContentStatus)
 }
+
+export function formatApprovalTimestamp(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const sameDay = date.toDateString() === new Date().toDateString()
+  if (sameDay) return `Today at ${time}`
+  const day = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return `${day} · ${time}`
+}

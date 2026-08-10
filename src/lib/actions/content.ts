@@ -5,7 +5,25 @@ import { requireUser, requireWorkspaceOwner, requireContentOwner, requireWorkspa
 import { checkMonthlyPostLimit } from '@/lib/actions/billing'
 import type { Content } from '@/types'
 
-export async function getScheduledContent(workspaceId: string, monthStart: string, monthEnd: string) {
+async function enrichApproverNames<T extends { approved_by: string | null }>(
+  supabase: Awaited<ReturnType<typeof requireUser>>['supabase'],
+  rows: T[],
+): Promise<(T & { approver_name: string | null })[]> {
+  const ids = [...new Set(rows.map((r) => r.approved_by).filter((id): id is string => !!id))]
+  if (ids.length === 0) return rows.map((r) => ({ ...r, approver_name: null }))
+
+  const { data: profiles, error } = await supabase
+    .from('profiles')
+    .select('id, display_name')
+    .in('id', ids)
+
+  if (error) throw new Error(error.message)
+
+  const nameMap = new Map((profiles || []).map((p) => [p.id, p.display_name]))
+  return rows.map((r) => ({ ...r, approver_name: r.approved_by ? nameMap.get(r.approved_by) ?? null : null }))
+}
+
+export async function getPlannedContent(workspaceId: string, monthStart: string, monthEnd: string) {
   await requireWorkspaceAccess(workspaceId)
   const { supabase } = await requireUser()
 
@@ -14,9 +32,9 @@ export async function getScheduledContent(workspaceId: string, monthStart: strin
     .select('*')
     .eq('workspace_id', workspaceId)
     .is('deleted_at', null)
-    .gte('scheduled_at', monthStart)
-    .lt('scheduled_at', monthEnd)
-    .order('scheduled_at', { ascending: true })
+    .gte('planned_at', monthStart)
+    .lt('planned_at', monthEnd)
+    .order('planned_at', { ascending: true })
 
   if (error) throw new Error(error.message)
   return data as Content[]
@@ -34,7 +52,7 @@ export async function getContents(workspaceId: string) {
     .order('updated_at', { ascending: false })
 
   if (error) throw new Error(error.message)
-  return data as Content[]
+  return enrichApproverNames(supabase, data as Content[])
 }
 
 export async function getContent(id: string) {
@@ -52,7 +70,8 @@ export async function getContent(id: string) {
   const content = data as Content & { workspaces: { owner_id: string } }
   await requireWorkspaceAccess(content.workspace_id)
 
-  return content
+  const [enriched] = await enrichApproverNames(supabase, [content])
+  return enriched
 }
 
 export interface CreateContentData {
@@ -139,7 +158,9 @@ export async function duplicateContent(id: string) {
       reviewer_id: null,
       review_notes: null,
       submitted_for_review_at: null,
+      approved_by: null,
       approved_at: null,
+      planned_at: null,
       campaign_id: original.campaign_id ?? null,
       media_urls: original.media_urls ?? [],
     })

@@ -2,24 +2,17 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Save, AlertCircle, Eye } from 'lucide-react'
-import { StudioWorkflowPanel } from './StudioWorkflowPanel'
 import { StudioEditorPanel } from './StudioEditorPanel'
+import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
 import { StudioActionBar } from './StudioActionBar'
 import { MediaBrowser } from '@/components/MediaBrowser'
-import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
 import type { WorkspaceRole } from '@/types/roles'
 import { updateContent, softDeleteContent } from '@/lib/actions/content'
-import {
-  submitContentForReview,
-  approveContent,
-  requestContentChanges,
-  markContentReady,
-} from '@/lib/actions/content-workflow'
+import { submitContentForReview, approveContent } from '@/lib/actions/content-workflow'
 import { wsPath } from '@/lib/workspace-paths'
 import { MAX_IMAGES } from './StudioEditorPanel'
 import type { Content } from '@/types'
@@ -62,10 +55,14 @@ export function PostStudio({
         ? [content.platform]
         : [],
   )
+  const [activePlatform, setActivePlatform] = useState<string>(
+    content?.platforms?.[0] ?? content?.platform ?? 'instagram',
+  )
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
   const [assignedTo, setAssignedTo] = useState<string | null>(content?.assigned_to ?? null)
   const [reviewerId, setReviewerId] = useState<string | null>(content?.reviewer_id ?? null)
+  const [plannedAt, setPlannedAt] = useState<string | null>(content?.planned_at ?? null)
 
   const mediaUrlsRef = useRef(mediaUrls)
   useEffect(() => {
@@ -107,13 +104,24 @@ export function PostStudio({
     })
   }, [])
 
+  const handlePlatformsChange = useCallback((next: Content['platforms']) => {
+    setPlatforms(next)
+    if (!next.includes(activePlatform as Content['platform'])) {
+      setActivePlatform(next[0] ?? 'instagram')
+    }
+  }, [activePlatform])
+
+  const handleActivePlatform = useCallback((value: string) => {
+    setActivePlatform(value)
+  }, [])
+
   const [showMediaBrowser, setShowMediaBrowser] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [reviewing, setReviewing] = useState(false)
-  const [markingReady, setMarkingReady] = useState(false)
+  const [approving, setApproving] = useState(false)
+  const [approvalState, setApprovalState] = useState<{ name: string | null; at: string | null } | null>(null)
 
   const currentData = useMemo(
     () => ({ title, caption, platforms, mediaUrls }),
@@ -188,48 +196,18 @@ export function PostStudio({
 
   const handleApprove = useCallback(async () => {
     if (!content) return
-    setReviewing(true)
+    setApproving(true)
     try {
       await approveContent(content.id)
       setStatus('approved')
+      const me = members.find((m) => m.user_id === currentUserId)
+      setApprovalState({ name: me?.display_name ?? null, at: new Date().toISOString() })
       toast('success', 'Content approved')
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to approve')
-    } finally {
-      setReviewing(false)
+      toast('error', err instanceof Error ? err.message : 'Failed to approve content')
+      setApproving(false)
     }
-  }, [content, toast])
-
-  const handleRequestChanges = useCallback(
-    async (notes: string) => {
-      if (!content) return
-      setReviewing(true)
-      try {
-        await requestContentChanges(content.id, notes)
-        setStatus('changes_requested')
-        toast('success', 'Changes requested')
-      } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to request changes')
-      } finally {
-        setReviewing(false)
-      }
-    },
-    [content, toast],
-  )
-
-  const handleMarkReady = useCallback(async () => {
-    if (!content) return
-    setMarkingReady(true)
-    try {
-      await markContentReady(content.id)
-      setStatus('ready')
-      toast('success', 'Marked as ready')
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to mark as ready')
-    } finally {
-      setMarkingReady(false)
-    }
-  }, [content, toast])
+  }, [content, currentUserId, members, toast])
 
   const handleAssignmentChange = useCallback(
     async (userId: string | null) => {
@@ -259,6 +237,22 @@ export function PostStudio({
       }
     },
     [content, toast],
+  )
+
+  const handlePlannedAtChange = useCallback(
+    async (iso: string | null) => {
+      if (!content) return
+      const previous = plannedAt
+      setPlannedAt(iso)
+      try {
+        await updateContent(content.id, { planned_at: iso })
+        toast('success', iso ? 'Planned date saved' : 'Planned date removed')
+      } catch (err) {
+        setPlannedAt(previous)
+        toast('error', err instanceof Error ? err.message : 'Failed to save planned date')
+      }
+    },
+    [content, plannedAt, toast],
   )
 
   const handleDelete = useCallback(async () => {
@@ -293,93 +287,55 @@ export function PostStudio({
     )
   }
 
-  const canSubmit = (status === 'draft' || status === 'changes_requested') && (isManager || isAssigned)
-  const canReview = status === 'in_review' && (isManager || content.reviewer_id === currentUserId)
-  const canMarkReady = status === 'approved' && isManager
+  const canSubmit =
+    (status === 'draft' || status === 'changes_requested') && (isManager || isAssigned)
+
+  const canApprove =
+    status === 'in_review' && (isManager || reviewerId === currentUserId)
+
+  const approverName = approvalState?.name ?? content.approver_name ?? null
+  const approvedAt = approvalState?.at ?? content.approved_at ?? null
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] flex-col -mx-4 sm:-mx-6 lg:-mx-8">
-      <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--color-border)] px-4 py-3 sm:px-6 lg:px-8">
-        <button
-          onClick={() => router.push(wsContentListPath(workspaceId))}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer transition-colors"
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
+      <div className="flex min-h-0 flex-1">
+        <div
+          data-qa="editor-col"
+          className="min-w-0 flex-1 overflow-y-auto border-r border-[var(--color-border)] bg-[var(--color-surface)] scrollbar-thin"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Content Library
-        </button>
-
-        <div className="mx-1 h-4 w-px bg-[var(--color-border)]" />
-
-        <ContentStatusBadge status={status} />
-
-        {readOnly && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 px-2.5 py-0.5 text-xs font-medium text-[var(--color-warning)]">
-            <Eye className="h-3 w-3" />
-            View only
-          </span>
-        )}
-
-        <div className="ml-auto flex items-center gap-1.5 text-xs">
-          {saveStatus === 'saving' && (
-            <span className="flex items-center gap-1 text-[var(--color-text-muted)]">
-              <Save className="h-3 w-3 animate-pulse" />
-              Saving...
-            </span>
-          )}
-          {saveStatus === 'saved' && <span className="text-[var(--color-success)]">Saved</span>}
-          {saveStatus === 'error' && (
-            <span className="flex items-center gap-1 text-[var(--color-danger)]">
-              <AlertCircle className="h-3 w-3" />
-              Save failed
-            </span>
-          )}
-        </div>
-      </header>
-
-      <div className="flex flex-1 overflow-hidden">
-        <StudioWorkflowPanel
-          content={content}
-          platforms={platforms}
-          onPlatformsChange={setPlatforms}
-          assignedTo={assignedTo}
-          onAssignedToChange={handleAssignmentChange}
-          reviewerId={reviewerId}
-          onReviewerChange={handleReviewerChange}
-          members={members}
-          canEditAssignment={isManager}
-          canReview={canReview}
-          canMarkReady={canMarkReady}
-          reviewing={reviewing}
-          markingReady={markingReady}
-          onApprove={handleApprove}
-          onRequestChanges={handleRequestChanges}
-          onMarkReady={handleMarkReady}
-          disabled={readOnly}
-        />
-
-        <main className="flex-1 overflow-y-auto border-r border-[var(--color-border)] scrollbar-thin">
           <StudioEditorPanel
             workspaceId={workspaceId}
             title={title}
             onTitleChange={setTitle}
             caption={caption}
             onCaptionChange={setCaption}
-            platform={platforms[0] ?? 'instagram'}
+            platforms={platforms}
+            onPlatformsChange={handlePlatformsChange}
             mediaUrls={mediaUrls}
             onAppendMedia={appendMedia}
             onRemoveMedia={removeMedia}
             onReorderMedia={reorderMedia}
             onOpenMediaBrowser={() => setShowMediaBrowser(true)}
             disabled={readOnly}
+            assignmentSlot={
+              <StudioAssignmentPanel
+                assignedTo={assignedTo}
+                onAssignedToChange={handleAssignmentChange}
+                reviewerId={reviewerId}
+                onReviewerChange={handleReviewerChange}
+                plannedAt={plannedAt}
+                onPlannedAtChange={handlePlannedAtChange}
+                members={members}
+                canEdit={isManager}
+                disabled={readOnly}
+              />
+            }
           />
-        </main>
+        </div>
 
         <StudioPreviewPanel
-          platform={platforms[0] ?? 'instagram'}
-          onPlatformChange={(p) => {
-            const pl = p as Content['platform']
-            setPlatforms((prev) => (prev.includes(pl) ? prev : [...prev, pl]))
-          }}
+          platform={activePlatform}
+          onPlatformChange={handleActivePlatform}
           title={title}
           caption={caption}
           mediaUrls={mediaUrls}
@@ -392,8 +348,14 @@ export function PostStudio({
         canManage={!readOnly}
         canSubmit={canSubmit}
         submitting={submitting}
+        canApprove={canApprove}
+        approving={approving}
+        status={status}
+        approverName={approverName}
+        approvedAt={approvedAt}
         onSaveDraft={handleSaveDraft}
         onSubmitForReview={handleSubmitForReview}
+        onApprove={handleApprove}
         onDelete={() => setConfirmDelete(true)}
       />
 

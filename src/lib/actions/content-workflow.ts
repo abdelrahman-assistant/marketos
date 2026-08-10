@@ -10,7 +10,6 @@ interface ContentRow {
   status: string
   assigned_to: string | null
   reviewer_id: string | null
-  created_by: string | null
 }
 
 export interface ContentWorkflowResult {
@@ -22,7 +21,7 @@ export interface ContentWorkflowResult {
 async function loadContent(supabase: Awaited<ReturnType<typeof requireUser>>['supabase'], id: string) {
   const { data, error } = await supabase
     .from('content')
-    .select('id, workspace_id, status, assigned_to, reviewer_id, created_by')
+    .select('id, workspace_id, status, assigned_to, reviewer_id')
     .eq('id', id)
     .is('deleted_at', null)
     .single()
@@ -124,6 +123,7 @@ export async function approveContent(contentId: string): Promise<ContentWorkflow
     .update({
       status: 'approved',
       reviewer_id: isManager ? content.reviewer_id : user.id,
+      approved_by: user.id,
       approved_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
@@ -146,7 +146,7 @@ export async function getReviewQueue(workspaceId: string): Promise<ContentRow[]>
 
   let query = supabase
     .from('content')
-    .select('id, workspace_id, status, assigned_to, reviewer_id, created_by')
+    .select('id, workspace_id, status, assigned_to, reviewer_id')
     .eq('workspace_id', workspaceId)
     .eq('status', 'in_review')
     .is('deleted_at', null)

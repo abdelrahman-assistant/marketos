@@ -2,7 +2,6 @@
 
 import { useState, useRef, useCallback } from 'react'
 import { Upload, X, AlertCircle } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { createMedia } from '@/lib/actions/media'
 import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
@@ -12,9 +11,15 @@ interface MediaUploadProps {
   workspaceId: string
   onUploaded: (media: MediaItem) => void
   imagesOnly?: boolean
+  compact?: boolean
 }
 
-export function MediaUpload({ workspaceId, onUploaded, imagesOnly = false }: MediaUploadProps) {
+export function MediaUpload({
+  workspaceId,
+  onUploaded,
+  imagesOnly = false,
+  compact = false,
+}: MediaUploadProps) {
   const [uploading, setUploading] = useState(false)
   const [uploadQueue, setUploadQueue] = useState(0)
   const [dragOver, setDragOver] = useState(false)
@@ -94,7 +99,9 @@ export function MediaUpload({ workspaceId, onUploaded, imagesOnly = false }: Med
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
-        className={`cursor-pointer border-2 border-dashed rounded-[var(--radius-lg)] p-8 text-center transition-colors ${
+        className={`cursor-pointer border border-dashed rounded-[10px] text-center transition-colors ${
+          compact ? 'h-11' : 'border-2 p-8'
+        } ${
           dragOver
             ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5'
             : 'border-[var(--color-border)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-surface-secondary)]'
@@ -117,14 +124,21 @@ export function MediaUpload({ workspaceId, onUploaded, imagesOnly = false }: Med
             </p>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2">
-            <Upload className="h-6 w-6 text-[var(--color-text-muted)]" />
-            <p className="text-xs text-[var(--color-text-muted)]">
-              <span className="text-[var(--color-primary)] font-medium">Click to upload</span> or drag and drop
+          <div
+            className={`flex items-center gap-1.5 ${
+              compact ? 'h-full justify-center px-3' : 'flex-col gap-2'
+            }`}
+          >
+            <Upload className={`${compact ? 'h-4 w-4 shrink-0' : 'h-6 w-6'} text-[var(--color-text-muted)]`} />
+            <p className={`text-xs text-[var(--color-text-muted)] ${compact ? 'truncate' : ''}`}>
+              <span className="text-[var(--color-primary)] font-medium">Click to upload</span>{' '}
+              {compact ? 'or drag & drop' : 'or drag and drop'}
             </p>
-            <p className="text-xs text-[var(--color-text-muted)]">
-              {imagesOnly ? 'JPG, JPEG, PNG, WebP up to 50MB' : 'JPG, PNG, WebP, MP4 up to 50MB'}
-            </p>
+            {!compact && (
+              <p className="text-xs text-[var(--color-text-muted)]">
+                {imagesOnly ? 'JPG, JPEG, PNG, WebP up to 50MB' : 'JPG, PNG, WebP, MP4 up to 50MB'}
+              </p>
+            )}
           </div>
         )}
       </div>

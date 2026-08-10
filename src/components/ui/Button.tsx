@@ -2,10 +2,12 @@
 
 import { forwardRef } from 'react'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success'
+type ButtonSize = 'sm' | 'md'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
+  size?: ButtonSize
   loading?: boolean
 }
 
@@ -18,15 +20,22 @@ const variantStyles: Record<ButtonVariant, string> = {
     'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-50',
   danger:
     'bg-[var(--color-danger)]/10 text-[var(--color-danger)] hover:bg-[var(--color-danger)]/20 disabled:opacity-50',
+  success:
+    'bg-[var(--color-success)] text-white hover:bg-[var(--color-success)]/90 disabled:opacity-50',
+}
+
+const sizeStyles: Record<ButtonSize, string> = {
+  sm: 'h-9 px-4 text-[13px]',
+  md: 'h-[42px] px-5 text-sm',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = 'primary', loading, children, className = '', disabled, ...props }, ref) => {
+  ({ variant = 'primary', size = 'md', loading, children, className = '', disabled, ...props }, ref) => {
     return (
       <button
         ref={ref}
         disabled={disabled || loading}
-        className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] px-5 py-3 text-sm font-medium transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-page)] cursor-pointer ${variantStyles[variant]} ${className}`}
+        className={`inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] font-medium transition-all duration-150 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-page)] cursor-pointer ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
         {...props}
       >
         {loading && (
