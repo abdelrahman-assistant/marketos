@@ -102,6 +102,21 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
     fetchEvents(currentRange.start, currentRange.end, country)
   }, [currentRange, country, fetchEvents])
 
+  // In day view the FullCalendar instance is unmounted, so datesSet never
+  // fires; refetch when day navigation walks beyond the loaded month window.
+  useEffect(() => {
+    if (view !== 'day') return
+    const d = new Date(viewDate)
+    const start = new Date(currentRange.start)
+    const end = new Date(currentRange.end)
+    if (d >= start && d < end) return
+    const monthStart = new Date(d.getFullYear(), d.getMonth(), 1)
+    const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 1)
+    // Async refetch — state resolves after the awaited server action.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchEvents(monthStart.toISOString(), monthEnd.toISOString(), country)
+  }, [view, viewDate, currentRange, fetchEvents, country])
+
   const handleDatesSet = useCallback((arg: { start: Date; end: Date }) => {
     setCurrentRange({
       start: arg.start.toISOString(),
@@ -110,9 +125,29 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
     setViewDate(arg.start)
   }, [])
 
-  const goPrev = () => calendarRef.current?.getApi()?.prev()
-  const goNext = () => calendarRef.current?.getApi()?.next()
-  const goToday = () => calendarRef.current?.getApi()?.today()
+  const goPrev = useCallback(() => {
+    if (view === 'day') {
+      setViewDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1))
+      return
+    }
+    calendarRef.current?.getApi()?.prev()
+  }, [view])
+
+  const goNext = useCallback(() => {
+    if (view === 'day') {
+      setViewDate((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))
+      return
+    }
+    calendarRef.current?.getApi()?.next()
+  }, [view])
+
+  const goToday = useCallback(() => {
+    if (view === 'day') {
+      setViewDate(new Date())
+      return
+    }
+    calendarRef.current?.getApi()?.today()
+  }, [view])
 
   const handleDateClick = useCallback((arg: { date: Date }) => {
     if (isPastDate(arg.date.toISOString())) return
@@ -197,11 +232,18 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
   const switchView = useCallback((v: ViewType) => {
     setView(v)
+    if (v === 'day') {
+      const now = new Date()
+      const inRange = now >= new Date(currentRange.start) && now < new Date(currentRange.end)
+      // FullCalendar would open the range start (1st of month / week start);
+      // prefer today when it's inside the loaded window.
+      if (inRange) setViewDate(now)
+    }
     const api = calendarRef.current?.getApi()
     if (!api) return
     api.changeView(viewConfig[v])
     requestAnimationFrame(() => api.updateSize())
-  }, [])
+  }, [currentRange])
 
   const visibleEvents = events.filter((e) => visibleTypes.includes(e.type))
 

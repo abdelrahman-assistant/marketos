@@ -29,7 +29,16 @@ export function EventDetailsModal({ event, workspaceId, onClose }: EventDetailsM
   const router = useRouter()
   const config = EVENT_TYPE_CONFIG[event.type]
   const Icon = config.icon
-  const canNavigate = event.sourceId !== null && event.sourceTable !== null
+  // Only event types whose detail/landing pages exist today get a navigation
+  // button. Campaign (Phase 08) and meeting/custom (no detail pages yet)
+  // would 404 or loop back to the calendar, so they stay informational.
+  const canNavigate =
+    event.sourceId !== null &&
+    event.sourceTable !== null &&
+    (event.type === 'content' ||
+      event.type === 'strategy' ||
+      event.type === 'task' ||
+      event.type === 'planning')
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
