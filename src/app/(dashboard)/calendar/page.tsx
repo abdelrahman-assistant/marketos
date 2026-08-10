@@ -39,14 +39,16 @@ export default async function CalendarPage() {
   }
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
+    <div className="flex min-h-0 flex-col">
+      <div className="mb-4 flex shrink-0 items-center justify-between">
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
           Calendar
         </h1>
         <CalendarShareButton workspaceId={workspaceId} />
       </div>
-      <CalendarView workspaceId={workspaceId} />
+      <div className="min-h-0 flex-1">
+        <CalendarView workspaceId={workspaceId} />
+      </div>
     </div>
   )
 }

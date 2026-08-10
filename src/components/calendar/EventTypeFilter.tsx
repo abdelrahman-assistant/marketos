@@ -42,7 +42,7 @@ export function EventTypeFilter({ value, onChange }: EventTypeFilterProps) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Event type filters">
+    <div className="flex flex-wrap items-center gap-1.5 lg:flex-col lg:items-stretch" role="group" aria-label="Event type filters">
       {CALENDAR_EVENT_TYPES.map((type) => {
         const config = EVENT_TYPE_CONFIG[type]
         const active = value.includes(type)
@@ -53,7 +53,7 @@ export function EventTypeFilter({ value, onChange }: EventTypeFilterProps) {
             type="button"
             onClick={() => toggle(type)}
             aria-pressed={active}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer lg:w-full lg:justify-start ${
               active
                 ? 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-sm)]'
                 : 'border-[var(--color-border)]/60 bg-transparent text-[var(--color-text-muted)] opacity-60 hover:opacity-100'

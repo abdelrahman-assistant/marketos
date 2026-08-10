@@ -53,7 +53,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex h-9 items-center gap-2 rounded-[var(--radius-md)] border px-3 text-sm font-medium transition-all cursor-pointer ${
+        className={`flex h-9 w-full items-center gap-2 rounded-[var(--radius-md)] border px-3 text-sm font-medium transition-all cursor-pointer ${
           selected
             ? 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-sm)]'
             : 'border-[var(--color-border)]/60 bg-transparent text-[var(--color-text-muted)] hover:border-[var(--color-border)] hover:text-[var(--color-text-secondary)]'
@@ -62,7 +62,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
         {selected ? (
           <>
             <span className="text-base leading-none">{selected.flag}</span>
-            {selected.name}
+            <span className="flex-1 truncate text-left">{selected.name}</span>
             <button
               type="button"
               onClick={(e) => {

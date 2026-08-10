@@ -27,8 +27,7 @@ import { isPastDate } from '@/lib/calendar/validation'
 import { EVENT_TYPE_CONFIG, type CalendarEvent, type CalendarEventType } from '@/lib/calendar/types'
 import { contrastTextColor, formatTime, isSameDay } from '@/lib/calendar-utils'
 
-const VIEWS = ['month', 'week', 'day'] as const
-type ViewType = (typeof VIEWS)[number]
+type ViewType = 'month' | 'week' | 'day'
 
 const viewConfig: Record<ViewType, string> = {
   month: 'dayGridMonth',
@@ -36,11 +35,35 @@ const viewConfig: Record<ViewType, string> = {
   day: 'timeGridDay',
 }
 
+// Reference-style compact labels and display order.
+const VIEW_LABELS: Record<ViewType, string> = { month: 'Month', week: 'Week', day: 'Day' }
+const VIEW_ORDER: ViewType[] = ['day', 'week', 'month']
+
 function defaultRange() {
   const now = new Date()
   const start = new Date(now.getFullYear(), now.getMonth(), 1)
   const end = new Date(now.getFullYear(), now.getMonth() + 1, 1)
   return { start: start.toISOString(), end: end.toISOString() }
+}
+
+/** Compact period title for the calendar header (e.g. "August 2026"). */
+function periodLabel(view: ViewType, d: Date): string {
+  const fmt = (x: Date, opts: Intl.DateTimeFormatOptions) =>
+    x.toLocaleDateString('en-US', opts)
+  if (view === 'day') {
+    return fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })
+  }
+  if (view === 'week') {
+    const start = new Date(d)
+    start.setDate(start.getDate() - start.getDay())
+    const end = new Date(start)
+    end.setDate(end.getDate() + 6)
+    if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
+      return `${fmt(start, { month: 'long', day: 'numeric' })} – ${fmt(end, { day: 'numeric', year: 'numeric' })}`
+    }
+    return `${fmt(start, { month: 'short', day: 'numeric' })} – ${fmt(end, { month: 'short', day: 'numeric', year: 'numeric' })}`
+  }
+  return fmt(d, { month: 'long', year: 'numeric' })
 }
 
 function toFCEvent(event: CalendarEvent) {
@@ -62,8 +85,28 @@ interface CalendarViewProps {
   workspaceId: string
 }
 
+/** Compact card section used inside the calendar control sidebar. */
+function ControlSection({
+  label,
+  children,
+}: {
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+      <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+        {label}
+      </p>
+      {children}
+    </section>
+  )
+}
+
 export function CalendarView({ workspaceId }: CalendarViewProps) {
   const calendarRef = useRef<FullCalendar>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const [gridHeight, setGridHeight] = useState(0)
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -76,6 +119,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
   const [viewDate, setViewDate] = useState<Date>(new Date())
   const [view, setView] = useState<ViewType>('month')
+  const isDayView = view === 'day'
   const { toast } = useToast()
 
   // Lazy init is safe here: the initial render is a skeleton, so there is no
@@ -116,6 +160,18 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchEvents(monthStart.toISOString(), monthEnd.toISOString(), country)
   }, [view, viewDate, currentRange, fetchEvents, country])
+
+  // Keep the calendar grid pinned to the available viewport space: measure the
+  // grid container so FullCalendar fills it exactly (no page scroll, no gap).
+  useEffect(() => {
+    const el = gridRef.current
+    if (!el) return
+    const measure = () => setGridHeight(el.clientHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [isDayView])
 
   const handleDatesSet = useCallback((arg: { start: Date; end: Date }) => {
     setCurrentRange({
@@ -253,12 +309,6 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
         .sort((a, b) => a.startDate.localeCompare(b.startDate))
     : []
 
-  const agendaTitle = viewDate.toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric',
-  })
-
-  const isDayView = view === 'day'
-
   const typeCounts = visibleEvents.reduce<Partial<Record<CalendarEventType, number>>>((acc, e) => {
     acc[e.type] = (acc[e.type] || 0) + 1
     return acc
@@ -266,9 +316,16 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
   if (loading) {
     return (
-      <div>
-        <Skeleton className="h-8 w-48 mb-4" />
-        <Skeleton className="h-[500px] w-full rounded-[var(--radius-lg)]" />
+      <div className="flex h-full min-h-0 flex-col gap-5 lg:flex-row lg:gap-7">
+        <div className="w-full shrink-0 space-y-4 lg:w-64">
+          <Skeleton className="h-10 w-full rounded-[var(--radius-lg)]" />
+          <Skeleton className="h-64 w-full rounded-[var(--radius-lg)]" />
+          <Skeleton className="h-16 w-full rounded-[var(--radius-lg)]" />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Skeleton className="mb-4 h-9 w-full rounded-[var(--radius-md)]" />
+          <Skeleton className="min-h-0 w-full flex-1 rounded-[var(--radius-lg)]" />
+        </div>
       </div>
     )
   }
@@ -293,201 +350,245 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={goPrev}
-            aria-label="Previous"
-            className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
+      <div className="flex h-full min-h-0 flex-col gap-5 lg:flex-row lg:gap-7">
+        {/* ===== Calendar controls sidebar ===== */}
+        <aside className="flex min-w-0 shrink-0 flex-col gap-4 lg:w-64">
+          <Button
+            variant="primary"
+            className="h-10 w-full"
+            onClick={() => setQuickCreate(new Date())}
           >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            onClick={goNext}
-            aria-label="Next"
-            className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-          <div className="flex items-center gap-1 ml-2 border border-[var(--color-border)] rounded-[var(--radius-md)] p-1 bg-[var(--color-surface)]">
-            {VIEWS.map((v) => (
-              <button
-                key={v}
-                onClick={() => switchView(v)}
-                className={`cursor-pointer px-4 py-1.5 rounded-[var(--radius-sm)] text-sm font-medium transition-colors ${
-                  view === v
-                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
-                    : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
-                }`}
-                aria-pressed={view === v}
-              >
-                {v === 'month' ? 'Monthly' : v === 'week' ? 'Weekly' : 'Daily'}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <EventTypeFilter value={visibleTypes} onChange={setVisibleTypes} />
-          <HolidaySelector country={country} onChange={setCountry} />
-          <Button variant="ghost" onClick={goToday} aria-label="Go to today">
-            <CalendarDays className="h-4 w-4" />
-            Today
+            <Plus className="h-4 w-4" />
+            Create Event
           </Button>
-        </div>
-      </div>
 
-      {Object.keys(typeCounts).length > 0 && (
-        <div className="flex flex-wrap items-center gap-4 mb-5 text-xs text-[var(--color-text-muted)]">
-          {(Object.keys(typeCounts) as CalendarEventType[]).map((type) => {
-            const config = EVENT_TYPE_CONFIG[type]
-            return (
-              <span key={type} className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: config.color }} />
-                {config.label} · {typeCounts[type]}
-              </span>
-            )
-          })}
-        </div>
-      )}
+          <ControlSection label="Event types">
+            <EventTypeFilter value={visibleTypes} onChange={setVisibleTypes} />
+          </ControlSection>
 
-      {visibleEvents.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-12 px-6 text-center bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-surface)] rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] mb-5">
-          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[var(--radius-xl)] bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-primary)]/20">
-            <CalendarDays className="h-8 w-8 text-[var(--color-primary)]" />
-          </div>
-          <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">
-            Nothing planned yet
-          </h3>
-          <p className="text-sm text-[var(--color-text-muted)] max-w-sm mb-6">
-            Click any day to plan your first post or task
-          </p>
-          <Button className="h-11 px-6" onClick={() => setQuickCreate(new Date())}>
-            <Plus className="h-5 w-5" />
-            Plan something
-          </Button>
-        </div>
-      )}
+          <ControlSection label="Holidays">
+            <HolidaySelector country={country} onChange={setCountry} />
+          </ControlSection>
 
-      {isDayView ? (
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{agendaTitle}</h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                {dayEvents.length} event{dayEvents.length === 1 ? '' : 's'} planned
-              </p>
-            </div>
-            <Button variant="secondary" onClick={() => setQuickCreate(viewDate)}>
-              <Plus className="h-4 w-4" />
-              Add event
-            </Button>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {dayEvents.map((evt) => {
-              const config = EVENT_TYPE_CONFIG[evt.type]
-              const Icon = config.icon
-              return (
-                <button
-                  key={evt.id}
-                  onClick={() => setSelectedEvent(evt)}
-                  className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
-                >
-                  <div
-                    className="h-12 w-12 rounded-[var(--radius-md)] flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: `${evt.color}1a` }}
-                  >
-                    <Icon className="h-5 w-5" style={{ color: evt.color }} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-1">
+          {Object.keys(typeCounts).length > 0 && (
+            <ControlSection label="Legend">
+              <ul className="space-y-1.5">
+                {(Object.keys(typeCounts) as CalendarEventType[]).map((type) => {
+                  const config = EVENT_TYPE_CONFIG[type]
+                  return (
+                    <li
+                      key={type}
+                      className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]"
+                    >
                       <span
-                        className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide"
-                        style={{ color: evt.color }}
-                      >
-                        {config.label}
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: config.color }}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{config.label}</span>
+                      <span className="tabular-nums text-[var(--color-text-muted)]">
+                        {typeCounts[type]}
                       </span>
-                      {!evt.allDay && (
-                        <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                          <Clock className="h-3 w-3" />
-                          {formatTime(evt.startDate)}
-                        </span>
-                      )}
-                      {evt.status && (
-                        <span className="ml-auto">
-                          <ContentStatusBadge status={evt.status as any} />
-                        </span>
-                      )}
-                      {evt.assignee && (
-                        <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                          <User className="h-3 w-3" />
-                          {evt.assignee.name}
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
-                      {evt.title}
-                    </p>
-                    {evt.description && (
-                      <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
-                        {evt.description}
-                      </p>
-                    )}
-                  </div>
-                  <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
-                </button>
-              )
-            })}
+                    </li>
+                  )
+                })}
+              </ul>
+            </ControlSection>
+          )}
+        </aside>
 
-            {dayEvents.length === 0 && (
-              <button
-                onClick={() => setQuickCreate(viewDate)}
-                className="flex flex-col items-center justify-center py-12 px-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-sm text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] transition-colors cursor-pointer"
-              >
-                <Plus className="h-6 w-6 mb-2" />
-                Nothing planned — click to plan something
-              </button>
-            )}
+        {/* ===== Main calendar surface ===== */}
+        <main className="flex min-w-0 flex-1 flex-col">
+          {/* Compact header: period label + navigation + view modes */}
+          <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+              {periodLabel(view, viewDate)}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={goPrev}
+                  aria-label="Previous"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={goToday}
+                  aria-label="Go to today"
+                  className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+                >
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  Today
+                </button>
+                <button
+                  onClick={goNext}
+                  aria-label="Next"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1">
+                {VIEW_ORDER.map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => switchView(v)}
+                    aria-pressed={view === v}
+                    className={`h-7 cursor-pointer rounded-[var(--radius-sm)] px-3 text-sm font-medium transition-colors ${
+                      view === v
+                        ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
+                    }`}
+                  >
+                    {VIEW_LABELS[v]}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className={`flex-1 min-w-0 ${isDayView ? 'hidden' : ''}`}>
-          <FullCalendar
-            ref={calendarRef}
-            plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
-            initialView="dayGridMonth"
-            headerToolbar={false}
-            events={visibleEvents.map(toFCEvent) as any}
-            datesSet={handleDatesSet as any}
-            dateClick={handleDateClick as any}
-            dayCellDidMount={handleDayCellMount as any}
-            eventClick={handleEventClick as any}
-            eventDrop={handleEventDrop as any}
-            eventContent={(arg) => (
-              <CalendarEventContent
-                event={arg.event.extendedProps?.calendarEvent}
-                viewType={arg.view.type}
-              />
-            )}
-            editable={true}
-            eventDragMinDistance={10}
-            height="auto"
-            dayMaxEventRows={3}
-            moreLinkText={(n) => `+${n} more`}
-            moreLinkClick="popover"
-            eventDisplay="block"
-            displayEventTime={false}
-            displayEventEnd={false}
-            slotDuration="01:00:00"
-            scrollTime="08:00:00"
-            fixedWeekCount={false}
-            firstDay={0}
-            locale="en"
-            dayHeaderFormat={{ weekday: 'short' }}
-            noEventsText="Nothing planned"
-          />
-        </div>
-      )}
+
+          {visibleEvents.length === 0 && (
+            <div className="mb-4 flex shrink-0 flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-surface)] px-6 py-8 text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-primary)]/20">
+                <CalendarDays className="h-6 w-6 text-[var(--color-primary)]" />
+              </div>
+              <h3 className="mb-1 text-base font-semibold text-[var(--color-text-primary)]">
+                Nothing planned yet
+              </h3>
+              <p className="mb-4 max-w-sm text-sm text-[var(--color-text-muted)]">
+                Click any day to plan your first post or task
+              </p>
+              <Button className="h-9 px-5" onClick={() => setQuickCreate(new Date())}>
+                <Plus className="h-4 w-4" />
+                Plan something
+              </Button>
+            </div>
+          )}
+
+          {isDayView ? (
+            <>
+              <div className="mb-3 flex shrink-0 items-center justify-between">
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  {dayEvents.length} event{dayEvents.length === 1 ? '' : 's'} planned
+                </p>
+                <Button variant="secondary" onClick={() => setQuickCreate(viewDate)}>
+                  <Plus className="h-4 w-4" />
+                  Add event
+                </Button>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="flex flex-col gap-3 pb-4">
+                  {dayEvents.map((evt) => {
+                    const config = EVENT_TYPE_CONFIG[evt.type]
+                    const Icon = config.icon
+                    return (
+                      <button
+                        key={evt.id}
+                        onClick={() => setSelectedEvent(evt)}
+                        className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
+                      >
+                        <div
+                          className="h-12 w-12 rounded-[var(--radius-md)] flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: `${evt.color}1a` }}
+                        >
+                          <Icon className="h-5 w-5" style={{ color: evt.color }} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span
+                              className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide"
+                              style={{ color: evt.color }}
+                            >
+                              {config.label}
+                            </span>
+                            {!evt.allDay && (
+                              <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                                <Clock className="h-3 w-3" />
+                                {formatTime(evt.startDate)}
+                              </span>
+                            )}
+                            {evt.status && (
+                              <span className="ml-auto">
+                                <ContentStatusBadge status={evt.status as any} />
+                              </span>
+                            )}
+                            {evt.assignee && (
+                              <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                                <User className="h-3 w-3" />
+                                {evt.assignee.name}
+                              </span>
+                            )}
+                          </div>
+                          <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
+                            {evt.title}
+                          </p>
+                          {evt.description && (
+                            <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
+                              {evt.description}
+                            </p>
+                          )}
+                        </div>
+                        <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
+                      </button>
+                    )
+                  })}
+
+                  {dayEvents.length === 0 && (
+                    <button
+                      onClick={() => setQuickCreate(viewDate)}
+                      className="flex flex-col items-center justify-center py-12 px-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-sm text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] transition-colors cursor-pointer"
+                    >
+                      <Plus className="h-6 w-6 mb-2" />
+                      Nothing planned — click to plan something
+                    </button>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div ref={gridRef} className="min-h-0 flex-1">
+              {gridHeight > 0 && (
+                <FullCalendar
+                  ref={calendarRef}
+                  plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
+                  initialView="dayGridMonth"
+                  headerToolbar={false}
+                  events={visibleEvents.map(toFCEvent) as any}
+                  datesSet={handleDatesSet as any}
+                  dateClick={handleDateClick as any}
+                  dayCellDidMount={handleDayCellMount as any}
+                  eventClick={handleEventClick as any}
+                  eventDrop={handleEventDrop as any}
+                  eventContent={(arg) => (
+                    <CalendarEventContent
+                      event={arg.event.extendedProps?.calendarEvent}
+                      viewType={arg.view.type}
+                    />
+                  )}
+                  editable={true}
+                  eventDragMinDistance={10}
+                  height={gridHeight}
+                  expandRows
+                  dayMaxEventRows={3}
+                  moreLinkText={(n) => `+${n} more`}
+                  moreLinkClick="popover"
+                  eventDisplay="block"
+                  displayEventTime={false}
+                  displayEventEnd={false}
+                  slotDuration="01:00:00"
+                  scrollTime="08:00:00"
+                  fixedWeekCount
+                  firstDay={0}
+                  locale="en"
+                  dayHeaderFormat={{ weekday: 'short' }}
+                  noEventsText="Nothing planned"
+                />
+              )}
+            </div>
+          )}
+        </main>
+      </div>
 
       {selectedEvent && (
         <EventDetailsModal
