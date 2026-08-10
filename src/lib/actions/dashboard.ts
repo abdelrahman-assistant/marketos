@@ -8,8 +8,8 @@ export interface DashboardMetricsData {
   completed_tasks: number
   members: number
   content_drafts: number
-  content_scheduled: number
-  content_published: number
+  content_in_review: number
+  content_ready: number
   campaigns: number
 }
 
@@ -88,13 +88,13 @@ export async function getWorkspaceDashboardData(workspaceId: string): Promise<Da
   const overdueTasks = tasks.filter((t) => t.status !== 'done' && t.due_date && t.due_date < now).length
 
   const drafts = content.filter((c) => c.status === 'draft').length
-  const scheduled = content.filter((c) => c.status === 'scheduled').length
-  const published = content.filter((c) => c.status === 'published').length
+  const inReview = content.filter((c) => c.status === 'in_review').length
+  const ready = content.filter((c) => c.status === 'ready').length
   const campaignIds = new Set(content.map((c) => c.campaign_id).filter(Boolean))
   const contentTotal = content.length
 
   const upcoming = content
-    .filter((c) => c.status === 'scheduled' && c.scheduled_at && c.scheduled_at >= now)
+    .filter((c) => c.status === 'approved' && c.scheduled_at && c.scheduled_at >= now)
     .sort((a, b) => (a.scheduled_at || now).localeCompare(b.scheduled_at || now))
     .slice(0, 5)
     .map((c) => ({
@@ -131,19 +131,19 @@ export async function getWorkspaceDashboardData(workspaceId: string): Promise<Da
     completed_tasks: completedTasks,
     members,
     content_drafts: drafts,
-    content_scheduled: scheduled,
-    content_published: published,
+    content_in_review: inReview,
+    content_ready: ready,
     campaigns: campaignIds.size,
   }
 
   const contentPercentage =
-    contentTotal > 0 ? Math.round((published / contentTotal) * 100) : 0
+    contentTotal > 0 ? Math.round((ready / contentTotal) * 100) : 0
 
   const taskPercentage = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0
 
   const progress: DashboardProgressData = {
     tasks: { total: tasks.length, completed: completedTasks, percentage: taskPercentage },
-    content: { total: contentTotal, completed: published, percentage: contentPercentage },
+    content: { total: contentTotal, completed: ready, percentage: contentPercentage },
     campaigns: { total: campaignIds.size, completed: 0, percentage: 0 },
   }
 

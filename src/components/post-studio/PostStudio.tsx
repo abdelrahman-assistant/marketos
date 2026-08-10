@@ -2,91 +2,70 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Save, AlertCircle, CheckCircle, RefreshCw, ExternalLink, Eye } from 'lucide-react'
-import { StudioSettingsPanel } from './StudioSettingsPanel'
+import { ArrowLeft, Save, AlertCircle, Eye } from 'lucide-react'
+import { StudioWorkflowPanel } from './StudioWorkflowPanel'
 import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
 import { StudioActionBar } from './StudioActionBar'
 import { MediaBrowser } from '@/components/MediaBrowser'
-import { StatusBadge } from '@/components/StatusBadge'
+import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
 import type { WorkspaceRole } from '@/types/roles'
 import { updateContent, softDeleteContent } from '@/lib/actions/content'
-import { getPublishLogsForContent, publishSingleItem, getConnectedAccounts } from '@/lib/actions/publishing'
-import { validateContentLength } from '@/lib/meta/client'
-import { getPlatformLabel } from '@/components/PlatformSelector'
+import {
+  submitContentForReview,
+  approveContent,
+  requestContentChanges,
+  markContentReady,
+} from '@/lib/actions/content-workflow'
 import { wsPath } from '@/lib/workspace-paths'
 import { MAX_IMAGES } from './StudioEditorPanel'
-import type { Content, PublishLog, ConnectedAccount } from '@/types'
-
-const validPlatforms: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
-const validStatuses: Content['status'][] = ['draft', 'scheduled', 'published']
+import type { Content } from '@/types'
+import type { MemberWithProfile } from '@/lib/actions/members'
 
 function wsContentListPath(workspaceId: string | null | undefined) {
   return wsPath(workspaceId, 'content')
-}
-
-function isPlatform(v: string): v is Content['platform'] {
-  return validPlatforms.includes(v as Content['platform'])
-}
-function isStatus(v: string): v is Content['status'] {
-  return validStatuses.includes(v as Content['status'])
-}
-
-const X_TWEET_LIMIT = 280
-const TIKTOK_VIDEO_EXT_REGEX = /\.(mp4|webm|mov|m4v)(\?|$)/i
-
-function getPublishGate(
-  platform: string,
-  caption: string,
-  mediaUrls: string[],
-  action: 'publish' | 'schedule',
-): string | null {
-  const verb = action === 'publish' ? 'publish' : 'schedule'
-
-  if (platform === 'x') {
-    if (!caption.trim()) {
-      return `Write a tweet before ${verb === 'publish' ? 'publishing' : 'scheduling'} to X.`
-    }
-    if (caption.length > X_TWEET_LIMIT) {
-      return `Tweets are limited to ${X_TWEET_LIMIT} characters. Remove ${caption.length - X_TWEET_LIMIT} more to ${verb}.`
-    }
-    return null
-  }
-
-  if (platform === 'tiktok') {
-    if (!mediaUrls || mediaUrls.length === 0 || !mediaUrls.some((u) => TIKTOK_VIDEO_EXT_REGEX.test(u))) {
-      return `TikTok requires a video (MP4, WebM, MOV, or M4V) to ${verb}.`
-    }
-  }
-
-  return null
 }
 
 interface PostStudioProps {
   workspaceId: string | null
   initialContent: Content | null
   role?: WorkspaceRole | null
-  canPublish?: boolean
+  currentUserId?: string | null
+  members?: MemberWithProfile[]
 }
 
-export function PostStudio({ workspaceId, initialContent, role, canPublish = false }: PostStudioProps) {
+export function PostStudio({
+  workspaceId,
+  initialContent,
+  role,
+  currentUserId,
+  members = [],
+}: PostStudioProps) {
   const router = useRouter()
   const { toast } = useToast()
-  const readOnly = role === 'employee'
 
   const content = initialContent
 
+  const isManager = role === 'admin' || role === 'manager'
+  const isAssigned = !!content && !!currentUserId && content.assigned_to === currentUserId
+  const readOnly = !isManager && !isAssigned
+
   const [title, setTitle] = useState(content?.title ?? '')
   const [caption, setCaption] = useState(content?.caption ?? '')
-  const [platform, setPlatform] = useState<string>(content?.platform ?? 'instagram')
-  const [status, setStatus] = useState<string>(content?.status ?? 'draft')
-  const [scheduledAt, setScheduledAt] = useState(
-    content?.scheduled_at ? new Date(content.scheduled_at).toISOString().slice(0, 16) : '',
+  const [platforms, setPlatforms] = useState<Content['platforms']>(
+    content?.platforms?.length
+      ? content.platforms
+      : content?.platform
+        ? [content.platform]
+        : [],
   )
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
+  const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
+  const [assignedTo, setAssignedTo] = useState<string | null>(content?.assigned_to ?? null)
+  const [reviewerId, setReviewerId] = useState<string | null>(content?.reviewer_id ?? null)
 
   const mediaUrlsRef = useRef(mediaUrls)
   useEffect(() => {
@@ -129,36 +108,16 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
   }, [])
 
   const [showMediaBrowser, setShowMediaBrowser] = useState(false)
-
-  const [publishLog, setPublishLog] = useState<PublishLog | null>(null)
-  const [publishingNow, setPublishingNow] = useState(false)
-  const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    if (!content) return
-    getPublishLogsForContent(content.id).then((logs) => {
-      if (logs.length > 0) setPublishLog(logs[0])
-    }).catch(() => {})
-  }, [content])
-
-  useEffect(() => {
-    if (!workspaceId || !canPublish) return
-    getConnectedAccounts(workspaceId).then(setConnectedAccounts).catch(() => {})
-  }, [workspaceId, canPublish])
+  const [submitting, setSubmitting] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
+  const [markingReady, setMarkingReady] = useState(false)
 
   const currentData = useMemo(
-    () => ({
-      title,
-      caption,
-      platform,
-      status,
-      scheduledAt: scheduledAt || null,
-      mediaUrls,
-    }),
-    [title, caption, platform, status, scheduledAt, mediaUrls],
+    () => ({ title, caption, platforms, mediaUrls }),
+    [title, caption, platforms, mediaUrls],
   )
 
   const handleSave = useCallback(
@@ -167,10 +126,9 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
       const trimmed: Partial<Content> = {}
       if (data.title !== content.title) trimmed.title = data.title
       if (data.caption !== content.caption) trimmed.caption = data.caption
-      if (data.platform !== content.platform && isPlatform(data.platform)) trimmed.platform = data.platform
-      if (data.status !== content.status && isStatus(data.status)) trimmed.status = data.status
-      const newScheduledAt = data.scheduledAt || null
-      if (newScheduledAt !== content.scheduled_at) trimmed.scheduled_at = newScheduledAt
+      if (JSON.stringify(data.platforms) !== JSON.stringify(content.platforms ?? [])) {
+        trimmed.platforms = data.platforms.length ? data.platforms : [content.platform]
+      }
       if (JSON.stringify(data.mediaUrls) !== JSON.stringify(content.media_urls)) {
         trimmed.media_urls = data.mediaUrls
       }
@@ -182,67 +140,126 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
 
   const { status: saveStatus } = useAutosave({ data: currentData, onSave: handleSave, delay: 2000 })
 
-  const saveWithStatus = useCallback(
-    async (nextStatus: string) => {
-      if (!content) return
-      setBusy(true)
-      try {
-        await updateContent(content.id, { status: nextStatus as Content['status'] })
-        setStatus(nextStatus)
-        toast('success', nextStatus === 'scheduled' ? 'Post scheduled successfully' : 'Draft saved successfully')
-        router.push(wsContentListPath(workspaceId))
-      } catch {
-        toast('error', 'Failed to save')
-        setBusy(false)
-      }
-    },
-    [
-    content, router, toast, workspaceId,
-  ],
-  )
-
-  const handleSchedule = useCallback(async () => {
-    if (!scheduledAt) {
-      toast('error', 'Pick a schedule time first')
-      return
-    }
-    const xError = getPublishGate(platform, caption, mediaUrls, 'schedule')
-    if (xError) {
-      toast('error', xError)
-      return
-    }
-    await saveWithStatus('scheduled')
-  }, [scheduledAt, saveWithStatus, toast, platform, caption, mediaUrls])
-
-  const handlePublishNow = useCallback(async () => {
-    if (!content || !workspaceId) return
-    const xError = getPublishGate(platform, caption, mediaUrls, 'publish')
-    if (xError) {
-      toast('error', xError)
-      return
-    }
-    const lengthError = validateContentLength(platform, caption, title)
-    if (lengthError) {
-      toast('error', lengthError)
-      return
-    }
-    setPublishingNow(true)
+  const saveFields = useCallback(async () => {
+    if (!content) return
+    setBusy(true)
     try {
       await handleSave(currentData)
-      await publishSingleItem(content.id, workspaceId)
-      const log = await getPublishLogsForContent(content.id)
-      if (log.length > 0) setPublishLog(log[0])
-      setStatus('published')
-      toast('success', 'Post published successfully')
-      router.push(wsContentListPath(workspaceId))
-    } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Failed to publish')
-      const log = await getPublishLogsForContent(content.id)
-      if (log.length > 0) setPublishLog(log[0])
-    } finally {
-      setPublishingNow(false)
+    } catch {
+      toast('error', 'Failed to save')
+      setBusy(false)
+      return false
     }
-  }, [content, workspaceId, platform, caption, title, currentData, handleSave, router, toast, mediaUrls])
+    return true
+  }, [content, currentData, handleSave, toast])
+
+  const handleSaveDraft = useCallback(async () => {
+    if (!content) return
+    setBusy(true)
+    try {
+      await handleSave(currentData)
+      if (isManager && content.status !== 'draft') {
+        await updateContent(content.id, { status: 'draft' })
+        setStatus('draft')
+      }
+      toast('success', 'Draft saved successfully')
+      router.push(wsContentListPath(workspaceId))
+    } catch {
+      toast('error', 'Failed to save')
+      setBusy(false)
+    }
+  }, [content, currentData, handleSave, isManager, router, toast, workspaceId])
+
+  const handleSubmitForReview = useCallback(async () => {
+    if (!content) return
+    const ok = await saveFields()
+    if (!ok) return
+    setSubmitting(true)
+    try {
+      await submitContentForReview(content.id)
+      setStatus('in_review')
+      toast('success', 'Submitted for review')
+      router.push(wsContentListPath(workspaceId))
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to submit for review')
+      setSubmitting(false)
+    }
+  }, [content, saveFields, router, toast, workspaceId])
+
+  const handleApprove = useCallback(async () => {
+    if (!content) return
+    setReviewing(true)
+    try {
+      await approveContent(content.id)
+      setStatus('approved')
+      toast('success', 'Content approved')
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to approve')
+    } finally {
+      setReviewing(false)
+    }
+  }, [content, toast])
+
+  const handleRequestChanges = useCallback(
+    async (notes: string) => {
+      if (!content) return
+      setReviewing(true)
+      try {
+        await requestContentChanges(content.id, notes)
+        setStatus('changes_requested')
+        toast('success', 'Changes requested')
+      } catch (err) {
+        toast('error', err instanceof Error ? err.message : 'Failed to request changes')
+      } finally {
+        setReviewing(false)
+      }
+    },
+    [content, toast],
+  )
+
+  const handleMarkReady = useCallback(async () => {
+    if (!content) return
+    setMarkingReady(true)
+    try {
+      await markContentReady(content.id)
+      setStatus('ready')
+      toast('success', 'Marked as ready')
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : 'Failed to mark as ready')
+    } finally {
+      setMarkingReady(false)
+    }
+  }, [content, toast])
+
+  const handleAssignmentChange = useCallback(
+    async (userId: string | null) => {
+      if (!content) return
+      setAssignedTo(userId)
+      try {
+        await updateContent(content.id, { assigned_to: userId })
+        toast('success', userId ? 'Post assigned' : 'Post unassigned')
+      } catch (err) {
+        setAssignedTo(content.assigned_to)
+        toast('error', err instanceof Error ? err.message : 'Failed to update assignment')
+      }
+    },
+    [content, toast],
+  )
+
+  const handleReviewerChange = useCallback(
+    async (userId: string | null) => {
+      if (!content) return
+      setReviewerId(userId)
+      try {
+        await updateContent(content.id, { reviewer_id: userId })
+        toast('success', userId ? 'Reviewer assigned' : 'Reviewer removed')
+      } catch (err) {
+        setReviewerId(content.reviewer_id)
+        toast('error', err instanceof Error ? err.message : 'Failed to update reviewer')
+      }
+    },
+    [content, toast],
+  )
 
   const handleDelete = useCallback(async () => {
     if (!content) return
@@ -258,9 +275,7 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
       toast('error', 'Failed to delete post')
       setDeleting(false)
     }
-  }, [
-    content, router, toast, workspaceId,
-  ])
+  }, [content, router, toast, workspaceId])
 
   if (!workspaceId) {
     return (
@@ -278,15 +293,9 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
     )
   }
 
-  const hasConnected = connectedAccounts.some((a) => a.status === 'connected')
-  const canRunPublish = canPublish && hasConnected && (status === 'draft' || status === 'scheduled')
-
-  const platformLabel = getPlatformLabel(platform)
-  const publishHint = !canPublish
-    ? 'Your plan does not include publishing. Upgrade to publish posts.'
-    : !hasConnected
-      ? `No connected ${platformLabel} account. Connect one in Settings to publish to ${platformLabel}.`
-      : null
+  const canSubmit = (status === 'draft' || status === 'changes_requested') && (isManager || isAssigned)
+  const canReview = status === 'in_review' && (isManager || content.reviewer_id === currentUserId)
+  const canMarkReady = status === 'approved' && isManager
 
   return (
     <div className="flex h-[calc(100vh-7rem)] flex-col -mx-4 sm:-mx-6 lg:-mx-8">
@@ -301,41 +310,13 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
 
         <div className="mx-1 h-4 w-px bg-[var(--color-border)]" />
 
-        <StatusBadge status={status} />
+        <ContentStatusBadge status={status} />
 
         {readOnly && (
           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 px-2.5 py-0.5 text-xs font-medium text-[var(--color-warning)]">
             <Eye className="h-3 w-3" />
-            Viewing as client
+            View only
           </span>
-        )}
-
-        {publishLog && (
-          <div className="flex items-center gap-1.5">
-            {publishLog.status === 'published' && <CheckCircle className="h-3.5 w-3.5 text-[var(--color-success)]" />}
-            {publishLog.status === 'failed' && <AlertCircle className="h-3.5 w-3.5 text-[var(--color-danger)]" />}
-            {(publishLog.status === 'queued' || publishLog.status === 'publishing') && (
-              <RefreshCw className="h-3.5 w-3.5 text-[var(--color-warning)] animate-spin" />
-            )}
-            <span className="text-xs text-[var(--color-text-muted)] capitalize">{publishLog.status}</span>
-            {publishLog.platform_post_url && (
-              <a
-                href={publishLog.platform_post_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-0.5 text-xs text-[var(--color-primary)] hover:underline"
-              >
-                View post <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-            {publishLog.status === 'failed' && publishLog.error_message && (
-              <span className="text-xs text-[var(--color-danger)] ml-1" title={publishLog.error_message}>
-                {publishLog.error_message.length > 40
-                  ? publishLog.error_message.slice(0, 40) + '…'
-                  : publishLog.error_message}
-              </span>
-            )}
-          </div>
         )}
 
         <div className="ml-auto flex items-center gap-1.5 text-xs">
@@ -356,9 +337,23 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <StudioSettingsPanel
-          scheduledAt={scheduledAt}
-          onScheduledAtChange={setScheduledAt}
+        <StudioWorkflowPanel
+          content={content}
+          platforms={platforms}
+          onPlatformsChange={setPlatforms}
+          assignedTo={assignedTo}
+          onAssignedToChange={handleAssignmentChange}
+          reviewerId={reviewerId}
+          onReviewerChange={handleReviewerChange}
+          members={members}
+          canEditAssignment={isManager}
+          canReview={canReview}
+          canMarkReady={canMarkReady}
+          reviewing={reviewing}
+          markingReady={markingReady}
+          onApprove={handleApprove}
+          onRequestChanges={handleRequestChanges}
+          onMarkReady={handleMarkReady}
           disabled={readOnly}
         />
 
@@ -369,7 +364,7 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
             onTitleChange={setTitle}
             caption={caption}
             onCaptionChange={setCaption}
-            platform={platform}
+            platform={platforms[0] ?? 'instagram'}
             mediaUrls={mediaUrls}
             onAppendMedia={appendMedia}
             onRemoveMedia={removeMedia}
@@ -380,8 +375,11 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
         </main>
 
         <StudioPreviewPanel
-          platform={platform}
-          onPlatformChange={setPlatform}
+          platform={platforms[0] ?? 'instagram'}
+          onPlatformChange={(p) => {
+            const pl = p as Content['platform']
+            setPlatforms((prev) => (prev.includes(pl) ? prev : [...prev, pl]))
+          }}
           title={title}
           caption={caption}
           mediaUrls={mediaUrls}
@@ -392,13 +390,10 @@ export function PostStudio({ workspaceId, initialContent, role, canPublish = fal
         saveStatus={saveStatus}
         busy={busy}
         canManage={!readOnly}
-        canPublish={canRunPublish}
-        publishingNow={publishingNow}
-        publishHint={publishHint}
-        publishHintHref={canPublish ? '/settings' : '/plans'}
-        onSaveDraft={() => saveWithStatus('draft')}
-        onSchedule={handleSchedule}
-        onPublishNow={handlePublishNow}
+        canSubmit={canSubmit}
+        submitting={submitting}
+        onSaveDraft={handleSaveDraft}
+        onSubmitForReview={handleSubmitForReview}
         onDelete={() => setConfirmDelete(true)}
       />
 

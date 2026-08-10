@@ -660,7 +660,6 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
             .join('\n\n'),
           campaign_id: null,
           status: 'draft',
-          scheduled_at: item.planned_date,
         })
         await updatePlanningItem(item.id, { content_id: content.id, status: 'draft' })
         setItems((prev) =>

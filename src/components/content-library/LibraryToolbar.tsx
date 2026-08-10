@@ -1,8 +1,9 @@
 'use client'
 
 import { Plus, Search } from 'lucide-react'
+import { CONTENT_STATUS_LABELS, CONTENT_STATUSES } from '@/lib/content/workflow'
 
-const statuses = ['all', 'draft', 'scheduled', 'published']
+const statuses = ['all', ...CONTENT_STATUSES] as const
 
 interface LibraryToolbarProps {
   search: string
@@ -66,7 +67,7 @@ export function LibraryToolbar({
           >
             {statuses.map((s) => (
               <option key={s} value={s}>
-                {s === 'all' ? 'All statuses' : s.charAt(0).toUpperCase() + s.slice(1)}
+                {s === 'all' ? 'All statuses' : CONTENT_STATUS_LABELS[s]}
               </option>
             ))}
           </select>

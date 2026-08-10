@@ -1,19 +1,16 @@
 'use client'
 
-import { Save, CalendarClock, Send, Trash2, ExternalLink } from 'lucide-react'
+import { Save, Send, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 
 interface StudioActionBarProps {
   saveStatus: 'idle' | 'saving' | 'saved' | 'error'
   busy: boolean
   canManage: boolean
-  canPublish: boolean
-  publishingNow: boolean
-  publishHint?: string | null
-  publishHintHref?: string
+  canSubmit: boolean
+  submitting: boolean
   onSaveDraft: () => void
-  onSchedule: () => void
-  onPublishNow: () => void
+  onSubmitForReview: () => void
   onDelete: () => void
 }
 
@@ -21,19 +18,16 @@ export function StudioActionBar({
   saveStatus,
   busy,
   canManage,
-  canPublish,
-  publishingNow,
-  publishHint,
-  publishHintHref,
+  canSubmit,
+  submitting,
   onSaveDraft,
-  onSchedule,
-  onPublishNow,
+  onSubmitForReview,
   onDelete,
 }: StudioActionBarProps) {
   if (!canManage) {
     return (
       <div className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-center text-xs text-[var(--color-text-muted)] sm:px-6 lg:px-8">
-        Read-only view — you can&apos;t edit or publish this post.
+        Read-only view — you can&apos;t edit this post.
       </div>
     )
   }
@@ -49,29 +43,14 @@ export function StudioActionBar({
         Delete
       </button>
 
-      {publishHint && (
-        <a
-          href={publishHintHref || '#'}
-          className="inline-flex items-center gap-1 text-xs text-[var(--color-warning)] hover:underline"
-        >
-          {publishHint}
-          <ExternalLink className="h-3 w-3" />
-        </a>
-      )}
-
       <Button variant="secondary" onClick={onSaveDraft} loading={busy}>
         <Save className="h-4 w-4" />
         Save Draft
       </Button>
 
-      <Button variant="secondary" onClick={onSchedule} loading={busy}>
-        <CalendarClock className="h-4 w-4" />
-        Schedule
-      </Button>
-
-      <Button variant="primary" onClick={onPublishNow} loading={publishingNow} disabled={!canPublish}>
+      <Button variant="primary" onClick={onSubmitForReview} loading={submitting} disabled={!canSubmit}>
         <Send className="h-4 w-4" />
-        Publish Now
+        Submit for Review
       </Button>
 
       {saveStatus === 'saved' && (

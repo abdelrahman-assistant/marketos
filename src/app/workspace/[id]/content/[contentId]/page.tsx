@@ -1,5 +1,4 @@
-import { getWorkspaceRole } from '@/lib/actions/members'
-import { getCurrentPlanInfo } from '@/lib/actions/billing'
+import { getWorkspaceRole, getWorkspaceMembers, requireUser } from '@/lib/actions/members'
 import { getContent } from '@/lib/actions/content'
 import { PostStudio } from '@/components/post-studio/PostStudio'
 
@@ -18,8 +17,29 @@ export default async function WorkspaceContentDetailPage({ params }: PageProps) 
   }
 
   const role = await getWorkspaceRole(id)
-  const planInfo = await getCurrentPlanInfo()
-  const canPublish = planInfo.plan.has_publishing
 
-  return <PostStudio workspaceId={id} initialContent={content} role={role} canPublish={canPublish} />
+  let currentUserId: string | null = null
+  try {
+    const { user } = await requireUser()
+    currentUserId = user.id
+  } catch {
+    currentUserId = null
+  }
+
+  let members: Awaited<ReturnType<typeof getWorkspaceMembers>> = []
+  try {
+    members = await getWorkspaceMembers(id)
+  } catch {
+    members = []
+  }
+
+  return (
+    <PostStudio
+      workspaceId={id}
+      initialContent={content}
+      role={role}
+      currentUserId={currentUserId}
+      members={members}
+    />
+  )
 }

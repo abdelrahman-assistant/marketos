@@ -17,8 +17,8 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
     { label: 'Completed Tasks', icon: CheckCircle2, color: 'text-[var(--color-success)]', value: data.completed_tasks },
     { label: 'Team Members', icon: Users, color: 'text-[var(--color-primary)]', value: data.members },
     { label: 'Content Drafts', icon: FileText, color: 'text-[#A78BFA]', value: data.content_drafts },
-    { label: 'Content Scheduled', icon: Send, color: 'text-[var(--color-warning)]', value: data.content_scheduled },
-    { label: 'Content Published', icon: Globe, color: 'text-[var(--color-success)]', value: data.content_published },
+    { label: 'In Review', icon: Send, color: 'text-[var(--color-warning)]', value: data.content_in_review },
+    { label: 'Content Ready', icon: Globe, color: 'text-[var(--color-success)]', value: data.content_ready },
     { label: 'Campaigns', icon: Target, color: 'text-[var(--color-primary)]', value: data.campaigns },
   ]
 

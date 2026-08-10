@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   X, Clock, User, Zap, PenLine, Copy, Move, Trash2,
   CheckCircle, AlertCircle, RefreshCw, Image as ImageIcon,
@@ -17,18 +16,16 @@ import type { Content, PublishLog } from '@/types'
 
 const statusPill: Record<string, string> = {
   draft: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
-  scheduled: 'bg-[var(--color-info)]/10 text-[var(--color-info)]',
-  published: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]',
+  in_review: 'bg-[var(--color-info)]/10 text-[var(--color-info)]',
+  changes_requested: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]',
+  approved: 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
+  ready: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]',
 }
 
 export interface CalendarPostDrawerActions {
-  canPublish: boolean
-  hasConnectedAccount: boolean
   onEdit: () => void
-  onPublishNow: (content: Content) => void
-  publishingNow: boolean
-  onMarkPublished: (content: Content) => void
-  markingPublished: boolean
+  onMarkReady: (content: Content) => void
+  markingReady: boolean
   onDuplicate: () => void
   duplicating: boolean
   onDelete: () => void
@@ -53,7 +50,6 @@ export function CalendarPostDrawer({
   onMoved,
   actions,
 }: CalendarPostDrawerProps) {
-  const router = useRouter()
   const { toast } = useToast()
   const [moving, setMoving] = useState(false)
   const [savingMove, setSavingMove] = useState(false)
@@ -218,10 +214,10 @@ export function CalendarPostDrawer({
                   {publishLog.error_message && (
                     <p className="mt-1 text-[13px] text-[var(--color-text-muted)] break-words">{publishLog.error_message}</p>
                   )}
-                  {actions?.canPublish && (
-                    <button onClick={() => actions.onPublishNow(content)}
+                  {actions?.onMarkReady && (
+                    <button onClick={() => actions.onMarkReady(content)}
                       className="mt-2 text-[13px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer">
-                      Retry publish →
+                      Mark as ready →
                     </button>
                   )}
                 </div>
@@ -240,66 +236,21 @@ export function CalendarPostDrawer({
             return null
           })()}
 
-          {!readOnly && actions && content.status === 'scheduled' && actions.canPublish && actions.hasConnectedAccount && (
-            <div className="mt-6 rounded-2xl border border-[var(--color-info)]/20 bg-[var(--color-info)]/5 p-4">
+          {!readOnly && actions && content.status === 'approved' && (
+            <div className="mt-6 rounded-2xl border border-[var(--color-success)]/20 bg-[var(--color-success)]/5 p-4">
               <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[var(--color-info)] shrink-0" />
-                <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Ready to publish</p>
+                <Zap className="h-4 w-4 text-[var(--color-success)] shrink-0" />
+                <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Approved — ready to go live</p>
               </div>
               <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-                Publish this post to {getPlatformLabel(content.platform)} now.
+                Mark this post as ready. Publishing tools arrive post-MVP.
               </p>
               <button
-                onClick={() => actions.onPublishNow(content)}
-                disabled={actions.publishingNow}
+                onClick={() => actions.onMarkReady(content)}
+                disabled={actions.markingReady}
                 className="mt-2 text-[13px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer disabled:opacity-50"
               >
-                {actions.publishingNow ? 'Publishing…' : 'Publish now →'}
-              </button>
-            </div>
-          )}
-
-          {!readOnly && actions && content.status === 'scheduled' && actions.canPublish && !actions.hasConnectedAccount && (
-            <div className="mt-6 rounded-2xl border border-[var(--color-warning)]/20 bg-[var(--color-warning)]/5 p-4">
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[var(--color-warning)] shrink-0" />
-                <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Publishing unavailable</p>
-              </div>
-              <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-                No connected {getPlatformLabel(content.platform)} account.
-              </p>
-              <div className="mt-2 flex items-center gap-4">
-                <button
-                  onClick={() => router.push('/settings')}
-                  className="text-[13px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
-                >
-                  Connect account →
-                </button>
-                <button
-                  onClick={() => actions.onMarkPublished(content)}
-                  disabled={actions.markingPublished}
-                  className="text-[13px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:underline cursor-pointer disabled:opacity-50"
-                >
-                  {actions.markingPublished ? 'Marking…' : 'Mark as published'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {!readOnly && actions && content.status === 'scheduled' && !actions.canPublish && (
-            <div className="mt-6 rounded-2xl border border-[var(--color-warning)]/20 bg-[var(--color-warning)]/5 p-4">
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[var(--color-warning)] shrink-0" />
-                <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Publishing unavailable</p>
-              </div>
-              <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-                Publishing requires a Starter or Pro plan.
-              </p>
-              <button
-                onClick={() => router.push('/plans')}
-                className="mt-2 text-[13px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
-              >
-                View plans →
+                {actions.markingReady ? 'Marking…' : 'Mark as ready →'}
               </button>
             </div>
           )}

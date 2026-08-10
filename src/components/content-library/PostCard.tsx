@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { MoreHorizontal, Image as ImageIcon, CalendarClock, Clock } from 'lucide-react'
 import { PlatformBadge } from '@/components/PlatformBadge'
-import { StatusBadge } from '@/components/StatusBadge'
+import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
 import type { Content } from '@/types'
 
 function RelativeTime({ date }: { date: string }) {
@@ -75,7 +75,7 @@ export function PostCard({ content, canManage, onOpen, onDelete }: PostCardProps
         </p>
 
         <div className="mt-auto flex items-center justify-between pt-2">
-          <StatusBadge status={content.status} />
+          <ContentStatusBadge status={content.status} />
           <span className="flex items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
             {content.scheduled_at ? (
               <>

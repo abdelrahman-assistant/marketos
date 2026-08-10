@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await admin
     .from('content')
     .select('workspace_id')
-    .eq('status', 'scheduled')
+    .eq('status', 'approved')
     .is('deleted_at', null)
     .lte('scheduled_at', now)
     .gte('scheduled_at', sevenDaysAgo)

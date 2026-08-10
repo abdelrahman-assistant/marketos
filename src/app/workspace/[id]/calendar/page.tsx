@@ -1,6 +1,5 @@
 import { CalendarView } from '@/components/CalendarView'
 import { CalendarShareButton } from '@/components/CalendarShareButton'
-import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import '@/styles/calendar.css'
 
 interface PageProps {
@@ -10,9 +9,6 @@ interface PageProps {
 export default async function WorkspaceCalendarPage({ params }: PageProps) {
   const { id } = await params
 
-  const planInfo = await getCurrentPlanInfo()
-  const canPublish = planInfo.plan.has_publishing
-
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -21,7 +17,7 @@ export default async function WorkspaceCalendarPage({ params }: PageProps) {
         </h1>
         <CalendarShareButton workspaceId={id} />
       </div>
-      <CalendarView workspaceId={id} canPublish={canPublish} />
+      <CalendarView workspaceId={id} />
     </div>
   )
 }

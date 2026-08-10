@@ -26,11 +26,17 @@ export interface Content {
   title: string
   caption: string
   platform: 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads'
-  status: 'draft' | 'scheduled' | 'published'
+  platforms: ('instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads')[]
+  status: 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'ready'
   campaign_id: string | null
   media_urls: string[]
   scheduled_at: string | null
   published_at: string | null
+  assigned_to: string | null
+  reviewer_id: string | null
+  review_notes: string | null
+  submitted_for_review_at: string | null
+  approved_at: string | null
   created_at: string
   updated_at: string
   deleted_at: string | null

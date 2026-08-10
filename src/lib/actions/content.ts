@@ -57,10 +57,11 @@ export async function getContent(id: string) {
 
 export interface CreateContentData {
   platform?: Content['platform']
+  platforms?: Content['platforms']
   title?: string
   caption?: string
   status?: Content['status']
-  scheduled_at?: string | null
+  assigned_to?: string | null
   campaign_id?: string | null
   media_urls?: string[]
 }
@@ -76,15 +77,24 @@ export async function createContent(workspaceId: string, data: CreateContentData
     )
   }
 
+  if (data.assigned_to) await assertAssigneeIsMember(workspaceId, data.assigned_to)
+
+  const platforms = data.platforms?.length
+    ? data.platforms
+    : data.platform
+      ? [data.platform]
+      : []
+
   const { data: inserted, error } = await supabase
     .from('content')
     .insert({
       workspace_id: workspaceId,
       title: data.title ?? '',
       caption: data.caption ?? '',
-      platform: data.platform ?? 'instagram',
+      platform: platforms[0] ?? 'instagram',
+      platforms,
       status: data.status ?? 'draft',
-      scheduled_at: data.scheduled_at ?? null,
+      assigned_to: data.assigned_to ?? null,
       campaign_id: data.campaign_id ?? null,
       media_urls: data.media_urls ?? [],
     })
@@ -122,9 +132,14 @@ export async function duplicateContent(id: string) {
       workspace_id: original.workspace_id,
       title: original.title ? `${original.title} (copy)` : '',
       caption: original.caption ?? '',
-      platform: original.platform,
+      platform: original.platform ?? 'instagram',
+      platforms: original.platforms?.length ? original.platforms : [original.platform ?? 'instagram'],
       status: 'draft',
-      scheduled_at: null,
+      assigned_to: null,
+      reviewer_id: null,
+      review_notes: null,
+      submitted_for_review_at: null,
+      approved_at: null,
       campaign_id: original.campaign_id ?? null,
       media_urls: original.media_urls ?? [],
     })
@@ -138,21 +153,38 @@ export async function duplicateContent(id: string) {
 }
 
 export async function updateContent(id: string, updates: Partial<Content>) {
-  const { supabase } = await requireUser()
+  const { supabase, user } = await requireUser()
 
   const { data: content } = await supabase
     .from('content')
-    .select('id, workspace_id, status')
+    .select('id, workspace_id, status, assigned_to')
     .eq('id', id)
     .single()
 
   if (!content) throw new Error('Content not found')
 
-  await requireWorkspaceAccess(content.workspace_id, 'manager')
+  const { role } = await requireWorkspaceAccess(content.workspace_id)
+
+  const isManager = role === 'manager' || role === 'admin'
+  const isAssigned = content.assigned_to === user.id
+
+  if (!isManager) {
+    if (!isAssigned) throw new Error('Forbidden')
+    const forbidden: (keyof Content)[] = ['status', 'assigned_to', 'reviewer_id', 'review_notes']
+    const touchesForbidden = forbidden.some((key) => (updates as Record<string, unknown>)[key] !== undefined)
+    if (touchesForbidden) throw new Error('Forbidden')
+  }
+
+  if (updates.assigned_to !== undefined && updates.assigned_to !== null && isManager) {
+    await assertAssigneeIsMember(content.workspace_id, updates.assigned_to)
+  }
 
   const safe = { ...updates }
   delete (safe as Record<string, unknown>)['workspace_id']
   delete (safe as Record<string, unknown>)['id']
+  delete (safe as Record<string, unknown>)['created_at']
+  delete (safe as Record<string, unknown>)['updated_at']
+  delete (safe as Record<string, unknown>)['deleted_at']
 
   const { error } = await supabase
     .from('content')
@@ -165,8 +197,10 @@ export async function updateContent(id: string, updates: Partial<Content>) {
   if (safe.status && safe.status !== content.status) {
     const planningStatusMap: Record<string, string> = {
       draft: 'draft',
-      scheduled: 'scheduled',
-      published: 'published',
+      in_review: 'draft',
+      changes_requested: 'draft',
+      approved: 'scheduled',
+      ready: 'published',
     }
     const planningStatus = planningStatusMap[safe.status as string]
     if (planningStatus) {
@@ -181,6 +215,18 @@ export async function updateContent(id: string, updates: Partial<Content>) {
   revalidatePath('/content')
   revalidatePath('/calendar')
   revalidatePath('/planning')
+}
+
+async function assertAssigneeIsMember(workspaceId: string, assigneeId: string) {
+  const { supabase } = await requireUser()
+  const { data: member } = await supabase
+    .from('workspace_members')
+    .select('id')
+    .eq('workspace_id', workspaceId)
+    .eq('user_id', assigneeId)
+    .not('accepted_at', 'is', null)
+    .maybeSingle()
+  if (!member) throw new Error('Assignee must be a member of this workspace')
 }
 
 export async function softDeleteContent(id: string) {

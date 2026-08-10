@@ -12,7 +12,7 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { StatusBadge } from './StatusBadge'
+import { ContentStatusBadge } from './content-library/ContentStatusBadge'
 import { PlatformIcon } from './PlatformIcon'
 import { QuickCreateModal } from './QuickCreateModal'
 import { CalendarEventContent } from './CalendarEventContent'
@@ -23,11 +23,11 @@ import {
   getScheduledContent, updateContent, duplicateContent, softDeleteContent,
 } from '@/lib/actions/content'
 import { listPlanningItemsInRange, updatePlanningItem } from '@/lib/actions/planning'
-import { publishSingleItem, getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
+import { getPublishLogsByWorkspace } from '@/lib/actions/publishing'
 import { wsContentPath, wsPlanningPath } from '@/lib/workspace-paths'
 import { getWorkspaces } from '@/lib/actions/workspace'
 import { contentToEvent, planningToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
-import type { Content, ConnectedAccount, PlanningItem, PublishLog, Workspace } from '@/types'
+import type { Content, PlanningItem, PublishLog, Workspace } from '@/types'
 
 const VIEWS = ['month', 'week', 'day'] as const
 type ViewType = typeof VIEWS[number]
@@ -47,10 +47,9 @@ function defaultRange() {
 
 interface CalendarViewProps {
   workspaceId: string
-  canPublish?: boolean
 }
 
-export function CalendarView({ workspaceId, canPublish = false }: CalendarViewProps) {
+export function CalendarView({ workspaceId }: CalendarViewProps) {
   const router = useRouter()
   const calendarRef = useRef<FullCalendar>(null)
   const [contents, setContents] = useState<Content[]>([])
@@ -59,12 +58,10 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   const [error, setError] = useState<string | null>(null)
   const [selectedContent, setSelectedContent] = useState<Content | null>(null)
   const [publishing, setPublishing] = useState<string | null>(null)
-  const [publishingMeta, setPublishingMeta] = useState<string | null>(null)
   const [duplicating, setDuplicating] = useState(false)
   const [quickCreate, setQuickCreate] = useState<Date | null>(null)
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
   const [viewDate, setViewDate] = useState<Date>(new Date())
-  const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([])
   const [publishLogs, setPublishLogs] = useState<Map<string, PublishLog>>(new Map())
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [view, setView] = useState<ViewType>('month')
@@ -95,13 +92,6 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   useEffect(() => {
     fetchContents(currentRange.start, currentRange.end)
   }, [currentRange, fetchContents])
-
-  useEffect(() => {
-    if (!canPublish) return
-    getConnectedAccounts(workspaceId).then(setConnectedAccounts).catch((err) => {
-      toast('error', err instanceof Error ? err.message : 'Failed to load connected accounts')
-    })
-  }, [workspaceId, canPublish, toast])
 
   useEffect(() => {
     getWorkspaces().then(setWorkspaces).catch(() => {})
@@ -223,47 +213,23 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
     requestAnimationFrame(() => api.updateSize())
   }, [])
 
-  const hasConnectedAccount = connectedAccounts.some((a) => a.status === 'connected')
-
-  const handlePublishNow = useCallback(async (content: Content) => {
-    setPublishingMeta(content.id)
-    try {
-      await publishSingleItem(content.id, workspaceId)
-      const logs = await getPublishLogsByWorkspace(workspaceId)
-      const logMap = new Map<string, PublishLog>()
-      for (const log of logs) {
-        if (!logMap.has(log.content_id)) logMap.set(log.content_id, log)
-      }
-      setPublishLogs(logMap)
-      const updated = { ...content, status: 'published' as const, published_at: new Date().toISOString() }
-      setContents((prev) => prev.map((c) => c.id === content.id ? updated : c))
-      setSelectedContent(updated)
-      refreshFCEvent(updated)
-      router.refresh()
-      toast('success', 'Published successfully')
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to publish')
-    } finally {
-      setPublishingMeta(null)
-    }
-  }, [workspaceId, refreshFCEvent, router, toast])
-
-  const handleMarkPublished = useCallback(async (content: Content) => {
+  const handleMarkReady = useCallback(async (content: Content) => {
     setPublishing(content.id)
     try {
       await updateContent(content.id, {
-        status: 'published',
+        status: 'ready',
         published_at: new Date().toISOString(),
       })
-      const updated = { ...content, status: 'published' as const, published_at: new Date().toISOString() }
+      const updated = { ...content, status: 'ready' as const, published_at: new Date().toISOString() }
       setContents((prev) =>
         prev.map((c) => c.id === content.id ? updated : c),
       )
       setSelectedContent(updated)
       refreshFCEvent(updated)
       router.refresh()
+      toast('success', 'Marked as ready')
     } catch {
-      toast('error', 'Failed to mark as published')
+      toast('error', 'Failed to mark as ready')
     } finally {
       setPublishing(null)
     }
@@ -314,15 +280,11 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
   }, [refreshFCEvent])
 
   const drawerActions: CalendarPostDrawerActions | undefined = {
-    canPublish,
-    hasConnectedAccount,
     onEdit: () => {
       if (selectedContent) router.push(wsContentPath(workspaceId, selectedContent.id))
     },
-    onPublishNow: handlePublishNow,
-    publishingNow: !!publishingMeta,
-    onMarkPublished: handleMarkPublished,
-    markingPublished: !!publishing,
+    onMarkReady: handleMarkReady,
+    markingReady: !!publishing,
     onDuplicate: handleDuplicate,
     duplicating,
     onDelete: handleDelete,
@@ -332,8 +294,8 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
     ? workspaces.find((w) => w.id === selectedContent.workspace_id)?.name || null
     : null
 
-  const scheduledCount = contents.filter((c) => c.status === 'scheduled').length
-  const publishedCount = contents.filter((c) => c.status === 'published').length
+  const scheduledCount = contents.filter((c) => c.status === 'approved').length
+  const publishedCount = contents.filter((c) => c.status === 'ready').length
   const draftCount = contents.filter((c) => c.status === 'draft').length
   const plannedCount = planningItems.length
   const events = [...contents.map(contentToEvent), ...planningItems.map(planningToEvent)]
@@ -505,7 +467,7 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
                       {formatTime(c.scheduled_at)}
                     </span>
                     <span className="ml-auto">
-                      <StatusBadge status={c.status} />
+                      <ContentStatusBadge status={c.status} />
                     </span>
                   </div>
                   <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
@@ -591,11 +553,17 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
                       title: planning.topic || 'Planned post',
                       caption: planning.notes ?? '',
                       platform: planning.platform as Content['platform'],
+                      platforms: [],
                       status: 'draft',
                       campaign_id: null,
                       media_urls: [],
                       scheduled_at: planning.planned_date,
                       published_at: null,
+                      assigned_to: null,
+                      reviewer_id: null,
+                      review_notes: null,
+                      submitted_for_review_at: null,
+                      approved_at: null,
                       created_at: planning.created_at,
                       updated_at: planning.updated_at,
                       deleted_at: null,
@@ -648,7 +616,6 @@ export function CalendarView({ workspaceId, canPublish = false }: CalendarViewPr
         <QuickCreateModal
           open
           workspaceId={workspaceId}
-          defaultDate={quickCreate}
           onClose={() => setQuickCreate(null)}
           onCreated={() => fetchContents(currentRange.start, currentRange.end)}
         />

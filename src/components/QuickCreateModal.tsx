@@ -8,35 +8,22 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel, getPlatformColor } from './PlatformSelector'
 import { createContent } from '@/lib/actions/content'
+import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
 
 interface QuickCreateModalProps {
   open: boolean
   onClose: () => void
   workspaceId: string
-  defaultDate: Date
   onCreated: () => void
 }
 
 const PLATFORMS: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
 
-function formatForInput(date: Date) {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
-export function QuickCreateModal({ open, onClose, workspaceId, defaultDate, onCreated }: QuickCreateModalProps) {
+export function QuickCreateModal({ open, onClose, workspaceId, onCreated }: QuickCreateModalProps) {
   const router = useRouter()
   const { toast } = useToast()
   const [platform, setPlatform] = useState<Content['platform']>('instagram')
-  const [date, setDate] = useState(formatForInput(defaultDate))
-  const [time, setTime] = useState(() => {
-    const h = String(defaultDate.getHours()).padStart(2, '0')
-    const m = String(defaultDate.getMinutes()).padStart(2, '0')
-    return `${h}:${m}`
-  })
   const [title, setTitle] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -48,48 +35,33 @@ export function QuickCreateModal({ open, onClose, workspaceId, defaultDate, onCr
     }
   }, [open])
 
-  const buildScheduledAt = () => {
-    if (!date) return null
-    return new Date(`${date}T${time || '09:00'}`).toISOString()
-  }
-
   const handleSchedule = async () => {
-    if (!date) {
-      toast('error', 'Pick a date first')
-      return
-    }
     setSaving(true)
     try {
       await createContent(workspaceId, {
-        platform,
+        platforms: [platform],
         title,
-        status: 'scheduled',
-        scheduled_at: buildScheduledAt(),
+        status: 'draft',
       })
-      toast('success', 'Post scheduled successfully')
+      toast('success', 'Post created as draft')
       onCreated()
       onClose()
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to schedule post')
+      toast('error', err instanceof Error ? err.message : 'Failed to create post')
     } finally {
       setSaving(false)
     }
   }
 
   const handleContinueEditing = async () => {
-    if (!date) {
-      toast('error', 'Pick a date first')
-      return
-    }
     setSaving(true)
     try {
       const content = await createContent(workspaceId, {
-        platform,
+        platforms: [platform],
         title,
-        scheduled_at: buildScheduledAt(),
       })
       onClose()
-      router.push(`/content/${content.id}`)
+      router.push(wsContentPath(workspaceId, content.id))
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to create post')
       setSaving(false)
@@ -157,21 +129,6 @@ export function QuickCreateModal({ open, onClose, workspaceId, defaultDate, onCr
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What's this post about?"
             />
-
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-              <Input
-                label="Time"
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />
-            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
@@ -184,7 +141,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, defaultDate, onCr
             </Button>
             <Button variant="primary" onClick={handleSchedule} loading={saving}>
               <CalendarPlus className="h-4 w-4" />
-              Quick schedule
+              Save draft
             </Button>
           </div>
         </div>
