@@ -26,6 +26,8 @@ export interface EventSourceInput {
   assignee?: CalendarAssignee | null
   /** Content workflow status (content events only). */
   status?: string
+  /** Social platforms (content events only). */
+  platforms?: string[]
 }
 
 /** Normalizes any source row into the unified, serializable CalendarEvent. */
@@ -43,5 +45,6 @@ export function normalizeEvent(source: EventSourceInput): CalendarEvent {
     assignee: source.assignee ?? null,
     description: source.description ?? null,
     ...(source.status ? { status: source.status } : {}),
+    ...(source.platforms?.length ? { platforms: source.platforms } : {}),
   }
 }

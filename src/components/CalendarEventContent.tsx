@@ -1,8 +1,10 @@
 'use client'
 
+import { CheckCircle2 } from 'lucide-react'
 import { EVENT_TYPE_CONFIG } from '@/lib/calendar/types'
 import type { CalendarEvent } from '@/lib/calendar/types'
 import { formatTime } from '@/lib/calendar-utils'
+import { PlatformTile } from './platform-icons'
 
 /** Legacy row shape used by the public share page. */
 export interface LegacyCalendarContent {
@@ -29,6 +31,8 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
   const config = EVENT_TYPE_CONFIG[evt.type]
   const Icon = config.icon
   const time = formatTime(evt.startDate)
+  const TypeIcon = evt.type === 'task' ? CheckCircle2 : Icon
+  const platforms = evt.type === 'content' && evt.platforms?.length ? evt.platforms : null
 
   if (viewType === 'timeGridWeek' || viewType === 'timeGridDay') {
     return (
@@ -45,8 +49,16 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-      <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: evt.color }} />
       {!evt.allDay && <span className="fc-event-time">{time}</span>}
+      {platforms ? (
+        <span className="flex shrink-0 items-center gap-0.5">
+          {platforms.map((p) => (
+            <PlatformTile key={p} platform={p} className="h-3.5 w-3.5 rounded-[4px]" />
+          ))}
+        </span>
+      ) : (
+        <TypeIcon className="h-3.5 w-3.5 shrink-0" style={{ color: evt.color }} />
+      )}
       <span className="fc-event-title min-w-0 flex-1 truncate text-left">{evt.title}</span>
     </div>
   )

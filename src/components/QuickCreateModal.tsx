@@ -210,18 +210,20 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
-            <Button variant="ghost" onClick={onClose} disabled={saving}>
+          <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
+            <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
-            <Button variant="secondary" onClick={handleContinueEditing} loading={saving}>
-              <PenLine className="h-4 w-4" />
-              Continue editing
-            </Button>
-            <Button variant="primary" onClick={handleSaveDraft} loading={saving}>
-              <CalendarPlus className="h-4 w-4" />
-              Save draft
-            </Button>
+            <div className="flex items-center gap-2.5">
+              <Button variant="secondary" size="sm" onClick={handleContinueEditing} loading={saving}>
+                <PenLine className="h-4 w-4" />
+                Continue editing
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleSaveDraft} loading={saving}>
+                <CalendarPlus className="h-4 w-4" />
+                Save draft
+              </Button>
+            </div>
           </div>
         </div>
       </div>

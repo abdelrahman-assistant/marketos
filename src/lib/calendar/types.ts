@@ -52,6 +52,8 @@ export interface CalendarEvent {
   description: string | null
   /** Content workflow status (content events only). */
   status?: string
+  /** Social platforms (content events only). */
+  platforms?: string[]
 }
 
 export interface EventTypeConfig {

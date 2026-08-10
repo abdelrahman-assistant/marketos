@@ -87,7 +87,7 @@ export async function getCalendarEvents(
   const [contentRes, taskRes, planningRes, eventRes, campaignRes] = await Promise.all([
     supabase
       .from('content')
-      .select('id, title, caption, planned_at, status, assigned_to')
+      .select('id, title, caption, planned_at, status, assigned_to, platforms, platform')
       .eq('workspace_id', workspaceId)
       .is('deleted_at', null)
       .gte('planned_at', range.start)
@@ -166,6 +166,7 @@ export async function getCalendarEvents(
       title: c.title || c.caption || 'Untitled',
       date: c.planned_at,
       status: c.status,
+      platforms: c.platforms?.length ? c.platforms : c.platform ? [c.platform] : undefined,
       assignee: assignee(c.assigned_to),
     })),
     ...tasks.map((t) => ({
