@@ -83,6 +83,8 @@ function toFCEvent(event: CalendarEvent) {
 
 interface CalendarViewProps {
   workspaceId: string
+  /** Optional actions rendered at the end of the compact calendar header. */
+  headerActions?: React.ReactNode
 }
 
 /** Compact card section used inside the calendar control sidebar. */
@@ -94,8 +96,8 @@ function ControlSection({
   children: React.ReactNode
 }) {
   return (
-    <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-      <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+    <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5">
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
         {label}
       </p>
       {children}
@@ -103,10 +105,8 @@ function ControlSection({
   )
 }
 
-export function CalendarView({ workspaceId }: CalendarViewProps) {
+export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) {
   const calendarRef = useRef<FullCalendar>(null)
-  const gridRef = useRef<HTMLDivElement>(null)
-  const [gridHeight, setGridHeight] = useState(0)
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -160,18 +160,6 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchEvents(monthStart.toISOString(), monthEnd.toISOString(), country)
   }, [view, viewDate, currentRange, fetchEvents, country])
-
-  // Keep the calendar grid pinned to the available viewport space: measure the
-  // grid container so FullCalendar fills it exactly (no page scroll, no gap).
-  useEffect(() => {
-    const el = gridRef.current
-    if (!el) return
-    const measure = () => setGridHeight(el.clientHeight)
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [isDayView])
 
   const handleDatesSet = useCallback((arg: { start: Date; end: Date }) => {
     setCurrentRange({
@@ -316,14 +304,14 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
   if (loading) {
     return (
-      <div className="flex h-full min-h-0 flex-col gap-5 lg:flex-row lg:gap-7">
-        <div className="w-full shrink-0 space-y-4 lg:w-64">
-          <Skeleton className="h-10 w-full rounded-[var(--radius-lg)]" />
-          <Skeleton className="h-64 w-full rounded-[var(--radius-lg)]" />
-          <Skeleton className="h-16 w-full rounded-[var(--radius-lg)]" />
+      <div className="flex h-full min-h-0 flex-col gap-4 lg:flex-row lg:gap-5">
+        <div className="w-full shrink-0 space-y-2.5 lg:w-64">
+          <Skeleton className="h-9 w-full rounded-[var(--radius-md)]" />
+          <Skeleton className="h-56 w-full rounded-[var(--radius-lg)]" />
+          <Skeleton className="h-14 w-full rounded-[var(--radius-lg)]" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <Skeleton className="mb-4 h-9 w-full rounded-[var(--radius-md)]" />
+          <Skeleton className="mb-3 h-9 w-full rounded-[var(--radius-md)]" />
           <Skeleton className="min-h-0 w-full flex-1 rounded-[var(--radius-lg)]" />
         </div>
       </div>
@@ -350,12 +338,12 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
   return (
     <>
-      <div className="flex h-full min-h-0 flex-col gap-5 lg:flex-row lg:gap-7">
+      <div className="flex h-full min-h-0 flex-col gap-4 lg:flex-row lg:gap-5">
         {/* ===== Calendar controls sidebar ===== */}
-        <aside className="flex min-w-0 shrink-0 flex-col gap-4 lg:w-64">
+        <aside className="flex min-w-0 shrink-0 flex-col gap-2.5 lg:w-64">
           <Button
             variant="primary"
-            className="h-10 w-full"
+            className="h-9 w-full"
             onClick={() => setQuickCreate(new Date())}
           >
             <Plus className="h-4 w-4" />
@@ -372,7 +360,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
           {Object.keys(typeCounts).length > 0 && (
             <ControlSection label="Legend">
-              <ul className="space-y-1.5">
+              <ul className="space-y-1">
                 {(Object.keys(typeCounts) as CalendarEventType[]).map((type) => {
                   const config = EVENT_TYPE_CONFIG[type]
                   return (
@@ -399,8 +387,8 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
         {/* ===== Main calendar surface ===== */}
         <main className="flex min-w-0 flex-1 flex-col">
           {/* Compact header: period label + navigation + view modes */}
-          <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
               {periodLabel(view, viewDate)}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -444,18 +432,19 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
                   </button>
                 ))}
               </div>
+              {headerActions}
             </div>
           </div>
 
           {visibleEvents.length === 0 && (
-            <div className="mb-4 flex shrink-0 flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-surface)] px-6 py-8 text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-primary)]/20">
-                <CalendarDays className="h-6 w-6 text-[var(--color-primary)]" />
+            <div className="mb-3 flex shrink-0 flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-surface)] px-6 py-6 text-center">
+              <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-[var(--radius-lg)] bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-primary)]/20">
+                <CalendarDays className="h-5 w-5 text-[var(--color-primary)]" />
               </div>
               <h3 className="mb-1 text-base font-semibold text-[var(--color-text-primary)]">
                 Nothing planned yet
               </h3>
-              <p className="mb-4 max-w-sm text-sm text-[var(--color-text-muted)]">
+              <p className="mb-3 max-w-sm text-sm text-[var(--color-text-muted)]">
                 Click any day to plan your first post or task
               </p>
               <Button className="h-9 px-5" onClick={() => setQuickCreate(new Date())}>
@@ -547,44 +536,42 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
               </div>
             </>
           ) : (
-            <div ref={gridRef} className="min-h-0 flex-1">
-              {gridHeight > 0 && (
-                <FullCalendar
-                  ref={calendarRef}
-                  plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
-                  initialView="dayGridMonth"
-                  headerToolbar={false}
-                  events={visibleEvents.map(toFCEvent) as any}
-                  datesSet={handleDatesSet as any}
-                  dateClick={handleDateClick as any}
-                  dayCellDidMount={handleDayCellMount as any}
-                  eventClick={handleEventClick as any}
-                  eventDrop={handleEventDrop as any}
-                  eventContent={(arg) => (
-                    <CalendarEventContent
-                      event={arg.event.extendedProps?.calendarEvent}
-                      viewType={arg.view.type}
-                    />
-                  )}
-                  editable={true}
-                  eventDragMinDistance={10}
-                  height={gridHeight}
-                  expandRows
-                  dayMaxEventRows={3}
-                  moreLinkText={(n) => `+${n} more`}
-                  moreLinkClick="popover"
-                  eventDisplay="block"
-                  displayEventTime={false}
-                  displayEventEnd={false}
-                  slotDuration="01:00:00"
-                  scrollTime="08:00:00"
-                  fixedWeekCount
-                  firstDay={0}
-                  locale="en"
-                  dayHeaderFormat={{ weekday: 'short' }}
-                  noEventsText="Nothing planned"
-                />
-              )}
+            <div className="min-h-[480px] min-w-0 flex-1">
+              <FullCalendar
+                ref={calendarRef}
+                plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
+                initialView="dayGridMonth"
+                headerToolbar={false}
+                events={visibleEvents.map(toFCEvent) as any}
+                datesSet={handleDatesSet as any}
+                dateClick={handleDateClick as any}
+                dayCellDidMount={handleDayCellMount as any}
+                eventClick={handleEventClick as any}
+                eventDrop={handleEventDrop as any}
+                eventContent={(arg) => (
+                  <CalendarEventContent
+                    event={arg.event.extendedProps?.calendarEvent}
+                    viewType={arg.view.type}
+                  />
+                )}
+                editable={true}
+                eventDragMinDistance={10}
+                height="100%"
+                expandRows
+                dayMaxEventRows={3}
+                moreLinkText={(n) => `+${n} more`}
+                moreLinkClick="popover"
+                eventDisplay="block"
+                displayEventTime={false}
+                displayEventEnd={false}
+                slotDuration="01:00:00"
+                scrollTime="08:00:00"
+                fixedWeekCount
+                firstDay={0}
+                locale="en"
+                dayHeaderFormat={{ weekday: 'short' }}
+                noEventsText="Nothing planned"
+              />
             </div>
           )}
         </main>

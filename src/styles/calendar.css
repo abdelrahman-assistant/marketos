@@ -87,7 +87,9 @@
 }
 
 .fc .fc-daygrid-day-frame {
-  min-height: 96px;
+  /* Rows are sized by the flex-driven grid height (expandRows); no hardcoded
+     minimum so cells always fit the available viewport without overflow. */
+  min-height: 0;
 }
 
 /* ===== Events - Common ==== */
@@ -128,6 +130,13 @@
   align-items: center;
   gap: 4px;
   border: none;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+}
+
+.fc .fc-daygrid-event .fc-event-main {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .fc .fc-daygrid-event .fc-event-title {

@@ -14,7 +14,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         <Share2 className="h-4 w-4" />
         Share
       </Button>

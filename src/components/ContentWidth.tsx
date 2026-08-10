@@ -26,7 +26,7 @@ export function ContentWidth({ children }: { children: React.ReactNode }) {
   // Marketing Calendar: full-width, full-height canvas so the calendar grid
   // fills the viewport instead of being capped at the default content width.
   if (pathname.includes('/calendar')) {
-    return <div className="mx-auto flex h-full w-full flex-col px-4 py-4 sm:px-6">{children}</div>
+    return <div className="mx-auto flex h-full w-full flex-col px-4 py-3 sm:px-5">{children}</div>
   }
 
   return <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
