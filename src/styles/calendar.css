@@ -119,27 +119,58 @@
   z-index: 5;
 }
 
-/* ===== Month View - Events ==== */
-.fc .fc-daygrid-event {
-  border-radius: var(--radius-md);
-  padding: 4px 8px;
-  font-size: 0.7rem;
-  font-weight: 500;
-  margin: 2px 6px;
+/* ===== Month View - Events ===== */
+/* Day cells stack events in a tight flex column: consistent gap, contained
+   width, and the grid row height is never pushed open by the event count. */
+.fc .fc-daygrid-day-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 0 4px 4px;
+}
+
+.fc .fc-daygrid-day-events .fc-daygrid-event {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 4px;
+  width: auto;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  min-height: 18px;
   border: none;
-  max-width: calc(100% - 12px);
   overflow: hidden;
 }
 
 .fc .fc-daygrid-event .fc-event-main {
   min-width: 0;
   overflow: hidden;
+  flex: 1;
+  display: flex;
+  align-items: center;
 }
 
-.fc .fc-daygrid-event .fc-event-title {
+.fc .fc-daygrid-day-events .fc-daygrid-event .fc-event-time {
+  margin: 0;
+  padding: 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  opacity: 0.75;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+
+.fc .fc-daygrid-day-events .fc-daygrid-event .fc-event-title {
+  margin: 0;
+  padding: 0;
+  font-style: normal;
+  font-size: 0.6875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

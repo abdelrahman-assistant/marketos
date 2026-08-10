@@ -44,12 +44,10 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
   }
 
   return (
-    <div className="flex items-center gap-1.5 min-w-0">
+    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
       <Icon className="h-3 w-3 shrink-0" style={{ color: evt.color }} />
-      {!evt.allDay && (
-        <span className="fc-event-time text-[0.6rem] font-semibold opacity-80 shrink-0">{time}</span>
-      )}
-      <span className="fc-event-title truncate">{evt.title}</span>
+      {!evt.allDay && <span className="fc-event-time">{time}</span>}
+      <span className="fc-event-title min-w-0 flex-1 truncate text-left">{evt.title}</span>
     </div>
   )
 }
