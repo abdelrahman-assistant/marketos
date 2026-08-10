@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ChevronLeft, ChevronRight, CalendarDays,
-  Clock, Plus, User, ChevronRight as ChevronRightIcon,
+  Clock, Plus, User, ChevronRight as ChevronRightIcon, Search, X, ArrowUp,
 } from 'lucide-react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
@@ -17,15 +18,20 @@ import { QuickCreateModal } from './QuickCreateModal'
 import { EventTypeFilter, loadSavedVisibleTypes } from './calendar/EventTypeFilter'
 import { HolidaySelector, loadHolidayCountry } from './calendar/HolidaySelector'
 import { EventDetailsModal } from './calendar/EventDetailsModal'
+import { EventPreviewPopover } from './calendar/EventPreviewPopover'
 import { QuickCreatePopover } from './calendar/QuickCreatePopover'
+import { CellQuickAdd } from './calendar/CellQuickAdd'
 import { useToast } from '@/components/ui/Toast'
 import { getCalendarEvents, updateCalendarEvent } from '@/lib/actions/calendar'
 import { updateContent } from '@/lib/actions/content'
 import { updateTask } from '@/lib/actions/tasks'
 import { updatePlanningItem } from '@/lib/actions/planning'
 import { isPastDate } from '@/lib/calendar/validation'
-import { EVENT_TYPE_CONFIG, type CalendarEvent, type CalendarEventType } from '@/lib/calendar/types'
-import { contrastTextColor, formatTime, isSameDay } from '@/lib/calendar-utils'
+import {
+  CALENDAR_EVENT_TYPES, EVENT_TYPE_CONFIG,
+  type CalendarEvent, type CalendarEventType,
+} from '@/lib/calendar/types'
+import { formatTime, isSameDay } from '@/lib/calendar-utils'
 
 type ViewType = 'month' | 'week' | 'day'
 
@@ -46,6 +52,42 @@ function defaultRange() {
   return { start: start.toISOString(), end: end.toISOString() }
 }
 
+/** Local YYYY-MM-DD key used for day-frame lookup. */
+function dateKey(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+/** Reads ?view=&date= share params (client only; skeleton covers hydration). */
+function initialViewFromUrl(): ViewType {
+  if (typeof window === 'undefined') return 'month'
+  const v = new URLSearchParams(window.location.search).get('view')
+  return v === 'day' || v === 'week' ? v : 'month'
+}
+
+function initialDateFromUrl(): Date {
+  if (typeof window === 'undefined') return new Date()
+  const d = new URLSearchParams(window.location.search).get('date')
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return new Date()
+  const parsed = new Date(`${d}T12:00:00`)
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed
+}
+
+/** Keyword search over title, description, type label and assignee. */
+function eventMatches(e: CalendarEvent, q: string): boolean {
+  const haystack = [
+    e.title,
+    e.description || '',
+    EVENT_TYPE_CONFIG[e.type]?.label || '',
+    e.assignee?.name || '',
+  ]
+    .join(' ')
+    .toLowerCase()
+  return haystack.includes(q)
+}
+
 /** Compact period title for the calendar header (e.g. "August 2026"). */
 function periodLabel(view: ViewType, d: Date): string {
   const fmt = (x: Date, opts: Intl.DateTimeFormatOptions) =>
@@ -59,25 +101,34 @@ function periodLabel(view: ViewType, d: Date): string {
     const end = new Date(start)
     end.setDate(end.getDate() + 6)
     if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
-      return `${fmt(start, { month: 'long', day: 'numeric' })} – ${fmt(end, { day: 'numeric', year: 'numeric' })}`
+      return `${fmt(start, { month: 'short', day: 'numeric' })} – ${end.getDate()}, ${start.getFullYear()}`
     }
-    return `${fmt(start, { month: 'short', day: 'numeric' })} – ${fmt(end, { month: 'short', day: 'numeric', year: 'numeric' })}`
+    if (start.getFullYear() === end.getFullYear()) {
+      return `${fmt(start, { month: 'short', day: 'numeric' })} – ${fmt(end, { month: 'short', day: 'numeric' })}, ${start.getFullYear()}`
+    }
+    return `${fmt(start, { month: 'short', day: 'numeric', year: 'numeric' })} – ${fmt(end, { month: 'short', day: 'numeric', year: 'numeric' })}`
   }
   return fmt(d, { month: 'long', year: 'numeric' })
 }
 
-function toFCEvent(event: CalendarEvent) {
+function toFCEvent(event: CalendarEvent, opts: { matched: boolean; dimmed: boolean }) {
   return {
     id: event.id,
     title: event.title,
     start: event.startDate,
     end: event.endDate || undefined,
     allDay: event.allDay,
-    backgroundColor: event.color,
+    backgroundColor: 'transparent',
     borderColor: 'transparent',
-    textColor: contrastTextColor(event.color),
+    textColor: 'inherit',
     extendedProps: { calendarEvent: event },
-    classNames: event.type === 'holiday' ? ['holiday-event'] : [],
+    classNames: [
+      'fc-custom-event-wrapper',
+      `event-type-${event.type}`,
+      ...(event.type === 'holiday' ? ['holiday-event'] : []),
+      ...(opts.matched ? ['fc-event-match'] : []),
+      ...(opts.dimmed ? ['fc-event-dim'] : []),
+    ],
   }
 }
 
@@ -117,10 +168,37 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   const [quickCreate, setQuickCreate] = useState<Date | null>(null)
   const [quickCreateContent, setQuickCreateContent] = useState<Date | null>(null)
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
-  const [viewDate, setViewDate] = useState<Date>(new Date())
-  const [view, setView] = useState<ViewType>('month')
+  const [viewDate, setViewDate] = useState<Date>(initialDateFromUrl)
+  const [view, setView] = useState<ViewType>(initialViewFromUrl)
+  const [inlineAdd, setInlineAdd] = useState<Date | null>(null)
+  // Day-cell frames by YYYY-MM-DD key; populated by FullCalendar's
+  // dayCellDidMount callback so the inline quick-add can be portaled into the
+  // clicked cell without touching the DOM during render.
+  const [dayFrames, setDayFrames] = useState<Map<string, HTMLElement>>(() => new Map())
+  const [preview, setPreview] = useState<{ event: CalendarEvent; anchor: HTMLElement } | null>(null)
+  const previewShowTimer = useRef<number | null>(null)
+  const previewCloseTimer = useRef<number | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [showEarlierHint, setShowEarlierHint] = useState(false)
   const isDayView = view === 'day'
   const { toast } = useToast()
+
+  // Search input debounce (300ms).
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(searchQuery), 300)
+    return () => window.clearTimeout(t)
+  }, [searchQuery])
+
+  // Keep the URL in sync with the current view/period so share/copy links
+  // preserve exactly what is being viewed.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    params.set('view', view)
+    params.set('date', dateKey(viewDate))
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`)
+  }, [view, viewDate])
 
   // Lazy init is safe here: the initial render is a skeleton, so there is no
   // hydration mismatch when the stored holiday country differs on the client.
@@ -161,12 +239,42 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     fetchEvents(monthStart.toISOString(), monthEnd.toISOString(), country)
   }, [view, viewDate, currentRange, fetchEvents, country])
 
+  // "↑ Earlier" hint: the time grid starts at 08:00 (scrollTime); show a
+  // label at the top while the user is at the initial scroll position.
+  useEffect(() => {
+    if (view !== 'week') return
+    let scroller: HTMLElement | null = null
+    let onScroll: (() => void) | null = null
+    let disposed = false
+    const timer = window.setTimeout(() => {
+      const root = calendarRef.current?.getApi() as unknown as { el?: HTMLElement } | undefined
+      scroller = (root?.el?.querySelector('.fc-timegrid .fc-scroller') as HTMLElement | null) ?? null
+      if (!scroller || disposed) return
+      onScroll = () => setShowEarlierHint(scroller!.scrollTop < 48)
+      scroller.addEventListener('scroll', onScroll)
+      onScroll()
+    }, 120)
+    return () => {
+      disposed = true
+      window.clearTimeout(timer)
+      if (scroller && onScroll) scroller.removeEventListener('scroll', onScroll)
+    }
+  }, [view, currentRange.start, currentRange.end])
+
+  const scrollEarlier = useCallback(() => {
+    const root = calendarRef.current?.getApi() as unknown as { el?: HTMLElement } | undefined
+    const scroller = root?.el?.querySelector('.fc-timegrid .fc-scroller') as HTMLElement | null
+    scroller?.scrollBy({ top: -384, behavior: 'smooth' })
+  }, [])
+
   const handleDatesSet = useCallback((arg: { start: Date; end: Date }) => {
     setCurrentRange({
       start: arg.start.toISOString(),
       end: arg.end.toISOString(),
     })
     setViewDate(arg.start)
+    setInlineAdd(null)
+    setDayFrames(new Map())
   }, [])
 
   const goPrev = useCallback(() => {
@@ -195,11 +303,19 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
 
   const handleDateClick = useCallback((arg: { date: Date }) => {
     if (isPastDate(arg.date.toISOString())) return
-    setQuickCreate(arg.date)
-  }, [])
+    if (view === 'month') setInlineAdd(arg.date)
+    else setQuickCreate(arg.date)
+  }, [view])
 
   const handleDayCellMount = useCallback((arg: { el: HTMLElement; date: Date; view: { type: string } }) => {
     if (arg.view.type !== 'dayGridMonth') return
+    const frame = arg.el.querySelector<HTMLElement>('.fc-daygrid-day-frame')
+    if (!frame) return
+    setDayFrames((prev) => {
+      const next = new Map(prev)
+      next.set(dateKey(arg.date), frame)
+      return next
+    })
     if (isPastDate(arg.date.toISOString())) return
     const btn = document.createElement('button')
     btn.type = 'button'
@@ -208,15 +324,94 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     btn.textContent = '+'
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
-      setQuickCreate(arg.date)
+      setInlineAdd(arg.date)
     })
-    arg.el.querySelector('.fc-daygrid-day-frame')?.appendChild(btn)
+    frame.appendChild(btn)
   }, [])
 
   const handleEventClick = useCallback((arg: { event: { extendedProps: { calendarEvent?: CalendarEvent } } }) => {
     const evt = arg.event.extendedProps?.calendarEvent
     if (evt) setSelectedEvent(evt)
   }, [])
+
+  // Hover/focus on an event card shows the quick preview popover; also
+  // exposes a descriptive aria-label on the card element itself.
+  const handleEventMount = useCallback((arg: {
+    el: HTMLElement
+    event: { extendedProps: { calendarEvent?: CalendarEvent } }
+  }) => {
+    const evt = arg.event.extendedProps?.calendarEvent
+    if (!evt) return
+    const label = evt.allDay
+      ? `${EVENT_TYPE_CONFIG[evt.type]?.label || 'Event'}: ${evt.title}`
+      : `${EVENT_TYPE_CONFIG[evt.type]?.label || 'Event'}: ${evt.title} · ${formatTime(evt.startDate)}`
+    arg.el.setAttribute('aria-label', label)
+
+    const show = () => {
+      if (arg.el.classList.contains('fc-event-dragging')) return
+      if (previewShowTimer.current) window.clearTimeout(previewShowTimer.current)
+      if (previewCloseTimer.current) {
+        window.clearTimeout(previewCloseTimer.current)
+        previewCloseTimer.current = null
+      }
+      previewShowTimer.current = window.setTimeout(() => {
+        setPreview({ event: evt, anchor: arg.el })
+      }, 120)
+    }
+    const hide = () => {
+      if (previewShowTimer.current) {
+        window.clearTimeout(previewShowTimer.current)
+        previewShowTimer.current = null
+      }
+      previewCloseTimer.current = window.setTimeout(() => setPreview(null), 150)
+    }
+    arg.el.addEventListener('mouseenter', show)
+    arg.el.addEventListener('mouseleave', hide)
+    arg.el.addEventListener('focus', show)
+    arg.el.addEventListener('blur', hide)
+  }, [])
+
+  const cancelPreviewHide = useCallback(() => {
+    if (previewCloseTimer.current) {
+      window.clearTimeout(previewCloseTimer.current)
+      previewCloseTimer.current = null
+    }
+  }, [])
+
+  /** Persists a date change for any movable event type. */
+  const persistMove = useCallback(async (evt: CalendarEvent, iso: string) => {
+    switch (evt.type) {
+      case 'content':
+        await updateContent(evt.sourceId!, { planned_at: iso })
+        break
+      case 'task':
+        await updateTask(evt.sourceId!, { due_date: iso })
+        break
+      case 'planning':
+        await updatePlanningItem(evt.sourceId!, { planned_date: iso })
+        break
+      case 'meeting':
+      case 'custom':
+        await updateCalendarEvent(evt.sourceId!, { startDate: iso })
+        break
+      default:
+        break
+    }
+  }, [])
+
+  /** Shared move-to-date path (drag & drop and "Move to…" in details modal). */
+  const moveEventTo = useCallback(async (evt: CalendarEvent, iso: string) => {
+    if (evt.type === 'holiday' || evt.type === 'campaign' || evt.type === 'strategy') return
+    if (isPastDate(iso)) throw new Error("Can't move events to past dates")
+    setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, startDate: iso } : e)))
+    try {
+      await persistMove(evt, iso)
+      return true
+    } catch (err) {
+      setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, startDate: evt.startDate } : e)))
+      throw err
+    }
+  }, [persistMove])
 
   const handleEventDrop = useCallback(async (arg: any) => {
     const evt: CalendarEvent | undefined = arg.event.extendedProps?.calendarEvent
@@ -237,40 +432,55 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
       return
     }
 
-    // Client-side past-date protection (today is allowed).
+    // Client-side past-date protection (today is allowed): shake the card and
+    // explain instead of silently reverting.
     if (isPastDate(updated)) {
       arg.revert()
-      toast('error', 'Cannot move to past date')
+      arg.event.el.classList.add('fc-event-shake')
+      window.setTimeout(() => arg.event.el.classList.remove('fc-event-shake'), 500)
+      toast('error', "Can't move events to past dates")
       return
     }
 
     setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, startDate: updated } : e)))
 
     try {
-      switch (evt.type) {
-        case 'content':
-          await updateContent(evt.sourceId!, { planned_at: updated })
-          break
-        case 'task':
-          await updateTask(evt.sourceId!, { due_date: updated })
-          break
-        case 'planning':
-          await updatePlanningItem(evt.sourceId!, { planned_date: updated })
-          break
-        case 'meeting':
-        case 'custom':
-          await updateCalendarEvent(evt.sourceId!, { startDate: updated })
-          break
-        default:
-          break
-      }
+      await persistMove(evt, updated)
       toast('success', 'Event moved')
-    } catch (err) {
+    } catch {
       arg.revert()
       setEvents((prev) =>
         prev.map((e) => (e.id === evt.id ? { ...e, startDate: previous || e.startDate } : e)),
       )
-      toast('error', err instanceof Error ? err.message : 'Failed to save new date')
+      toast('error', "Couldn't reschedule. Undo to restore", {
+        label: 'Undo',
+        onClick: () => fetchEvents(currentRange.start, currentRange.end, country),
+      })
+    }
+  }, [toast, persistMove, fetchEvents, currentRange, country])
+
+  const handleEventResize = useCallback(async (arg: {
+    event: { extendedProps: { calendarEvent?: CalendarEvent }; end: Date | null }
+    revert: () => void
+  }) => {
+    const evt: CalendarEvent | undefined = arg.event.extendedProps?.calendarEvent
+    const newEnd: Date | null = arg.event.end
+    if (!evt || !newEnd) return
+    if (evt.type !== 'meeting' && evt.type !== 'custom') {
+      arg.revert()
+      toast('error', 'Only meetings and custom events can be resized')
+      return
+    }
+    const previous = evt.endDate
+    const updated = newEnd.toISOString()
+    setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, endDate: updated } : e)))
+    try {
+      await updateCalendarEvent(evt.sourceId!, { endDate: updated })
+      toast('success', 'Event resized')
+    } catch (err) {
+      arg.revert()
+      setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, endDate: previous } : e)))
+      toast('error', err instanceof Error ? err.message : 'Failed to save new end time')
     }
   }, [toast])
 
@@ -291,13 +501,24 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
 
   const visibleEvents = events.filter((e) => visibleTypes.includes(e.type))
 
+  // Search: debounced query dims non-matching events and highlights matches.
+  const query = debouncedQuery.trim().toLowerCase()
+  const fcEvents = visibleEvents.map((e) =>
+    toFCEvent(e, {
+      matched: query !== '' && eventMatches(e, query),
+      dimmed: query !== '' && !eventMatches(e, query),
+    }),
+  )
+
   const dayEvents = view === 'day'
     ? visibleEvents
         .filter((e) => isSameDay(e.startDate, viewDate))
         .sort((a, b) => a.startDate.localeCompare(b.startDate))
     : []
 
-  const typeCounts = visibleEvents.reduce<Partial<Record<CalendarEventType, number>>>((acc, e) => {
+  // Counts cover the full loaded period (not just visible types) so the legend
+  // can show dimmed real counts for types currently filtered out.
+  const typeCounts = events.reduce<Partial<Record<CalendarEventType, number>>>((acc, e) => {
     acc[e.type] = (acc[e.type] || 0) + 1
     return acc
   }, {})
@@ -351,37 +572,44 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
           </Button>
 
           <ControlSection label="Event types">
-            <EventTypeFilter value={visibleTypes} onChange={setVisibleTypes} />
+            <EventTypeFilter value={visibleTypes} onChange={setVisibleTypes} counts={typeCounts} />
           </ControlSection>
 
           <ControlSection label="Holidays">
             <HolidaySelector country={country} onChange={setCountry} />
           </ControlSection>
 
-          {Object.keys(typeCounts).length > 0 && (
-            <ControlSection label="Legend">
-              <ul className="space-y-1">
-                {(Object.keys(typeCounts) as CalendarEventType[]).map((type) => {
-                  const config = EVENT_TYPE_CONFIG[type]
-                  return (
-                    <li
-                      key={type}
-                      className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]"
-                    >
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: config.color }}
-                      />
-                      <span className="min-w-0 flex-1 truncate">{config.label}</span>
-                      <span className="tabular-nums text-[var(--color-text-muted)]">
-                        {typeCounts[type]}
-                      </span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </ControlSection>
-          )}
+          <ControlSection label="Legend">
+            <ul className="space-y-1">
+              {CALENDAR_EVENT_TYPES.map((type) => {
+                const config = EVENT_TYPE_CONFIG[type]
+                const count = typeCounts[type] ?? 0
+                const visible = visibleTypes.includes(type)
+                return (
+                  <li
+                    key={type}
+                    title={
+                      count === 0
+                        ? `No ${config.label} events in the current period`
+                        : undefined
+                    }
+                    className={`flex items-center gap-2 text-xs transition-opacity ${
+                      visible ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-text-muted)] opacity-50'
+                    }`}
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: config.color }}
+                    />
+                    <span className="min-w-0 flex-1 truncate">{config.label}</span>
+                    <span className="tabular-nums text-[var(--color-text-muted)]">
+                      {count > 0 ? count : '—'}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </ControlSection>
         </aside>
 
         {/* ===== Main calendar surface ===== */}
@@ -400,6 +628,42 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
+                {searchOpen ? (
+                  <div className="flex h-9 w-56 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-primary)]/40 bg-[var(--color-surface)] px-2.5 animate-in fade-in-0 duration-150">
+                    <Search className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]" />
+                    <input
+                      autoFocus
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          setSearchOpen(false)
+                          setSearchQuery('')
+                        }
+                      }}
+                      placeholder="Search events…"
+                      aria-label="Search events"
+                      className="h-full min-w-0 flex-1 bg-transparent text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear search"
+                        className="cursor-pointer text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setSearchOpen(true)}
+                    aria-label="Search events"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+                  >
+                    <Search className="h-4 w-4" />
+                  </button>
+                )}
                 <button
                   onClick={goToday}
                   aria-label="Go to today"
@@ -536,18 +800,21 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               </div>
             </>
           ) : (
-            <div className="min-h-[480px] min-w-0 flex-1">
+            <div className="relative min-h-[480px] min-w-0 flex-1">
               <FullCalendar
                 ref={calendarRef}
                 plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
-                initialView="dayGridMonth"
+                initialView={viewConfig[view]}
+                initialDate={viewDate}
                 headerToolbar={false}
-                events={visibleEvents.map(toFCEvent) as any}
+                events={fcEvents as any}
                 datesSet={handleDatesSet as any}
                 dateClick={handleDateClick as any}
                 dayCellDidMount={handleDayCellMount as any}
                 eventClick={handleEventClick as any}
+                eventDidMount={handleEventMount}
                 eventDrop={handleEventDrop as any}
+                eventResize={handleEventResize}
                 eventContent={(arg) => (
                   <CalendarEventContent
                     event={arg.event.extendedProps?.calendarEvent}
@@ -555,6 +822,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                   />
                 )}
                 editable={true}
+                eventResizableFromStart={false}
                 eventDragMinDistance={10}
                 height="100%"
                 expandRows
@@ -569,9 +837,37 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 fixedWeekCount
                 firstDay={0}
                 locale="en"
-                dayHeaderFormat={{ weekday: 'short' }}
+                dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
                 noEventsText="Nothing planned"
               />
+
+              {view === 'week' && showEarlierHint && (
+                <button
+                  onClick={scrollEarlier}
+                  className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-3 py-1 text-[11px] font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-md)] backdrop-blur-sm transition-colors hover:text-[var(--color-primary)]"
+                >
+                  <ArrowUp className="h-3 w-3" />
+                  Earlier
+                </button>
+              )}
+
+              {inlineAdd &&
+                (() => {
+                  const frame = dayFrames.get(dateKey(inlineAdd))
+                  if (!frame) return null
+                  return createPortal(
+                    <CellQuickAdd
+                      date={inlineAdd}
+                      workspaceId={workspaceId}
+                      onSaved={() => {
+                        setInlineAdd(null)
+                        fetchEvents(currentRange.start, currentRange.end, country)
+                      }}
+                      onCancel={() => setInlineAdd(null)}
+                    />,
+                    frame,
+                  )
+                })()}
             </div>
           )}
         </main>
@@ -582,6 +878,20 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
           event={selectedEvent}
           workspaceId={workspaceId}
           onClose={() => setSelectedEvent(null)}
+          onMove={moveEventTo}
+        />
+      )}
+
+      {preview && (
+        <EventPreviewPopover
+          event={preview.event}
+          anchor={preview.anchor}
+          onEnter={cancelPreviewHide}
+          onOpen={(evt) => {
+            setPreview(null)
+            setSelectedEvent(evt)
+          }}
+          onClose={() => setPreview(null)}
         />
       )}
 

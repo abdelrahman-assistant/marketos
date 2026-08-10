@@ -26,9 +26,11 @@ export function loadSavedVisibleTypes(): CalendarEventType[] {
 interface EventTypeFilterProps {
   value: CalendarEventType[]
   onChange: (types: CalendarEventType[]) => void
+  /** Event counts in the currently displayed period (dynamic legend counts). */
+  counts?: Partial<Record<CalendarEventType, number>>
 }
 
-export function EventTypeFilter({ value, onChange }: EventTypeFilterProps) {
+export function EventTypeFilter({ value, onChange, counts = {} }: EventTypeFilterProps) {
   const toggle = (type: CalendarEventType) => {
     const next = value.includes(type)
       ? value.filter((t) => t !== type)
@@ -47,20 +49,37 @@ export function EventTypeFilter({ value, onChange }: EventTypeFilterProps) {
         const config = EVENT_TYPE_CONFIG[type]
         const active = value.includes(type)
         const Icon = config.icon
+        const count = counts[type] ?? 0
         return (
           <button
             key={type}
             type="button"
             onClick={() => toggle(type)}
             aria-pressed={active}
-            className={`flex items-center justify-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer lg:w-full lg:justify-start ${
+            title={
+              count === 0
+                ? `No ${config.label} events in the current period`
+                : `${count} ${config.label} event${count === 1 ? '' : 's'} in the current period`
+            }
+            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer lg:w-full lg:justify-start ${
               active
                 ? 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-sm)]'
                 : 'border-[var(--color-border)]/60 bg-transparent text-[var(--color-text-muted)] opacity-60 hover:opacity-100'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" style={{ color: active ? config.color : undefined }} />
+            <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: active ? config.color : undefined }} />
             {config.shortLabel}
+            <span
+              className={`ml-auto shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${
+                active
+                  ? count > 0
+                    ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
+                    : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]'
+                  : 'bg-[var(--color-surface-secondary)]/60 text-[var(--color-text-muted)]'
+              }`}
+            >
+              {active ? count : '—'}
+            </span>
           </button>
         )
       })}
