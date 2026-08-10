@@ -48,12 +48,21 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
 
   return (
     <div className="relative" ref={ref}>
-      <button
-        type="button"
+      {/* Div with role="button" because the selected state embeds a real
+          clear <button> — nested buttons are invalid HTML. */}
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => setOpen((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            setOpen((v) => !v)
+          }
+        }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex h-9 w-full items-center gap-2 rounded-[var(--radius-md)] border px-3 text-sm font-medium transition-all cursor-pointer ${
+        className={`flex h-9 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-3 text-sm font-medium transition-all ${
           selected
             ? 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-[var(--shadow-sm)]'
             : 'border-[var(--color-border)]/60 bg-transparent text-[var(--color-text-muted)] hover:border-[var(--color-border)] hover:text-[var(--color-text-secondary)]'
@@ -82,7 +91,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
           </>
         )}
-      </button>
+      </div>
 
       {open && (
         <div
