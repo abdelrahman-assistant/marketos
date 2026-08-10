@@ -558,7 +558,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 eventDragMinDistance={10}
                 height="100%"
                 expandRows
-                dayMaxEventRows={3}
+                dayMaxEventRows={4}
                 moreLinkText={(n) => `+${n} more`}
                 moreLinkClick="popover"
                 eventDisplay="block"

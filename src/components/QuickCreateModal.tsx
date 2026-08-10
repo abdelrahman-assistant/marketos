@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarPlus, PenLine, X } from 'lucide-react'
+import { CalendarPlus, Check, PenLine, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
-import { getPlatformLabel, getPlatformColor } from './PlatformSelector'
+import { PlatformTile, PLATFORM_BRANDS } from './platform-icons'
 import { createContent } from '@/lib/actions/content'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
@@ -22,11 +22,25 @@ interface QuickCreateModalProps {
 
 const PLATFORMS: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
 
+function toDateInput(d: Date) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function dateInputToIso(value: string): string | null {
+  if (!value) return null
+  return new Date(`${value}T12:00:00`).toISOString()
+}
+
 export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initialDate }: QuickCreateModalProps) {
   const router = useRouter()
   const { toast } = useToast()
-  const [platform, setPlatform] = useState<Content['platform']>('instagram')
+  const [platforms, setPlatforms] = useState<Content['platforms']>(['instagram'])
   const [title, setTitle] = useState('')
+  const [caption, setCaption] = useState('')
+  const [plannedDate, setPlannedDate] = useState(initialDate ? toDateInput(initialDate) : '')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -37,17 +51,25 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
     }
   }, [open])
 
-  const plannedIso = initialDate ? new Date(initialDate).toISOString() : null
+  const togglePlatform = (p: Content['platform']) => {
+    setPlatforms((prev) => {
+      const next = prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]
+      return next.length > 0 ? next : prev
+    })
+  }
 
-  const handleSchedule = async () => {
+  const buildPayload = (): Parameters<typeof createContent>[1] => ({
+    platforms,
+    title,
+    caption,
+    status: 'draft',
+    planned_at: dateInputToIso(plannedDate),
+  })
+
+  const handleSaveDraft = async () => {
     setSaving(true)
     try {
-      await createContent(workspaceId, {
-        platforms: [platform],
-        title,
-        status: 'draft',
-        planned_at: plannedIso,
-      })
+      await createContent(workspaceId, buildPayload())
       toast('success', 'Post created as draft')
       onCreated()
       onClose()
@@ -61,11 +83,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
   const handleContinueEditing = async () => {
     setSaving(true)
     try {
-      const content = await createContent(workspaceId, {
-        platforms: [platform],
-        title,
-        planned_at: plannedIso,
-      })
+      const content = await createContent(workspaceId, buildPayload())
       onClose()
       router.push(wsContentPath(workspaceId, content.id))
     } catch (err) {
@@ -104,28 +122,58 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
 
           <div className="px-6 py-5 space-y-4">
             <div>
-              <label className="text-sm font-medium text-[var(--color-text-primary)] mb-2 block">
-                Platform
-              </label>
-              <div className="flex items-center gap-2">
-                {PLATFORMS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPlatform(p)}
-                    className={`flex-1 h-11 rounded-[var(--radius-md)] border-2 text-sm font-medium transition-all cursor-pointer ${
-                      platform === p
-                        ? `border-[var(--color-primary)] text-[var(--color-primary)] bg-[var(--color-primary)]/10 shadow-sm`
-                        : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-border)]/50 hover:bg-[var(--color-surface-secondary)]'
-                    }`}
-                  >
-                    <span
-                      className="inline-block h-2.5 w-2.5 rounded-full mr-2"
-                      style={{ backgroundColor: getPlatformColor(p) }}
-                    />
-                    <span className="font-medium">{getPlatformLabel(p)}</span>
-                  </button>
-                ))}
+              <div className="flex items-baseline justify-between">
+                <label className="text-sm font-medium text-[var(--color-text-primary)] mb-2 block">
+                  Platforms
+                </label>
+                <span className="text-[11px] text-[var(--color-text-muted)]">
+                  {platforms.length} selected
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {PLATFORMS.map((p) => {
+                  const selected = platforms.includes(p)
+                  const accent = PLATFORM_BRANDS[p].accent
+                  const selectedStyle = {
+                    borderColor: accent,
+                    backgroundColor: accent.startsWith('#') ? `${accent}14` : 'var(--color-surface-hover)',
+                  }
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => togglePlatform(p)}
+                      aria-pressed={selected}
+                      title={PLATFORM_BRANDS[p].label}
+                      style={selected ? selectedStyle : undefined}
+                      className={`relative flex h-11 items-center justify-center gap-1.5 rounded-[10px] border px-2 transition-all duration-150 cursor-pointer ${
+                        selected
+                          ? ''
+                          : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border)]/80 hover:bg-[var(--color-surface-secondary)]'
+                      }`}
+                    >
+                      <PlatformTile
+                        platform={p}
+                        className={`h-5 w-5 shrink-0 rounded-[6px] ${selected ? '' : 'opacity-85 grayscale-[35%]'}`}
+                      />
+                      <span
+                        className={`min-w-0 truncate text-[11px] font-medium ${
+                          selected ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]'
+                        }`}
+                      >
+                        {PLATFORM_BRANDS[p].label}
+                      </span>
+                      {selected && (
+                        <span
+                          className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-white shadow-sm ring-2 ring-[var(--color-surface)]"
+                          style={{ backgroundColor: accent }}
+                        >
+                          <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -135,6 +183,31 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What's this post about?"
             />
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
+                Caption
+              </label>
+              <textarea
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+                placeholder="Write the post caption or copy…"
+                rows={3}
+                className="w-full resize-none rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-all duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
+                Planned date
+              </label>
+              <input
+                type="date"
+                value={plannedDate}
+                onChange={(e) => setPlannedDate(e.target.value)}
+                className="h-11 w-full rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] transition-all duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
@@ -145,7 +218,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
               <PenLine className="h-4 w-4" />
               Continue editing
             </Button>
-            <Button variant="primary" onClick={handleSchedule} loading={saving}>
+            <Button variant="primary" onClick={handleSaveDraft} loading={saving}>
               <CalendarPlus className="h-4 w-4" />
               Save draft
             </Button>
