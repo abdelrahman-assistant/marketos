@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import {
-  X, Clock, User, Zap, PenLine, Copy, Move, Trash2,
-  CheckCircle, AlertCircle, RefreshCw, Image as ImageIcon,
+  X, Clock, User, PenLine, Copy, Move, Trash2, Image as ImageIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -12,7 +11,7 @@ import { PlatformIcon } from './PlatformIcon'
 import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel } from './PlatformSelector'
 import { updateContent } from '@/lib/actions/content'
-import type { Content, PublishLog } from '@/types'
+import type { Content } from '@/types'
 
 const statusPill: Record<string, string> = {
   draft: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
@@ -24,8 +23,6 @@ const statusPill: Record<string, string> = {
 
 export interface CalendarPostDrawerActions {
   onEdit: () => void
-  onMarkReady: (content: Content) => void
-  markingReady: boolean
   onDuplicate: () => void
   duplicating: boolean
   onDelete: () => void
@@ -36,7 +33,6 @@ interface CalendarPostDrawerProps {
   onClose: () => void
   readOnly?: boolean
   workspaceName?: string | null
-  publishLog?: PublishLog | null
   onMoved?: (content: Content) => void
   actions?: CalendarPostDrawerActions
 }
@@ -46,7 +42,6 @@ export function CalendarPostDrawer({
   onClose,
   readOnly = false,
   workspaceName,
-  publishLog,
   onMoved,
   actions,
 }: CalendarPostDrawerProps) {
@@ -186,74 +181,6 @@ export function CalendarPostDrawer({
               </div>
             )}
           </div>
-
-          {publishLog && !readOnly && (() => {
-            if (publishLog.status === 'published') {
-              return (
-                <div className="mt-6 rounded-2xl border border-[var(--color-success)]/20 bg-[var(--color-success)]/5 p-4">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-[var(--color-success)] shrink-0" />
-                    <p className="text-[13px] font-medium text-[var(--color-success)]">Published</p>
-                  </div>
-                  {publishLog.platform_post_url && (
-                    <a href={publishLog.platform_post_url} target="_blank" rel="noopener noreferrer"
-                      className="mt-1.5 block text-[13px] font-medium text-[var(--color-primary)] hover:underline truncate">
-                      View post →
-                    </a>
-                  )}
-                </div>
-              )
-            }
-            if (publishLog.status === 'failed') {
-              return (
-                <div className="mt-6 rounded-2xl border border-[var(--color-danger)]/20 bg-[var(--color-danger)]/5 p-4">
-                  <div className="flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 text-[var(--color-danger)] shrink-0" />
-                    <p className="text-[13px] font-medium text-[var(--color-danger)]">Publishing failed</p>
-                  </div>
-                  {publishLog.error_message && (
-                    <p className="mt-1 text-[13px] text-[var(--color-text-muted)] break-words">{publishLog.error_message}</p>
-                  )}
-                  {actions?.onMarkReady && (
-                    <button onClick={() => actions.onMarkReady(content)}
-                      className="mt-2 text-[13px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer">
-                      Mark as ready →
-                    </button>
-                  )}
-                </div>
-              )
-            }
-            if (publishLog.status === 'queued' || publishLog.status === 'publishing') {
-              return (
-                <div className="mt-6 rounded-2xl border border-[var(--color-warning)]/20 bg-[var(--color-warning)]/5 p-4">
-                  <div className="flex items-center gap-2">
-                    <RefreshCw className="h-4 w-4 text-[var(--color-warning)] animate-spin shrink-0" />
-                    <p className="text-[13px] font-medium text-[var(--color-warning)] capitalize">{publishLog.status}</p>
-                  </div>
-                </div>
-              )
-            }
-            return null
-          })()}
-
-          {!readOnly && actions && content.status === 'approved' && (
-            <div className="mt-6 rounded-2xl border border-[var(--color-success)]/20 bg-[var(--color-success)]/5 p-4">
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[var(--color-success)] shrink-0" />
-                <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Approved — ready to go live</p>
-              </div>
-              <p className="mt-1 text-[13px] text-[var(--color-text-muted)]">
-                Mark this post as ready. Publishing tools arrive post-MVP.
-              </p>
-              <button
-                onClick={() => actions.onMarkReady(content)}
-                disabled={actions.markingReady}
-                className="mt-2 text-[13px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer disabled:opacity-50"
-              >
-                {actions.markingReady ? 'Marking…' : 'Mark as ready →'}
-              </button>
-            </div>
-          )}
 
           {!readOnly && actions && (
             <>

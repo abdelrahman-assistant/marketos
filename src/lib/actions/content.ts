@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceOwner, requireContentOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { checkMonthlyPostLimit } from '@/lib/actions/billing'
+import { assertNotPast } from '@/lib/calendar/validation'
 import type { Content } from '@/types'
 
 async function enrichApproverNames<T extends { approved_by: string | null }>(
@@ -83,6 +84,7 @@ export interface CreateContentData {
   assigned_to?: string | null
   campaign_id?: string | null
   media_urls?: string[]
+  planned_at?: string | null
 }
 
 export async function createContent(workspaceId: string, data: CreateContentData = {}) {
@@ -97,6 +99,7 @@ export async function createContent(workspaceId: string, data: CreateContentData
   }
 
   if (data.assigned_to) await assertAssigneeIsMember(workspaceId, data.assigned_to)
+  if (data.planned_at) assertNotPast(data.planned_at, 'planned date')
 
   const platforms = data.platforms?.length
     ? data.platforms
@@ -116,6 +119,7 @@ export async function createContent(workspaceId: string, data: CreateContentData
       assigned_to: data.assigned_to ?? null,
       campaign_id: data.campaign_id ?? null,
       media_urls: data.media_urls ?? [],
+      planned_at: data.planned_at ?? null,
     })
     .select()
     .single()
@@ -198,6 +202,12 @@ export async function updateContent(id: string, updates: Partial<Content>) {
 
   if (updates.assigned_to !== undefined && updates.assigned_to !== null && isManager) {
     await assertAssigneeIsMember(content.workspace_id, updates.assigned_to)
+  }
+
+  // Past-date protection: planned_at drives the Marketing Calendar, so it can
+  // never be moved to a strictly past date (today is allowed).
+  if (updates.planned_at !== undefined && updates.planned_at !== null) {
+    assertNotPast(updates.planned_at, 'planned date')
   }
 
   const safe = { ...updates }

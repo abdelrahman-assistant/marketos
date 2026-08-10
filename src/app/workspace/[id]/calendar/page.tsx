@@ -13,7 +13,7 @@ export default async function WorkspaceCalendarPage({ params }: PageProps) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-          Calendar
+          Marketing Calendar
         </h1>
         <CalendarShareButton workspaceId={id} />
       </div>

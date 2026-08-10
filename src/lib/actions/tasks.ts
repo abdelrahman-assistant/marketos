@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { hasPermission } from '@/lib/permissions'
+import { assertNotPast } from '@/lib/calendar/validation'
 
 export type TaskStatus = 'todo' | 'in_progress' | 'done'
 
@@ -101,6 +102,8 @@ export async function createTask(workspaceId: string, input: TaskInput): Promise
 
   await assertAssigneeIsMember(workspaceId, input.assignee_id)
 
+  if (input.due_date) assertNotPast(input.due_date, 'due date')
+
   const { data, error } = await supabase
     .from('tasks')
     .insert({
@@ -150,7 +153,10 @@ export async function updateTask(id: string, input: Partial<TaskInput>): Promise
   if (input.title !== undefined) updates.title = input.title.trim()
   if (input.description !== undefined) updates.description = input.description.trim()
   if (input.status !== undefined) updates.status = input.status
-  if (input.due_date !== undefined) updates.due_date = input.due_date || null
+  if (input.due_date !== undefined) {
+    if (input.due_date !== null) assertNotPast(input.due_date, 'due date')
+    updates.due_date = input.due_date || null
+  }
   if (input.assignee_id !== undefined) updates.assignee_id = input.assignee_id || null
 
   if (Object.keys(updates).length === 0) return task as TaskRow

@@ -1,0 +1,62 @@
+[
+  {
+    "name": "New Year's Day",
+    "date": "2026-01-01",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Kuwait National Day",
+    "date": "2026-02-25",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Kuwait Liberation Day",
+    "date": "2026-02-26",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Eid al-Fitr",
+    "date": "2026-03-20",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Fitr (day 2)",
+    "date": "2026-03-21",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Fitr (day 3)",
+    "date": "2026-03-22",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Adha",
+    "date": "2026-05-27",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Eid al-Adha (day 2)",
+    "date": "2026-05-28",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Eid al-Adha (day 3)",
+    "date": "2026-05-29",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Day of Arafah",
+    "date": "2026-05-26",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Islamic New Year",
+    "date": "2026-06-16",
+    "description": "Hijri New Year — public holiday"
+  },
+  {
+    "name": "Prophet's Birthday (Mawlid al-Nabi)",
+    "date": "2026-08-25",
+    "description": "Public holiday"
+  }
+]

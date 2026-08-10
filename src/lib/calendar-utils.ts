@@ -21,7 +21,12 @@ function luminance(hex: string) {
 
 export function eventTextColor(platform: string) {
   const color = getPlatformColor(platform)
-  return luminance(color) > 0.5 ? '#1a1a1a' : '#ffffff'
+  return contrastTextColor(color)
+}
+
+/** Picks black or white text for a given hex background color. */
+export function contrastTextColor(hex: string): string {
+  return luminance(hex) > 0.5 ? '#1a1a1a' : '#ffffff'
 }
 
 export function formatTime(date: string | null) {

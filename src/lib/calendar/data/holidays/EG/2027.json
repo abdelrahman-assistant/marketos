@@ -1,0 +1,92 @@
+[
+  {
+    "name": "New Year's Day",
+    "date": "2027-01-01",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Coptic Christmas",
+    "date": "2027-01-07",
+    "description": "Orthodox Christmas, public holiday"
+  },
+  {
+    "name": "Sinai Liberation Day",
+    "date": "2027-04-25",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Labour Day",
+    "date": "2027-05-01",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Revolution Day",
+    "date": "2027-06-30",
+    "description": "June 30 Revolution, public holiday"
+  },
+  {
+    "name": "Revolution Day 1952",
+    "date": "2027-07-23",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Armed Forces Day",
+    "date": "2027-10-06",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Victory Day",
+    "date": "2027-12-23",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Eid al-Fitr",
+    "date": "2027-03-10",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Fitr (day 2)",
+    "date": "2027-03-11",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Fitr (day 3)",
+    "date": "2027-03-12",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Fitr (day 4)",
+    "date": "2027-03-13",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Adha",
+    "date": "2027-05-17",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Eid al-Adha (day 2)",
+    "date": "2027-05-18",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Eid al-Adha (day 3)",
+    "date": "2027-05-19",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Day of Arafah",
+    "date": "2027-05-16",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Islamic New Year",
+    "date": "2027-06-07",
+    "description": "Hijri New Year — public holiday"
+  },
+  {
+    "name": "Prophet's Birthday (Mawlid al-Nabi)",
+    "date": "2027-08-16",
+    "description": "Public holiday"
+  }
+]

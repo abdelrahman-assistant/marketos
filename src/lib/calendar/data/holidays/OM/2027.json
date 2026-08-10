@@ -1,0 +1,62 @@
+[
+  {
+    "name": "New Year's Day",
+    "date": "2027-01-01",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Renaissance Day",
+    "date": "2027-07-23",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Oman National Day",
+    "date": "2027-11-18",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Eid al-Fitr",
+    "date": "2027-03-10",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Fitr (day 2)",
+    "date": "2027-03-11",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Fitr (day 3)",
+    "date": "2027-03-12",
+    "description": "End of Ramadan — public holiday"
+  },
+  {
+    "name": "Eid al-Adha",
+    "date": "2027-05-17",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Eid al-Adha (day 2)",
+    "date": "2027-05-18",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Eid al-Adha (day 3)",
+    "date": "2027-05-19",
+    "description": "Feast of the Sacrifice — public holiday"
+  },
+  {
+    "name": "Day of Arafah",
+    "date": "2027-05-16",
+    "description": "Public holiday"
+  },
+  {
+    "name": "Islamic New Year",
+    "date": "2027-06-07",
+    "description": "Hijri New Year — public holiday"
+  },
+  {
+    "name": "Prophet's Birthday (Mawlid al-Nabi)",
+    "date": "2027-08-16",
+    "description": "Public holiday"
+  }
+]

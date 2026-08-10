@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   ChevronLeft, ChevronRight, CalendarDays,
-  Clock, Plus, Image as ImageIcon, ChevronRight as ChevronRightIcon,
+  Clock, Plus, User, ChevronRight as ChevronRightIcon,
 } from 'lucide-react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
@@ -13,24 +12,23 @@ import interactionPlugin from '@fullcalendar/interaction'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ContentStatusBadge } from './content-library/ContentStatusBadge'
-import { PlatformIcon } from './PlatformIcon'
-import { QuickCreateModal } from './QuickCreateModal'
 import { CalendarEventContent } from './CalendarEventContent'
-import { CalendarPostDrawer, type CalendarPostDrawerActions } from './CalendarPostDrawer'
+import { QuickCreateModal } from './QuickCreateModal'
+import { EventTypeFilter, loadSavedVisibleTypes } from './calendar/EventTypeFilter'
+import { HolidaySelector, loadHolidayCountry } from './calendar/HolidaySelector'
+import { EventDetailsModal } from './calendar/EventDetailsModal'
+import { QuickCreatePopover } from './calendar/QuickCreatePopover'
 import { useToast } from '@/components/ui/Toast'
-import { getPlatformLabel } from './PlatformSelector'
-import {
-  getPlannedContent, updateContent, duplicateContent, softDeleteContent,
-} from '@/lib/actions/content'
-import { listPlanningItemsInRange, updatePlanningItem } from '@/lib/actions/planning'
-import { getPublishLogsByWorkspace } from '@/lib/actions/publishing'
-import { wsContentPath, wsPlanningPath } from '@/lib/workspace-paths'
-import { getWorkspaces } from '@/lib/actions/workspace'
-import { contentToEvent, planningToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
-import type { Content, PlanningItem, PublishLog, Workspace } from '@/types'
+import { getCalendarEvents, updateCalendarEvent } from '@/lib/actions/calendar'
+import { updateContent } from '@/lib/actions/content'
+import { updateTask } from '@/lib/actions/tasks'
+import { updatePlanningItem } from '@/lib/actions/planning'
+import { isPastDate } from '@/lib/calendar/validation'
+import { EVENT_TYPE_CONFIG, type CalendarEvent, type CalendarEventType } from '@/lib/calendar/types'
+import { contrastTextColor, formatTime, isSameDay } from '@/lib/calendar-utils'
 
 const VIEWS = ['month', 'week', 'day'] as const
-type ViewType = typeof VIEWS[number]
+type ViewType = (typeof VIEWS)[number]
 
 const viewConfig: Record<ViewType, string> = {
   month: 'dayGridMonth',
@@ -45,42 +43,51 @@ function defaultRange() {
   return { start: start.toISOString(), end: end.toISOString() }
 }
 
+function toFCEvent(event: CalendarEvent) {
+  return {
+    id: event.id,
+    title: event.title,
+    start: event.startDate,
+    end: event.endDate || undefined,
+    allDay: event.allDay,
+    backgroundColor: event.color,
+    borderColor: 'transparent',
+    textColor: contrastTextColor(event.color),
+    extendedProps: { calendarEvent: event },
+    classNames: event.type === 'holiday' ? ['holiday-event'] : [],
+  }
+}
+
 interface CalendarViewProps {
   workspaceId: string
 }
 
 export function CalendarView({ workspaceId }: CalendarViewProps) {
-  const router = useRouter()
   const calendarRef = useRef<FullCalendar>(null)
-  const [contents, setContents] = useState<Content[]>([])
-  const [planningItems, setPlanningItems] = useState<PlanningItem[]>([])
+  const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedContent, setSelectedContent] = useState<Content | null>(null)
-  const [publishing, setPublishing] = useState<string | null>(null)
-  const [duplicating, setDuplicating] = useState(false)
+  // Lazy init is safe: the calendar renders a skeleton until data loads, so
+  // persisted filter preferences never cause a hydration mismatch.
+  const [visibleTypes, setVisibleTypes] = useState<CalendarEventType[]>(loadSavedVisibleTypes)
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const [quickCreate, setQuickCreate] = useState<Date | null>(null)
+  const [quickCreateContent, setQuickCreateContent] = useState<Date | null>(null)
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
   const [viewDate, setViewDate] = useState<Date>(new Date())
-  const [publishLogs, setPublishLogs] = useState<Map<string, PublishLog>>(new Map())
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [view, setView] = useState<ViewType>('month')
   const { toast } = useToast()
 
-  const fetchContents = useCallback(async (start: string, end: string) => {
+  // Lazy init is safe here: the initial render is a skeleton, so there is no
+  // hydration mismatch when the stored holiday country differs on the client.
+  const [country, setCountry] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : loadHolidayCountry(),
+  )
+
+  const fetchEvents = useCallback(async (start: string, end: string, holidayCountry: string | null) => {
     try {
-      const [data, logs, planning] = await Promise.all([
-        getPlannedContent(workspaceId, start, end),
-        getPublishLogsByWorkspace(workspaceId),
-        listPlanningItemsInRange(workspaceId, start, end),
-      ])
-      setContents(data)
-      setPlanningItems(planning)
-      const logMap = new Map<string, PublishLog>()
-      for (const log of logs) {
-        if (!logMap.has(log.content_id)) logMap.set(log.content_id, log)
-      }
-      setPublishLogs(logMap)
+      const data = await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry })
+      setEvents(data)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load calendar')
@@ -90,12 +97,10 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   }, [workspaceId])
 
   useEffect(() => {
-    fetchContents(currentRange.start, currentRange.end)
-  }, [currentRange, fetchContents])
-
-  useEffect(() => {
-    getWorkspaces().then(setWorkspaces).catch(() => {})
-  }, [])
+    // Async fetch effect — state updates only resolve after the awaited action.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchEvents(currentRange.start, currentRange.end, country)
+  }, [currentRange, country, fetchEvents])
 
   const handleDatesSet = useCallback((arg: { start: Date; end: Date }) => {
     setCurrentRange({
@@ -110,100 +115,85 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   const goToday = () => calendarRef.current?.getApi()?.today()
 
   const handleDateClick = useCallback((arg: { date: Date }) => {
+    if (isPastDate(arg.date.toISOString())) return
     setQuickCreate(arg.date)
   }, [])
 
-  const handleEventClick = useCallback((arg: {
-    event: { extendedProps: { content?: Content; planningItem?: PlanningItem } }
-  }) => {
-    const planning = arg.event.extendedProps.planningItem
-    if (planning) {
-      if (planning.content_id) {
-        router.push(wsContentPath(workspaceId, planning.content_id))
-      } else {
-        router.push(wsPlanningPath(workspaceId, planning.document_id))
-      }
-      return
-    }
-    const content = arg.event.extendedProps.content
-    if (content) setSelectedContent(content)
-  }, [router, workspaceId])
+  const handleDayCellMount = useCallback((arg: { el: HTMLElement; date: Date; view: { type: string } }) => {
+    if (arg.view.type !== 'dayGridMonth') return
+    if (isPastDate(arg.date.toISOString())) return
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'fc-day-plus-button'
+    btn.setAttribute('aria-label', `Plan something on ${arg.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`)
+    btn.textContent = '+'
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      setQuickCreate(arg.date)
+    })
+    arg.el.querySelector('.fc-daygrid-day-frame')?.appendChild(btn)
+  }, [])
+
+  const handleEventClick = useCallback((arg: { event: { extendedProps: { calendarEvent?: CalendarEvent } } }) => {
+    const evt = arg.event.extendedProps?.calendarEvent
+    if (evt) setSelectedEvent(evt)
+  }, [])
 
   const handleEventDrop = useCallback(async (arg: any) => {
-    const eventId = arg.event.id
-    const newDate = arg.event.start
-    if (!newDate) return
+    const evt: CalendarEvent | undefined = arg.event.extendedProps?.calendarEvent
+    const newDate: Date | null = arg.event.start
+    if (!evt || !newDate) return
     const updated = newDate.toISOString()
-    const previous = arg.oldEvent?.start ? arg.oldEvent.start.toISOString() : null
+    const previous = arg.oldEvent?.start ? (arg.oldEvent.start as Date).toISOString() : null
 
-    // Planning placeholder — just reschedule the planned date
-    if (eventId.startsWith('planning:')) {
-      const planningId = eventId.slice('planning:'.length)
-      const existing = planningItems.find((p) => p.id === planningId)
-      if (existing?.planned_date === updated) {
-        arg.revert()
-        return
-      }
-      setPlanningItems((prev) =>
-        prev.map((p) => p.id === planningId ? { ...p, planned_date: updated } : p),
-      )
-      try {
-        await updatePlanningItem(planningId, { planned_date: updated })
-        toast('success', 'Planned date moved')
-      } catch {
-        arg.revert()
-        toast('error', 'Failed to save new date')
-        fetchContents(currentRange.start, currentRange.end)
-      }
-      return
-    }
-
-    const contentId = eventId
-    const existing = contents.find((c) => c.id === contentId)
-    if (existing?.planned_at === updated) {
+    if (previous === updated) {
       arg.revert()
       return
     }
 
-    setContents((prev) =>
-      prev.map((c) => c.id === contentId ? { ...c, planned_at: updated } : c),
-    )
+    const readOnly = evt.type === 'holiday' || evt.type === 'campaign' || evt.type === 'strategy'
+    if (readOnly) {
+      arg.revert()
+      toast('error', 'This event cannot be moved')
+      return
+    }
+
+    // Client-side past-date protection (today is allowed).
+    if (isPastDate(updated)) {
+      arg.revert()
+      toast('error', 'Cannot move to past date')
+      return
+    }
+
+    setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, startDate: updated } : e)))
 
     try {
-      await updateContent(contentId, { planned_at: updated })
-      const movedLabel = new Date(updated).toLocaleDateString('en-US', {
-        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-      })
-      toast('success', `Post moved to ${movedLabel}`, previous ? {
-        label: 'Undo',
-        onClick: async () => {
-          try {
-            await updateContent(contentId, { planned_at: previous })
-            setContents((prev) =>
-              prev.map((c) => c.id === contentId ? { ...c, planned_at: previous } : c),
-            )
-            toast('success', 'Moved back')
-          } catch {
-            toast('error', 'Failed to undo')
-          }
-        },
-      } : undefined)
-    } catch {
+      switch (evt.type) {
+        case 'content':
+          await updateContent(evt.sourceId!, { planned_at: updated })
+          break
+        case 'task':
+          await updateTask(evt.sourceId!, { due_date: updated })
+          break
+        case 'planning':
+          await updatePlanningItem(evt.sourceId!, { planned_date: updated })
+          break
+        case 'meeting':
+        case 'custom':
+          await updateCalendarEvent(evt.sourceId!, { startDate: updated })
+          break
+        default:
+          break
+      }
+      toast('success', 'Event moved')
+    } catch (err) {
       arg.revert()
-      toast('error', 'Failed to save new date')
-      fetchContents(currentRange.start, currentRange.end)
+      setEvents((prev) =>
+        prev.map((e) => (e.id === evt.id ? { ...e, startDate: previous || e.startDate } : e)),
+      )
+      toast('error', err instanceof Error ? err.message : 'Failed to save new date')
     }
-  }, [contents, planningItems, fetchContents, currentRange, toast])
-
-  const refreshFCEvent = useCallback((content: Content) => {
-    const api = calendarRef.current?.getApi()
-    if (!api) return
-    const existing = api.getEventById(content.id)
-    if (existing) existing.remove()
-    if (content.planned_at) {
-      api.addEvent(contentToEvent(content))
-    }
-  }, [])
+  }, [toast])
 
   const switchView = useCallback((v: ViewType) => {
     setView(v)
@@ -213,101 +203,12 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
     requestAnimationFrame(() => api.updateSize())
   }, [])
 
-  const handleMarkReady = useCallback(async (content: Content) => {
-    setPublishing(content.id)
-    try {
-      await updateContent(content.id, {
-        status: 'ready',
-        published_at: new Date().toISOString(),
-      })
-      const updated = { ...content, status: 'ready' as const, published_at: new Date().toISOString() }
-      setContents((prev) =>
-        prev.map((c) => c.id === content.id ? updated : c),
-      )
-      setSelectedContent(updated)
-      refreshFCEvent(updated)
-      router.refresh()
-      toast('success', 'Marked as ready')
-    } catch {
-      toast('error', 'Failed to mark as ready')
-    } finally {
-      setPublishing(null)
-    }
-  }, [refreshFCEvent, router, toast])
+  const visibleEvents = events.filter((e) => visibleTypes.includes(e.type))
 
-  const handleDuplicate = useCallback(async () => {
-    if (!selectedContent) return
-    setDuplicating(true)
-    try {
-      await duplicateContent(selectedContent.id)
-      toast('success', 'Post duplicated')
-      fetchContents(currentRange.start, currentRange.end)
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to duplicate post')
-    } finally {
-      setDuplicating(false)
-    }
-  }, [selectedContent, fetchContents, currentRange, toast])
-
-  const handleDelete = useCallback(async () => {
-    if (!selectedContent) return
-    try {
-      await softDeleteContent(selectedContent.id)
-      setContents((prev) => prev.filter((c) => c.id !== selectedContent.id))
-      setSelectedContent(null)
-      toast('success', 'Post deleted')
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to delete post')
-    }
-  }, [selectedContent, toast])
-
-  function getPublishStatus(contentId: string) {
-    return publishLogs.get(contentId)?.status || null
-  }
-
-  function eventClassNames(arg: { event: { id: string } }) {
-    const status = getPublishStatus(arg.event.id)
-    if (status === 'published') return ['publish-status-published']
-    if (status === 'failed') return ['publish-status-failed']
-    if (status === 'publishing' || status === 'queued') return ['publish-status-queued']
-    return []
-  }
-
-  const handleMoved = useCallback((content: Content) => {
-    setContents((prev) => prev.map((c) => c.id === content.id ? content : c))
-    setSelectedContent(content)
-    refreshFCEvent(content)
-  }, [refreshFCEvent])
-
-  const drawerActions: CalendarPostDrawerActions | undefined = {
-    onEdit: () => {
-      if (selectedContent) router.push(wsContentPath(workspaceId, selectedContent.id))
-    },
-    onMarkReady: handleMarkReady,
-    markingReady: !!publishing,
-    onDuplicate: handleDuplicate,
-    duplicating,
-    onDelete: handleDelete,
-  }
-
-  const selectedWorkspaceName = selectedContent
-    ? workspaces.find((w) => w.id === selectedContent.workspace_id)?.name || null
-    : null
-
-  const scheduledCount = contents.filter((c) => c.status === 'approved').length
-  const publishedCount = contents.filter((c) => c.status === 'ready').length
-  const draftCount = contents.filter((c) => c.status === 'draft').length
-  const plannedCount = planningItems.length
-  const events = [...contents.map(contentToEvent), ...planningItems.map(planningToEvent)]
-
-  const dayContents = view === 'day'
-    ? contents
-        .filter((c) => isSameDay(c.planned_at, viewDate))
-        .sort((a, b) => (a.planned_at || '').localeCompare(b.planned_at || ''))
-    : []
-
-  const dayPlanningItems = view === 'day'
-    ? planningItems.filter((p) => isSameDay(p.planned_date, viewDate))
+  const dayEvents = view === 'day'
+    ? visibleEvents
+        .filter((e) => isSameDay(e.startDate, viewDate))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
     : []
 
   const agendaTitle = viewDate.toLocaleDateString('en-US', {
@@ -315,6 +216,11 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
   })
 
   const isDayView = view === 'day'
+
+  const typeCounts = visibleEvents.reduce<Partial<Record<CalendarEventType, number>>>((acc, e) => {
+    acc[e.type] = (acc[e.type] || 0) + 1
+    return acc
+  }, {})
 
   if (loading) {
     return (
@@ -334,7 +240,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
           onClick={() => {
             setLoading(true)
             setError(null)
-            fetchContents(currentRange.start, currentRange.end)
+            fetchEvents(currentRange.start, currentRange.end, country)
           }}
         >
           Retry
@@ -345,7 +251,7 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div className="flex items-center gap-2">
           <button
             onClick={goPrev}
@@ -378,7 +284,9 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <EventTypeFilter value={visibleTypes} onChange={setVisibleTypes} />
+          <HolidaySelector country={country} onChange={setCountry} />
           <Button variant="ghost" onClick={goToday} aria-label="Go to today">
             <CalendarDays className="h-4 w-4" />
             Today
@@ -386,26 +294,21 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-4 mb-5 text-xs text-[var(--color-text-muted)]">
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[var(--color-info)]" />
-          {scheduledCount} scheduled
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[var(--color-primary)]" />
-          {publishedCount} published
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[var(--color-text-muted)]" />
-          {draftCount} drafts
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full border border-dashed border-[var(--color-text-muted)] bg-transparent" />
-          {plannedCount} planned
-        </span>
-      </div>
+      {Object.keys(typeCounts).length > 0 && (
+        <div className="flex flex-wrap items-center gap-4 mb-5 text-xs text-[var(--color-text-muted)]">
+          {(Object.keys(typeCounts) as CalendarEventType[]).map((type) => {
+            const config = EVENT_TYPE_CONFIG[type]
+            return (
+              <span key={type} className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: config.color }} />
+                {config.label} · {typeCounts[type]}
+              </span>
+            )
+          })}
+        </div>
+      )}
 
-      {contents.length === 0 && (
+      {visibleEvents.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 px-6 text-center bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-surface)] rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] mb-5">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[var(--radius-xl)] bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-primary)]/20">
             <CalendarDays className="h-8 w-8 text-[var(--color-primary)]" />
@@ -414,11 +317,11 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             Nothing planned yet
           </h3>
           <p className="text-sm text-[var(--color-text-muted)] max-w-sm mb-6">
-            Click any day to create your first post
+            Click any day to plan your first post or task
           </p>
           <Button className="h-11 px-6" onClick={() => setQuickCreate(new Date())}>
             <Plus className="h-5 w-5" />
-            Create Post
+            Plan something
           </Button>
         </div>
       )}
@@ -429,103 +332,78 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             <div>
               <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{agendaTitle}</h2>
               <p className="text-xs text-[var(--color-text-muted)]">
-                {dayContents.length} post{dayContents.length === 1 ? '' : 's'} planned
-                {dayPlanningItems.length > 0 ? ` · ${dayPlanningItems.length} planned` : ''}
+                {dayEvents.length} event{dayEvents.length === 1 ? '' : 's'} planned
               </p>
             </div>
             <Button variant="secondary" onClick={() => setQuickCreate(viewDate)}>
               <Plus className="h-4 w-4" />
-              Add post
+              Add event
             </Button>
           </div>
 
           <div className="flex flex-col gap-3">
-            {dayContents.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setSelectedContent(c)}
-                className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
-              >
-                {c.media_urls?.[0] ? (
-                  <div className="h-20 w-20 rounded-[var(--radius-md)] overflow-hidden shrink-0 bg-[var(--color-surface-secondary)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={c.media_urls[0]} alt="" className="h-full w-full object-cover" />
+            {dayEvents.map((evt) => {
+              const config = EVENT_TYPE_CONFIG[evt.type]
+              const Icon = config.icon
+              return (
+                <button
+                  key={evt.id}
+                  onClick={() => setSelectedEvent(evt)}
+                  className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
+                >
+                  <div
+                    className="h-12 w-12 rounded-[var(--radius-md)] flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: `${evt.color}1a` }}
+                  >
+                    <Icon className="h-5 w-5" style={{ color: evt.color }} />
                   </div>
-                ) : (
-                  <div className="h-20 w-20 rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] flex items-center justify-center shrink-0">
-                    <ImageIcon className="h-7 w-7 text-[var(--color-text-muted)]" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
-                      <PlatformIcon platform={c.platform} className="h-3.5 w-3.5" />
-                      {getPlatformLabel(c.platform)}
-                    </span>
-                    <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                      <Clock className="h-3 w-3" />
-                      {formatTime(c.planned_at)}
-                    </span>
-                    <span className="ml-auto">
-                      <ContentStatusBadge status={c.status} />
-                    </span>
-                  </div>
-                  <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
-                    {c.title || c.caption || 'Untitled'}
-                  </p>
-                  {c.caption && (
-                    <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
-                      {c.caption}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span
+                        className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide"
+                        style={{ color: evt.color }}
+                      >
+                        {config.label}
+                      </span>
+                      {!evt.allDay && (
+                        <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                          <Clock className="h-3 w-3" />
+                          {formatTime(evt.startDate)}
+                        </span>
+                      )}
+                      {evt.status && (
+                        <span className="ml-auto">
+                          <ContentStatusBadge status={evt.status as any} />
+                        </span>
+                      )}
+                      {evt.assignee && (
+                        <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                          <User className="h-3 w-3" />
+                          {evt.assignee.name}
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
+                      {evt.title}
                     </p>
-                  )}
-                </div>
-                <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
-              </button>
-            ))}
-
-            {dayPlanningItems.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => router.push(p.content_id ? wsContentPath(workspaceId, p.content_id) : wsPlanningPath(workspaceId, p.document_id))}
-                className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-dashed border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
-              >
-                <div className="h-20 w-20 rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] flex items-center justify-center shrink-0">
-                  <CalendarDays className="h-7 w-7 text-[var(--color-text-muted)]" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
-                      <PlatformIcon platform={p.platform} className="h-3.5 w-3.5" />
-                      {getPlatformLabel(p.platform)}
-                    </span>
-                    <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                      <Clock className="h-3 w-3" />
-                      {formatTime(p.planned_date)}
-                    </span>
-                    <span className="ml-auto rounded-full bg-[var(--color-text-muted)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
-                      Planned
-                    </span>
+                    {evt.description && (
+                      <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
+                        {evt.description}
+                      </p>
+                    )}
                   </div>
-                  <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
-                    {p.topic || 'Planned post'}
-                  </p>
-                  {p.notes && (
-                    <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
-                      {p.notes}
-                    </p>
-                  )}
-                </div>
-                <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
-              </button>
-            ))}
+                  <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
+                </button>
+              )
+            })}
 
-            {dayContents.length === 0 && dayPlanningItems.length === 0 && (
+            {dayEvents.length === 0 && (
               <button
                 onClick={() => setQuickCreate(viewDate)}
                 className="flex flex-col items-center justify-center py-12 px-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-sm text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] transition-colors cursor-pointer"
               >
                 <Plus className="h-6 w-6 mb-2" />
-                Nothing planned — click to create a post
+                Nothing planned — click to plan something
               </button>
             )}
           </div>
@@ -537,51 +415,18 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
             plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
             initialView="dayGridMonth"
             headerToolbar={false}
-            events={events as any}
+            events={visibleEvents.map(toFCEvent) as any}
             datesSet={handleDatesSet as any}
             dateClick={handleDateClick as any}
+            dayCellDidMount={handleDayCellMount as any}
             eventClick={handleEventClick as any}
             eventDrop={handleEventDrop as any}
-            eventContent={(arg) => {
-              const planning = arg.event.extendedProps?.planningItem
-              if (planning) {
-                return (
-                  <CalendarEventContent
-                    content={{
-                      id: planning.id,
-                      workspace_id: planning.workspace_id,
-                      title: planning.topic || 'Planned post',
-                      caption: planning.notes ?? '',
-                      platform: planning.platform as Content['platform'],
-                      platforms: [],
-                      status: 'draft',
-                      campaign_id: null,
-                      media_urls: [],
-                      scheduled_at: planning.planned_date,
-                      planned_at: planning.planned_date,
-                      published_at: null,
-                      assigned_to: null,
-                      reviewer_id: null,
-                      review_notes: null,
-                      submitted_for_review_at: null,
-                      approved_by: null,
-                      approved_at: null,
-                      created_at: planning.created_at,
-                      updated_at: planning.updated_at,
-                      deleted_at: null,
-                    }}
-                    viewType={arg.view.type}
-                  />
-                )
-              }
-              return (
-                <CalendarEventContent
-                  content={arg.event.extendedProps?.content}
-                  viewType={arg.view.type}
-                />
-              )
-            }}
-            eventClassNames={eventClassNames as any}
+            eventContent={(arg) => (
+              <CalendarEventContent
+                event={arg.event.extendedProps?.calendarEvent}
+                viewType={arg.view.type}
+              />
+            )}
             editable={true}
             eventDragMinDistance={10}
             height="auto"
@@ -602,51 +447,70 @@ export function CalendarView({ workspaceId }: CalendarViewProps) {
         </div>
       )}
 
-      {selectedContent && (
-        <CalendarPostDrawer
-          key={selectedContent.id}
-          content={selectedContent}
-          onClose={() => setSelectedContent(null)}
-          workspaceName={selectedWorkspaceName}
-          publishLog={publishLogs.get(selectedContent.id) || null}
-          onMoved={handleMoved}
-          actions={drawerActions}
+      {selectedEvent && (
+        <EventDetailsModal
+          event={selectedEvent}
+          workspaceId={workspaceId}
+          onClose={() => setSelectedEvent(null)}
         />
       )}
 
       {quickCreate && (
+        <QuickCreatePopover
+          date={quickCreate}
+          workspaceId={workspaceId}
+          onClose={() => setQuickCreate(null)}
+          onAddContent={(d) => {
+            setQuickCreateContent(d)
+            setQuickCreate(null)
+          }}
+          onCreated={() => fetchEvents(currentRange.start, currentRange.end, country)}
+        />
+      )}
+
+      {quickCreateContent && (
         <QuickCreateModal
           open
           workspaceId={workspaceId}
-          onClose={() => setQuickCreate(null)}
-          onCreated={() => fetchContents(currentRange.start, currentRange.end)}
+          initialDate={quickCreateContent}
+          onClose={() => setQuickCreateContent(null)}
+          onCreated={() => fetchEvents(currentRange.start, currentRange.end, country)}
         />
       )}
 
       <style>{`
-        .publish-status-published .fc-event-title::after {
-          content: ' ✓';
-          color: var(--color-success);
-          font-size: 0.7em;
+        .fc-daygrid-day-frame {
+          position: relative;
         }
-        .publish-status-failed .fc-event-title::after {
-          content: ' ✗';
-          color: var(--color-danger);
-          font-size: 0.7em;
+        .fc-day-plus-button {
+          position: absolute;
+          top: 4px;
+          right: 4px;
+          z-index: 5;
+          width: 20px;
+          height: 20px;
+          border-radius: 9999px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: var(--color-primary);
+          color: #fff;
+          border: none;
+          font-size: 14px;
+          line-height: 1;
+          padding: 0;
+          cursor: pointer;
+          box-shadow: var(--shadow-sm);
+          opacity: 0;
+          transition: opacity 0.15s ease;
         }
-        .publish-status-queued .fc-event-title::after {
-          content: ' ⟳';
-          color: var(--color-warning);
-          font-size: 0.7em;
+        .fc-daygrid-day:hover .fc-day-plus-button,
+        .fc-day-plus-button:focus-visible {
+          opacity: 1;
         }
-        .planning-placeholder {
-          opacity: 0.85;
-          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-        }
-        .planning-placeholder .fc-event-title::after {
-          content: ' (planned)';
-          font-size: 0.75em;
-          opacity: 0.8;
+        .holiday-event {
+          opacity: 0.9;
+          box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.4);
         }
       `}</style>
     </>

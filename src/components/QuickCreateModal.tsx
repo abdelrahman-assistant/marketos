@@ -16,11 +16,13 @@ interface QuickCreateModalProps {
   onClose: () => void
   workspaceId: string
   onCreated: () => void
+  /** Prefills planned_at on the created content (calendar quick-create). */
+  initialDate?: Date | null
 }
 
 const PLATFORMS: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
 
-export function QuickCreateModal({ open, onClose, workspaceId, onCreated }: QuickCreateModalProps) {
+export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initialDate }: QuickCreateModalProps) {
   const router = useRouter()
   const { toast } = useToast()
   const [platform, setPlatform] = useState<Content['platform']>('instagram')
@@ -35,6 +37,8 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated }: Quic
     }
   }, [open])
 
+  const plannedIso = initialDate ? new Date(initialDate).toISOString() : null
+
   const handleSchedule = async () => {
     setSaving(true)
     try {
@@ -42,6 +46,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated }: Quic
         platforms: [platform],
         title,
         status: 'draft',
+        planned_at: plannedIso,
       })
       toast('success', 'Post created as draft')
       onCreated()
@@ -59,6 +64,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated }: Quic
       const content = await createContent(workspaceId, {
         platforms: [platform],
         title,
+        planned_at: plannedIso,
       })
       onClose()
       router.push(wsContentPath(workspaceId, content.id))
