@@ -47,23 +47,26 @@ export async function publicCalendarMetadata(slug: string, basePath: string): Pr
 }
 
 export async function PublicCalendarView({ slug, basePath }: { slug: string; basePath: string }) {
-  const link = await getShareLinkBySlug(slug)
+  const [link, platformName] = await Promise.all([getShareLinkBySlug(slug), getPlatformName()])
 
   if (!link) {
     notFound()
   }
 
+  // Wide deterministic initial window around today (past 2 months through the
+  // next 13 months) so the initially visible month always shows the shared
+  // calendar's data. Narrow "current month only" ranges made a perfectly
+  // populated calendar look empty whenever events sat a few months out.
   const now = new Date()
-  const monthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString()
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 2, 1).toISOString()
-  const [initialContent, brand] = await Promise.all([
-    getPublicContent(link.workspace_id, monthStart, monthEnd),
+  const initialStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString()
+  const initialEnd = new Date(now.getTime() + 400 * 24 * 60 * 60 * 1000).toISOString()
+  const [brand, initialContent] = await Promise.all([
     getPublicWorkspaceBrand(link.workspace_id),
+    getPublicContent(link.workspace_id, initialStart, initialEnd),
   ])
 
   const workspaceName = link.workspaces?.name || 'Content Calendar'
   const displayName = brand?.brand_name || workspaceName
-  const platformName = await getPlatformName()
   const refParam = `?ref=${link.workspace_id}`
   const canonicalUrl = `${getAppUrl()}${basePath}/${slug}`
 
@@ -89,6 +92,8 @@ export async function PublicCalendarView({ slug, basePath }: { slug: string; bas
       <PublicCalendarClient
         slug={slug}
         initialContent={initialContent}
+        initialStart={initialStart}
+        initialEnd={initialEnd}
         workspaceName={displayName}
         brandLogoUrl={brand?.logo_url || null}
         registerUrl={`/register${refParam}`}

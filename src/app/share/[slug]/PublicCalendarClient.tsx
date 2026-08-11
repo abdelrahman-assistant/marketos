@@ -4,7 +4,7 @@ import { useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import {
   ChevronLeft, ChevronRight, CalendarDays, Sun, Moon, Sparkles,
-  Clock, Image as ImageIcon, ChevronRight as ChevronRightIcon,
+  Clock, Image as ImageIcon, ChevronRight as ChevronRightIcon, RefreshCw, AlertTriangle,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useMounted } from '@/lib/hooks/useMounted'
@@ -31,9 +31,21 @@ const viewConfig: Record<ViewType, string> = {
   day: 'timeGridDay',
 }
 
+/** Merge fetches by id so navigating back/forward never drops already-loaded events. */
+function mergeById(prev: Content[], next: Content[]): Content[] {
+  const map = new Map<string, Content>()
+  for (const c of prev) map.set(c.id, c)
+  for (const c of next) map.set(c.id, c)
+  return [...map.values()].sort((a, b) => (a.planned_at || '').localeCompare(b.planned_at || ''))
+}
+
 interface PublicCalendarClientProps {
   slug: string
   initialContent: Content[]
+  /** Date range already covered by the server-rendered initialContent. The client
+   *  skips refetching until the user navigates outside this window. */
+  initialStart: string
+  initialEnd: string
   workspaceName: string
   brandLogoUrl?: string | null
   registerUrl: string
@@ -42,6 +54,8 @@ interface PublicCalendarClientProps {
 export function PublicCalendarClient({
   slug,
   initialContent,
+  initialStart,
+  initialEnd,
   workspaceName,
   brandLogoUrl,
   registerUrl,
@@ -55,26 +69,47 @@ export function PublicCalendarClient({
   const [view, setView] = useState<ViewType>('month')
   const [viewDate, setViewDate] = useState<Date>(new Date())
   const [viewTitle, setViewTitle] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const lastFetchedRange = useRef<{ start: string; end: string } | null>(null)
 
-  const handleDatesSet = useCallback(async (arg: DatesSetArg) => {
-    setViewDate(arg.start)
-    setViewTitle(arg.view.title)
-    const start = arg.start.toISOString()
-    const end = arg.end.toISOString()
+  const fetchRange = useCallback(async (start: string, end: string) => {
+    lastFetchedRange.current = { start, end }
+    setLoading(true)
+    setLoadError(false)
     try {
       const res = await fetch('/api/public-content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slug, start, end }),
       })
-      if (res.ok) {
-        const data = await res.json()
-        setContents(data)
-      }
+      if (!res.ok) throw new Error('Failed to load calendar events')
+      const data = (await res.json()) as Content[]
+      setContents((prev) => mergeById(prev, data))
     } catch {
-      // silently fail — calendar keeps showing previous data
+      setLoadError(true)
+    } finally {
+      setLoading(false)
     }
   }, [slug])
+
+  const handleDatesSet = useCallback(
+    async (arg: DatesSetArg) => {
+      setViewDate(arg.start)
+      setViewTitle(arg.view.title)
+      const start = arg.start.toISOString()
+      const end = arg.end.toISOString()
+      // Server already provided this range on load — never re-request it.
+      if (start >= initialStart && end <= initialEnd) return
+      await fetchRange(start, end)
+    },
+    [initialStart, initialEnd, fetchRange],
+  )
+
+  const handleRetry = useCallback(() => {
+    const range = lastFetchedRange.current
+    if (range) fetchRange(range.start, range.end)
+  }, [fetchRange])
 
   const goPrev = () => calendarRef.current?.getApi()?.prev()
   const goNext = () => calendarRef.current?.getApi()?.next()
@@ -95,13 +130,15 @@ export function PublicCalendarClient({
 
   const dayContents = isDayView
     ? contents
-        .filter((c) => isSameDay(c.scheduled_at, viewDate))
-        .sort((a, b) => (a.scheduled_at || '').localeCompare(b.scheduled_at || ''))
+        .filter((c) => isSameDay(c.planned_at, viewDate))
+        .sort((a, b) => (a.planned_at || '').localeCompare(b.planned_at || ''))
     : []
 
   const agendaTitle = viewDate.toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric',
   })
+
+  const isEmpty = contents.length === 0 && !loading && !loadError
 
   return (
     <div className="min-h-screen pb-36">
@@ -209,7 +246,32 @@ export function PublicCalendarClient({
             </div>
           </div>
 
-          {contents.length === 0 && (
+          {loadError && (
+            <div className="mb-5 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/5 px-6 py-6 text-center">
+              <AlertTriangle className="h-6 w-6 text-[var(--color-danger)]" />
+              <div>
+                <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                  Unable to load this calendar
+                </p>
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  Events could not be refreshed for this period. Your previously loaded events are still shown.
+                </p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={handleRetry} className="gap-1.5">
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </Button>
+            </div>
+          )}
+
+          {loading && (
+            <div className="mb-5 flex items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-4 text-sm text-[var(--color-text-secondary)]">
+              <RefreshCw className="h-4 w-4 animate-spin text-[var(--color-primary)]" />
+              Loading events…
+            </div>
+          )}
+
+          {isEmpty && (
             <div className="flex flex-col items-center justify-center py-12 px-6 text-center bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-surface)] rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] mb-5">
               <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-[var(--radius-xl)] bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-primary)]/20">
                 <CalendarDays className="h-8 w-8 text-[var(--color-primary)]" />
@@ -257,7 +319,7 @@ export function PublicCalendarClient({
                         </span>
                         <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
                           <Clock className="h-3 w-3" />
-                          {formatTime(c.scheduled_at)}
+                          {formatTime(c.planned_at)}
                         </span>
                       </div>
                       <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
