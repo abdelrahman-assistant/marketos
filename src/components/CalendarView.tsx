@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ContentStatusBadge } from './content-library/ContentStatusBadge'
 import { CalendarEventContent } from './CalendarEventContent'
+import { PlatformTile } from './platform-icons'
 import { QuickCreateModal } from './QuickCreateModal'
 import { EventTypeFilter, loadSavedVisibleTypes } from './calendar/EventTypeFilter'
 import { HolidaySelector, loadHolidayCountry } from './calendar/HolidaySelector'
@@ -158,6 +159,7 @@ function ControlSection({
 
 export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) {
   const calendarRef = useRef<FullCalendar>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -206,15 +208,23 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     typeof window === 'undefined' ? null : loadHolidayCountry(),
   )
 
+  // Monotonic guard so overlapping fetches (mount default-range vs the range
+  // FullCalendar reports via datesSet, or day-view walks) can never let a
+  // stale response overwrite a fresher one.
+  const fetchSeq = useRef(0)
+
   const fetchEvents = useCallback(async (start: string, end: string, holidayCountry: string | null) => {
+    const seq = ++fetchSeq.current
     try {
       const data = await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry })
+      if (seq !== fetchSeq.current) return
       setEvents(data)
       setError(null)
     } catch (err) {
+      if (seq !== fetchSeq.current) return
       setError(err instanceof Error ? err.message : 'Failed to load calendar')
     } finally {
-      setLoading(false)
+      if (seq === fetchSeq.current) setLoading(false)
     }
   }, [workspaceId])
 
@@ -238,6 +248,32 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchEvents(monthStart.toISOString(), monthEnd.toISOString(), country)
   }, [view, viewDate, currentRange, fetchEvents, country])
+
+  // ResizeObserver: keep FullCalendar in sync with container width changes
+  // (e.g., sidebar collapse/expand, browser zoom, viewport resize). The grid
+  // wrapper only exists once events load and while the FC grid is mounted
+  // (not the day list), so re-attach whenever `loading`/`view` change.
+  useEffect(() => {
+    const el = gridRef.current
+    if (!el) return
+    let raf = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        calendarRef.current?.getApi()?.updateSize()
+      })
+    })
+    observer.observe(el)
+    // Measure once the grid has mounted so the first layout matches the
+    // container (important after hydration flips the sidebar width).
+    raf = requestAnimationFrame(() => {
+      calendarRef.current?.getApi()?.updateSize()
+    })
+    return () => {
+      cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
+  }, [loading, view])
 
   // "↑ Earlier" hint: the time grid starts at 08:00 (scrollTime); show a
   // label at the top while the user is at the initial scroll position.
@@ -732,60 +768,71 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
 
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <div className="flex flex-col gap-3 pb-4">
-                  {dayEvents.map((evt) => {
-                    const config = EVENT_TYPE_CONFIG[evt.type]
-                    const Icon = config.icon
-                    return (
-                      <button
-                        key={evt.id}
-                        onClick={() => setSelectedEvent(evt)}
-                        className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
-                      >
-                        <div
-                          className="h-12 w-12 rounded-[var(--radius-md)] flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: `${evt.color}1a` }}
-                        >
-                          <Icon className="h-5 w-5" style={{ color: evt.color }} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span
-                              className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide"
-                              style={{ color: evt.color }}
-                            >
-                              {config.label}
-                            </span>
-                            {!evt.allDay && (
-                              <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                                <Clock className="h-3 w-3" />
-                                {formatTime(evt.startDate)}
-                              </span>
-                            )}
-                            {evt.status && (
-                              <span className="ml-auto">
-                                <ContentStatusBadge status={evt.status as any} />
-                              </span>
-                            )}
-                            {evt.assignee && (
-                              <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                                <User className="h-3 w-3" />
-                                {evt.assignee.name}
-                              </span>
-                            )}
-                          </div>
-                          <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
-                            {evt.title}
-                          </p>
-                          {evt.description && (
-                            <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
-                              {evt.description}
-                            </p>
-                          )}
-                        </div>
-                        <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
-                      </button>
-                    )
-                  })}
+                   {dayEvents.map((evt) => {
+                     const config = EVENT_TYPE_CONFIG[evt.type]
+                     const Icon = config.icon
+                     const platforms = evt.type === 'content' && evt.platforms?.length ? evt.platforms : null
+                     return (
+                       <button
+                         key={evt.id}
+                         onClick={() => setSelectedEvent(evt)}
+                         className="group flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)] transition-all duration-150 text-left cursor-pointer"
+                       >
+                         <div
+                           className="h-12 w-12 rounded-[var(--radius-md)] flex items-center justify-center shrink-0"
+                           style={{ backgroundColor: `${evt.color}1a` }}
+                         >
+                           <Icon className="h-5 w-5" style={{ color: evt.color }} />
+                         </div>
+                         <div className="min-w-0 flex-1">
+                           <div className="flex items-center gap-2 mb-1">
+                             <span
+                               className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide"
+                               style={{ color: evt.color }}
+                             >
+                               {config.label}
+                             </span>
+                             {!evt.allDay && (
+                               <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                                 <Clock className="h-3 w-3" />
+                                 {formatTime(evt.startDate)}
+                               </span>
+                             )}
+                             {evt.status && (
+                               <span className="ml-auto">
+                                 <ContentStatusBadge status={evt.status as any} />
+                               </span>
+                             )}
+                             {evt.assignee && (
+                               <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
+                                 <User className="h-3 w-3" />
+                                 {evt.assignee.name}
+                               </span>
+                             )}
+                           </div>
+                           {platforms && (
+                             <div className="flex items-center gap-1 mb-1">
+                               {platforms.slice(0, 4).map((p) => (
+                                 <PlatformTile key={p} platform={p} className="h-4 w-4 rounded-[4px]" />
+                               ))}
+                               {platforms.length > 4 && (
+                                 <span className="text-[10px] font-medium text-[var(--color-text-muted)]">+{platforms.length - 4}</span>
+                               )}
+                             </div>
+                           )}
+                           <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
+                             {evt.title}
+                           </p>
+                           {evt.description && (
+                             <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
+                               {evt.description}
+                             </p>
+                           )}
+                         </div>
+                         <ChevronRightIcon className="h-4 w-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-primary)] transition-colors shrink-0" />
+                       </button>
+                     )
+                   })}
 
                   {dayEvents.length === 0 && (
                     <button
@@ -800,7 +847,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               </div>
             </>
           ) : (
-            <div className="relative min-h-[480px] min-w-0 flex-1">
+            <div className="relative min-h-[480px] min-w-0 flex-1" ref={gridRef}>
               <FullCalendar
                 ref={calendarRef}
                 plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
@@ -861,6 +908,9 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                       workspaceId={workspaceId}
                       onSaved={() => {
                         setInlineAdd(null)
+                        // Event handler (not render); fetchEvents' closure
+                        // reads fetchSeq for latest-wins ordering.
+                        // eslint-disable-next-line react-hooks/refs
                         fetchEvents(currentRange.start, currentRange.end, country)
                       }}
                       onCancel={() => setInlineAdd(null)}

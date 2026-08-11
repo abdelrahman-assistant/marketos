@@ -14,6 +14,8 @@ export interface LegacyCalendarContent {
   planned_at?: string | null
   scheduled_at?: string | null
   status?: string
+  platform?: string | null
+  platforms?: string[]
 }
 
 interface CalendarEventContentProps {
@@ -51,51 +53,26 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
             <TypeIcon className="h-3 w-3 shrink-0" />
             {config.shortLabel}
           </span>
-          {!evt.allDay && (
-            <span
-              className="px-1.5 py-0.5 rounded text-[9px] font-bold tabular-nums shrink-0"
-              style={{
-                backgroundColor: `color-mix(in srgb, ${evt.color} 32%, transparent)`,
-                color: `color-mix(in srgb, ${evt.color} 5%, #ffffff)`,
-              }}
-            >
-              {time}
-            </span>
-          )}
+          <div className="flex items-center gap-0.5 shrink-0">
+            {!evt.allDay && (
+              <span className="text-[9px] font-bold tabular-nums">{time}</span>
+            )}
+            {platforms && (
+              <div className="flex items-center gap-0.5 ml-1">
+                {platforms.slice(0, 3).map((p) => (
+                  <PlatformTile key={p} platform={p} className="h-3.5 w-3.5 rounded-[4px]" />
+                ))}
+                {platforms.length > 3 && (
+                  <span className="text-[9px] font-bold text-[var(--color-text-muted)]">+{platforms.length - 3}</span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <span className="fc-event-title font-semibold text-xs text-[var(--color-text-primary)] line-clamp-2 leading-snug">
           {evt.title}
         </span>
-
-        <div className="flex items-center justify-between gap-1 shrink-0 mt-auto pt-0.5">
-          {platforms ? (
-            <div className="flex items-center gap-1">
-              {platforms.map((p) => (
-                <PlatformTile key={p} platform={p} className="h-3.5 w-3.5 rounded-[4px]" />
-              ))}
-            </div>
-          ) : (
-            <span className="text-[10px] font-medium text-[var(--color-text-muted)] truncate">{config.label}</span>
-          )}
-
-          {evt.status && (
-            <span
-              className="h-2 w-2 rounded-full shrink-0 shadow-sm"
-              style={{
-                backgroundColor:
-                  evt.status === 'published'
-                    ? '#10b981'
-                    : evt.status === 'scheduled'
-                    ? '#3b82f6'
-                    : evt.status === 'in_progress'
-                    ? '#f59e0b'
-                    : '#94a3b8',
-              }}
-              title={`Status: ${evt.status}`}
-            />
-          )}
-        </div>
       </div>
     )
   }
@@ -115,13 +92,7 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
       }}
     >
       {!evt.allDay && (
-        <span
-          className="fc-event-time shrink-0 rounded px-1 py-0.5 text-[10px] font-bold tabular-nums tracking-tight"
-          style={{
-            backgroundColor: `color-mix(in srgb, ${evt.color} 28%, transparent)`,
-            color: `color-mix(in srgb, ${evt.color} 5%, #ffffff)`,
-          }}
-        >
+        <span className="fc-event-time shrink-0 text-[10px] font-medium tabular-nums opacity-80">
           {time}
         </span>
       )}
@@ -145,28 +116,16 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
       <span className="fc-event-title min-w-0 flex-1 truncate text-left font-semibold text-[11px] leading-tight text-[var(--color-text-primary)]">
         {evt.title}
       </span>
-
-      {evt.status && (
-        <span
-          className="h-1.5 w-1.5 rounded-full shrink-0 shadow-sm"
-          style={{
-            backgroundColor:
-              evt.status === 'published'
-                ? '#10b981'
-                : evt.status === 'scheduled'
-                ? '#3b82f6'
-                : evt.status === 'in_progress'
-                ? '#f59e0b'
-                : '#94a3b8',
-          }}
-          title={`Status: ${evt.status}`}
-        />
-      )}
     </div>
   )
 }
 
 function legacyToEvent(content: LegacyCalendarContent): CalendarEvent {
+  const platforms = content.platforms?.length
+    ? content.platforms
+    : content.platform
+      ? [content.platform]
+      : undefined
   return {
     id: content.id,
     type: 'content',
@@ -180,5 +139,6 @@ function legacyToEvent(content: LegacyCalendarContent): CalendarEvent {
     assignee: null,
     description: content.caption || null,
     status: content.status,
+    platforms,
   }
 }
