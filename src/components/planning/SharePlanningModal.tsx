@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { X, Link, Copy, Check } from 'lucide-react'
+import { X, Link, Copy, Check, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import {
@@ -130,6 +130,17 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
                 {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
               </button>
             </div>
+
+            <a
+              href={link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+            >
+              <ExternalLink className="h-4 w-4" />
+              Open preview
+            </a>
+
             <Button variant="danger" onClick={handleRevoke} loading={loading} className="w-full">
               Disable link
             </Button>

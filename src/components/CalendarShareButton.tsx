@@ -1,10 +1,12 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
-import { Share2, Link2, FileDown, UserPlus, Check } from 'lucide-react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { Share2, Link2, FileDown, Check } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { ShareModal } from './ShareModal'
+import { ShareDialog, type ShareDialogLink } from './ShareDialog'
 import { useToast } from '@/components/ui/Toast'
+import { getShareLink, createShareLink, toggleShareLink } from '@/lib/actions/shared-links'
+import type { SharedLink } from '@/types'
 
 interface CalendarShareButtonProps {
   workspaceId: string
@@ -27,14 +29,45 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const handleCopyLink = () => {
-    const url = window.location.href
-    navigator.clipboard.writeText(url)
-    setCopied(true)
-    toast('success', 'Calendar link copied to clipboard')
-    setTimeout(() => setCopied(false), 2000)
+  const toLink = (row: SharedLink): ShareDialogLink => ({
+    url: `${window.location.origin}/share/calendar/${row.slug}`,
+    enabled: row.is_active,
+  })
+
+  const loadLink = useCallback(async (): Promise<ShareDialogLink | null> => {
+    const row = await getShareLink(workspaceId)
+    return row ? toLink(row) : null
+  }, [workspaceId])
+
+  const createLink = useCallback(async (): Promise<ShareDialogLink> => {
+    const row = await createShareLink(workspaceId)
+    return toLink(row)
+  }, [workspaceId])
+
+  const setEnabled = useCallback(
+    async (enabled: boolean) => {
+      const row = await getShareLink(workspaceId)
+      if (row) await toggleShareLink(row.id, enabled)
+    },
+    [workspaceId],
+  )
+
+  const handleCopyShareLink = useCallback(async () => {
     setMenuOpen(false)
-  }
+    try {
+      const row = await getShareLink(workspaceId)
+      if (!row) {
+        setModalOpen(true)
+        return
+      }
+      await navigator.clipboard.writeText(`${window.location.origin}/share/calendar/${row.slug}`)
+      setCopied(true)
+      toast('success', 'Share link copied to clipboard')
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast('error', 'Failed to copy share link')
+    }
+  }, [workspaceId, toast])
 
   const handleExportPDF = () => {
     setMenuOpen(false)
@@ -42,11 +75,6 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
     setTimeout(() => {
       window.print()
     }, 300)
-  }
-
-  const handleInvite = () => {
-    setMenuOpen(false)
-    setModalOpen(true)
   }
 
   return (
@@ -62,40 +90,45 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
       </Button>
 
       {menuOpen && (
-        <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl p-1.5 z-50 animate-in fade-in-0 zoom-in-95 duration-150">
+        <div className="absolute right-0 z-50 mt-2 w-56 origin-top-right animate-in fade-in-0 zoom-in-95 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-2xl duration-150">
           <button
-            onClick={handleCopyLink}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+            onClick={handleCopyShareLink}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
           >
             {copied ? <Check className="h-4 w-4 text-[var(--color-primary)]" /> : <Link2 className="h-4 w-4 text-[var(--color-text-muted)]" />}
-            <span>Copy shareable link</span>
+            <span>Copy share link</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setMenuOpen(false)
+              setModalOpen(true)
+            }}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
+          >
+            <Share2 className="h-4 w-4 text-[var(--color-text-muted)]" />
+            <span>Manage share link</span>
           </button>
 
           <button
             onClick={handleExportPDF}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
           >
             <FileDown className="h-4 w-4 text-[var(--color-text-muted)]" />
             <span>Export as PDF</span>
           </button>
-
-          <button
-            onClick={handleInvite}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
-          >
-            <UserPlus className="h-4 w-4 text-[var(--color-text-muted)]" />
-            <span>Invite team member</span>
-          </button>
         </div>
       )}
 
-      <ShareModal
-        workspaceId={workspaceId}
+      <ShareDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Share calendar"
-        description="Generate a public link to share your calendar with clients or team members. Anyone with the link can view your scheduled content."
-        path="/share/calendar"
+        description="Generate a public link to share your calendar with clients or stakeholders. Anyone with the link can view your scheduled content — they never get workspace access."
+        resourceLabel="calendar"
+        getLink={loadLink}
+        createLink={createLink}
+        setEnabled={setEnabled}
       />
     </div>
   )

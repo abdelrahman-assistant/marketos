@@ -33,9 +33,10 @@ interface PostCardProps {
   canManage: boolean
   onOpen: () => void
   onDelete: () => void
+  onShare?: () => void
 }
 
-export function PostCard({ content, canManage, onOpen, onDelete }: PostCardProps) {
+export function PostCard({ content, canManage, onOpen, onDelete, onShare }: PostCardProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const cover = content.media_urls?.[0]
 
@@ -127,6 +128,18 @@ export function PostCard({ content, canManage, onOpen, onDelete }: PostCardProps
                 >
                   Edit
                 </button>
+                {onShare && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setMenuOpen(false)
+                      onShare()
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
+                  >
+                    Share
+                  </button>
+                )}
                 <button
                   onClick={(e) => {
                     e.stopPropagation()

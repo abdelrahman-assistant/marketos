@@ -21,7 +21,9 @@ const workspaceHrefs = (role: WorkspaceRole | null) =>
   getWorkspaceNavGroups(role).flatMap((g) => hrefs(g.items))
 
 // Every workspace member module, regardless of role.
-const MEMBER_MODULES = ['dashboard', 'tasks', 'content', 'media', 'swot', 'strategy', 'planning', 'calendar', 'analytics']
+// Note: analytics/reports are temporarily hidden from the sidebar (Insights
+// section) but their routes and direct-URL access remain unchanged.
+const MEMBER_MODULES = ['dashboard', 'tasks', 'content', 'media', 'swot', 'strategy', 'planning', 'calendar']
 
 describe('navigation configuration', () => {
   it('defines stable nav configurations with capabilities from the existing model', () => {
@@ -108,7 +110,7 @@ describe('employee navigation scope', () => {
     expect(wsNav).not.toEqual(expect.arrayContaining(['members', 'settings', 'settings/billing']))
   })
 
-  it('can access every employee-scope module: Content, Strategy, Planning, Media, Calendar, Analytics, Tasks', () => {
+  it('can access every employee-scope module: Content, Strategy, Planning, Media, Calendar, Tasks', () => {
     const nav = workspaceHrefs('employee')
     for (const moduleName of MEMBER_MODULES) {
       expect(nav).toContain(moduleName)
@@ -135,7 +137,6 @@ describe('task assignment is NOT a module gate', () => {
     expect(withTasksAssigned).toContain('strategy')
     expect(withTasksAssigned).toContain('media')
     expect(withTasksAssigned).toContain('calendar')
-    expect(withTasksAssigned).toContain('analytics')
   })
 })
 

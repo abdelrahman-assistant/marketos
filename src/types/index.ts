@@ -273,6 +273,15 @@ export interface StrategyShare {
   revoked_at: string | null
 }
 
+export interface ContentShare {
+  id: string
+  content_id: string
+  public_id: string
+  created_at: string
+  created_by: string | null
+  revoked_at: string | null
+}
+
 export interface StrategyComment {
   id: string
   strategy_id: string

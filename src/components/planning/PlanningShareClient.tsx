@@ -154,6 +154,7 @@ export function PlanningShareClient({
       year: 'numeric',
       month: 'short',
       day: 'numeric',
+      timeZone: 'UTC',
     })
   }
 
@@ -193,6 +194,7 @@ export function PlanningShareClient({
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      timeZone: 'UTC',
     })
   }, [items])
 

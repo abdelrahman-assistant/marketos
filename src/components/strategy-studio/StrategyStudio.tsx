@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, Save, AlertCircle, PanelRight, CheckCircle, RotateCcw,
   MessageSquare, Sparkles, Link2, Copy, X, Eye, Loader2, FileDown,
-  FileText, FileCode2, Printer, FileType2, Share2,
+  FileText, FileCode2, Printer, FileType2, Share2, ExternalLink,
   LayoutTemplate,
 } from 'lucide-react'
 import type { Editor } from '@tiptap/react'
@@ -849,6 +849,15 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                 Copy
               </Button>
             </div>
+            <a
+              href={shareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+            >
+              <ExternalLink className="h-4 w-4" />
+              Open preview
+            </a>
             <button
               onClick={handleRevokeShare}
               disabled={shareLoading}

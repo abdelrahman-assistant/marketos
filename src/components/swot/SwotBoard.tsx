@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useRealtime } from '@/hooks/useRealtime'
-import { ShareModal } from '@/components/ShareModal'
+import { ShareDialog, type ShareDialogLink } from '@/components/ShareDialog'
+import { getShareLink, createShareLink, toggleShareLink } from '@/lib/actions/shared-links'
+import type { SharedLink } from '@/types'
 import {
   listSwotCards, createSwotCard, updateSwotCard, softDeleteSwotCard,
   reorderSwotCards, moveSwotCard, exportSwotCards, generateStrategyFromSwot,
@@ -67,6 +69,29 @@ export function SwotBoard({
   const [generateOpen, setGenerateOpen] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+
+  const toShareLink = (row: SharedLink): ShareDialogLink => ({
+    url: `${window.location.origin}/share/swot/${row.slug}`,
+    enabled: row.is_active,
+  })
+
+  const loadShareLink = useCallback(async (): Promise<ShareDialogLink | null> => {
+    const row = await getShareLink(workspaceId)
+    return row ? toShareLink(row) : null
+  }, [workspaceId])
+
+  const createShareLinkFor = useCallback(async (): Promise<ShareDialogLink> => {
+    const row = await createShareLink(workspaceId)
+    return toShareLink(row)
+  }, [workspaceId])
+
+  const setShareEnabled = useCallback(
+    async (enabled: boolean) => {
+      const row = await getShareLink(workspaceId)
+      if (row) await toggleShareLink(row.id, enabled)
+    },
+    [workspaceId],
+  )
 
   const dragRef = useRef<{ cardId: string; fromCategory: SwotCategory } | null>(null)
   const cardsRef = useRef<SwotCardType[]>(cards)
@@ -391,13 +416,15 @@ export function SwotBoard({
         onConfirm={handleGenerate}
       />
 
-      <ShareModal
-        workspaceId={workspaceId}
+      <ShareDialog
         open={shareOpen}
         onClose={() => setShareOpen(false)}
         title="Share SWOT analysis"
-        description="Generate a public link to share your SWOT board with clients or team members. Anyone with the link can view your analysis."
-        path="/share/swot"
+        description="Generate a public link to share your SWOT board with clients or stakeholders. Anyone with the link can view your analysis — they never get workspace access."
+        resourceLabel="SWOT analysis"
+        getLink={loadShareLink}
+        createLink={createShareLinkFor}
+        setEnabled={setShareEnabled}
       />
     </div>
   )

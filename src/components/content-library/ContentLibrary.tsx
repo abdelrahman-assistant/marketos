@@ -11,6 +11,8 @@ import { useToast } from '@/components/ui/Toast'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { getContents, createContent, softDeleteContent, restoreContent } from '@/lib/actions/content'
+import { getContentShare, createContentShare, revokeContentShare } from '@/lib/actions/content-shares'
+import { ShareDialog, type ShareDialogLink } from '@/components/ShareDialog'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
@@ -33,6 +35,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [page, setPage] = useState(1)
+  const [shareFor, setShareFor] = useState<Content | null>(null)
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300)
@@ -117,6 +120,21 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
     },
     [toast],
   )
+
+  const loadContentShareLink = useCallback(async (contentId: string): Promise<ShareDialogLink | null> => {
+    const share = await getContentShare(contentId)
+    return share ? { url: `${window.location.origin}/share/content/${share.public_id}`, enabled: true } : null
+  }, [])
+
+  const createContentShareLink = useCallback(async (contentId: string): Promise<ShareDialogLink> => {
+    const share = await createContentShare(contentId)
+    return { url: `${window.location.origin}/share/content/${share.public_id}`, enabled: true }
+  }, [])
+
+  const revokeContentShareLink = useCallback(async (contentId: string) => {
+    const share = await getContentShare(contentId)
+    if (share) await revokeContentShare(share.id)
+  }, [])
 
   const filtered = useMemo(() => {
     const q = debouncedSearch.toLowerCase()
@@ -210,6 +228,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
                 canManage={role !== 'employee'}
                 onOpen={() => router.push(wsContentPath(workspaceId, item.id))}
                 onDelete={() => handleDelete(item.id)}
+                onShare={() => setShareFor(item)}
               />
             ))}
           </div>
@@ -226,6 +245,19 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
             onChange={setPage}
           />
         </div>
+      )}
+
+      {shareFor && (
+        <ShareDialog
+          open={true}
+          onClose={() => setShareFor(null)}
+          title="Share post"
+          description="Generate a public link to share this post with clients or stakeholders. Anyone with the link can view it — they never get workspace access."
+          resourceLabel="post"
+          getLink={() => loadContentShareLink(shareFor.id)}
+          createLink={() => createContentShareLink(shareFor.id)}
+          revokeLink={() => revokeContentShareLink(shareFor.id)}
+        />
       )}
     </div>
   )
