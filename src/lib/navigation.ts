@@ -87,10 +87,9 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Insights',
-    items: [
-      { href: 'analytics', label: 'Analytics', icon: BarChart3 },
-      { href: 'reports', label: 'Reports', icon: FileText },
-    ],
+    // Analytics and Reports are temporarily hidden from the sidebar (their
+    // pages, routes, and functionality remain intact for future use).
+    items: [],
   },
   {
     label: 'Team',
