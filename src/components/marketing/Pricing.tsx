@@ -1,60 +1,66 @@
+'use client'
+
 import Link from 'next/link'
 import { Check, Zap, ArrowRight } from 'lucide-react'
 import { Reveal } from './Reveal'
+import { Stagger, StaggerItem } from './Stagger'
+import { useI18n } from '@/components/I18nProvider'
+import type { TranslationKey } from '@/lib/i18n/dictionary'
 
 interface PlanCardData {
-  name: string
+  nameKey: TranslationKey
   priceLabel: string
-  priceNote: string
-  limitRows: { label: string; value: string }[]
-  features: string[]
-  cta: string
+  priceNoteKey: TranslationKey
+  limitRows: { labelKey: TranslationKey; value: string }[]
+  features: TranslationKey[]
+  ctaKey: TranslationKey
   highlight?: boolean
 }
 
 const FREE_PLAN: PlanCardData = {
-  name: 'Free',
+  nameKey: 'pricing.free',
   priceLabel: 'EGP 0',
-  priceNote: 'Free forever · no credit card',
+  priceNoteKey: 'pricing.freeNote',
   limitRows: [
-    { label: 'Workspaces', value: '1' },
-    { label: 'Posts per month', value: '30' },
+    { labelKey: 'pricing.workspaces', value: '1' },
+    { labelKey: 'pricing.postsPerMonth', value: '30' },
   ],
   features: [
-    'Strategy',
-    'Planning',
-    'Post Studio',
-    'Calendar',
-    'Media Library',
-    'Share Links',
-    'Manual publishing',
+    'compare.strategy',
+    'compare.planning',
+    'pricing.postStudio',
+    'compare.calendar',
+    'pricing.mediaLibrary',
+    'pricing.shareLinks',
+    'pricing.manualPublishing',
   ],
-  cta: 'Start Free',
+  ctaKey: 'nav.startFree',
 }
 
 const PRO_PLAN: PlanCardData = {
-  name: 'Pro',
+  nameKey: 'pricing.pro',
   priceLabel: '300 EGP',
-  priceNote: 'per month · cancel anytime',
+  priceNoteKey: 'pricing.proNote',
   limitRows: [
-    { label: 'Workspaces', value: '5' },
-    { label: 'Posts per month', value: 'Unlimited' },
+    { labelKey: 'pricing.workspaces', value: '5' },
+    { labelKey: 'pricing.postsPerMonth', value: 'unlimited' },
   ],
   features: [
-    'Strategy',
-    'Planning',
-    'Post Studio',
-    'Calendar',
-    'Media Library',
-    'Share Links',
-    'Scheduled publishing',
-    'Priority support',
+    'compare.strategy',
+    'compare.planning',
+    'pricing.postStudio',
+    'compare.calendar',
+    'pricing.mediaLibrary',
+    'pricing.shareLinks',
+    'pricing.scheduledPublishing',
+    'pricing.prioritySupport',
   ],
-  cta: 'Go Pro',
+  ctaKey: 'pricing.goPro',
   highlight: true,
 }
 
 function PlanCard({ plan }: { plan: PlanCardData }) {
+  const { t } = useI18n()
   return (
     <div
       className={`relative flex h-full flex-col rounded-[var(--radius-lg)] p-6 transition-shadow duration-300 sm:p-8 ${
@@ -71,23 +77,26 @@ function PlanCard({ plan }: { plan: PlanCardData }) {
           />
           <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] px-3 py-1 text-xs font-medium text-white shadow-[var(--shadow-md)]">
             <Zap className="h-3 w-3" />
-            Most popular
+            {t('pricing.mostPopular')}
           </span>
         </>
       )}
-      <h3 className="text-lg font-bold capitalize text-[var(--color-text-primary)]">{plan.name}</h3>
+      <h3 className="text-lg font-bold capitalize text-[var(--color-text-primary)]">{t(plan.nameKey)}</h3>
       <div className="mt-3 flex items-baseline gap-1.5">
         <span className="text-4xl font-bold tracking-tight text-[var(--color-text-primary)]">{plan.priceLabel}</span>
-        {plan.name === 'Pro' && <span className="text-sm font-medium text-[var(--color-text-muted)]">/month</span>}
+        {plan.highlight && <span className="text-sm font-medium text-[var(--color-text-muted)]">{t('pricing.perMonth')}</span>}
       </div>
-      <p className="mt-1 text-xs text-[var(--color-text-muted)]">{plan.priceNote}</p>
+      <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t(plan.priceNoteKey)}</p>
 
       <ul className="mt-6 flex-1 space-y-2.5">
         {plan.limitRows.map((row) => (
-          <li key={row.label} className="flex items-center gap-2.5 text-sm">
+          <li key={row.labelKey} className="flex items-center gap-2.5 text-sm">
             <Check className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
             <span className="text-[var(--color-text-secondary)]">
-              {row.label}: <span className="font-medium text-[var(--color-text-primary)]">{row.value}</span>
+              {t(row.labelKey)}:{' '}
+              <span className="font-medium text-[var(--color-text-primary)]">
+                {row.value === 'unlimited' ? t('pricing.unlimited') : row.value}
+              </span>
             </span>
           </li>
         ))}
@@ -95,7 +104,7 @@ function PlanCard({ plan }: { plan: PlanCardData }) {
         {plan.features.map((feature) => (
           <li key={feature} className="flex items-center gap-2.5 text-sm">
             <Check className="h-4 w-4 shrink-0 text-[var(--color-success)]" />
-            <span className="text-[var(--color-text-secondary)]">{feature}</span>
+            <span className="text-[var(--color-text-secondary)]">{t(feature)}</span>
           </li>
         ))}
       </ul>
@@ -108,40 +117,41 @@ function PlanCard({ plan }: { plan: PlanCardData }) {
             : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
         }`}
       >
-        {plan.cta}
-        <ArrowRight className="h-4 w-4" />
+        {t(plan.ctaKey)}
+        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
       </Link>
     </div>
   )
 }
 
 export function Pricing() {
+  const { t } = useI18n()
   return (
     <section id="pricing" className="mx-auto max-w-5xl px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">Pricing</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">{t('pricing.eyebrow')}</p>
         <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">
-          Start free. Upgrade when you scale.
+          {t('pricing.title')}
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-base text-[var(--color-text-secondary)]">
-          The same product on every plan. Pay only for what you outgrow.
+          {t('pricing.subtitle')}
         </p>
       </Reveal>
 
-      <div className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-6 pt-3 sm:grid-cols-2">
-        <Reveal delay={100}>
+      <Stagger className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-6 pt-3 sm:grid-cols-2">
+        <StaggerItem className="h-full">
           <PlanCard plan={FREE_PLAN} />
-        </Reveal>
-        <Reveal delay={200}>
+        </StaggerItem>
+        <StaggerItem className="h-full">
           <PlanCard plan={PRO_PLAN} />
-        </Reveal>
-      </div>
+        </StaggerItem>
+      </Stagger>
 
       <Reveal delay={250}>
         <p className="mt-8 text-center text-xs text-[var(--color-text-muted)]">
-          Prices in EGP. Need a custom plan for your agency?{' '}
+          {t('pricing.customLine')}{' '}
           <a href="mailto:hello@marktos.online" className="font-medium text-[var(--color-primary)] hover:underline">
-            Contact us
+            {t('pricing.contactUs')}
           </a>
           .
         </p>

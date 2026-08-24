@@ -1,3 +1,5 @@
+'use client'
+
 import {
   FileText,
   Table,
@@ -15,27 +17,30 @@ import {
   CheckCircle2,
   ArrowDown,
 } from 'lucide-react'
+import { Stagger, StaggerItem } from './Stagger'
 import { Reveal } from './Reveal'
+import { useI18n } from '@/components/I18nProvider'
+import type { TranslationKey } from '@/lib/i18n/dictionary'
 
-const OLD_STEPS = [
-  { icon: FileText, label: 'Google Docs' },
-  { icon: Table, label: 'Google Sheets' },
-  { icon: StickyNote, label: 'Notion' },
-  { icon: Palette, label: 'Canva' },
-  { icon: Smartphone, label: 'Meta Business Suite' },
-  { icon: MessageCircle, label: 'WhatsApp' },
-  { icon: FolderX, label: 'Lost files', danger: true },
-  { icon: AlertTriangle, label: 'Missed deadlines', danger: true },
+const OLD_STEPS: { icon: React.ElementType; key: TranslationKey; danger?: boolean }[] = [
+  { icon: FileText, key: 'compare.docs' },
+  { icon: Table, key: 'compare.sheets' },
+  { icon: StickyNote, key: 'compare.notion' },
+  { icon: Palette, key: 'compare.canva' },
+  { icon: Smartphone, key: 'compare.meta' },
+  { icon: MessageCircle, key: 'compare.whatsapp' },
+  { icon: FolderX, key: 'compare.lostFiles', danger: true },
+  { icon: AlertTriangle, key: 'compare.missedDeadlines', danger: true },
 ]
 
-const NEW_STEPS = [
-  { icon: LayoutDashboardIcon, label: 'One Workspace' },
-  { icon: Target, label: 'Strategy' },
-  { icon: ClipboardList, label: 'Planning' },
-  { icon: PenSquare, label: 'Content Studio' },
-  { icon: CalendarDays, label: 'Calendar' },
-  { icon: Rocket, label: 'Publishing' },
-  { icon: CheckCircle2, label: 'Done', done: true },
+const NEW_STEPS: { icon: React.ElementType; key: TranslationKey; done?: boolean }[] = [
+  { icon: LayoutDashboardIcon, key: 'compare.oneWorkspace' },
+  { icon: Target, key: 'compare.strategy' },
+  { icon: ClipboardList, key: 'compare.planning' },
+  { icon: PenSquare, key: 'compare.contentStudio' },
+  { icon: CalendarDays, key: 'compare.calendar' },
+  { icon: Rocket, key: 'compare.publishing' },
+  { icon: CheckCircle2, key: 'compare.done', done: true },
 ]
 
 function LayoutDashboardIcon() {
@@ -57,12 +62,13 @@ function StepChain({
   title,
   subtitle,
 }: {
-  steps: { icon: React.ElementType; label: string; danger?: boolean; done?: boolean }[]
+  steps: { icon: React.ElementType; key: TranslationKey; danger?: boolean; done?: boolean }[]
   tone: 'bad' | 'good'
   title: string
   subtitle: string
 }) {
   const isGood = tone === 'good'
+  const { t } = useI18n()
   return (
     <div
       className={`relative h-full overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--color-surface)] p-5 sm:p-7 ${
@@ -77,7 +83,7 @@ function StepChain({
       <p className="mt-1 text-sm text-[var(--color-text-muted)]">{subtitle}</p>
       <ol className="mt-6">
         {steps.map((step, i) => (
-          <li key={step.label}>
+          <li key={step.key}>
             <div
               className={`flex items-center gap-3 rounded-[var(--radius-sm)] border px-3 py-2 transition-colors ${
                 step.danger
@@ -111,7 +117,7 @@ function StepChain({
                       : 'text-[var(--color-text-secondary)]'
                 }`}
               >
-                {step.label}
+                {t(step.key)}
               </span>
             </div>
             {i < steps.length - 1 && (
@@ -127,36 +133,36 @@ function StepChain({
 }
 
 export function WorkflowComparison() {
+  const { t } = useI18n()
   return (
     <section id="workflow" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="text-center">
         <h2 className="text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">
-          Your workflow is <span className="text-[var(--color-danger)]">broken</span>.
+          {t('compare.title1')} <span className="text-[var(--color-danger)]">{t('compare.title2')}</span>.
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-base text-[var(--color-text-secondary)]">
-          Every context switch costs time, files get lost in threads, and deadlines slip
-          through the cracks. There is a better way.
+          {t('compare.subtitle')}
         </p>
       </Reveal>
 
-      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Reveal delay={100}>
+      <Stagger className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <StaggerItem className="h-full">
           <StepChain
             tone="bad"
-            title="The old way"
-            subtitle="Six tools. Zero connection."
+            title={t('compare.oldTitle')}
+            subtitle={t('compare.oldSubtitle')}
             steps={OLD_STEPS}
           />
-        </Reveal>
-        <Reveal delay={220}>
+        </StaggerItem>
+        <StaggerItem className="h-full">
           <StepChain
             tone="good"
-            title="One workspace"
-            subtitle="Everything connected, end to end."
+            title={t('compare.newTitle')}
+            subtitle={t('compare.newSubtitle')}
             steps={NEW_STEPS}
           />
-        </Reveal>
-      </div>
+        </StaggerItem>
+      </Stagger>
     </section>
   )
 }

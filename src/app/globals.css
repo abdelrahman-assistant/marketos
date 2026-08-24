@@ -87,6 +87,42 @@ html {
   background: rgba(0, 102, 204, 0.18);
 }
 
+html[dir='rtl'] body {
+  font-family: var(--font-arabic), var(--font-sans), sans-serif;
+}
+
+html[dir='rtl'] .font-display,
+html[dir='rtl'] [class*='font-display'] {
+  font-family: var(--font-arabic), var(--font-sans), sans-serif;
+}
+
+/* Staggered scroll reveal (IntersectionObserver toggles .stagger-shown) */
+.stagger > .stagger-item {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.55s cubic-bezier(0.21, 0.47, 0.32, 0.98),
+    transform 0.55s cubic-bezier(0.21, 0.47, 0.32, 0.98);
+}
+
+.stagger.stagger-shown > .stagger-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.stagger.stagger-shown > .stagger-item:nth-child(1) { transition-delay: 0ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(2) { transition-delay: 70ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(3) { transition-delay: 140ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(4) { transition-delay: 210ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(5) { transition-delay: 280ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(6) { transition-delay: 350ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(7) { transition-delay: 420ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(8) { transition-delay: 490ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(9) { transition-delay: 560ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(10) { transition-delay: 630ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(11) { transition-delay: 700ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(12) { transition-delay: 770ms; }
+
 body {
   background-color: var(--color-page);
   color: var(--color-text-primary);

@@ -1,22 +1,27 @@
+'use client'
+
 import Link from 'next/link'
 import Image from 'next/image'
+import { useI18n } from '@/components/I18nProvider'
 
 const NAV_LINKS = [
-  { href: '#features', label: 'Features' },
-  { href: '#workflow', label: 'Workflow' },
-  { href: '#showcase', label: 'Product' },
-  { href: '#pricing', label: 'Pricing' },
-  { href: '#faq', label: 'FAQ' },
-]
+  { href: '/#features', key: 'nav.features' },
+  { href: '/#workflow', key: 'nav.workflow' },
+  { href: '/#showcase', key: 'nav.product' },
+  { href: '/#pricing', key: 'nav.pricing' },
+  { href: '/#faq', key: 'nav.faq' },
+] as const
 
 const LEGAL_LINKS = [
-  { href: '/privacy', label: 'Privacy Policy' },
-  { href: '/terms', label: 'Terms of Service' },
-  { href: '/contact', label: 'Contact Us' },
-  { href: '/data-deletion', label: 'Data Deletion' },
-]
+  { href: '/privacy', key: 'footer.privacy' },
+  { href: '/terms', key: 'footer.terms' },
+  { href: '/contact', key: 'footer.contact' },
+  { href: '/data-deletion', key: 'footer.dataDeletion' },
+] as const
 
 export function Footer() {
+  const { t } = useI18n()
+
   return (
     <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
@@ -27,13 +32,13 @@ export function Footer() {
               <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">PortfolioHub</span>
             </Link>
             <p className="max-w-xs text-xs leading-relaxed text-[var(--color-text-muted)]">
-              The Operating System for Content Teams. Strategy, planning, creation and publishing in one workspace.
+              {t('footer.tagline')}
             </p>
           </div>
 
           <div className="flex gap-12">
             <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">Product</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">{t('footer.product')}</h4>
               <ul className="mt-4 space-y-2.5">
                 {NAV_LINKS.map((link) => (
                   <li key={link.href}>
@@ -41,34 +46,34 @@ export function Footer() {
                       href={link.href}
                       className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
                     >
-                      {link.label}
+                      {t(link.key)}
                     </a>
                   </li>
                 ))}
               </ul>
             </div>
             <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">Account</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">{t('footer.account')}</h4>
               <ul className="mt-4 space-y-2.5">
                 <li>
                   <Link href="/register" className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]">
-                    Get started
+                    {t('footer.getStarteda')}
                   </Link>
                 </li>
                 <li>
                   <Link href="/login" className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]">
-                    Log in
+                    {t('nav.login')}
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">Legal</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-primary)]">{t('footer.legal')}</h4>
               <ul className="mt-4 space-y-2.5">
                 {LEGAL_LINKS.map((link) => (
                   <li key={link.href}>
                     <Link href={link.href} className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]">
-                      {link.label}
+                      {t(link.key)}
                     </Link>
                   </li>
                 ))}
@@ -79,7 +84,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[var(--color-border)] pt-6 sm:flex-row">
           <p className="text-xs text-[var(--color-text-muted)]">
-            © {new Date().getFullYear()} PortfolioHub. All rights reserved.
+            {t('footer.rights', { year: new Date().getFullYear() })}
           </p>
           <div className="flex items-center gap-4">
             <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]">

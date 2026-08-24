@@ -1,3 +1,5 @@
+'use client'
+
 import {
   Target,
   ClipboardList,
@@ -14,7 +16,9 @@ import {
   MessageSquare,
 } from 'lucide-react'
 import { Reveal } from './Reveal'
+import { Stagger, StaggerItem } from './Stagger'
 import { StatusPill, PlatformDot } from './mockups'
+import { useI18n } from '@/components/I18nProvider'
 
 function PreviewShell({ children }: { children: React.ReactNode }) {
   return (
@@ -243,91 +247,94 @@ const MODULES = [
   {
     id: 'strategy',
     icon: Target,
-    title: 'Strategy',
-    description: 'A professional content strategy editor with AI assistance, brand pillars, audience profiles and version history.',
+    titleKey: 'features.strategyTitle',
+    descKey: 'features.strategyDesc',
     preview: <StrategyPreview />,
   },
   {
     id: 'planning',
     icon: ClipboardList,
-    title: 'Planning',
-    description: 'Map out weekly themes, hooks and campaigns across the entire month. Move ideas into the calendar in one click.',
+    titleKey: 'features.planningTitle',
+    descKey: 'features.planningDesc',
     preview: <PlanningPreview />,
   },
   {
     id: 'content',
     icon: PenSquare,
-    title: 'Content Studio',
-    description: 'A powerful post editor with AI writing, hashtag suggestions, live previews and review workflows.',
+    titleKey: 'features.contentTitle',
+    descKey: 'features.contentDesc',
     preview: <StudioPreview />,
   },
   {
     id: 'calendar',
     icon: CalendarDays,
-    title: 'Calendar',
-    description: 'Visual scheduling across every platform. Drag, drop, duplicate and reschedule in seconds.',
+    titleKey: 'features.calendarTitle',
+    descKey: 'features.calendarDesc',
     preview: <CalendarPreview />,
   },
   {
     id: 'media',
     icon: Image,
-    title: 'Media Library',
-    description: 'Every image, video and asset in one searchable library, ready to drop into any post.',
+    titleKey: 'features.mediaTitle',
+    descKey: 'features.mediaDesc',
     preview: <MediaPreview />,
   },
   {
     id: 'workspace',
     icon: LayoutGrid,
-    title: 'Workspace Management',
-    description: 'Separate clients and brands into clean workspaces with their own content, team and publishing.',
+    titleKey: 'features.workspaceTitle',
+    descKey: 'features.workspaceDesc',
     preview: <WorkspacePreview />,
   },
   {
     id: 'publishing',
     icon: CalendarClock,
-    title: 'Scheduling & Publishing',
-    description: 'Schedule once, publish to Facebook, Instagram and more. Auto-publishing that respects your plan.',
+    titleKey: 'features.schedulingTitle',
+    descKey: 'features.schedulingDesc',
     preview: <SchedulingPreview />,
   },
   {
     id: 'team',
     icon: Users,
-    title: 'Team Collaboration',
-    description: 'Invite managers and employees with role-based access. Comments, approvals and permissions — all inside the workflow.',
+    titleKey: 'features.teamTitle',
+    descKey: 'features.teamDesc',
     preview: <TeamPreview />,
   },
   {
     id: 'ai',
     icon: Sparkles,
-    title: 'AI',
-    description: 'Captions, hooks, hashtags and full drafts generated on your brand voice. Edit, insert, done.',
+    titleKey: 'features.aiTitle',
+    descKey: 'features.aiDesc',
     preview: <AiPreview />,
   },
   {
     id: 'settings',
     icon: Settings,
-    title: 'Settings',
-    description: 'Brand defaults, platforms, notifications and team rules. Configure once, use everywhere.',
+    titleKey: 'features.settingsTitle',
+    descKey: 'features.settingsDesc',
     preview: <SettingsPreview />,
   },
-]
+] as const
 
 export function Features() {
+  const { t } = useI18n()
   return (
     <section id="features" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">Modules</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+          {t('features.eyebrow')}
+        </p>
         <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">
-          Everything your team needs. Nothing it doesn&apos;t.
+          {t('features.title')}
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-base text-[var(--color-text-secondary)]">
-          Ten connected modules that replace a dozen disconnected tools.
+          {t('features.subtitle')}
         </p>
       </Reveal>
 
-      <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {MODULES.map((mod, i) => (
-          <Reveal key={mod.id} delay={(i % 3) * 80}>
+      <Stagger className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {MODULES.map((mod) => (
+          <StaggerItem key={mod.id} className="h-full">
             <article
               id={`module-${mod.id}`}
               className="group flex h-full scroll-mt-24 flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--color-primary)]/30 hover:shadow-[var(--shadow-md)]"
@@ -336,16 +343,16 @@ export function Features() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)]/10 text-[var(--color-primary)] transition-colors group-hover:bg-[var(--color-primary)] group-hover:text-white">
                   <mod.icon className="h-5 w-5" />
                 </span>
-                <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{mod.title}</h3>
+                <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t(mod.titleKey)}</h3>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--color-text-secondary)]">{mod.description}</p>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--color-text-secondary)]">{t(mod.descKey)}</p>
               <div className="mt-auto">
                 <PreviewShell>{mod.preview}</PreviewShell>
               </div>
             </article>
-          </Reveal>
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </section>
   )
 }

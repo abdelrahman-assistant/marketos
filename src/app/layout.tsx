@@ -4,6 +4,7 @@ import { ThemeProvider } from '@/components/ThemeProvider'
 import { ToastProvider } from '@/components/ui/Toast'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { PlatformProvider } from '@/components/PlatformProvider'
+import { I18nProvider } from '@/components/I18nProvider'
 import { getPlatformName } from '@/lib/platform'
 import { getAppUrl } from '@/lib/urls'
 import './globals.css'
@@ -67,11 +68,20 @@ export default async function RootLayout({
       className={`${inter.variable} ${display.variable} ${cairo.variable} antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var l=localStorage.getItem('portfoliohub-lang');if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)] font-sans">
         <ThemeProvider>
           <ToastProvider>
             <ErrorBoundary>
-              <PlatformProvider name={platformName}>{children}</PlatformProvider>
+              <I18nProvider>
+                <PlatformProvider name={platformName}>{children}</PlatformProvider>
+              </I18nProvider>
             </ErrorBoundary>
           </ToastProvider>
         </ThemeProvider>

@@ -3,11 +3,13 @@
 import { useActionState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { login } from '@/lib/actions/auth'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { usePlatformName } from '@/components/PlatformProvider'
+import { useI18n } from '@/components/I18nProvider'
 
 function LoginForm() {
   const searchParams = useSearchParams()
@@ -16,15 +18,24 @@ function LoginForm() {
   const verified = searchParams.get('verified') === 'true'
   const [state, action, pending] = useActionState(login, undefined)
   const platformName = usePlatformName()
+  const { t } = useI18n()
 
   return (
-    <Card className="w-full max-w-md">
-      <div className="text-center mb-8">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
-          Welcome back
+    <Card className="w-full shadow-[var(--shadow-lg)]">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <Image
+          src="/logo-mark.png"
+          alt={platformName}
+          width={48}
+          height={48}
+          priority
+          className="h-12 w-12 rounded-[var(--radius-md)] shadow-[var(--shadow-sm)]"
+        />
+        <h1 className="mt-4 text-2xl font-bold text-[var(--color-text-primary)]">
+          {t('auth.welcomeBack')}
         </h1>
         <p className="text-sm text-[var(--color-text-muted)] mt-2">
-          Sign in to your {platformName} workspace
+          {t('auth.signInTo', { name: platformName })}
         </p>
       </div>
 
@@ -43,29 +54,29 @@ function LoginForm() {
       <form action={action} className="space-y-4">
         {redirectTarget && <input type="hidden" name="redirect" value={redirectTarget} />}
           <Input
-            label="Email"
+            label={t('auth.email')}
             name="email"
             type="email"
-            placeholder="you@example.com"
+            placeholder={t('auth.emailPlaceholder')}
             autoComplete="email"
             required
           />
 
           <div className="space-y-1">
             <Input
-              label="Password"
+              label={t('auth.password')}
               name="password"
               type="password"
-              placeholder="Enter your password"
+              placeholder={t('auth.passwordPlaceholder')}
               autoComplete="current-password"
               required
             />
-            <div className="text-right">
+            <div className="text-right rtl:text-left">
               <Link
                 href="/reset-password"
                 className="text-xs text-[var(--color-primary)] hover:underline"
               >
-                Forgot password?
+                {t('auth.forgotPassword')}
               </Link>
             </div>
           </div>
@@ -77,17 +88,17 @@ function LoginForm() {
           )}
 
           <Button type="submit" loading={pending} className="w-full">
-            Sign in
+            {t('auth.signIn')}
           </Button>
         </form>
 
         <p className="text-center text-sm text-[var(--color-text-muted)] mt-6">
-          Don&apos;t have an account?{' '}
+          {t('auth.noAccount')}{' '}
           <Link
             href="/register"
             className="text-[var(--color-primary)] hover:underline font-medium"
           >
-            Create one
+            {t('auth.createOne')}
           </Link>
         </p>
       </Card>
@@ -96,10 +107,8 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <Suspense>
-        <LoginForm />
-      </Suspense>
-    </div>
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   )
 }

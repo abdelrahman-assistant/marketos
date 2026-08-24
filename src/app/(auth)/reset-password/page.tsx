@@ -13,33 +13,30 @@ export default function ResetPasswordPage() {
 
   if (state?.success) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <Card className="w-full max-w-md text-center">
-          <div className="flex justify-center mb-4">
-            <div className="h-12 w-12 rounded-[var(--radius-lg)] bg-[var(--color-success)]/10 flex items-center justify-center">
-              <MailCheck className="h-6 w-6 text-[var(--color-success)]" />
-            </div>
+      <Card className="w-full text-center">
+        <div className="flex justify-center mb-4">
+          <div className="h-12 w-12 rounded-[var(--radius-lg)] bg-[var(--color-success)]/10 flex items-center justify-center">
+            <MailCheck className="h-6 w-6 text-[var(--color-success)]" />
           </div>
-          <h1 className="text-xl font-bold text-[var(--color-text-primary)] mb-2">
-            Check your email
-          </h1>
-          <p className="text-sm text-[var(--color-text-muted)] mb-6">
-            {state.success}
-          </p>
-          <Link
-            href="/login"
-            className="text-sm text-[var(--color-primary)] hover:underline"
-          >
-            Back to login
-          </Link>
-        </Card>
-      </div>
+        </div>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)] mb-2">
+          Check your email
+        </h1>
+        <p className="text-sm text-[var(--color-text-muted)] mb-6">
+          {state.success}
+        </p>
+        <Link
+          href="/login"
+          className="text-sm text-[var(--color-primary)] hover:underline"
+        >
+          Back to login
+        </Link>
+      </Card>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <Card className="w-full max-w-md">
+    <Card className="w-full">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
             Reset password
@@ -76,10 +73,9 @@ export default function ResetPasswordPage() {
             href="/login"
             className="text-[var(--color-primary)] hover:underline font-medium"
           >
-            Sign in
-          </Link>
-        </p>
-      </Card>
-    </div>
+          Sign in
+        </Link>
+      </p>
+    </Card>
   )
 }
