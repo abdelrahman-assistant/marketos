@@ -6,7 +6,7 @@ import { getWorkspaceManagementData } from '@/lib/actions/workspace'
 import { WorkspaceManager, type WorkspaceUser } from './WorkspaceManager'
 
 export const metadata = {
-  title: 'Workspaces | MarketOS',
+  title: 'Workspaces | PortfolioHub',
 }
 
 export default async function WorkspacesPage() {

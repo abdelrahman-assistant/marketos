@@ -34,10 +34,10 @@ type ViewMode = 'grid' | 'list'
 type StatusFilter = 'all' | WorkspaceStatus
 type SortMode = 'recent' | 'name'
 
-const DEFAULT_ACCENT = '#14B8A6'
+const DEFAULT_ACCENT = '#0066cc'
 
 export const THEME_COLORS: { value: string; label: string }[] = [
-  { value: '#14B8A6', label: 'Teal' },
+  { value: '#0066cc', label: 'Blue' },
   { value: '#3B82F6', label: 'Blue' },
   { value: '#8B5CF6', label: 'Purple' },
   { value: '#EC4899', label: 'Pink' },
@@ -516,12 +516,14 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/workspace" className="flex items-center gap-2.5" aria-label="MarketOS home">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-sm font-bold text-white">
-            M
-          </div>
+        <Link href="/workspace" className="flex items-center gap-2.5" aria-label="PortfolioHub home">
+          <img
+            src="/favicon.png"
+            alt="PortfolioHub"
+            className="h-8 w-8 rounded-[var(--radius-sm)]"
+          />
           <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">
-            MarketOS
+            PortfolioHub
           </span>
         </Link>
 

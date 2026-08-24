@@ -93,7 +93,7 @@ export function parseTikTokError(body: string, status: number): TikTokClassified
   if (code && PERMISSION_CODES.includes(code)) {
     return {
       type: 'permission_error',
-      message: 'MarketOS lacks permission for this TikTok account. Verify your business account and reconnect.',
+      message: 'PortfolioHub lacks permission for this TikTok account. Verify your business account and reconnect.',
       retryable: false,
       code,
       logId: meta?.log_id,

@@ -70,7 +70,7 @@ export const EVENT_TYPE_CONFIG: Record<CalendarEventType, EventTypeConfig> = {
   strategy: { color: '#f59e0b', icon: Lightbulb, label: 'Strategy', shortLabel: 'Strategy' },
   planning: { color: '#ef4444', icon: CalendarDays, label: 'Planning', shortLabel: 'Planning' },
   meeting: { color: '#6366f1', icon: Users, label: 'Meeting', shortLabel: 'Meeting' },
-  custom: { color: '#14b8a6', icon: Flag, label: 'Custom', shortLabel: 'Custom' },
+  custom: { color: '#0066cc', icon: Flag, label: 'Custom', shortLabel: 'Custom' },
   holiday: { color: '#f59e0b', icon: Calendar, label: 'Holiday', shortLabel: 'Holiday' },
 }
 

@@ -25,7 +25,7 @@ export function Footer() {
               <div className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-sm font-bold text-white">
                 M
               </div>
-              <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">MarketOS</span>
+              <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">PortfolioHub</span>
             </Link>
             <p className="max-w-xs text-xs leading-relaxed text-[var(--color-text-muted)]">
               The Operating System for Content Teams. Strategy, planning, creation and publishing in one workspace.
@@ -80,7 +80,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-[var(--color-border)] pt-6 sm:flex-row">
           <p className="text-xs text-[var(--color-text-muted)]">
-            © {new Date().getFullYear()} MarketOS. All rights reserved.
+            © {new Date().getFullYear()} PortfolioHub. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
             <a href="https://x.com" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]">

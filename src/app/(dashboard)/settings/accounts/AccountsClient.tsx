@@ -77,7 +77,7 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
         <div>
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Connected Accounts</h1>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Manage the social accounts MarketOS can publish to. Tokens are encrypted at rest.
+            Manage the social accounts PortfolioHub can publish to. Tokens are encrypted at rest.
           </p>
         </div>
       </div>

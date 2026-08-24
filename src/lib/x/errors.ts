@@ -37,7 +37,7 @@ export function parseXError(body: string, status: number): XClassifiedError {
   if (status === 403) {
     return {
       type: 'permission_error',
-      message: 'MarketOS lacks permission to post to this X account. Reconnect your account.',
+      message: 'PortfolioHub lacks permission to post to this X account. Reconnect your account.',
       retryable: false,
       code: 403,
     }

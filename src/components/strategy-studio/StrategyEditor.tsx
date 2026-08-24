@@ -140,11 +140,11 @@ const slashCommands: SlashCommand[] = [
 
 const TEXT_COLORS = [
   { label: 'Default', value: null },
-  { label: 'Primary', value: '#0F766E' },
+  { label: 'Primary', value: '#0066cc' },
   { label: 'Red', value: '#DC2626' },
   { label: 'Green', value: '#16A34A' },
   { label: 'Blue', value: '#2563EB' },
-  { label: 'Amber', value: '#D97706' },
+  { label: 'Amber', value: '#EFA820' },
   { label: 'Purple', value: '#7C3AED' },
   { label: 'Pink', value: '#DB2777' },
   { label: 'Gray', value: '#6B7280' },

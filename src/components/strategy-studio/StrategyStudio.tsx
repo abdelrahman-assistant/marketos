@@ -415,7 +415,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     if (!win) return
     win.document.write(`<!doctype html><html dir="auto"><head><title>${title}</title><style>
       body{font-family:'Inter','IBM Plex Sans Arabic',system-ui,sans-serif;line-height:1.8;color:#1a1a1a;max-width:720px;margin:40px auto;padding:0 24px}
-      h1,h2,h3{line-height:1.4} blockquote{border-left:3px solid #0F766E;margin:1em 0;padding-left:1em;color:#444}
+      h1,h2,h3{line-height:1.4} blockquote{border-left:3px solid #0066cc;margin:1em 0;padding-left:1em;color:#444}
       pre{background:#f4f4f5;padding:12px;border-radius:8px;overflow-x:auto} code{font-family:monospace}
       table{border-collapse:collapse;width:100%} td,th{border:1px solid #ddd;padding:6px 10px}
       img{max-width:100%;border-radius:8px}</style></head><body>${html}</body></html>`)

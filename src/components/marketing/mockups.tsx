@@ -61,7 +61,7 @@ export function PlatformDot({ platform }: { platform: string }) {
   return (
     <span
       className="h-1.5 w-1.5 rounded-full shrink-0"
-      style={{ backgroundColor: PLATFORM_COLORS[platform] || '#8C867D' }}
+      style={{ backgroundColor: PLATFORM_COLORS[platform] || '#7a7a7a' }}
     />
   )
 }
@@ -116,7 +116,7 @@ export function SidebarMock({ active = 'workspace', collapsed = false }: { activ
         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[10px] font-bold text-white">
           M
         </div>
-        {!collapsed && <span className="text-[11px] font-semibold text-[var(--color-text-primary)]">MarketOS</span>}
+        {!collapsed && <span className="text-[11px] font-semibold text-[var(--color-text-primary)]">PortfolioHub</span>}
       </div>
       <nav className="mt-2 flex-1 space-y-0.5 px-2">
         {NAV_ITEMS.map((item) => {
@@ -409,9 +409,9 @@ export function StudioMock({ tall = false }: { tall?: boolean }) {
 export function PlanningMock() {
   const weeks = [
     { label: 'Wk 1 · Theme', color: '#F97316', tone: 'Plan' },
-    { label: 'Wk 2 · Hooks', color: '#0F766E', tone: 'Draft', secondary: true },
-    { label: 'Wk 3 · Launch', color: '#8C867D', tone: 'Plan', secondary: true },
-    { label: 'Wk 4 · Stories', color: '#0F766E', tone: 'Sched', secondary: true },
+    { label: 'Wk 2 · Hooks', color: '#0066cc', tone: 'Draft', secondary: true },
+    { label: 'Wk 3 · Launch', color: '#7a7a7a', tone: 'Plan', secondary: true },
+    { label: 'Wk 4 · Stories', color: '#0066cc', tone: 'Sched', secondary: true },
   ]
   return (
     <div className="flex overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]">

@@ -164,8 +164,8 @@
 }
 
 .fc-holiday-card {
-  background: linear-gradient(135deg, color-mix(in srgb, #f59e0b 22%, var(--color-surface)), color-mix(in srgb, #d97706 14%, var(--color-surface))) !important;
-  border-color: color-mix(in srgb, #f59e0b 45%, transparent) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-warning) 22%, var(--color-surface)), color-mix(in srgb, var(--color-warning) 14%, var(--color-surface))) !important;
+  border-color: color-mix(in srgb, var(--color-warning) 45%, transparent) !important;
 }
 
 .fc .fc-daygrid-day-events .fc-daygrid-event .fc-event-time {

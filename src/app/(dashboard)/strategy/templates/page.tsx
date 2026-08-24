@@ -5,7 +5,7 @@ import { listTemplatesSummary } from '@/lib/actions/strategy-templates'
 import '@/styles/strategy-editor.css'
 
 export const metadata = {
-  title: 'Strategy Templates | MarketOS',
+  title: 'Strategy Templates | PortfolioHub',
   description: 'Start your strategy from a ready template: social media, content, brand, restaurants, real estate and more.',
 }
 

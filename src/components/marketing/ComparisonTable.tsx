@@ -20,12 +20,12 @@ export function ComparisonTable() {
   return (
     <section id="comparison" className="mx-auto max-w-5xl px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">Why MarketOS</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">Why PortfolioHub</p>
         <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">
           The tools you use today, versus one system
         </h2>
         <p className="mx-auto mt-3 max-w-2xl text-base text-[var(--color-text-secondary)]">
-          MarketOS replaces the pile of tabs with a single connected workflow.
+          PortfolioHub replaces the pile of tabs with a single connected workflow.
         </p>
       </Reveal>
 
@@ -39,7 +39,7 @@ export function ComparisonTable() {
               </div>
               <div className="flex items-center justify-center gap-1.5 bg-[var(--color-primary)]/5 px-6 py-4 text-sm font-semibold text-[var(--color-primary)]">
                 <Sparkles className="h-4 w-4" />
-                MarketOS
+                PortfolioHub
               </div>
             </div>
 

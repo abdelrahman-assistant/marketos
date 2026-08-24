@@ -14,5 +14,5 @@ export function getPlatformLabel(value: string): string {
 }
 
 export function getPlatformColor(value: string): string {
-  return platforms.find((p) => p.value === value)?.color || '#8C867D'
+  return platforms.find((p) => p.value === value)?.color || '#7a7a7a'
 }

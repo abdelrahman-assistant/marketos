@@ -22,7 +22,7 @@ interface SidebarProps {
   unreadNotifications?: number
 }
 
-export function Sidebar({ workspaceName = 'MarketOS', role, isAdmin = false, unreadNotifications = 0 }: SidebarProps) {
+export function Sidebar({ workspaceName = 'PortfolioHub', role, isAdmin = false, unreadNotifications = 0 }: SidebarProps) {
   const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()

@@ -18,21 +18,21 @@ export function generateMetadata(): Metadata {
   return {
     title: 'Contact Us',
     description:
-      'Need help with MarketOS? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
+      'Need help with PortfolioHub? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
     alternates: { canonical: url },
     openGraph: {
-      title: 'Contact Us | MarketOS',
+      title: 'Contact Us | PortfolioHub',
       description:
-        'Need help with MarketOS? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
+        'Need help with PortfolioHub? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
       url,
-      siteName: 'MarketOS',
+      siteName: 'PortfolioHub',
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
-      title: 'Contact Us | MarketOS',
+      title: 'Contact Us | PortfolioHub',
       description:
-        'Need help with MarketOS? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
+        'Need help with PortfolioHub? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
     },
   }
 }
@@ -46,7 +46,7 @@ export default function ContactPage() {
           <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-primary)/4_1px,transparent_1px),linear-gradient(to_bottom,var(--color-primary)/4_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,black,transparent)]" />
           <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-20 text-center sm:px-6 sm:pt-24">
             <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-5xl">
-              Contact <span className="text-[var(--color-primary)]">MarketOS</span>
+              Contact <span className="text-[var(--color-primary)]">PortfolioHub</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-[var(--color-text-secondary)]">
               Need help? Our team is here to assist you.
@@ -108,7 +108,7 @@ export default function ContactPage() {
 
               <Card className="p-8">
                 <h2 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
-                  MarketOS
+                  PortfolioHub
                 </h2>
                 <p className="mt-1 text-sm text-[var(--color-text-muted)]">Marketing Workspace Platform</p>
                 <div className="mt-5 space-y-4">

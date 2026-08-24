@@ -18,12 +18,14 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[var(--ph-navy-deep)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Home">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-[var(--ph-gold)] text-base font-bold text-white shadow-[var(--shadow-sm)]">
-            M
-          </div>
+        <Link href="/" className="flex items-center gap-2.5" aria-label="PortfolioHub home">
+          <img
+            src="/favicon.png"
+            alt="PortfolioHub"
+            className="h-9 w-9 rounded-[var(--radius-md)] shadow-[var(--shadow-sm)]"
+          />
           <span className="text-lg font-display font-semibold tracking-tight text-white">
-            Market<span className="text-[var(--ph-gold)]">OS</span>
+            Portfolio<span className="text-[var(--ph-gold)]">Hub</span>
           </span>
         </Link>
 

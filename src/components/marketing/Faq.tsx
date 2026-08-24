@@ -6,19 +6,19 @@ import { Reveal } from './Reveal'
 
 const FAQS = [
   {
-    question: 'What is MarketOS?',
+    question: 'What is PortfolioHub?',
     answer:
-      'MarketOS is an operating system for content teams. It replaces Google Docs, Google Sheets, Notion, Canva and Meta Business Suite with one connected workflow for strategy, planning, creation, scheduling and publishing.',
+      'PortfolioHub is an operating system for content teams. It replaces Google Docs, Google Sheets, Notion, Canva and Meta Business Suite with one connected workflow for strategy, planning, creation, scheduling and publishing.',
   },
   {
     question: 'Do I still need Google Docs, Sheets or Notion?',
     answer:
-      'No. Strategy documents, monthly plans, statuses and approvals all live inside MarketOS. Your team works from one source of truth instead of juggling tabs.',
+      'No. Strategy documents, monthly plans, statuses and approvals all live inside PortfolioHub. Your team works from one source of truth instead of juggling tabs.',
   },
   {
     question: 'Which platforms can I publish to?',
     answer:
-      'MarketOS publishes directly to Facebook and Instagram, with more platforms on the way. Every post is prepared in the Content Studio and scheduled from the calendar.',
+      'PortfolioHub publishes directly to Facebook and Instagram, with more platforms on the way. Every post is prepared in the Content Studio and scheduled from the calendar.',
   },
   {
     question: 'Can my clients and teammates join?',

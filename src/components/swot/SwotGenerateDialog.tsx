@@ -74,7 +74,7 @@ export function SwotGenerateDialog({
 
           <div className="px-6 py-5">
             <p className="mb-4 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-              MarketOS will build a Strategy document from these {total} SWOT cards. You can review and
+              PortfolioHub will build a Strategy document from these {total} SWOT cards. You can review and
               edit it in the Strategy module before continuing to Planning.
             </p>
 

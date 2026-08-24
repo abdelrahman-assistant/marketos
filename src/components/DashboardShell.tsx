@@ -20,7 +20,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
     data: { user },
   } = await supabase.auth.getUser()
 
-  let workspaceName = 'MarketOS'
+  let workspaceName = 'PortfolioHub'
   let planName = 'free'
   let role: WorkspaceRole | null = null
   let isAdmin = false

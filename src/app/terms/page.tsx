@@ -8,7 +8,7 @@ const SECTIONS = [
     id: 'acceptance',
     title: 'Acceptance of Terms',
     paragraphs: [
-      'These Terms of Service ("Terms") govern your access to and use of MarketOS, a marketing workspace platform operated by MarketOS ("we", "us", or "our"). By creating an account, accessing, or using the platform, you agree to be bound by these Terms. If you do not agree, you may not use the service.',
+      'These Terms of Service ("Terms") govern your access to and use of PortfolioHub, a marketing workspace platform operated by PortfolioHub ("we", "us", or "our"). By creating an account, accessing, or using the platform, you agree to be bound by these Terms. If you do not agree, you may not use the service.',
       'We may update these Terms from time to time. Material changes will be announced in the application, and your continued use of the platform after the changes take effect constitutes acceptance of the revised Terms.',
     ],
   },
@@ -17,7 +17,7 @@ const SECTIONS = [
     title: 'User Accounts',
     paragraphs: [
       'You must provide a valid email address to create an account and must keep your account credentials confidential. You are responsible for all activity that occurs under your account, whether performed by you or by others you have authorized.',
-      'You must be at least 16 years old (or the age of digital consent in your jurisdiction) to use MarketOS. Accounts are non-transferable, and you may not share access to a paid account beyond the team members you invite.',
+      'You must be at least 16 years old (or the age of digital consent in your jurisdiction) to use PortfolioHub. Accounts are non-transferable, and you may not share access to a paid account beyond the team members you invite.',
       'When you invite team members, you are responsible for their actions within your workspace and for assigning appropriate roles and permissions.',
     ],
   },
@@ -33,7 +33,7 @@ const SECTIONS = [
     id: 'connected-accounts',
     title: 'Connected Social Accounts & Publishing Permissions',
     paragraphs: [
-      'MarketOS lets you connect accounts on third-party social platforms (including Facebook, Instagram, LinkedIn, and X/Twitter) to plan and publish content. By connecting an account, you confirm that you own it or are authorized to manage it, and you grant MarketOS the limited permission to access and post to it as authorized by the platform\'s own authentication flow.',
+      'PortfolioHub lets you connect accounts on third-party social platforms (including Facebook, Instagram, LinkedIn, and X/Twitter) to plan and publish content. By connecting an account, you confirm that you own it or are authorized to manage it, and you grant PortfolioHub the limited permission to access and post to it as authorized by the platform\'s own authentication flow.',
       'We publish content only when you initiate it and only to the accounts you designate. You are solely responsible for the content you publish and for ensuring it complies with the terms and policies of each social platform.',
       'You can revoke access to any connected account at any time from your workspace settings. Revoking access does not remove content already published to the platform.',
     ],
@@ -42,7 +42,7 @@ const SECTIONS = [
     id: 'publishing-responsibilities',
     title: 'Publishing Responsibilities & Platform Compliance',
     paragraphs: [
-      'You are solely responsible for the content you create, schedule, and publish through MarketOS, including its accuracy, legality, and compliance with the terms, policies, and community guidelines of each social platform you publish to. You retain all rights in your content, and you grant MarketOS the limited permission to transmit it to the platforms you authorize.',
+      'You are solely responsible for the content you create, schedule, and publish through PortfolioHub, including its accuracy, legality, and compliance with the terms, policies, and community guidelines of each social platform you publish to. You retain all rights in your content, and you grant PortfolioHub the limited permission to transmit it to the platforms you authorize.',
       'You agree not to publish content that infringes intellectual property rights, contains false or misleading claims, violates applicable advertising laws, or would reasonably be rejected by a platform\'s policies. We do not review or approve content before publishing and are not responsible for platform actions taken against you or your accounts, including content takedowns or account restrictions.',
       'Access tokens we store on your behalf are encrypted and used only to perform the publishing operations you initiate. You may revoke our access to any platform at any time, after which we stop accessing that account.',
     ],
@@ -51,33 +51,33 @@ const SECTIONS = [
     id: 'x-terms',
     title: 'X Platform Terms',
     paragraphs: [
-      'Connecting an X (Twitter) account to MarketOS is subject to X\'s Developer Agreement and Policy and X\'s Terms of Service. By connecting an X account, you confirm you have the authority to authorize third-party access to that account.',
-      'MarketOS uses X OAuth 2.0 with the minimum scopes required for publishing (posting tweets, reading your profile, and refreshing access). We do not sell or misuse X Data, and we do not transfer X Data to third parties except as required to provide the publishing service you request or as you otherwise direct.',
-      'If X takes action against your account (for example, restricting posting or revoking app access), MarketOS is not responsible for resulting publishing failures. You can disconnect your X account at any time from your workspace settings; disconnecting revokes MarketOS\'s access to your X account.',
+      'Connecting an X (Twitter) account to PortfolioHub is subject to X\'s Developer Agreement and Policy and X\'s Terms of Service. By connecting an X account, you confirm you have the authority to authorize third-party access to that account.',
+      'PortfolioHub uses X OAuth 2.0 with the minimum scopes required for publishing (posting tweets, reading your profile, and refreshing access). We do not sell or misuse X Data, and we do not transfer X Data to third parties except as required to provide the publishing service you request or as you otherwise direct.',
+      'If X takes action against your account (for example, restricting posting or revoking app access), PortfolioHub is not responsible for resulting publishing failures. You can disconnect your X account at any time from your workspace settings; disconnecting revokes PortfolioHub\'s access to your X account.',
     ],
   },
   {
     id: 'tiktok-terms',
     title: 'TikTok Platform Terms',
     paragraphs: [
-      'Connecting a TikTok account to MarketOS is subject to TikTok\'s Platform Terms and TikTok\'s Terms of Service. By connecting a TikTok account, you confirm you have the authority to authorize third-party access to that account, and that the account is eligible to receive content through the TikTok Content Posting API.',
-      'TikTok publishing is asynchronous: MarketOS uploads the video you schedule and TikTok processes it before it goes live, which can take time. Videos you publish must comply with TikTok\'s Community Guidelines, including its rules on copyright, music, and prohibited content.',
-      'TikTok may restrict publishing — for example, until the MarketOS application passes TikTok\'s app review, or if your account or content violates TikTok\'s policies. MarketOS is not responsible for resulting publishing failures. You can disconnect your TikTok account at any time from your workspace settings; disconnecting revokes MarketOS\'s access to your TikTok account.',
+      'Connecting a TikTok account to PortfolioHub is subject to TikTok\'s Platform Terms and TikTok\'s Terms of Service. By connecting a TikTok account, you confirm you have the authority to authorize third-party access to that account, and that the account is eligible to receive content through the TikTok Content Posting API.',
+      'TikTok publishing is asynchronous: PortfolioHub uploads the video you schedule and TikTok processes it before it goes live, which can take time. Videos you publish must comply with TikTok\'s Community Guidelines, including its rules on copyright, music, and prohibited content.',
+      'TikTok may restrict publishing — for example, until the PortfolioHub application passes TikTok\'s app review, or if your account or content violates TikTok\'s policies. PortfolioHub is not responsible for resulting publishing failures. You can disconnect your TikTok account at any time from your workspace settings; disconnecting revokes PortfolioHub\'s access to your TikTok account.',
     ],
   },
   {
     id: 'intellectual-property',
     title: 'Intellectual Property',
     paragraphs: [
-      'Your content — the strategies, plans, posts, and media you create and upload — remains yours. You grant MarketOS a limited, non-exclusive license to store, process, and transmit that content solely to provide the service.',
-      'The MarketOS software, design, trademarks, and branding are owned by MarketOS and protected by intellectual property laws. You may not copy, modify, distribute, reverse engineer, or create derivative works of the platform.',
+      'Your content — the strategies, plans, posts, and media you create and upload — remains yours. You grant PortfolioHub a limited, non-exclusive license to store, process, and transmit that content solely to provide the service.',
+      'The PortfolioHub software, design, trademarks, and branding are owned by PortfolioHub and protected by intellectual property laws. You may not copy, modify, distribute, reverse engineer, or create derivative works of the platform.',
     ],
   },
   {
     id: 'subscriptions',
     title: 'Subscriptions & Billing',
     paragraphs: [
-      'MarketOS offers free and paid plans. Paid plans are billed in advance on the recurring interval you select, and payment is processed securely by our payment provider. All fees are non-refundable except where required by law.',
+      'PortfolioHub offers free and paid plans. Paid plans are billed in advance on the recurring interval you select, and payment is processed securely by our payment provider. All fees are non-refundable except where required by law.',
       'You may upgrade, downgrade, or cancel your subscription at any time. Cancellation takes effect at the end of the current billing period, and you retain access to paid features until then. Unpaid invoices may result in suspension of your account.',
       'We may change prices for future billing periods, with notice before the change takes effect.',
     ],
@@ -94,7 +94,7 @@ const SECTIONS = [
     id: 'limitation-of-liability',
     title: 'Limitation of Liability',
     paragraphs: [
-      'To the maximum extent permitted by law, MarketOS shall not be liable for any indirect, incidental, special, consequential, or punitive damages — including lost profits, lost data, or business interruption — arising from or relating to your use of the platform.',
+      'To the maximum extent permitted by law, PortfolioHub shall not be liable for any indirect, incidental, special, consequential, or punitive damages — including lost profits, lost data, or business interruption — arising from or relating to your use of the platform.',
       'Our total aggregate liability for all claims relating to the service shall not exceed the amount you paid us in the twelve (12) months preceding the claim.',
       'The platform is provided "as is" and "as available", without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose, and non-infringement. We do not guarantee that the service will be uninterrupted or error-free, nor do we guarantee that publishing to third-party platforms will always succeed, as those platforms are outside our control.',
     ],
@@ -111,7 +111,7 @@ const SECTIONS = [
     id: 'privacy',
     title: 'Privacy',
     paragraphs: [
-      'Your privacy matters to us. Our Privacy Policy explains what data we collect, how we use it, and the rights you have over it. By using MarketOS, you agree to the practices described in the',
+      'Your privacy matters to us. Our Privacy Policy explains what data we collect, how we use it, and the rights you have over it. By using PortfolioHub, you agree to the practices described in the',
     ],
     privacyLink: true,
   },
@@ -139,21 +139,21 @@ export function generateMetadata(): Metadata {
   return {
     title: 'Terms of Service',
     description:
-      'The Terms of Service governing your use of MarketOS — accounts, acceptable use, connected social accounts, publishing permissions, subscriptions, liability, and termination.',
+      'The Terms of Service governing your use of PortfolioHub — accounts, acceptable use, connected social accounts, publishing permissions, subscriptions, liability, and termination.',
     alternates: { canonical: url },
     openGraph: {
-      title: 'Terms of Service | MarketOS',
+      title: 'Terms of Service | PortfolioHub',
       description:
-        'The Terms of Service governing your use of MarketOS — accounts, acceptable use, connected social accounts, publishing permissions, subscriptions, liability, and termination.',
+        'The Terms of Service governing your use of PortfolioHub — accounts, acceptable use, connected social accounts, publishing permissions, subscriptions, liability, and termination.',
       url,
-      siteName: 'MarketOS',
+      siteName: 'PortfolioHub',
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
-      title: 'Terms of Service | MarketOS',
+      title: 'Terms of Service | PortfolioHub',
       description:
-        'The Terms of Service governing your use of MarketOS — accounts, acceptable use, connected social accounts, publishing permissions, subscriptions, liability, and termination.',
+        'The Terms of Service governing your use of PortfolioHub — accounts, acceptable use, connected social accounts, publishing permissions, subscriptions, liability, and termination.',
     },
   }
 }

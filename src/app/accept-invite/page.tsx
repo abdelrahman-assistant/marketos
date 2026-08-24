@@ -124,7 +124,11 @@ function AcceptInviteGate({ token }: { token: string | null }) {
 
         {state.status === 'ready' && (
           <div className="text-center mb-8">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-primary)] text-white text-lg font-bold">M</div>
+            <img
+              src="/favicon.png"
+              alt="PortfolioHub"
+              className="mx-auto mb-4 h-12 w-12 rounded-xl"
+            />
             <h1 className="text-xl font-bold">Join {state.context.workspaceName}</h1>
             <p className="text-sm text-[var(--color-text-muted)] mt-1">
               You&apos;ve been invited as a <span className="capitalize font-medium text-[var(--color-text-primary)]">{state.context.role}</span>

@@ -74,7 +74,7 @@ export function parseMetaError(body: string, status: number): ClassifiedError {
   if (code === 10 || code === 200) {
     return {
       type: 'permission_error',
-      message: `MarketOS needs additional permissions. Reconnect your account.`,
+      message: `PortfolioHub needs additional permissions. Reconnect your account.`,
       retryable: false,
       code,
       subcode: error_subcode,

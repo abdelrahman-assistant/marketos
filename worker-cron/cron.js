@@ -1,5 +1,5 @@
 /**
- * Cron trigger worker: runs the MarketOS publishing queue every 10 minutes.
+ * Cron trigger worker: runs the PortfolioHub publishing queue every 10 minutes.
  *
  * Calls the main worker's /api/cron/run endpoint with the CRON_API_KEY secret.
  */

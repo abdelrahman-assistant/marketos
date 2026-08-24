@@ -3,7 +3,7 @@ import { Reveal } from './Reveal'
 const TESTIMONIALS = [
   {
     quote:
-      'We used to lose a whole afternoon moving ideas between Docs, Sheets and the Meta scheduler. Now an idea goes from planning to published without leaving MarketOS.',
+      'We used to lose a whole afternoon moving ideas between Docs, Sheets and the Meta scheduler. Now an idea goes from planning to published without leaving PortfolioHub.',
     name: 'Sara Design Studio',
     role: 'Freelancer · Demo testimonial',
     initials: 'SD',

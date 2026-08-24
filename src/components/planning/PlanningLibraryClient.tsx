@@ -456,7 +456,7 @@ function MenuAction({
   )
 }
 
-const COLOR_OPTIONS = ['#7C3AED', '#2563EB', '#059669', '#DC2626', '#0D9488', '#D97706', '#DB2777', '#64748B']
+const COLOR_OPTIONS = ['#7C3AED', '#2563EB', '#059669', '#DC2626', '#0066cc', '#EFA820', '#DB2777', '#7a7a7a']
 
 function CreatePlanningModal({
   saving,
@@ -519,7 +519,7 @@ function CreatePlanningModal({
             <input
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder="e.g. MarketOS"
+              placeholder="e.g. PortfolioHub"
               className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
             />
           </div>
