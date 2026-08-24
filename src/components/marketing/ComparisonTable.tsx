@@ -1,4 +1,4 @@
-import { Check, Sparkles } from 'lucide-react'
+import { Check, Minus, Sparkles } from 'lucide-react'
 import { Reveal } from './Reveal'
 
 const ROWS = [
@@ -33,7 +33,7 @@ export function ComparisonTable() {
         <div className="mt-14 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]">
           <div className="min-w-[600px]">
             <div className="grid grid-cols-[1fr_1.1fr_1.1fr] border-b border-[var(--color-border)]">
-              <div className="px-6 py-4" />
+              <div className="sticky left-0 z-10 bg-[var(--color-surface)] px-6 py-4" />
               <div className="px-6 py-4 text-sm font-semibold text-[var(--color-text-muted)]">
                 Traditional workflow
               </div>
@@ -43,31 +43,29 @@ export function ComparisonTable() {
               </div>
             </div>
 
-            {ROWS.map((row, i) => (
+            {ROWS.map((row) => (
               <div
                 key={row.label}
-                className={`grid grid-cols-[1fr_1.1fr_1.1fr] transition-colors ${
-                  i % 2 === 1 ? 'bg-[var(--color-surface-secondary)]/30' : ''
-                }`}
+                className="group grid grid-cols-[1fr_1.1fr_1.1fr] transition-colors hover:bg-[var(--color-primary)]/[0.04]"
               >
-                <div className="px-6 py-3.5">
+                <div className="sticky left-0 z-10 bg-[var(--color-surface)] px-6 py-3.5">
                   <p className="text-sm font-medium text-[var(--color-text-primary)]">{row.label}</p>
                   <p className="text-xs text-[var(--color-text-muted)]">{row.note}</p>
                 </div>
-                <div className="flex items-center justify-center px-6 py-3.5">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]">
-                    <span className="h-px w-2 bg-[var(--color-text-muted)]" />
+                <div className="flex items-center justify-center border-l border-[var(--color-border)]/60 px-6 py-3.5">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] transition-colors group-hover:border-[var(--color-danger)]/30 group-hover:text-[var(--color-danger)]">
+                    <Minus className="h-3 w-3" />
                   </span>
                 </div>
                 <div className="flex items-center justify-center bg-[var(--color-primary)]/5 px-6 py-3.5">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-primary)] text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-[0_0_0_3px_rgba(0,102,204,0.12)]">
                     <Check className="h-3 w-3" />
                   </span>
                 </div>
               </div>
             ))}
 
-            <div className="border-t border-[var(--color-border)] bg-[var(--color-primary)] px-6 py-4 text-center">
+            <div className="border-t border-[var(--color-border)] bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] px-6 py-4 text-center shadow-[var(--shadow-md)]">
               <p className="text-sm font-medium text-white">One system. One login. One source of truth.</p>
             </div>
           </div>

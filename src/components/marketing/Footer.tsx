@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 
 const NAV_LINKS = [
   { href: '#features', label: 'Features' },
@@ -22,9 +23,7 @@ export function Footer() {
         <div className="flex flex-col items-center justify-between gap-8 md:flex-row md:items-start">
           <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-sm font-bold text-white">
-                M
-              </div>
+              <Image src="/logo-mark.png" alt="PortfolioHub" width={32} height={32} className="h-8 w-8 rounded-[var(--radius-sm)]" />
               <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">PortfolioHub</span>
             </Link>
             <p className="max-w-xs text-xs leading-relaxed text-[var(--color-text-muted)]">

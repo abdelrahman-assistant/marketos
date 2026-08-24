@@ -38,7 +38,13 @@ export function Testimonials() {
         <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
           {TESTIMONIALS.map((t, i) => (
             <Reveal key={t.name} delay={i * 100}>
-              <figure className="flex h-full flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-md)]">
+              <figure className="relative flex h-full flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--color-primary)]/30 hover:shadow-[var(--shadow-md)]">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute right-5 top-3 font-display text-6xl leading-none text-[var(--color-primary)]/10"
+                >
+                  &ldquo;
+                </span>
                 <div className="mb-4 flex items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-accent)]/10 px-2.5 py-1 text-[10px] font-medium text-[var(--color-accent)]">
                     Demo

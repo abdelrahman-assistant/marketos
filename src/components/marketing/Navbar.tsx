@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { Menu, X } from 'lucide-react'
 
 const LINKS = [
@@ -19,9 +20,12 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[var(--ph-navy-deep)]">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="PortfolioHub home">
-          <img
-            src="/favicon.png"
+          <Image
+            src="/logo-mark.png"
             alt="PortfolioHub"
+            width={36}
+            height={36}
+            priority
             className="h-9 w-9 rounded-[var(--radius-md)] shadow-[var(--shadow-sm)]"
           />
           <span className="text-lg font-display font-semibold tracking-tight text-white">

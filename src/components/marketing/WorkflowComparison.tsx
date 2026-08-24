@@ -64,14 +64,22 @@ function StepChain({
 }) {
   const isGood = tone === 'good'
   return (
-    <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:p-7">
+    <div
+      className={`relative h-full overflow-hidden rounded-[var(--radius-lg)] border bg-[var(--color-surface)] p-5 sm:p-7 ${
+        isGood ? 'border-[var(--color-primary)]/30 shadow-[var(--shadow-md)]' : 'border-[var(--color-border)]'
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`absolute inset-x-0 top-0 h-1 ${isGood ? 'bg-[var(--color-primary)]' : 'bg-gradient-to-r from-transparent via-[var(--color-danger)]/40 to-transparent'}`}
+      />
       <h3 className="text-lg font-bold text-[var(--color-text-primary)]">{title}</h3>
       <p className="mt-1 text-sm text-[var(--color-text-muted)]">{subtitle}</p>
       <ol className="mt-6">
         {steps.map((step, i) => (
           <li key={step.label}>
             <div
-              className={`flex items-center gap-3 rounded-[var(--radius-sm)] border px-3.5 py-2.5 transition-colors ${
+              className={`flex items-center gap-3 rounded-[var(--radius-sm)] border px-3 py-2 transition-colors ${
                 step.danger
                   ? 'border-[var(--color-danger)]/20 bg-[var(--color-danger)]/5'
                   : step.done
@@ -107,8 +115,8 @@ function StepChain({
               </span>
             </div>
             {i < steps.length - 1 && (
-              <div className="flex justify-center py-1 text-[var(--color-border)]">
-                <ArrowDown className="h-4 w-4" />
+              <div className="flex justify-center py-0.5 text-[var(--color-border)]">
+                <ArrowDown className="h-3.5 w-3.5" />
               </div>
             )}
           </li>

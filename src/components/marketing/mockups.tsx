@@ -4,7 +4,7 @@ import {
   CalendarDays,
   Target,
   ClipboardList,
-  Image,
+  Image as ImageIcon,
   CreditCard,
   Settings,
   Sparkles,
@@ -19,6 +19,7 @@ import {
   ChevronDown,
   Play,
 } from 'lucide-react'
+import NextImage from 'next/image'
 
 const PLATFORM_COLORS: Record<string, string> = {
   instagram: '#E4405F',
@@ -34,7 +35,7 @@ const NAV_ITEMS = [
   { key: 'calendar', label: 'Calendar', icon: CalendarDays },
   { key: 'strategy', label: 'Strategy', icon: Target },
   { key: 'planning', label: 'Planning', icon: ClipboardList },
-  { key: 'media', label: 'Media', icon: Image },
+  { key: 'media', label: 'Media', icon: ImageIcon },
   { key: 'plans', label: 'Plans', icon: CreditCard },
   { key: 'settings', label: 'Settings', icon: Settings },
 ]
@@ -113,9 +114,14 @@ export function SidebarMock({ active = 'workspace', collapsed = false }: { activ
   return (
     <div className={`flex h-full shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] ${collapsed ? 'w-11 items-center' : 'w-[168px]'}`}>
       <div className={`flex items-center gap-2 py-4 ${collapsed ? 'justify-center px-0' : 'px-4'}`}>
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[10px] font-bold text-white">
-          M
-        </div>
+        <NextImage
+          src="/logo-mark.png"
+          alt=""
+          aria-hidden
+          width={24}
+          height={24}
+          className="h-6 w-6 shrink-0 rounded-[var(--radius-sm)]"
+        />
         {!collapsed && <span className="text-[11px] font-semibold text-[var(--color-text-primary)]">PortfolioHub</span>}
       </div>
       <nav className="mt-2 flex-1 space-y-0.5 px-2">

@@ -104,7 +104,10 @@ export function Showcase() {
                   </ul>
                 </div>
                 <div className="relative min-w-0">
-                  <div className="absolute -inset-3 -z-10 rounded-[var(--radius-xl)] bg-[var(--color-primary)]/5" />
+                  <div
+                    aria-hidden
+                    className="absolute -inset-4 -z-10 rounded-[var(--radius-xl)] border border-[var(--color-primary)]/10 bg-gradient-to-br from-[var(--color-primary)]/[0.07] via-transparent to-transparent"
+                  />
                   {item.mock}
                 </div>
               </div>

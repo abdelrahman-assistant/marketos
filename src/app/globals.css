@@ -78,6 +78,15 @@
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.40);
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+::selection {
+  background: rgba(0, 102, 204, 0.18);
+}
+
 body {
   background-color: var(--color-page);
   color: var(--color-text-primary);

@@ -57,17 +57,23 @@ const PRO_PLAN: PlanCardData = {
 function PlanCard({ plan }: { plan: PlanCardData }) {
   return (
     <div
-      className={`relative flex h-full flex-col rounded-[var(--radius-lg)] p-6 sm:p-8 ${
+      className={`relative flex h-full flex-col rounded-[var(--radius-lg)] p-6 transition-shadow duration-300 sm:p-8 ${
         plan.highlight
-          ? 'border-2 border-[var(--color-primary)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]'
-          : 'border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)]'
+          ? 'border-2 border-[var(--color-primary)] bg-[var(--color-surface)] shadow-[0_16px_40px_rgba(0,102,204,0.14)] sm:-translate-y-1'
+          : 'border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)]'
       }`}
     >
       {plan.highlight && (
-        <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-primary)] px-3 py-1 text-xs font-medium text-white">
-          <Zap className="h-3 w-3" />
-          Most popular
-        </span>
+        <>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-[var(--color-primary)] to-transparent"
+          />
+          <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] px-3 py-1 text-xs font-medium text-white shadow-[var(--shadow-md)]">
+            <Zap className="h-3 w-3" />
+            Most popular
+          </span>
+        </>
       )}
       <h3 className="text-lg font-bold capitalize text-[var(--color-text-primary)]">{plan.name}</h3>
       <div className="mt-3 flex items-baseline gap-1.5">
@@ -96,9 +102,9 @@ function PlanCard({ plan }: { plan: PlanCardData }) {
 
       <Link
         href="/register"
-        className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3 text-sm font-medium transition-all ${
+        className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3 text-sm font-medium transition-all active:translate-y-px ${
           plan.highlight
-            ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-md)] hover:bg-[var(--color-primary-hover)]'
+            ? 'bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] text-white shadow-[0_8px_24px_rgba(0,102,204,0.25)] hover:shadow-[0_12px_32px_rgba(0,102,204,0.35)]'
             : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
         }`}
       >
