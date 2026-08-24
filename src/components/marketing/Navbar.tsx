@@ -16,13 +16,13 @@ export function Navbar() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+    <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-surface)_82%,transparent)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="MarketOS home">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-base font-bold text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[linear-gradient(135deg,var(--color-primary),var(--color-primary-hover))] text-base font-bold text-white shadow-[var(--shadow-sm)]">
             M
           </div>
-          <span className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">MarketOS</span>
+          <span className="text-lg font-display font-semibold tracking-tight text-[var(--color-text-primary)]">MarketOS</span>
         </Link>
 
         <nav className="hidden items-center gap-1 lg:flex">
@@ -46,7 +46,7 @@ export function Navbar() {
           </Link>
           <Link
             href="/register"
-            className="inline-flex items-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-[var(--color-primary-hover)] hover:shadow-[var(--shadow-md)]"
+            className="inline-flex items-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white shadow-[var(--shadow-sm)] transition-all duration-200 hover:bg-[var(--color-primary-hover)] hover:shadow-[var(--shadow-md)] active:translate-y-px"
           >
             Start Free
           </Link>

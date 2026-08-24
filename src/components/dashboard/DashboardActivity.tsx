@@ -2,10 +2,10 @@ import { History } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import type { DashboardActivityItem } from '@/lib/actions/dashboard'
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  scheduled: 'Scheduled',
-  published: 'Published',
+const STATUS_LABELS: Record<string, { label: string; color: string }> = {
+  draft: { label: 'Draft', color: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]' },
+  scheduled: { label: 'Scheduled', color: 'bg-[var(--color-info)]/10 text-[var(--color-info)]' },
+  published: { label: 'Published', color: 'bg-[var(--color-success)]/10 text-[var(--color-success)]' },
 }
 
 export function DashboardActivity({ items }: { items: DashboardActivityItem[] }) {
@@ -33,22 +33,28 @@ export function DashboardActivity({ items }: { items: DashboardActivityItem[] })
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--color-border)]">
-          {formatted.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 py-3">
-              <span className="min-w-0 truncate text-sm text-[var(--color-text-secondary)]">
-                {item.title}
-              </span>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="rounded-full border border-[var(--color-border)] px-2 py-0.5 text-[10px] uppercase tracking-wide text-[var(--color-text-muted)]">
-                  {STATUS_LABELS[item.type] ?? item.type}
+        <ul className="space-y-1">
+          {formatted.map((item) => {
+            const status = STATUS_LABELS[item.type] ?? { label: item.type, color: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]' }
+            return (
+              <li
+                key={item.id}
+                className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-[var(--color-surface-secondary)]"
+              >
+                <span className="min-w-0 truncate text-sm font-medium text-[var(--color-text-primary)]">
+                  {item.title}
                 </span>
-                <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
-                  {item.timeAgo}
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${status.color}`}>
+                    {status.label}
+                  </span>
+                  <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
+                    {item.timeAgo}
+                  </span>
                 </span>
-              </span>
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       )}
     </Card>

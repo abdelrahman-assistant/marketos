@@ -74,13 +74,40 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
     return { error: 'Workspace limit reached', code: 'workspace_limit' }
   }
 
-  const { error } = await supabase.from('workspaces').insert({
-    name: name.trim(),
-    owner_id: user.id,
-  })
+  const { error } = await supabase
+    .from('workspaces')
+    .insert({ name: name.trim(), owner_id: user.id })
 
   if (error) {
     return { error: error.message }
+  }
+
+  // RLS on the live DB rejects INSERT ... RETURNING, so fetch the id with a
+  // separate query instead of using .select() on the insert.
+  const { data: workspace, error: fetchError } = await supabase
+    .from('workspaces')
+    .select('id')
+    .eq('owner_id', user.id)
+    .eq('name', name.trim())
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (fetchError || !workspace) {
+    return { error: fetchError?.message || 'Failed to locate the new workspace' }
+  }
+
+  const { error: memberError } = await supabase.from('workspace_members').insert({
+    workspace_id: workspace.id,
+    user_id: user.id,
+    email: user.email ?? null,
+    role: 'admin',
+    invited_at: new Date().toISOString(),
+    accepted_at: new Date().toISOString(),
+  })
+
+  if (memberError) {
+    return { error: memberError.message }
   }
 
   const referredBy = user.user_metadata?.referred_by as string | undefined

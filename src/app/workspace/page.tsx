@@ -24,6 +24,10 @@ export default async function WorkspacesPage() {
 
   const isAdmin = workspaces.some((w) => w.is_owner)
 
+  // Anyone with no workspaces at all (fresh self-registered account) can
+  // bootstrap their own workspace — they become the Admin of it.
+  const canCreateWorkspace = isAdmin || workspaces.length === 0
+
   // Server-side landing: Admins (workspace owners) always get the workspace
   // directory. Managers and Employees are routed straight into their assigned
   // workspace when they have exactly one; otherwise they keep the directory,
@@ -46,5 +50,5 @@ export default async function WorkspacesPage() {
       (typeof user.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : null),
   }
 
-  return <WorkspaceManager initialWorkspaces={workspaces} user={workspaceUser} canCreateWorkspace={isAdmin} />
+  return <WorkspaceManager initialWorkspaces={workspaces} user={workspaceUser} canCreateWorkspace={canCreateWorkspace} />
 }

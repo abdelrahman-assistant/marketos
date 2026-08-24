@@ -1,40 +1,146 @@
 import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Globe, Send, Target, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { Card } from '@/components/ui/Card'
 import type { DashboardMetricsData } from '@/lib/actions/dashboard'
 
 interface MetricDef {
   label: string
   icon: LucideIcon
   color: string
+  tint: string
+  border: string
   value: number
+  tier: 'hero' | 'secondary' | 'standard'
 }
 
 export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
   const definitions: MetricDef[] = [
-    { label: 'Open Tasks', icon: ClipboardList, color: 'text-[var(--color-info)]', value: data.open_tasks },
-    { label: 'Overdue Tasks', icon: AlertTriangle, color: 'text-[var(--color-danger)]', value: data.overdue_tasks },
-    { label: 'Completed Tasks', icon: CheckCircle2, color: 'text-[var(--color-success)]', value: data.completed_tasks },
-    { label: 'Team Members', icon: Users, color: 'text-[var(--color-primary)]', value: data.members },
-    { label: 'Content Drafts', icon: FileText, color: 'text-[#A78BFA]', value: data.content_drafts },
-    { label: 'In Review', icon: Send, color: 'text-[var(--color-warning)]', value: data.content_in_review },
-    { label: 'Content Ready', icon: Globe, color: 'text-[var(--color-success)]', value: data.content_ready },
-    { label: 'Campaigns', icon: Target, color: 'text-[var(--color-primary)]', value: data.campaigns },
+    {
+      label: 'Overdue Tasks',
+      icon: AlertTriangle,
+      color: 'text-[var(--color-danger)]',
+      tint: 'bg-[var(--color-danger)]/5',
+      border: 'border-[var(--color-danger)]/15',
+      value: data.overdue_tasks,
+      tier: 'hero',
+    },
+    {
+      label: 'Open Tasks',
+      icon: ClipboardList,
+      color: 'text-[var(--color-info)]',
+      tint: 'bg-[var(--color-info)]/5',
+      border: 'border-[var(--color-info)]/15',
+      value: data.open_tasks,
+      tier: 'secondary',
+    },
+    {
+      label: 'Completed Tasks',
+      icon: CheckCircle2,
+      color: 'text-[var(--color-success)]',
+      tint: 'bg-[var(--color-surface-secondary)]',
+      border: 'border-[var(--color-border)]',
+      value: data.completed_tasks,
+      tier: 'standard',
+    },
+    {
+      label: 'Team Members',
+      icon: Users,
+      color: 'text-[var(--color-primary)]',
+      tint: 'bg-[var(--color-surface-secondary)]',
+      border: 'border-[var(--color-border)]',
+      value: data.members,
+      tier: 'standard',
+    },
+    {
+      label: 'Content Drafts',
+      icon: FileText,
+      color: 'text-[#A78BFA]',
+      tint: 'bg-[#A78BFA]/5',
+      border: 'border-[#A78BFA]/15',
+      value: data.content_drafts,
+      tier: 'standard',
+    },
+    {
+      label: 'In Review',
+      icon: Send,
+      color: 'text-[var(--color-warning)]',
+      tint: 'bg-[var(--color-surface-secondary)]',
+      border: 'border-[var(--color-border)]',
+      value: data.content_in_review,
+      tier: 'standard',
+    },
+    {
+      label: 'Content Ready',
+      icon: Globe,
+      color: 'text-[var(--color-success)]',
+      tint: 'bg-[var(--color-surface-secondary)]',
+      border: 'border-[var(--color-border)]',
+      value: data.content_ready,
+      tier: 'standard',
+    },
+    {
+      label: 'Campaigns',
+      icon: Target,
+      color: 'text-[var(--color-primary)]',
+      tint: 'bg-[var(--color-surface-secondary)]',
+      border: 'border-[var(--color-border)]',
+      value: data.campaigns,
+      tier: 'standard',
+    },
   ]
 
+  const hero = definitions.filter((d) => d.tier === 'hero')
+  const secondary = definitions.filter((d) => d.tier === 'secondary')
+  const rest = definitions.filter((d) => d.tier === 'standard')
+
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8">
-      {definitions.map(({ label, icon: Icon, color, value }) => (
-        <Card key={label} className="p-4">
-          <span className={`inline-flex items-center gap-1.5 ${color}`}>
-            <Icon className="h-4 w-4" />
+    <div className="space-y-3">
+      {hero.map(({ label, icon: Icon, color, tint, border, value }) => (
+        <div
+          key={label}
+          className={`flex items-center gap-4 rounded-[var(--radius-lg)] border ${border} ${tint} p-5 sm:p-6`}
+        >
+          <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${color} bg-white/60 dark:bg-white/5`}>
+            <Icon className="h-5 w-5" />
           </span>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-[var(--color-text-primary)]">
-            {value}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]">{label}</p>
-        </Card>
+          <div className="min-w-0">
+            <p className={`font-display text-3xl font-semibold tabular-nums sm:text-4xl ${color}`}>
+              {value}
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-[var(--color-text-secondary)]">{label}</p>
+          </div>
+        </div>
       ))}
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {secondary.map(({ label, icon: Icon, color, tint, border, value }) => (
+          <div
+            key={label}
+            className={`rounded-[var(--radius-lg)] border ${border} ${tint} p-4`}
+          >
+            <span className={`inline-flex items-center gap-1.5 ${color}`}>
+              <Icon className="h-4 w-4" />
+            </span>
+            <p className={`mt-2 font-display text-2xl font-semibold tabular-nums ${color}`}>
+              {value}
+            </p>
+            <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-secondary)]">{label}</p>
+          </div>
+        ))}
+        {rest.map(({ label, icon: Icon, color, tint, border, value }) => (
+          <div
+            key={label}
+            className={`rounded-[var(--radius-lg)] border ${border} ${tint} p-4`}
+          >
+            <span className={`inline-flex items-center gap-1.5 ${color}`}>
+              <Icon className="h-4 w-4" />
+            </span>
+            <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--color-text-primary)]">
+              {value}
+            </p>
+            <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-secondary)]">{label}</p>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

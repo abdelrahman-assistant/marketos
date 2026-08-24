@@ -20,10 +20,13 @@ export function DashboardUpcoming({
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--color-border)]">
+        <ul className="space-y-1">
           {items.map((item) => (
-            <li key={item.id} className="flex items-center justify-between py-3">
-              <span className="min-w-0 pr-3 text-sm text-[var(--color-text-primary)]">{item.title}</span>
+            <li
+              key={item.id}
+              className="flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-[var(--color-surface-secondary)]"
+            >
+              <span className="min-w-0 truncate pr-3 text-sm font-medium text-[var(--color-text-primary)]">{item.title}</span>
               <span className="shrink-0 text-xs tabular-nums text-[var(--color-text-muted)]">
                 {new Date(item.due_date).toLocaleDateString(undefined, {
                   month: 'short',
