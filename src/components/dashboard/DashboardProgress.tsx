@@ -2,9 +2,9 @@ import { Card } from '@/components/ui/Card'
 import type { DashboardProgressData } from '@/lib/actions/dashboard'
 
 const BAR_COLORS: Record<string, string> = {
-  tasks: 'var(--color-primary)',
+  tasks: 'var(--ph-gold)',
   content: 'var(--color-success)',
-  campaigns: '#A78BFA',
+  campaigns: 'var(--ph-gold-light)',
 }
 
 export function DashboardProgress({ data }: { data: DashboardProgressData }) {
@@ -23,7 +23,7 @@ export function DashboardProgress({ data }: { data: DashboardProgressData }) {
       </h3>
 
       <div className="mb-6 flex items-baseline gap-2">
-        <span className="font-display text-4xl font-semibold tabular-nums text-[var(--color-primary)]">
+        <span className="font-display text-4xl font-semibold tabular-nums text-[var(--ph-gold)]">
           {featured.progress.percentage}%
         </span>
         <span className="text-sm text-[var(--color-text-muted)]">tasks complete</span>

@@ -2,36 +2,53 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --ph-navy-deep: #272729;
+  --ph-navy-mid: #2a2a2c;
+  --ph-gold: #0066cc;
+  --ph-gold-light: #0071e3;
+  --ph-white: #FFFFFF;
+  --ph-gray-light: #f5f5f7;
+  --ph-gray-mid: #e0e0e0;
+  --ph-gray-text: #7a7a7a;
+  --ph-navy-overlay-10: rgba(39, 39, 41, 0.10);
+  --ph-navy-overlay-20: rgba(39, 39, 41, 0.20);
+  --ph-gold-overlay-10: rgba(0, 102, 204, 0.10);
+  --ph-gold-overlay-15: rgba(0, 102, 204, 0.15);
+}
+
 @theme inline {
-  --color-page: #F7F4EE;
-  --color-surface: #FFFDF8;
-  --color-surface-secondary: #F2EEE7;
-  --color-surface-hover: #ECE6DD;
-  --color-border: #E5DDD1;
-  --color-primary: #0F766E;
-  --color-primary-hover: #115E59;
-  --color-primary-light: #D7F5F0;
-  --color-accent: #D97706;
-  --color-text-primary: #1D1D1B;
-  --color-text-secondary: #5F5B55;
-  --color-text-muted: #8C867D;
+  --color-page: var(--ph-gray-light);
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: var(--ph-gray-light);
+  --color-surface-hover: var(--ph-gray-mid);
+  --color-border: var(--ph-gray-mid);
+  --color-primary: var(--ph-gold);
+  --color-primary-hover: var(--ph-gold-light);
+  --color-primary-light: var(--ph-gold-overlay-15);
+  --color-accent: var(--ph-navy-deep);
+  --color-text-primary: var(--ph-navy-deep);
+  --color-text-secondary: var(--ph-gray-text);
+  --color-text-muted: #9CA3AF;
   --color-success: #16A34A;
-  --color-warning: #F59E0B;
+  --color-warning: var(--ph-gold);
   --color-danger: #DC2626;
-  --color-info: #0EA5E9;
+  --color-info: var(--ph-navy-mid);
 
   --font-sans: 'Inter', 'SF Pro Display', 'Segoe UI', sans-serif;
-  --font-display: 'Space Grotesque', 'Inter', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --font-arabic: 'Cairo', 'Tajawal', 'Noto Sans Arabic', sans-serif;
 
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
-  --radius-xl: 28px;
-  --radius-full: 999px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
 
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.12);
+  --shadow-sm: 0 1px 3px rgba(13, 27, 62, 0.06);
+  --shadow-md: 0 4px 12px rgba(13, 27, 62, 0.08);
+  --shadow-lg: 0 8px 24px rgba(13, 27, 62, 0.10);
 
   --spacing-unit: 8px;
 
@@ -39,26 +56,26 @@
 }
 
 .dark {
-  --color-page: #15181C;
-  --color-surface: #1D2126;
-  --color-surface-secondary: #252A31;
-  --color-surface-hover: #2F353D;
-  --color-border: #363C45;
-  --color-primary: #2DD4BF;
-  --color-primary-hover: #14B8A6;
-  --color-primary-light: rgba(45, 212, 191, 0.12);
-  --color-accent: #FBBF24;
-  --color-text-primary: #F5F5F4;
-  --color-text-secondary: #D6D3D1;
-  --color-text-muted: #A8A29E;
+  --color-page: #0e0e10;
+  --color-surface: rgba(255, 255, 255, 0.06);
+  --color-surface-secondary: #1a1a1d;
+  --color-surface-hover: #232326;
+  --color-border: #3a3a3c;
+  --color-primary: #2997ff;
+  --color-primary-hover: #4aa3ff;
+  --color-primary-light: rgba(41, 151, 255, 0.12);
+  --color-accent: #2997ff;
+  --color-text-primary: #f5f5f7;
+  --color-text-secondary: rgba(255, 255, 255, 0.75);
+  --color-text-muted: #a1a1a6;
   --color-success: #4ADE80;
-  --color-warning: #FBBF24;
+  --color-warning: #EFA820;
   --color-danger: #F87171;
-  --color-info: #38BDF8;
+  --color-info: #2997ff;
 
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.25);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.20);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.30);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.40);
 }
 
 body {
@@ -76,13 +93,13 @@ body {
   }
   
   .glass-card {
-    background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
   
   .dark .glass-card {
-    background: rgba(29, 33, 38, 0.6);
+    background: rgba(13, 27, 62, 0.7);
   }
 }
 

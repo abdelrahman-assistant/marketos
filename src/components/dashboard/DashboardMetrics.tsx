@@ -26,9 +26,9 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
     {
       label: 'Open Tasks',
       icon: ClipboardList,
-      color: 'text-[var(--color-info)]',
-      tint: 'bg-[var(--color-info)]/5',
-      border: 'border-[var(--color-info)]/15',
+      color: 'text-[var(--ph-gold)]',
+      tint: 'bg-[var(--ph-gold)]/5',
+      border: 'border-[var(--ph-gold)]/15',
       value: data.open_tasks,
       tier: 'secondary',
     },
@@ -44,7 +44,7 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
     {
       label: 'Team Members',
       icon: Users,
-      color: 'text-[var(--color-primary)]',
+      color: 'text-[var(--ph-gold)]',
       tint: 'bg-[var(--color-surface-secondary)]',
       border: 'border-[var(--color-border)]',
       value: data.members,
@@ -53,16 +53,16 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
     {
       label: 'Content Drafts',
       icon: FileText,
-      color: 'text-[#A78BFA]',
-      tint: 'bg-[#A78BFA]/5',
-      border: 'border-[#A78BFA]/15',
+      color: 'text-[var(--ph-gold)]',
+      tint: 'bg-[var(--ph-gold)]/5',
+      border: 'border-[var(--ph-gold)]/15',
       value: data.content_drafts,
       tier: 'standard',
     },
     {
       label: 'In Review',
       icon: Send,
-      color: 'text-[var(--color-warning)]',
+      color: 'text-[var(--ph-gold)]',
       tint: 'bg-[var(--color-surface-secondary)]',
       border: 'border-[var(--color-border)]',
       value: data.content_in_review,
@@ -80,7 +80,7 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
     {
       label: 'Campaigns',
       icon: Target,
-      color: 'text-[var(--color-primary)]',
+      color: 'text-[var(--ph-gold)]',
       tint: 'bg-[var(--color-surface-secondary)]',
       border: 'border-[var(--color-border)]',
       value: data.campaigns,
@@ -99,7 +99,7 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
           key={label}
           className={`flex items-center gap-4 rounded-[var(--radius-lg)] border ${border} ${tint} p-5 sm:p-6`}
         >
-          <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${color} bg-white/60 dark:bg-white/5`}>
+          <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-white/60 dark:bg-white/5 ${color}`}>
             <Icon className="h-5 w-5" />
           </span>
           <div className="min-w-0">

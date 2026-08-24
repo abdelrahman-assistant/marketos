@@ -61,13 +61,13 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
        <Sidebar workspaceName={workspaceName} role={role} isAdmin={isAdmin} unreadNotifications={unreadNotifications} />
       <main className="lg:pl-[var(--sidebar-width)] pt-14 lg:pt-0 min-h-screen transition-[padding-left] duration-200 ease-out">
         {isFree && user && (
-          <div className="flex items-center justify-center gap-2 bg-[var(--color-primary)]/5 border-b border-[var(--color-primary)]/10 py-2 px-4">
+          <div className="flex items-center justify-center gap-2 border-b border-[var(--ph-gold)]/15 bg-[var(--ph-gold)]/5 py-2 px-4">
             <span className="text-xs text-[var(--color-text-muted)]">
               You&apos;re on the Free plan.
             </span>
             <a
               href="/settings"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ph-gold)] hover:underline"
             >
               <Zap className="h-3 w-3" />
               Upgrade
