@@ -12,6 +12,8 @@ import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel } from './PlatformSelector'
 import { updateContent } from '@/lib/actions/content'
 import type { Content } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const statusPill: Record<string, string> = {
   draft: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
@@ -45,6 +47,7 @@ export function CalendarPostDrawer({
   onMoved,
   actions,
 }: CalendarPostDrawerProps) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [moving, setMoving] = useState(false)
   const [savingMove, setSavingMove] = useState(false)
@@ -127,7 +130,7 @@ export function CalendarPostDrawer({
             <button
               onClick={onClose}
               className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-              aria-label="Close preview"
+              aria-label={t('Close preview')}
             >
               <X className="h-5 w-5" />
             </button>
@@ -156,14 +159,14 @@ export function CalendarPostDrawer({
 
           <div className="mt-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-[var(--color-text-muted)]">Platform</span>
+              <span className="text-[13px] text-[var(--color-text-muted)]">{t('Platform')}</span>
               <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-primary)]">
                 <PlatformIcon platform={content.platform} className="h-3.5 w-3.5" />
                 {getPlatformLabel(content.platform)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-[var(--color-text-muted)]">Planned</span>
+              <span className="text-[13px] text-[var(--color-text-muted)]">{t('Planned')}</span>
               <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-primary)]">
                 <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
                 {formattedDate}
@@ -191,7 +194,7 @@ export function CalendarPostDrawer({
                   onClick={actions.onEdit}
                 >
                   <PenLine className="h-4 w-4" />
-                  Edit Post
+                  {t('Edit Post')}
                 </Button>
               </div>
 
@@ -203,7 +206,7 @@ export function CalendarPostDrawer({
                   onClick={actions.onDuplicate}
                 >
                   <Copy className="h-4 w-4" />
-                  Duplicate
+                  {t('Duplicate')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -211,7 +214,7 @@ export function CalendarPostDrawer({
                   onClick={openMove}
                 >
                   <Move className="h-4 w-4" />
-                  Move
+                  {t('Move')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -219,21 +222,21 @@ export function CalendarPostDrawer({
                   onClick={() => setConfirmDelete(true)}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Delete
+                  {t('Delete')}
                 </Button>
               </div>
 
               {moving && (
                 <div className="mt-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] p-4 space-y-3">
-                  <p className="text-[13px] font-medium text-[var(--color-text-primary)]">Move to a new date</p>                  <div className="grid grid-cols-2 gap-3">
+                  <p className="text-[13px] font-medium text-[var(--color-text-primary)]">{t('Move to a new date')}</p>                  <div className="grid grid-cols-2 gap-3">
                     <Input
-                      label="Date"
+                      label={t('Date')}
                       type="date"
                       value={moveDate}
                       onChange={(e) => setMoveDate(e.target.value)}
                     />
                     <Input
-                      label="Time"
+                      label={t('Time')}
                       type="time"
                       value={moveTime}
                       onChange={(e) => setMoveTime(e.target.value)}
@@ -241,11 +244,11 @@ export function CalendarPostDrawer({
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="ghost" className="flex-1 h-10" onClick={() => setMoving(false)} disabled={savingMove}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                     <Button variant="secondary" className="flex-1 h-10" loading={savingMove} onClick={handleMove}>
                       <Move className="h-4 w-4" />
-                      Move post
+                      {t('Move post')}
                     </Button>
                   </div>
                 </div>
@@ -255,7 +258,7 @@ export function CalendarPostDrawer({
                 open={confirmDelete}
                 onClose={() => setConfirmDelete(false)}
                 onConfirm={handleConfirmDelete}
-                title="Delete post?"
+                title={t('Delete post?')}
                 message="This will move the post to trash. You can restore it later from the content library."
                 confirmLabel="Delete"
                 loading={deleting}

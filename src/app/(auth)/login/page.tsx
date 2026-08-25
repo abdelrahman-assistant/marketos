@@ -41,13 +41,13 @@ function LoginForm() {
 
       {resetSuccess && (
         <p className="text-sm text-[var(--color-success)] bg-[var(--color-success)]/10 rounded-[var(--radius-sm)] px-3 py-2 mb-4">
-          Your password has been updated. Sign in with your new password.
+          {t('Your password has been updated. Sign in with your new password.')}
         </p>
       )}
 
       {verified && (
         <p className="text-sm text-[var(--color-success)] bg-[var(--color-success)]/10 rounded-[var(--radius-sm)] px-3 py-2 mb-4">
-          Your email has been verified. Sign in to continue.
+          {t('Your email has been verified. Sign in to continue.')}
         </p>
       )}
 

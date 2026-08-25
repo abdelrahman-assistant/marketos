@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 import { generateAiSuggestions } from '@/lib/ai/service'
 import type { StrategyMeta } from './StrategyMetaSidebar'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const AI_ACTIONS = [
   { id: 'improve', label: 'Improve writing', hint: 'Make the text stronger and clearer', icon: Wand2 },
@@ -32,6 +34,7 @@ interface AiAssistantPanelProps {
 }
 
 export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantPanelProps) {
+  const { t } = useI18n()
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState<{ action: string; items: string[]; model: string } | null>(null)
   const [copied, setCopied] = useState(false)
@@ -57,7 +60,7 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
       })
       setResults({ action: actionMeta.label, items: out.suggestions, model: out.model })
     } catch {
-      setResults({ action: actionMeta.label, items: ['Could not reach the AI assistant. Try again later.'], model: '' })
+        setResults({ action: actionMeta.label, items: [t('Could not reach the AI assistant. Try again later.')], model: '' })
     } finally {
       setLoading(false)
     }
@@ -75,12 +78,12 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
       <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text-primary)]">
           <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
-          AI Assistant
+          {t('AI Assistant')}
         </p>
         <button
           onClick={onClose}
           className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
-          aria-label="Close"
+          aria-label={t('Close')}
         >
           <X className="h-4 w-4" />
         </button>
@@ -90,7 +93,7 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
         {results ? (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-[var(--color-primary)]">{results.action}</p>
+              <p className="text-xs font-semibold text-[var(--color-primary)]">{t(results.action)}</p>
               <div className="flex items-center gap-1.5">
                 {results.model && <span className="text-[10px] text-[var(--color-text-muted)]">{results.model}</span>}
                 <button
@@ -98,7 +101,7 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
                   className="flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[11px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
                 >
                   {copied ? <Check className="h-3 w-3 text-[var(--color-success)]" /> : <Copy className="h-3 w-3" />}
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? t('Copied') : t('Copy')}
                 </button>
               </div>
             </div>
@@ -110,7 +113,7 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
                   className="flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[var(--color-primary)] hover:underline"
                 >
                   <FileDown className="h-3 w-3" />
-                  Insert into document
+                  {t('Insert into document')}
                 </button>
               </div>
             ))}
@@ -130,8 +133,8 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
                     <Icon className="h-3.5 w-3.5" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-medium text-[var(--color-text-primary)]">{a.label}</span>
-                    <span className="block truncate text-[11px] text-[var(--color-text-muted)]">{a.hint}</span>
+                    <span className="block text-[13px] font-medium text-[var(--color-text-primary)]">{t(a.label)}</span>
+                    <span className="block truncate text-[11px] text-[var(--color-text-muted)]">{t(a.hint)}</span>
                   </span>
                 </button>
               )
@@ -144,13 +147,13 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
         {loading ? (
           <p className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            AI is writing…
+            {t('AI is writing…')}
           </p>
         ) : (
           <p className="truncate text-[11px] text-[var(--color-text-muted)]">
             {text.trim().length > 0
-              ? `Context: ${text.trim().slice(0, 80)}…`
-              : 'Context: the whole document'}
+              ? `${t('Context:')} ${text.trim().slice(0, 80)}…`
+              : t('Context: the whole document')}
           </p>
         )}
       </div>

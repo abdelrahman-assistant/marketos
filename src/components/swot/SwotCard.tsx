@@ -5,6 +5,8 @@ import { GripVertical, Pencil, Trash2, Clock } from 'lucide-react'
 import type { SwotCard as SwotCardType, SwotCategory } from '@/types'
 import { SwotCardForm, type SwotFormValues } from './SwotCardForm'
 import { priorityColors, priorityLabels } from './swot-meta'
+import { useI18n } from '@/components/I18nProvider'
+
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
@@ -41,6 +43,7 @@ export function SwotCard({
   onDragEnd,
   onDropBefore,
 }: SwotCardProps) {
+  const { t } = useI18n()
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [dragOver, setDragOver] = useState(false)
@@ -109,8 +112,8 @@ export function SwotCard({
       <div className="mb-1.5 flex items-start gap-2">
         <span
           className={`mt-1 h-2 w-2 shrink-0 rounded-full ${priorityColors[card.priority]}`}
-          title={`Priority: ${priorityLabels[card.priority]}`}
-          aria-label={`Priority: ${priorityLabels[card.priority]}`}
+          title={`Priority: ${t(priorityLabels[card.priority])}`}
+          aria-label={`Priority: ${t(priorityLabels[card.priority])}`}
         />
         <h4 className="min-w-0 flex-1 text-sm font-semibold text-[var(--color-text-primary)]">
           {card.title}
@@ -120,16 +123,16 @@ export function SwotCard({
             <button
               onClick={() => setEditing(true)}
               className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
-              aria-label="Edit card"
-              title="Edit"
+              aria-label={t('Edit card')}
+              title={t('Edit')}
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={() => onDelete(card)}
               className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)]"
-              aria-label="Delete card"
-              title="Delete"
+              aria-label={t('Delete card')}
+              title={t('Delete')}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -168,7 +171,7 @@ export function SwotCard({
 
       <p className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)]">
         <Clock className="h-3 w-3" />
-        {timeAgo(card.updated_at)}
+        {t(timeAgo(card.updated_at))}
       </p>
     </div>
   )

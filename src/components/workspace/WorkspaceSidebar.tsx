@@ -6,6 +6,8 @@ import { Menu, X, LayoutDashboard } from 'lucide-react'
 import { useStoredState } from '@/lib/hooks/useStoredState'
 import { canSeeWorkspacesDirectory, getWorkspaceNavGroups } from '@/lib/navigation'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
+
 
 export interface ShellWorkspace {
   id: string
@@ -50,6 +52,7 @@ export function WorkspaceSidebar({
   mobileOpen: boolean
   onClose: () => void
 }) {
+  const { t } = useI18n()
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useStoredState<boolean>(
     SIDEBAR_COLLAPSED_KEY,
@@ -78,7 +81,7 @@ export function WorkspaceSidebar({
           href={`/workspace/${workspace.id}/dashboard`}
           onClick={onClose}
           className="flex items-center gap-3"
-          aria-label={`${workspace.name} dashboard`}
+          aria-label={t('{name} dashboard', { name: workspace.name })}
         >
           <WorkspaceLogo workspace={workspace} />
           <span
@@ -99,7 +102,7 @@ export function WorkspaceSidebar({
                 collapsed ? 'lg:hidden' : ''
               }`}
             >
-              {group.label}
+              {t(group.label)}
             </p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
@@ -110,7 +113,7 @@ export function WorkspaceSidebar({
                     key={item.href}
                     href={`/workspace/${workspace.id}/${item.href}`}
                     onClick={onClose}
-                    title={collapsed ? item.label : undefined}
+                    title={collapsed ? t(item.label) : undefined}
                     className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-all duration-150 ${
                       collapsed ? 'lg:justify-center lg:px-0' : ''
                     } ${
@@ -123,7 +126,7 @@ export function WorkspaceSidebar({
                       <span className="absolute -left-3 top-1/2 hidden h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)] lg:block" />
                     )}
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
-                    <span className={collapsed ? 'lg:hidden' : ''}>{item.label}</span>
+                    <span className={collapsed ? 'lg:hidden' : ''}>{t(item.label)}</span>
                   </Link>
                 )
               })}
@@ -137,18 +140,18 @@ export function WorkspaceSidebar({
           <Link
             href="/workspace"
             onClick={onClose}
-            title={collapsed ? 'All workspaces' : undefined}
+            title={collapsed ? t('All workspaces') : undefined}
             className={`flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
               collapsed ? 'lg:justify-center lg:px-0' : ''
             }`}
           >
             <LayoutDashboard className="h-4 w-4 shrink-0" />
-            <span className={collapsed ? 'lg:hidden' : ''}>All workspaces</span>
+            <span className={collapsed ? 'lg:hidden' : ''}>{t('All workspaces')}</span>
           </Link>
         )}
         <button
           onClick={() => setCollapsed((c) => !c)}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
           className={`hidden lg:flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer ${
             collapsed ? 'lg:justify-center lg:px-0' : ''
           }`}
@@ -159,7 +162,7 @@ export function WorkspaceSidebar({
             <X className="h-4 w-4 shrink-0" />
           )}
           <span className={collapsed ? 'lg:hidden' : ''}>
-            {collapsed ? 'Expand' : 'Collapse'}
+            {collapsed ? t('Expand') : t('Collapse')}
           </span>
         </button>
       </div>

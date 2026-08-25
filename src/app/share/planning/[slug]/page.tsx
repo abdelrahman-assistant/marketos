@@ -5,6 +5,7 @@ import { getPlatformName } from '@/lib/platform'
 import { getAppUrl } from '@/lib/urls'
 import { PlanningShareClient } from '@/components/planning/PlanningShareClient'
 import type { PlanningItem } from '@/types'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -12,22 +13,24 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   const data = await getPublicPlanning(slug)
 
   if (!data) {
-    return { title: 'Planning not found | Marktos' }
+    return { title: `${t('Planning not found')} | Marktos` }
   }
 
   const platformName = await getPlatformName()
-  const title = `Content Planning — ${data.workspace.brand_name || data.workspace.name} | ${platformName}`
+  const title = `${t('Content Planning')} — ${data.workspace.brand_name || data.workspace.name} | ${platformName}`
   const url = `${getAppUrl()}/share/planning/${slug}`
 
   return {
     title,
-    description: `Content planning sheet for ${data.workspace.brand_name || data.workspace.name}. Plan, organize, and track your marketing content.`,
+    description: `${t('Content planning sheet for')} ${data.workspace.brand_name || data.workspace.name}. ${t('Plan, organize, and track your marketing content.')}`,
     openGraph: {
       title,
-      description: `Content planning sheet created with ${platformName}`,
+      description: `${t('Content planning sheet created with')} ${platformName}`,
       url,
       type: 'website',
       siteName: platformName,
@@ -36,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     twitter: {
       card: 'summary_large_image',
       title,
-      description: `Content planning sheet created with ${platformName}`,
+      description: `${t('Content planning sheet created with')} ${platformName}`,
       images: data.workspace.logo_url ? [data.workspace.logo_url] : undefined,
     },
     alternates: { canonical: url },
@@ -45,6 +48,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SharePlanningPage({ params }: Props) {
   const { slug } = await params
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   const [data, platformName] = await Promise.all([
     getPublicPlanning(slug),
     getPlatformName(),

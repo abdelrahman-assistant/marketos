@@ -17,6 +17,8 @@ import { wsPath } from '@/lib/workspace-paths'
 import { MAX_IMAGES } from './StudioEditorPanel'
 import type { Content } from '@/types'
 import type { MemberWithProfile } from '@/lib/actions/members'
+import { useI18n } from '@/components/I18nProvider'
+
 
 function wsContentListPath(workspaceId: string | null | undefined) {
   return wsPath(workspaceId, 'content')
@@ -37,6 +39,7 @@ export function PostStudio({
   currentUserId,
   members = [],
 }: PostStudioProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
 
@@ -274,7 +277,7 @@ export function PostStudio({
   if (!workspaceId) {
     return (
       <div className="flex items-center justify-center py-16">
-        <p className="text-sm text-[var(--color-text-muted)]">Create a workspace to get started.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('Create a workspace to get started.')}</p>
       </div>
     )
   }
@@ -282,7 +285,7 @@ export function PostStudio({
   if (!content) {
     return (
       <div className="flex items-center justify-center py-16">
-        <p className="text-sm text-[var(--color-text-muted)]">Post not found.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('Post not found.')}</p>
       </div>
     )
   }
@@ -372,9 +375,9 @@ export function PostStudio({
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         onConfirm={handleDelete}
-        title="Delete this post?"
-        message="The post will be moved to trash. You can restore it within 30 days."
-        confirmLabel="Delete"
+        title={t('Delete this post?')}
+        message={t('The post will be moved to trash. You can restore it within 30 days.')}
+        confirmLabel={t('Delete')}
         loading={deleting}
       />
     </div>

@@ -7,12 +7,15 @@ import { ShareDialog, type ShareDialogLink } from './ShareDialog'
 import { useToast } from '@/components/ui/Toast'
 import { getShareLink, createShareLink, toggleShareLink } from '@/lib/actions/shared-links'
 import type { SharedLink } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface CalendarShareButtonProps {
   workspaceId: string
 }
 
 export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
+  const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -86,7 +89,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
         className="gap-1.5"
       >
         <Share2 className="h-4 w-4 text-[var(--color-primary)]" />
-        Share
+        {t('Share')}
       </Button>
 
       {menuOpen && (
@@ -96,7 +99,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
             className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
           >
             {copied ? <Check className="h-4 w-4 text-[var(--color-primary)]" /> : <Link2 className="h-4 w-4 text-[var(--color-text-muted)]" />}
-            <span>Copy share link</span>
+            <span>{t('Copy share link')}</span>
           </button>
 
           <button
@@ -107,7 +110,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
             className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
           >
             <Share2 className="h-4 w-4 text-[var(--color-text-muted)]" />
-            <span>Manage share link</span>
+            <span>{t('Manage share link')}</span>
           </button>
 
           <button
@@ -115,7 +118,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
             className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
           >
             <FileDown className="h-4 w-4 text-[var(--color-text-muted)]" />
-            <span>Export as PDF</span>
+            <span>{t('Export as PDF')}</span>
           </button>
         </div>
       )}
@@ -123,7 +126,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
       <ShareDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Share calendar"
+        title={t('Share calendar')}
         description="Generate a public link to share your calendar with clients or stakeholders. Anyone with the link can view your scheduled content — they never get workspace access."
         resourceLabel="calendar"
         getLink={loadLink}

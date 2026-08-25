@@ -16,6 +16,8 @@ import { ShareDialog, type ShareDialogLink } from '@/components/ShareDialog'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const PAGE_SIZE = 12
 
@@ -25,6 +27,7 @@ interface ContentLibraryProps {
 }
 
 export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
   const [contents, setContents] = useState<Content[]>([])
@@ -58,7 +61,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load content')
+        if (!cancelled) setError(err instanceof Error ? err.message : t('Failed to load content'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -97,7 +100,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
       const newContent = await createContent(workspaceId)
       router.push(wsContentPath(workspaceId, newContent.id))
     } catch {
-      toast('error', 'Failed to create content')
+      toast('error', t('Failed to create content'))
     }
   }, [workspaceId, router, toast])
 
@@ -106,8 +109,8 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
       try {
         await softDeleteContent(id)
         setContents((prev) => prev.filter((c) => c.id !== id))
-        toast('success', 'Post deleted', {
-          label: 'Undo',
+        toast('success', t('Post deleted'), {
+          label: t('Undo'),
           onClick: () => {
             restoreContent(id).then((restored) => {
               setContents((prev) => (prev.some((c) => c.id === restored.id) ? prev : [restored, ...prev]))
@@ -115,7 +118,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
           },
         })
       } catch {
-        toast('error', 'Failed to delete post')
+        toast('error', t('Failed to delete post'))
       }
     },
     [toast],
@@ -154,7 +157,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
   if (!workspaceId) {
     return (
       <div className="flex items-center justify-center py-16">
-        <p className="text-sm text-[var(--color-text-muted)]">Create a workspace to get started.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('Create a workspace to get started.')}</p>
       </div>
     )
   }
@@ -169,12 +172,12 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
             setError(null)
             fetchAll(workspaceId)
               .then(setContents)
-              .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load content'))
+              .catch((err) => setError(err instanceof Error ? err.message : t('Failed to load content')))
               .finally(() => setLoading(false))
           }}
           className="rounded-[var(--radius-md)] bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white cursor-pointer hover:bg-[var(--color-primary-hover)] transition-colors"
         >
-          Retry
+          {t('Retry')}
         </button>
       </div>
     )
@@ -210,14 +213,14 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
         ) : contents.length === 0 ? (
           <EmptyState
             icon={PenSquare}
-            title="No content yet"
-            description={role === 'employee' ? 'No content has been created yet.' : 'Your posts and drafts will appear here.'}
-            actionLabel={role === 'employee' ? undefined : 'Create your first post'}
+            title={t('No content yet')}
+            description={role === 'employee' ? t('No content has been created yet.') : t('Your posts and drafts will appear here.')}
+            actionLabel={role === 'employee' ? undefined : t('Create your first post')}
             onAction={role === 'employee' ? undefined : handleCreate}
           />
         ) : filtered.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)] text-center py-16">
-            No content matches your filters
+            {t('No content matches your filters')}
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
@@ -251,9 +254,9 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
         <ShareDialog
           open={true}
           onClose={() => setShareFor(null)}
-          title="Share post"
-          description="Generate a public link to share this post with clients or stakeholders. Anyone with the link can view it — they never get workspace access."
-          resourceLabel="post"
+          title={t('Share post')}
+          description={t("Generate a public link to share this post with clients or stakeholders. Anyone with the link can view it — they never get workspace access.")}
+          resourceLabel={t('post')}
           getLink={() => loadContentShareLink(shareFor.id)}
           createLink={() => createContentShareLink(shareFor.id)}
           revokeLink={() => revokeContentShareLink(shareFor.id)}

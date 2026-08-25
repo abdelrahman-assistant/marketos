@@ -14,6 +14,8 @@ import { MembersSection } from './MembersSection'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan, ConnectedAccount, PublishLog, Subscription } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const planFeatures: Record<string, { label: string; values: Record<string, string> }[]> = {
   basics: [
@@ -56,6 +58,7 @@ export default function SettingsClient({
   current, allPlans, workspaceId,
   connectedAccounts: initialAccounts, publishLogs: initialLogs, canPublish, subscription, referralCount, role,
 }: SettingsClientProps) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<TabId>('plan')
   const [accounts, setAccounts] = useState(initialAccounts)
@@ -70,9 +73,9 @@ export default function SettingsClient({
     try {
       await disconnectAccount(id)
       setAccounts((prev) => prev.filter((a) => a.id !== id))
-      toast('success', 'Account disconnected')
+      toast('success', t('Account disconnected'))
     } catch {
-      toast('error', 'Failed to disconnect account')
+      toast('error', t('Failed to disconnect account'))
     } finally {
       setDisconnecting(null)
     }
@@ -103,10 +106,10 @@ export default function SettingsClient({
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl
       } else {
-        toast('error', data.error || 'Failed to start payment')
+        toast('error', data.error || t('Failed to start payment'))
       }
     } catch {
-      toast('error', 'Failed to start payment')
+      toast('error', t('Failed to start payment'))
     } finally {
       setSubscribing(null)
     }
@@ -116,9 +119,9 @@ export default function SettingsClient({
     setReactivating(true)
     try {
       await reactivateSubscription()
-      toast('success', 'Subscription reactivated')
+      toast('success', t('Subscription reactivated'))
     } catch {
-      toast('error', 'Failed to reactivate subscription')
+      toast('error', t('Failed to reactivate subscription'))
     } finally {
       setReactivating(false)
     }
@@ -129,9 +132,9 @@ export default function SettingsClient({
     try {
       await cancelSubscription()
       setShowCancelConfirm(false)
-      toast('success', 'Subscription canceled. Access continues until period end.')
+      toast('success', t('Subscription canceled. Access continues until period end.'))
     } catch {
-      toast('error', 'Failed to cancel subscription')
+      toast('error', t('Failed to cancel subscription'))
     } finally {
       setCancelling(false)
     }
@@ -149,11 +152,11 @@ export default function SettingsClient({
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Settings</h1>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Settings')}</h1>
         {role === 'employee' && (
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 border border-[var(--color-warning)]/20 text-xs text-[var(--color-warning)] font-medium">
             <Eye className="h-3.5 w-3.5" />
-            Employee access
+            {t('Employee access')}
           </div>
         )}
       </div>
@@ -173,7 +176,7 @@ export default function SettingsClient({
               }`}
             >
               <Icon className="h-4 w-4" />
-              {tab.label}
+              {t(tab.label)}
             </button>
           )
         })}
@@ -184,20 +187,20 @@ export default function SettingsClient({
           <>
             {/* Plan Card */}
             <Card>
-              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-1">Current plan</h2>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-1">{t('Current plan')}</h2>
               <p className="text-xs text-[var(--color-text-muted)] mb-4 capitalize">
-                {current.plan.name} &mdash; {current.plan.price_egp === 0 ? 'Free' : `${current.plan.price_egp} EGP/month`}
+                {current.plan.name} &mdash; {current.plan.price_egp === 0 ? t('Free') : `${current.plan.price_egp} EGP/month`}
               </p>
               <div className="space-y-3">
-                <UsageBar label="Workspaces" used={current.usage.workspaces} limit={current.plan.workspace_limit} />
-                <UsageBar label="Posts this month" used={current.usage.postsThisMonth} limit={current.plan.posts_per_month} />
+                <UsageBar label={t('Workspaces')} used={current.usage.workspaces} limit={current.plan.workspace_limit} />
+                <UsageBar label={t('Posts this month')} used={current.usage.postsThisMonth} limit={current.plan.posts_per_month} />
               </div>
             </Card>
 
             {/* Subscription Management */}
             {subscription.status === 'pending' ? null : (
               <div>
-                <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Subscription</h2>
+                <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">{t('Subscription')}</h2>
                 <Card>
                   <div className="flex items-center justify-between">
                     <div>
@@ -211,28 +214,28 @@ export default function SettingsClient({
                       </div>
                       {subscription.expires_at && (
                         <p className="text-xs text-[var(--color-text-muted)]">
-                          {subscription.status === 'canceled' ? 'Access until ' : 'Expires '}
+                          {subscription.status === 'canceled' ? t('Access until ') : t('Expires ')}
                           {formatDate(subscription.expires_at)}
                         </p>
                       )}
                       {subscription.amount_egp && (
-                        <p className="text-xs text-[var(--color-text-muted)]">{subscription.amount_egp} EGP/month</p>
+                        <p className="text-xs text-[var(--color-text-muted)]">{subscription.amount_egp} {t('EGP/month')}</p>
                       )}
                     </div>
                     {subscription.status === 'active' && (
                       <div className="flex items-center gap-2">
                         {showCancelConfirm ? (
                           <>
-                            <Button variant="ghost" onClick={() => setShowCancelConfirm(false)}>Keep plan</Button>
+                            <Button variant="ghost" onClick={() => setShowCancelConfirm(false)}>{t('Keep plan')}</Button>
                             <Button variant="secondary" loading={cancelling} onClick={handleCancel}>
                               <XCircle className="h-4 w-4" />
-                              Confirm cancel
+                              {t('Confirm cancel')}
                             </Button>
                           </>
                         ) : (
                           <Button variant="ghost" onClick={() => setShowCancelConfirm(true)}>
                             <CreditCard className="h-4 w-4" />
-                            Cancel
+                            {t('Cancel')}
                           </Button>
                         )}
                       </div>
@@ -240,7 +243,7 @@ export default function SettingsClient({
                     {subscription.status === 'canceled' && (
                       <Button variant="primary" loading={reactivating} onClick={handleReactivate}>
                         <CheckCircle className="h-4 w-4" />
-                        Reactivate
+                        {t('Reactivate')}
                       </Button>
                     )}
                   </div>
@@ -250,17 +253,17 @@ export default function SettingsClient({
 
             {/* Compare Plans */}
             <div>
-              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Compare plans</h2>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">{t('Compare plans')}</h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-[var(--color-border)]">
-                      <th className="text-left py-3 pr-4 text-xs font-medium text-[var(--color-text-muted)]">Feature</th>
+                      <th className="text-left py-3 pr-4 text-xs font-medium text-[var(--color-text-muted)]">{t('Feature')}</th>
                       {allPlans.map((p) => (
                         <th key={p.id} className="py-3 px-4 text-left text-xs font-semibold text-[var(--color-text-primary)] capitalize">
-                          <div>{p.name}</div>
+                          <div>{t(p.name)}</div>
                           <div className="text-[var(--color-text-muted)] font-normal mt-0.5">
-                            {p.price_egp === 0 ? 'Free' : `${p.price_egp} EGP/mo`}
+                            {p.price_egp === 0 ? t('Free') : `${p.price_egp} EGP/mo`}
                           </div>
                         </th>
                       ))}
@@ -272,10 +275,10 @@ export default function SettingsClient({
                         {group === 'features' && <tr key="spacer"><td colSpan={allPlans.length + 1} className="h-2" /></tr>}
                         {features.map((f) => (
                           <tr key={f.label} className="border-b border-[var(--color-border)] last:border-0">
-                            <td className="py-3 pr-4 text-sm text-[var(--color-text-secondary)]">{f.label}</td>
+                            <td className="py-3 pr-4 text-sm text-[var(--color-text-secondary)]">{t(f.label)}</td>
                             {allPlans.map((p) => (
                               <td key={p.id} className={`py-3 px-4 ${current.plan.name === p.name ? 'font-medium text-[var(--color-text-primary)]' : 'text-[var(--color-text-muted)]'}`}>
-                                {f.values[p.name] ?? '—'}
+                                {t(f.values[p.name] ?? '—')}
                               </td>
                             ))}
                           </tr>
@@ -289,23 +292,23 @@ export default function SettingsClient({
 
             {/* Upgrade */}
             <div>
-              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Upgrade</h2>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">{t('Upgrade')}</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 {allPlans.filter((p) => p.name !== 'free').map((plan) => (
                   <Card key={plan.id}>
                     <h3 className="text-base font-bold text-[var(--color-text-primary)] capitalize mb-1">{plan.name}</h3>
                     <p className="text-2xl font-bold text-[var(--color-text-primary)] mb-4">
-                      {plan.price_egp} <span className="text-sm font-normal text-[var(--color-text-muted)]">EGP/month</span>
+                      {plan.price_egp} <span className="text-sm font-normal text-[var(--color-text-muted)]">{t('EGP/month')}</span>
                     </p>
                     <ul className="space-y-2 mb-6 text-sm text-[var(--color-text-secondary)]">
-                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.workspace_limit} workspaces</li>
-                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.posts_per_month < 0 ? 'Unlimited' : `${plan.posts_per_month.toLocaleString()} posts/month`}</li>
-                      {plan.has_publishing && <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />Scheduled publishing</li>}
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{plan.workspace_limit} {t('workspaces')}</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />                       {plan.posts_per_month < 0 ? t('Unlimited') : `${plan.posts_per_month.toLocaleString()} ${t('posts/month')}`}</li>
+                      {plan.has_publishing && <li className="flex items-center gap-2"><Check className="h-4 w-4 text-[var(--color-success)] shrink-0" />{t('Scheduled publishing')}</li>}
                     </ul>
                     {current.plan.name === plan.name ? (
                       <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
                         <CheckCircle className="h-4 w-4 text-[var(--color-success)]" />
-                        Current plan
+                        {t('Current plan')}
                       </div>
                     ) : (
                       <Button
@@ -315,7 +318,7 @@ export default function SettingsClient({
                         className="w-full"
                       >
                         <CreditCard className="h-4 w-4" />
-                        Subscribe
+                        {t('Subscribe')}
                       </Button>
                     )}
                   </Card>
@@ -330,7 +333,7 @@ export default function SettingsClient({
             {/* Connected Accounts */}
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Connected Accounts</h2>
+                <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Connected Accounts')}</h2>
                 {!canPublish && <UpgradeBadge />}
               </div>
 
@@ -340,24 +343,24 @@ export default function SettingsClient({
                     <Card>
                       <div className="flex flex-col items-center py-6">
                         <Globe className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
-                        <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">No accounts connected</p>
-                        <p className="text-xs text-[var(--color-text-muted)] mb-4">Connect a social account to publish content.</p>
+                        <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('No accounts connected')}</p>
+                        <p className="text-xs text-[var(--color-text-muted)] mb-4">{t('Connect a social account to publish content.')}</p>
                         <div className="flex flex-wrap justify-center gap-2">
                           <Button variant="secondary" onClick={() => handleConnect('facebook')}>
                             <Globe className="h-4 w-4" />
-                            Connect Facebook
+                            {t('Connect Facebook')}
                           </Button>
                           <Button variant="secondary" onClick={() => handleConnect('instagram')}>
                             <Camera className="h-4 w-4" />
-                            Connect Instagram
+                            {t('Connect Instagram')}
                           </Button>
                           <Button variant="secondary" onClick={() => handleConnect('x')}>
                             <AtSign className="h-4 w-4" />
-                            Connect X
+                            {t('Connect X')}
                           </Button>
                           <Button variant="secondary" onClick={() => handleConnect('tiktok')}>
                             <Music2 className="h-4 w-4" />
-                            Connect TikTok
+                            {t('Connect TikTok')}
                           </Button>
                         </div>
                       </div>
@@ -380,10 +383,10 @@ export default function SettingsClient({
                                     <span className={`inline-block h-1.5 w-1.5 rounded-full ${
                                       account.status === 'connected' ? 'bg-[var(--color-success)]' : account.status === 'expired' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-danger)]'
                                     }`} />
-                                    <span className="text-xs text-[var(--color-text-muted)] capitalize">{account.status}</span>
+                                    <span className="text-xs text-[var(--color-text-muted)] capitalize">{t(account.status)}</span>
                                     {account.token_expires_at && (
                                       <span className="text-xs text-[var(--color-text-muted)]">
-                                        Expires {formatDate(account.token_expires_at)}
+                                        {t('Expires')} {formatDate(account.token_expires_at)}
                                       </span>
                                     )}
                                   </div>
@@ -403,7 +406,7 @@ export default function SettingsClient({
                                 {(expiry?.state === 'expired') && (
                                   <Button variant="ghost" onClick={() => handleConnect(account.platform)}>
                                     <RefreshCw className="h-4 w-4" />
-                                    Reconnect
+                                    {t('Reconnect')}
                                   </Button>
                                 )}
                                 <Button
@@ -422,11 +425,11 @@ export default function SettingsClient({
                         <div className="flex gap-2">
                           <Button variant="secondary" onClick={() => handleConnect('facebook')}>
                             <Globe className="h-4 w-4" />
-                            Facebook
+                            {t('Facebook')}
                           </Button>
                           <Button variant="secondary" onClick={() => handleConnect('instagram')}>
                             <Camera className="h-4 w-4" />
-                            Instagram
+                            {t('Instagram')}
                           </Button>
                           <Button variant="secondary" onClick={() => handleConnect('x')}>
                             <AtSign className="h-4 w-4" />
@@ -434,12 +437,12 @@ export default function SettingsClient({
                           </Button>
                           <Button variant="secondary" onClick={() => handleConnect('tiktok')}>
                             <Music2 className="h-4 w-4" />
-                            TikTok
+                            {t('TikTok')}
                           </Button>
                         </div>
                         <Link href="/settings/accounts">
                           <Button variant="ghost">
-                            Manage all accounts
+                            {t('Manage all accounts')}
                           </Button>
                         </Link>
                       </div>
@@ -450,10 +453,10 @@ export default function SettingsClient({
                 <Card>
                   <div className="flex flex-col items-center py-6">
                     <Globe className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
-                    <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">Publishing requires a paid plan</p>
-                    <p className="text-xs text-[var(--color-text-muted)] mb-4 text-center">Upgrade to Pro to connect accounts and publish content.</p>
+                    <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Publishing requires a paid plan')}</p>
+                    <p className="text-xs text-[var(--color-text-muted)] mb-4 text-center">{t('Upgrade to Pro to connect accounts and publish content.')}</p>
                     <Button variant="primary" onClick={() => window.location.href = '/settings'}>
-                      View plans
+                      {t('View plans')}
                     </Button>
                   </div>
                 </Card>
@@ -462,10 +465,10 @@ export default function SettingsClient({
 
             {/* Publishing History */}
             <div>
-              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Publishing History</h2>
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">{t('Publishing History')}</h2>
               {initialLogs.length === 0 ? (
                 <Card>
-                  <p className="text-sm text-[var(--color-text-muted)] text-center py-6">No publishing history yet.</p>
+                  <p className="text-sm text-[var(--color-text-muted)] text-center py-6">{t('No publishing history yet.')}</p>
                 </Card>
               ) : (
                 <div className="space-y-2">
@@ -517,12 +520,12 @@ export default function SettingsClient({
               <div className="flex flex-col items-center py-8">
                 <Users className="h-8 w-8 text-[var(--color-text-muted)] mb-3" />
                 <p className="text-sm font-medium text-[var(--color-text-primary)] mb-1">
-                  {workspaceId ? 'Only admins and managers can manage members' : 'No workspace selected'}
+                  {workspaceId ? t('Only admins and managers can manage members') : t('No workspace selected')}
                 </p>
                 <p className="text-xs text-[var(--color-text-muted)] text-center">
                   {workspaceId
-                    ? 'Ask the workspace admin to manage members for you.'
-                    : 'Open a workspace from the Workspaces page to manage its members.'}
+                    ? t('Ask the workspace admin to manage members for you.')
+                    : t('Open a workspace from the Workspaces page to manage its members.')}
                 </p>
               </div>
             </Card>
@@ -531,7 +534,7 @@ export default function SettingsClient({
 
         {activeTab === 'referrals' && (
           <div>
-            <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">Referrals</h2>
+            <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">{t('Referrals')}</h2>
             <Card>
               <div className="flex items-center gap-4">
                 <div className="rounded-full bg-[var(--color-primary)]/10 p-3">
@@ -539,7 +542,7 @@ export default function SettingsClient({
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-[var(--color-text-primary)]">{referralCount}</p>
-                  <p className="text-xs text-[var(--color-text-muted)]">people signed up through your shared calendar</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">{t('people signed up through your shared calendar')}</p>
                 </div>
               </div>
             </Card>

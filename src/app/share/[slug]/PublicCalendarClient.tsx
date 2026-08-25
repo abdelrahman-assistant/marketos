@@ -18,6 +18,7 @@ import { CalendarEventContent } from '@/components/CalendarEventContent'
 import { CalendarPostDrawer } from '@/components/CalendarPostDrawer'
 import { usePlatformName } from '@/components/PlatformProvider'
 import { getPlatformLabel } from '@/components/PlatformSelector'
+import { useI18n } from '@/components/I18nProvider'
 import { contentToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
 import type { Content } from '@/types'
 import type { DatesSetArg } from '@fullcalendar/core'
@@ -60,6 +61,7 @@ export function PublicCalendarClient({
   brandLogoUrl,
   registerUrl,
 }: PublicCalendarClientProps) {
+  const { t } = useI18n()
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
   const platformName = usePlatformName()
@@ -154,7 +156,7 @@ export function PublicCalendarClient({
                   {platformName}
                 </p>
                 <p className="text-[11px] text-[var(--color-text-muted)] leading-tight">
-                  Share Calendar
+                  {t('Share Calendar')}
                 </p>
               </div>
             </Link>
@@ -162,7 +164,7 @@ export function PublicCalendarClient({
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                aria-label="Toggle dark mode"
+                aria-label={t('Toggle dark mode')}
                 className="cursor-pointer p-2.5 rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
               >
                 {mounted && isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
@@ -170,9 +172,9 @@ export function PublicCalendarClient({
               <Link
                 href={registerUrl}
                 className="hidden sm:inline-flex h-9 items-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 text-sm font-medium text-white shadow-sm hover:opacity-90 transition-opacity"
-              >
-                Create your workspace
-              </Link>
+                >
+                  {t('Create your workspace')}
+                </Link>
             </div>
           </div>
         </div>
@@ -194,11 +196,10 @@ export function PublicCalendarClient({
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
-            Content Calendar
+            {t('Content Calendar')}
           </h1>
           <p className="mt-2 text-sm text-[var(--color-text-muted)] max-w-md">
-            See what {workspaceName} has planned — schedule, manage, and publish
-            social media content with {platformName}.
+            {t('See what {workspaceName} has planned — schedule, manage, and publish social media content with {platformName}.', { workspaceName, platformName })}
           </p>
         </div>
 
@@ -207,21 +208,21 @@ export function PublicCalendarClient({
             <div className="flex items-center gap-2">
               <button
                 onClick={goPrev}
-                aria-label="Previous"
+                aria-label={t('Previous')}
                 className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 onClick={goNext}
-                aria-label="Next"
+                aria-label={t('Next')}
                 className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
-              <Button variant="ghost" onClick={goToday} aria-label="Go to today">
+              <Button variant="ghost" onClick={goToday} aria-label={t('Go to today')}>
                 <CalendarDays className="h-4 w-4" />
-                Today
+                {t('Today')}
               </Button>
               <h2 className="ml-2 text-base font-semibold text-[var(--color-text-primary)] hidden sm:block">
                 {viewTitle}
@@ -240,7 +241,7 @@ export function PublicCalendarClient({
                   }`}
                   aria-pressed={view === v}
                 >
-                  {v === 'month' ? 'Monthly' : v === 'week' ? 'Weekly' : 'Daily'}
+                  {v === 'month' ? t('Monthly') : v === 'week' ? t('Weekly') : t('Daily')}
                 </button>
               ))}
             </div>
@@ -251,15 +252,15 @@ export function PublicCalendarClient({
               <AlertTriangle className="h-6 w-6 text-[var(--color-danger)]" />
               <div>
                 <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-                  Unable to load this calendar
+                  {t('Unable to load this calendar')}
                 </p>
                 <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  Events could not be refreshed for this period. Your previously loaded events are still shown.
+                  {t('Events could not be refreshed for this period. Your previously loaded events are still shown.')}
                 </p>
               </div>
               <Button variant="secondary" size="sm" onClick={handleRetry} className="gap-1.5">
                 <RefreshCw className="h-3.5 w-3.5" />
-                Retry
+                {t('Retry')}
               </Button>
             </div>
           )}
@@ -267,7 +268,7 @@ export function PublicCalendarClient({
           {loading && (
             <div className="mb-5 flex items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-4 text-sm text-[var(--color-text-secondary)]">
               <RefreshCw className="h-4 w-4 animate-spin text-[var(--color-primary)]" />
-              Loading events…
+              {t('Loading events')}…
             </div>
           )}
 
@@ -277,10 +278,10 @@ export function PublicCalendarClient({
                 <CalendarDays className="h-8 w-8 text-[var(--color-primary)]" />
               </div>
               <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">
-                Nothing scheduled yet
+                {t('Nothing scheduled yet')}
               </h3>
               <p className="text-sm text-[var(--color-text-muted)] max-w-sm">
-                {workspaceName} hasn&apos;t published any posts for this period.
+                {t("{workspaceName} hasn't published any posts for this period.", { workspaceName })}
               </p>
             </div>
           )}
@@ -289,9 +290,9 @@ export function PublicCalendarClient({
             <div className="flex flex-col gap-4">
               <div>
                 <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{agendaTitle}</h3>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {dayContents.length} post{dayContents.length === 1 ? '' : 's'} scheduled
-                </p>
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    {t('{n} post scheduled', { n: dayContents.length })}
+                  </p>
               </div>
 
               <div className="flex flex-col gap-3">
@@ -323,7 +324,7 @@ export function PublicCalendarClient({
                         </span>
                       </div>
                       <p className="font-medium text-sm text-[var(--color-text-primary)] truncate">
-                        {c.title || c.caption || 'Untitled'}
+                        {c.title || c.caption || t('Untitled')}
                       </p>
                       {c.caption && (
                         <p className="text-xs text-[var(--color-text-muted)] line-clamp-1 mt-0.5">
@@ -338,7 +339,7 @@ export function PublicCalendarClient({
                 {dayContents.length === 0 && (
                   <div className="flex flex-col items-center justify-center py-12 px-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-sm text-[var(--color-text-muted)]">
                     <CalendarDays className="h-6 w-6 mb-2" />
-                    Nothing scheduled for this day
+                    {t('Nothing scheduled for this day')}
                   </div>
                 )}
               </div>
@@ -365,7 +366,7 @@ export function PublicCalendarClient({
                 editable={false}
                 height="auto"
                 dayMaxEventRows={3}
-                moreLinkText={(n) => `+${n} more`}
+                moreLinkText={(n) => t('+{n} more', { n })}
                 moreLinkClick="popover"
                 eventDisplay="block"
                 displayEventTime={false}
@@ -376,7 +377,7 @@ export function PublicCalendarClient({
                 firstDay={0}
                 locale="en"
                 dayHeaderFormat={{ weekday: 'short' }}
-                noEventsText="Nothing scheduled"
+                noEventsText={t('Nothing scheduled')}
               />
             </div>
           )}
@@ -391,20 +392,20 @@ export function PublicCalendarClient({
             </div>
             <p className="text-sm text-[var(--color-text-secondary)]">
               <span className="font-semibold text-[var(--color-text-primary)]">
-                Manage your social media with {platformName}
+                {t('Manage your social media with {platformName}', { platformName })}
               </span>
-              <span className="hidden sm:inline"> — plan, schedule, and publish like a pro.</span>
+              <span className="hidden sm:inline">{t(' — plan, schedule, and publish like a pro.')}</span>
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <span className="text-[11px] text-[var(--color-text-muted)]">
-              Shared via {platformName}
+              {t('Shared via {platformName}', { platformName })}
             </span>
             <Link
               href={registerUrl}
               className="inline-flex h-10 items-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-5 text-sm font-medium text-white shadow-sm hover:opacity-90 transition-opacity"
             >
-              Start Free
+              {t('Start Free')}
             </Link>
           </div>
         </div>

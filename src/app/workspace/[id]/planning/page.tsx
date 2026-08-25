@@ -4,6 +4,7 @@ import { listPlanningDocuments } from '@/lib/actions/planning-documents'
 import { PlanningLibraryClient } from '@/components/planning/PlanningLibraryClient'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
 import type { PlanningItem } from '@/types'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -11,6 +12,7 @@ interface PageProps {
 
 export default async function WorkspacePlanningPage({ params }: PageProps) {
   const { id } = await params
+  const t = makeServerT(await getServerLang())
 
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
@@ -27,7 +29,7 @@ export default async function WorkspacePlanningPage({ params }: PageProps) {
       .is('deleted_at', null)
     itemSummary = (data as Pick<PlanningItem, 'document_id' | 'platform' | 'status'>[]) || []
   } catch (err) {
-    initialError = err instanceof Error ? err.message : 'Failed to load planning documents'
+    initialError = err instanceof Error ? err.message : t('Failed to load planning documents')
   }
 
   return (

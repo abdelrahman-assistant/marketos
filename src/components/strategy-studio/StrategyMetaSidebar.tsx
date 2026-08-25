@@ -10,6 +10,8 @@ import {
 import type { Strategy, StrategyComment, StrategyVersion } from '@/types'
 import { useToast } from '@/components/ui/Toast'
 import { uploadToCloudinary } from '@/lib/cloudinary'
+import { useI18n } from '@/components/I18nProvider'
+
 
 export type StrategyMeta = {
   brand_name: string
@@ -108,6 +110,7 @@ export function BrandLogoUploader({
   value: string
   onChange: (url: string) => void
 }) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
@@ -117,11 +120,11 @@ export function BrandLogoUploader({
     if (!file) return
     const allowed = ['image/png', 'image/jpeg', 'image/svg+xml']
     if (!allowed.includes(file.type)) {
-      toast('error', 'Unsupported file type. Allowed: PNG, JPG, SVG.')
+      toast('error', t('Unsupported file type. Allowed: PNG, JPG, SVG.'))
       return
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast('error', 'Logo must be under 10MB.')
+      toast('error', t('Logo must be under 10MB.'))
       return
     }
     setUploading(true)
@@ -129,7 +132,7 @@ export function BrandLogoUploader({
       const res = await uploadToCloudinary(file)
       onChange(res.url)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Upload failed')
+      toast('error', err instanceof Error ? err.message : t('Upload failed'))
     } finally {
       setUploading(false)
     }
@@ -179,14 +182,14 @@ export function BrandLogoUploader({
           <Loader2 className="h-8 w-8 animate-spin text-[var(--color-primary)]" />
         ) : value ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt="Brand logo" className="h-12 w-12 rounded-[var(--radius-md)] object-cover" />
+          <img src={value} alt={t('Brand logo')} className="h-12 w-12 rounded-[var(--radius-md)] object-cover" />
         ) : (
           <ImagePlus className="h-8 w-8 text-[var(--color-text-muted)]" />
         )}
         <p className="text-xs font-medium text-[var(--color-text-secondary)]">
-          {value ? 'Replace logo' : 'Upload logo'}
+          {value ? t('Replace logo') : t('Upload logo')}
         </p>
-        <p className="text-[10px] text-[var(--color-text-muted)]">PNG, JPG or SVG · Drag & drop or click</p>
+        <p className="text-[10px] text-[var(--color-text-muted)]">{t('PNG, JPG or SVG · Drag & drop or click')}</p>
         {value && (
           <span
             role="button"
@@ -204,7 +207,7 @@ export function BrandLogoUploader({
             className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--color-danger)] hover:underline"
           >
             <Trash2 className="h-3 w-3" />
-            Remove
+            {t('Remove')}
           </span>
         )}
       </div>
@@ -244,6 +247,7 @@ export function StrategyMetaSidebar({
   versions, onViewVersion, onRestoreVersion, onCompareVersion, restoringId,
   comments, onAddComment, onResolveComment, onDeleteComment, commentingId,
 }: MetaSidebarProps) {
+  const { t } = useI18n()
   const [tagInput, setTagInput] = useState('')
   const [historyOpen, setHistoryOpen] = useState(true)
   const [commentsOpen, setCommentsOpen] = useState(true)
@@ -265,7 +269,7 @@ export function StrategyMetaSidebar({
   return (
     <div className="space-y-4">
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Status</p>
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Status')}</p>
         <div className="grid grid-cols-2 gap-1.5">
           {(['draft', 'archived'] as const).map((s) => (
             <button
@@ -278,33 +282,33 @@ export function StrategyMetaSidebar({
                   : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
               }`}
             >
-              {s}
+                {s === 'draft' ? t('Draft') : t('Archived')}
             </button>
           ))}
         </div>
       </div>
 
-      <SectionCard icon={Building2} title="Brand">
+      <SectionCard icon={Building2} title={t('Brand')}>
         <BrandLogoUploader value={meta.logo_url} onChange={(url) => onMetaChange({ logo_url: url })} />
-        <MetaInput label="Brand name" value={meta.brand_name} onChange={(v) => onMetaChange({ brand_name: v })} placeholder="e.g. Nike" />
-        <MetaInput label="Industry" value={meta.industry} onChange={(v) => onMetaChange({ industry: v })} placeholder="e.g. Sportswear" />
+        <MetaInput label={t('Brand name')} value={meta.brand_name} onChange={(v) => onMetaChange({ brand_name: v })} placeholder={t('e.g. Nike')} />
+        <MetaInput label={t('Industry')} value={meta.industry} onChange={(v) => onMetaChange({ industry: v })} placeholder={t('e.g. Sportswear')} />
       </SectionCard>
 
-      <SectionCard icon={Users} title="Audience">
-        <MetaInput label="Target audience" value={meta.target_audience} onChange={(v) => onMetaChange({ target_audience: v })} placeholder="Who are they? Where do they live?" />
-        <MetaInput label="Persona" value={meta.primary_persona} onChange={(v) => onMetaChange({ primary_persona: v })} placeholder="Describe the ideal customer" />
-        <MetaInput label="Pain points" value={meta.pain_points} onChange={(v) => onMetaChange({ pain_points: v })} placeholder="What problems do they face?" />
-        <MetaInput label="Goals" value={meta.goals_text} onChange={(v) => onMetaChange({ goals_text: v })} placeholder="What does the audience want?" />
+      <SectionCard icon={Users} title={t('Audience')}>
+        <MetaInput label={t('Target audience')} value={meta.target_audience} onChange={(v) => onMetaChange({ target_audience: v })} placeholder={t('Who are they? Where do they live?')} />
+        <MetaInput label={t('Persona')} value={meta.primary_persona} onChange={(v) => onMetaChange({ primary_persona: v })} placeholder={t('Describe the ideal customer')} />
+        <MetaInput label={t('Pain points')} value={meta.pain_points} onChange={(v) => onMetaChange({ pain_points: v })} placeholder={t('What problems do they face?')} />
+        <MetaInput label={t('Goals')} value={meta.goals_text} onChange={(v) => onMetaChange({ goals_text: v })} placeholder={t('What does the audience want?')} />
       </SectionCard>
 
-      <SectionCard icon={Megaphone} title="Campaign">
-        <MetaInput label="Campaign name" value={meta.campaign} onChange={(v) => onMetaChange({ campaign: v })} placeholder="e.g. Q4 Launch" />
-        <MetaInput label="Objective" value={meta.objective} onChange={(v) => onMetaChange({ objective: v })} placeholder="Main goal of this strategy" />
-        <MetaInput label="KPIs" value={meta.kpis} onChange={(v) => onMetaChange({ kpis: v })} placeholder="e.g. Engagement rate, leads" />
-        <MetaInput label="Duration" value={meta.duration} onChange={(v) => onMetaChange({ duration: v })} placeholder="e.g. 90 days" />
+      <SectionCard icon={Megaphone} title={t('Campaign')}>
+        <MetaInput label={t('Campaign name')} value={meta.campaign} onChange={(v) => onMetaChange({ campaign: v })} placeholder={t('e.g. Q4 Launch')} />
+        <MetaInput label={t('Objective')} value={meta.objective} onChange={(v) => onMetaChange({ objective: v })} placeholder={t('Main goal of this strategy')} />
+        <MetaInput label={t('KPIs')} value={meta.kpis} onChange={(v) => onMetaChange({ kpis: v })} placeholder={t('e.g. Engagement rate, leads')} />
+        <MetaInput label={t('Duration')} value={meta.duration} onChange={(v) => onMetaChange({ duration: v })} placeholder={t('e.g. 90 days')} />
       </SectionCard>
 
-      <SectionCard icon={Radio} title="Channels">
+      <SectionCard icon={Radio} title={t('Channels')}>
         <div className="flex flex-wrap gap-1.5">
           {CHANNEL_OPTIONS.map((c) => {
             const on = meta.channels.includes(c)
@@ -327,13 +331,13 @@ export function StrategyMetaSidebar({
         </div>
       </SectionCard>
 
-      <SectionCard icon={Volume2} title="Tone">
-        <MetaInput label="Voice" value={meta.tone_of_voice} onChange={(v) => onMetaChange({ tone_of_voice: v })} placeholder="Friendly? Professional?" />
-        <MetaInput label="Personality" value={meta.brand_personality} onChange={(v) => onMetaChange({ brand_personality: v })} placeholder="Describe it as a person" />
-        <MetaInput label="Writing style" value={meta.writing_style} onChange={(v) => onMetaChange({ writing_style: v })} placeholder="e.g. Short sentences, no jargon" />
+      <SectionCard icon={Volume2} title={t('Tone')}>
+        <MetaInput label={t('Voice')} value={meta.tone_of_voice} onChange={(v) => onMetaChange({ tone_of_voice: v })} placeholder={t('Friendly? Professional?')} />
+        <MetaInput label={t('Personality')} value={meta.brand_personality} onChange={(v) => onMetaChange({ brand_personality: v })} placeholder={t('Describe it as a person')} />
+        <MetaInput label={t('Writing style')} value={meta.writing_style} onChange={(v) => onMetaChange({ writing_style: v })} placeholder={t('e.g. Short sentences, no jargon')} />
       </SectionCard>
 
-      <SectionCard icon={Languages} title="Document">
+      <SectionCard icon={Languages} title={t('Document')}>
         <div className="grid grid-cols-3 gap-1.5">
           {LANGUAGE_OPTIONS.map((l) => (
             <button
@@ -345,7 +349,7 @@ export function StrategyMetaSidebar({
                   : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
               }`}
             >
-              {LANGUAGE_LABELS[l]}
+                 {t(LANGUAGE_LABELS[l])}
             </button>
           ))}
         </div>
@@ -354,7 +358,7 @@ export function StrategyMetaSidebar({
           <div className="mb-1.5 flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
               <Tag className="h-3.5 w-3.5" />
-              Tags
+              {t('Tags')}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -376,10 +380,10 @@ export function StrategyMetaSidebar({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') addTag()
                 }}
-                placeholder="Add tag"
+                placeholder={t('Add tag')}
                 className="w-16 bg-transparent text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
               />
-              <button onClick={addTag} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-primary)]" aria-label="Add tag">
+              <button onClick={addTag} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-primary)]" aria-label={t('Add tag')}>
                 <Plus className="h-3 w-3" />
               </button>
             </span>
@@ -390,7 +394,7 @@ export function StrategyMetaSidebar({
       <div className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2.5">
         <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
           <FileText className="h-3.5 w-3.5" />
-          Words
+          {t('Words')}
         </span>
         <span className="text-[13px] font-medium text-[var(--color-text-primary)]">{stats.words}</span>
       </div>
@@ -398,22 +402,22 @@ export function StrategyMetaSidebar({
       <div className="flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2.5">
         <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
           <BookOpen className="h-3.5 w-3.5" />
-          Reading time
+          {t('Reading time')}
         </span>
-        <span className="text-[13px] font-medium text-[var(--color-text-primary)]">{readingTime} min</span>
+        <span className="text-[13px] font-medium text-[var(--color-text-primary)]">{readingTime} {t('min')}</span>
       </div>
 
       <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
-        <Row icon={User} label="Owner">
-          <span className="text-[13px] font-medium text-[var(--color-text-primary)]">{ownerName || 'Owner'}</span>
+        <Row icon={User} label={t('Owner')}>
+          <span className="text-[13px] font-medium text-[var(--color-text-primary)]">{ownerName || t('Owner')}</span>
         </Row>
-        <Row icon={CalendarDays} label="Created">
+        <Row icon={CalendarDays} label={t('Created')}>
           <span className="text-[13px] text-[var(--color-text-secondary)]">{formatDateTime(createdAt)}</span>
         </Row>
-        <Row icon={Clock} label="Last edited">
+        <Row icon={Clock} label={t('Last edited')}>
           <span className="text-[13px] text-[var(--color-text-secondary)]">{formatRelativeTime(updatedAt)}</span>
         </Row>
-        <Row icon={History} label="Version">
+        <Row icon={History} label={t('Version')}>
           <span className="text-[13px] font-semibold text-[var(--color-primary)]">v{versionNumber}</span>
         </Row>
       </div>
@@ -425,13 +429,13 @@ export function StrategyMetaSidebar({
         >
           <span className="flex items-center gap-1.5">
             <History className="h-3.5 w-3.5" />
-            Version history
+            {t('Version history')}
           </span>
           {historyOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
         {historyOpen && (
           versions.length === 0 ? (
-            <p className="text-xs text-[var(--color-text-muted)]">Versions are created when you save or edit.</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('Versions are created when you save or edit.')}</p>
           ) : (
             <div className="mt-2 space-y-2">
               {versions.slice(0, 20).map((v) => (
@@ -439,22 +443,22 @@ export function StrategyMetaSidebar({
                   <div className="flex items-center justify-between">
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-text-primary)]">
-                        Version {v.version}
+                        {t('Version')} {v.version}
                         <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${statusPill[v.status] || statusPill.draft}`}>
-                          {v.status === 'published' ? 'Published' : 'Draft'}
+                          {v.status === 'published' ? t('Published') : t('Draft')}
                         </span>
                       </p>
                       <p className="truncate text-[11px] text-[var(--color-text-muted)]">{formatDateTime(v.created_at)}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5">
-                      <IconButton title="View" onClick={() => onViewVersion(v)}>
+                      <IconButton title={t('View')} onClick={() => onViewVersion(v)}>
                         <Eye className="h-3.5 w-3.5" />
                       </IconButton>
-                      <IconButton title="Compare" onClick={() => onCompareVersion(v)}>
+                      <IconButton title={t('Compare')} onClick={() => onCompareVersion(v)}>
                         <GitCompare className="h-3.5 w-3.5" />
                       </IconButton>
                       <IconButton
-                        title="Restore"
+                        title={t('Restore')}
                         loading={restoringId === v.id}
                         onClick={() => onRestoreVersion(v)}
                       >
@@ -476,30 +480,30 @@ export function StrategyMetaSidebar({
         >
           <span className="flex items-center gap-1.5">
             <MessageSquare className="h-3.5 w-3.5" />
-            Comments ({comments.filter((c) => !c.parent_id).length})
+            {t('Comments (')}{comments.filter((c) => !c.parent_id).length})
           </span>
           {commentsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
         {commentsOpen && (
           <div className="mt-2 space-y-3">
             <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-2.5 text-xs text-[var(--color-text-muted)]">
-              Select text in the document, then press the comment button to add it here.
+              {t('Select text in the document, then press the comment button to add it here.')}
             </p>
-            {topLevel.length === 0 && <p className="text-xs text-[var(--color-text-muted)]">No comments yet.</p>}
+            {topLevel.length === 0 && <p className="text-xs text-[var(--color-text-muted)]">{t('No comments yet.')}</p>}
             {topLevel.map((c) => (
               <div key={c.id} className={`rounded-[var(--radius-md)] border border-[var(--color-border)] p-3 ${c.resolved_at ? 'opacity-55' : ''}`}>
                 <div className="mb-1.5 flex items-center justify-between">
                   <p className="text-[13px] font-medium text-[var(--color-text-primary)]">
                     {ownerName || 'Owner'}
-                    {c.resolved_at && <span className="ms-1.5 text-[10px] font-semibold text-[var(--color-success)]">Resolved</span>}
+                    {c.resolved_at && <span className="ms-1.5 text-[10px] font-semibold text-[var(--color-success)]">{t('Resolved')}</span>}
                   </p>
                   <div className="flex items-center gap-0.5">
                     {!c.resolved_at && (
-                      <IconButton title="Resolve comment" onClick={() => onResolveComment(c.id, true)}>
+                      <IconButton title={t('Resolve comment')} onClick={() => onResolveComment(c.id, true)}>
                         <Check className="h-3.5 w-3.5" />
                       </IconButton>
                     )}
-                    <IconButton title="Delete" onClick={() => onDeleteComment(c.id)}>
+                    <IconButton title={t('Delete')} onClick={() => onDeleteComment(c.id)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </IconButton>
                   </div>
@@ -519,7 +523,7 @@ export function StrategyMetaSidebar({
                     }}
                     className="cursor-pointer text-[11px] font-medium text-[var(--color-primary)] hover:underline"
                   >
-                    Reply
+                    {t('Reply')}
                   </button>
                 </div>
 
@@ -528,7 +532,7 @@ export function StrategyMetaSidebar({
                     <p className="text-[12px] leading-relaxed text-[var(--color-text-secondary)]">{r.text}</p>
                     <div className="mt-1 flex items-center justify-between">
                       <span className="text-[10px] text-[var(--color-text-muted)]">{formatRelativeTime(r.created_at)}</span>
-                      <IconButton title="Delete" onClick={() => onDeleteComment(r.id)}>
+                      <IconButton title={t('Delete')} onClick={() => onDeleteComment(r.id)}>
                         <Trash2 className="h-3 w-3" />
                       </IconButton>
                     </div>
@@ -547,7 +551,7 @@ export function StrategyMetaSidebar({
                           setReplyTo(null)
                         }
                       }}
-                      placeholder="Write a reply…"
+                      placeholder={t('Write a reply…')}
                       autoFocus
                       className="h-8 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                     />
@@ -561,7 +565,7 @@ export function StrategyMetaSidebar({
                       }}
                       className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] text-white hover:opacity-90 disabled:opacity-50"
                       disabled={!replyText.trim() || commentingId !== null}
-                      aria-label="Send reply"
+                      aria-label={t('Send reply')}
                     >
                       {commentingId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                     </button>

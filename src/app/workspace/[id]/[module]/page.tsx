@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { ArrowLeft, Construction } from 'lucide-react'
 import { requireWorkspaceAccess } from '@/lib/actions/members'
 import { workspaceModuleTitle } from '@/lib/workspace-modules'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
+
 
 /**
  * Fallback for modules that are intentionally deferred to later phases:
@@ -16,6 +18,7 @@ interface PageProps {
 }
 
 export default async function WorkspaceModuleStubPage({ params }: PageProps) {
+  const t = makeServerT(await getServerLang())
   const { id, module } = await params
 
   if (!DEFERRED_MODULES.has(module)) {
@@ -34,14 +37,14 @@ export default async function WorkspaceModuleStubPage({ params }: PageProps) {
         </div>
         <h1 className="mb-2 text-lg font-semibold text-[var(--color-text-primary)]">{title}</h1>
         <p className="mb-6 text-sm text-[var(--color-text-muted)]">
-          This module is planned for a later phase and is not available yet.
+          {t('This module is planned for a later phase and is not available yet.')}
         </p>
         <Link
           href={`/workspace/${id}/dashboard`}
           className="inline-flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Dashboard
+          {t('Back to Dashboard')}
         </Link>
       </div>
     </div>

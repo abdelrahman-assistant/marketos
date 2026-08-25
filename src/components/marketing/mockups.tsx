@@ -1,3 +1,5 @@
+'use client'
+
 import {
   LayoutDashboard,
   PenSquare,
@@ -20,6 +22,7 @@ import {
   Play,
 } from 'lucide-react'
 import NextImage from 'next/image'
+import { useI18n } from '@/components/I18nProvider'
 
 const PLATFORM_COLORS: Record<string, string> = {
   instagram: '#E4405F',
@@ -111,6 +114,7 @@ export function Chrome({
 }
 
 export function SidebarMock({ active = 'workspace', collapsed = false }: { active?: string; collapsed?: boolean }) {
+  const { t } = useI18n()
   return (
     <div className={`flex h-full shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] ${collapsed ? 'w-11 items-center' : 'w-[168px]'}`}>
       <div className={`flex items-center gap-2 py-4 ${collapsed ? 'justify-center px-0' : 'px-4'}`}>
@@ -138,8 +142,8 @@ export function SidebarMock({ active = 'workspace', collapsed = false }: { activ
                   : 'text-[var(--color-text-secondary)]'
               }`}
             >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className={collapsed ? 'hidden' : 'truncate'}>{item.label}</span>
+               <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className={collapsed ? 'hidden' : 'truncate'}>{t(item.label)}</span>
             </div>
           )
         })}
@@ -149,7 +153,7 @@ export function SidebarMock({ active = 'workspace', collapsed = false }: { activ
           <Avatar initials="SD" size="sm" />
           <div className={`leading-none ${collapsed ? 'hidden' : ''}`}>
             <p className="text-[9px] font-semibold text-[var(--color-text-primary)]">Sara Studio</p>
-            <p className="text-[8px] text-[var(--color-text-muted)]">Owner</p>
+            <p className="text-[8px] text-[var(--color-text-muted)]">{t('Owner')}</p>
           </div>
         </div>
       </div>
@@ -158,18 +162,19 @@ export function SidebarMock({ active = 'workspace', collapsed = false }: { activ
 }
 
 function TopbarMock({ title, subtitle }: { title: string; subtitle?: string }) {
+  const { t } = useI18n()
   return (
     <div className="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-2.5">
       <div className="flex items-center gap-3">
         <div>
-          <p className="text-[11px] font-semibold text-[var(--color-text-primary)]">{title}</p>
-          {subtitle && <p className="text-[9px] text-[var(--color-text-muted)]">{subtitle}</p>}
+          <p className="text-[11px] font-semibold text-[var(--color-text-primary)]">{t(title)}</p>
+          {subtitle && <p className="text-[9px] text-[var(--color-text-muted)]">{t(subtitle)}</p>}
         </div>
       </div>
       <div className="flex items-center gap-2">
         <div className="hidden sm:flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1 text-[9px] text-[var(--color-text-muted)]">
           <Search className="h-2.5 w-2.5" />
-          Search…
+          {t('Search')}…
         </div>
         <div className="relative">
           <Bell className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
@@ -182,6 +187,7 @@ function TopbarMock({ title, subtitle }: { title: string; subtitle?: string }) {
 }
 
 function CalendarGridMock() {
+  const { t } = useI18n()
   const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   const events = [
     { day: 2, platform: 'instagram', label: 'Product launch', tone: 'scheduled', time: '10:00' },
@@ -199,7 +205,7 @@ function CalendarGridMock() {
       <div className="grid grid-cols-7 gap-1.5">
         {weekdays.map((d) => (
           <div key={d} className="text-center text-[8px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-            {d}
+            {t(d)}
           </div>
         ))}
       </div>
@@ -225,12 +231,12 @@ function CalendarGridMock() {
                     className="flex items-center gap-1 rounded-[3px] bg-[var(--color-primary)]/90 px-1 py-0.5 text-[7px] font-medium text-white"
                   >
                     <span className="h-1 w-1 rounded-full bg-white/80" />
-                    <span className="truncate leading-none">{e.label}</span>
+                    <span className="truncate leading-none">{t(e.label)}</span>
                   </div>
                 ))}
-                {shownEvents.length > 1 && (
+                 {shownEvents.length > 1 && (
                   <div className="text-[7px] text-[var(--color-text-muted)] text-center leading-none">
-                    +{shownEvents.length - 1} more
+                    {t('+{n} more', { n: shownEvents.length - 1 })}
                   </div>
                 )}
               </div>
@@ -245,11 +251,11 @@ function CalendarGridMock() {
             <Avatar initials="AK" size="sm" />
             <Avatar initials="MJ" size="sm" />
           </div>
-          <span className="text-[9px] text-[var(--color-text-muted)]">3 team members editing</span>
+          <span className="text-[9px] text-[var(--color-text-muted)]">{t('{n} team members editing', { n: 3 })}</span>
         </div>
         <div className="flex items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-2 py-1 text-[8px] font-medium text-white">
           <Plus className="h-2.5 w-2.5" />
-          New post
+          {t('New post')}
         </div>
       </div>
     </div>
@@ -281,6 +287,7 @@ function EditorLines() {
 }
 
 export function StrategyMock({ tall = false }: { tall?: boolean }) {
+  const { t } = useI18n()
   return (
     <div className={`flex overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] ${tall ? 'h-full min-h-64' : ''}`}>
       <SidebarMock active="strategy" />
@@ -290,28 +297,28 @@ export function StrategyMock({ tall = false }: { tall?: boolean }) {
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div className="flex items-center gap-1.5">
               <span className="rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] px-1.5 py-0.5 text-[8px] font-medium text-[var(--color-text-secondary)] border border-[var(--color-border)]">🎯</span>
-              <span className="truncate text-[11px] font-semibold text-[var(--color-text-primary)]">2026 Growth Playbook</span>
+              <span className="truncate text-[11px] font-semibold text-[var(--color-text-primary)]">{t('2026 Growth Playbook')}</span>
             </div>
             <div className="flex flex-wrap gap-1">
-              {['Brand', 'Audience', 'Pillars', 'Goals'].map((t) => (
-                <span key={t} className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[8px] font-medium text-[var(--color-text-secondary)]">
-                  {t}
+              {['Brand', 'Audience', 'Pillars', 'Goals'].map((label) => (
+                <span key={label} className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-0.5 text-[8px] font-medium text-[var(--color-text-secondary)]">
+                  {t(label)}
                 </span>
               ))}
             </div>
             <div className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 p-3">
-              <p className="text-[9px] font-semibold text-[var(--color-primary)]">Executive Summary</p>
+              <p className="text-[9px] font-semibold text-[var(--color-primary)]">{t('Executive Summary')}</p>
               <EditorLines />
             </div>
             <div className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-              <p className="text-[9px] font-semibold text-[var(--color-primary)]">02 · Pillars</p>
+              <p className="text-[9px] font-semibold text-[var(--color-primary)]">{t('02 · Pillars')}</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {['Education', 'Stories', 'Social proof', 'Product'].map((p, i) => (
                   <div key={p} className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2 py-1.5">
                     <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--color-primary-light)] text-[7px] font-bold text-[var(--color-primary)]">
                       {i + 1}
                     </span>
-                    <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{p}</span>
+                    <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{t(p)}</span>
                   </div>
                 ))}
               </div>
@@ -320,16 +327,16 @@ export function StrategyMock({ tall = false }: { tall?: boolean }) {
           <div className="hidden w-40 shrink-0 flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-primary-light)]/30 p-2.5 md:flex">
             <div className="flex items-center gap-1.5">
               <Sparkles className="h-3 w-3 text-[var(--color-primary)]" />
-              <span className="text-[9px] font-semibold text-[var(--color-primary)]">AI Assistant</span>
+              <span className="text-[9px] font-semibold text-[var(--color-primary)]">{t('AI Assistant')}</span>
             </div>
             <div className="rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-2 text-[8px] leading-snug text-[var(--color-text-secondary)]">
-              Based on your brand tone, suggest 3 hooks for the launch post in two weeks.
+              {t('Based on your brand tone, suggest 3 hooks for the launch post in two weeks.')}
             </div>
             <div className="rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-2 py-1 text-center text-[8px] font-medium text-white">
-              Generate 3 hooks
+              {t('Generate 3 hooks')}
             </div>
             <div className="mt-auto rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-2 text-[8px] leading-snug text-[var(--color-text-muted)]">
-              Word count 1,240 · Meets SEO target
+              {t('Word count 1,240 · Meets SEO target')}
             </div>
           </div>
         </div>
@@ -339,6 +346,7 @@ export function StrategyMock({ tall = false }: { tall?: boolean }) {
 }
 
 export function StudioMock({ tall = false }: { tall?: boolean }) {
+  const { t } = useI18n()
   return (
     <div className={`flex overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] ${tall ? 'h-[420px]' : ''}`}>
       <SidebarMock active="content" />
@@ -348,20 +356,20 @@ export function StudioMock({ tall = false }: { tall?: boolean }) {
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             <div className="flex items-center gap-1.5">
               <PlatformDot platform="instagram" />
-              <span className="text-[9px] font-medium text-[var(--color-text-secondary)]">Instagram · Reel</span>
-              <StatusPill label="Review" tone="review" />
+              <span className="text-[9px] font-medium text-[var(--color-text-secondary)]">{t('Instagram · Reel')}</span>
+              <StatusPill label={t('Review')} tone="review" />
             </div>
             <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 p-2.5">
               <div className="flex h-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-[8px] text-[var(--color-text-muted)] [writing-mode:vertical-lr]">
-                DRAFT 1
-              </div>
-              <p className="text-[9px] leading-relaxed text-[var(--color-text-secondary)]">
-                The drop you have been waiting for is finally here 🖤 Our new collection launches this Friday at 8 PM. Link in bio — you don&apos;t want to miss this one.
-              </p>
+                {t('DRAFT 1')}
+               </div>
+               <p className="text-[9px] leading-relaxed text-[var(--color-text-secondary)]">
+                 {t('The drop you have been waiting for is finally here 🖤 Our new collection launches this Friday at 8 PM. Link in bio — you don\'t want to miss this one.')}
+               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="flex items-center gap-1 rounded-full bg-[var(--color-primary-light)] px-2 py-0.5 text-[8px] font-medium text-[var(--color-primary)]">
-                <Sparkles className="h-2.5 w-2.5" /> Improve
+                 <Sparkles className="h-2.5 w-2.5" /> {t('Improve')}
               </span>
               <span className="rounded-full border border-[var(--color-border)] px-2 py-0.5 text-[8px] font-medium text-[var(--color-text-muted)]">#launch</span>
               <span className="rounded-full border border-[var(--color-border)] px-2 py-0.5 text-[8px] font-medium text-[var(--color-text-muted)]">#newdrop</span>
@@ -369,7 +377,7 @@ export function StudioMock({ tall = false }: { tall?: boolean }) {
             <div className="space-y-1.5">
               {['Schedule', 'Scheduled · Mar 21, 10:00', ''].filter(Boolean).map((label, i) => (
                 <div key={i} className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2.5 py-1.5">
-                  <span className="text-[8px] text-[var(--color-text-muted)]">{i === 0 ? 'Scheduling' : i === 1 ? 'Scheduled' : ''}</span>
+                  <span className="text-[8px] text-[var(--color-text-muted)]">{i === 0 ? t('Scheduling') : i === 1 ? t('Scheduled') : ''}</span>
                   {i === 1 ? (
                     <div className="flex items-center gap-1">
                       <PlatformDot platform="instagram" />
@@ -378,7 +386,7 @@ export function StudioMock({ tall = false }: { tall?: boolean }) {
                     </div>
                   ) : i === 0 ? (
                     <div className="flex items-center gap-1.5 text-[8px] font-medium text-[var(--color-text-secondary)]">
-                      <Clock className="h-2.5 w-2.5" /> Mar 21 · 10:00 AM
+                      <Clock className="h-2.5 w-2.5" /> {t('Mar 21 · 10:00 AM')}
                     </div>
                   ) : null}
                 </div>
@@ -386,10 +394,10 @@ export function StudioMock({ tall = false }: { tall?: boolean }) {
             </div>
             <div className="mt-auto flex items-center gap-2">
               <div className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-[8px] font-medium text-[var(--color-text-secondary)]">
-                <Layers className="h-2.5 w-2.5" /> Save draft
+                <Layers className="h-2.5 w-2.5" /> {t('Save draft')}
               </div>
               <div className="rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-2.5 py-1.5 text-[8px] font-medium text-white">
-                Send for review
+                {t('Send for review')}
               </div>
             </div>
           </div>
@@ -400,11 +408,11 @@ export function StudioMock({ tall = false }: { tall?: boolean }) {
                   <Play className="h-3 w-3 fill-current" />
                 </div>
               </div>
-              <div className="w-full px-1.5 py-1 text-center text-[6px] leading-tight text-[var(--color-text-muted)]">
-                The drop is finally here 🖤
-              </div>
+               <div className="w-full px-1.5 py-1 text-center text-[6px] leading-tight text-[var(--color-text-muted)]">
+                 {t('The drop is finally here 🖤')}
+               </div>
             </div>
-            <p className="mt-2 text-center text-[7px] text-[var(--color-text-muted)]">Live phone preview</p>
+            <p className="mt-2 text-center text-[7px] text-[var(--color-text-muted)]">{t('Live phone preview')}</p>
           </div>
         </div>
       </div>
@@ -413,6 +421,7 @@ export function StudioMock({ tall = false }: { tall?: boolean }) {
 }
 
 export function PlanningMock() {
+  const { t } = useI18n()
   const weeks = [
     { label: 'Wk 1 · Theme', color: '#F97316', tone: 'Plan' },
     { label: 'Wk 2 · Hooks', color: '#0066cc', tone: 'Draft', secondary: true },
@@ -428,23 +437,23 @@ export function PlanningMock() {
           {weeks.map((w) => (
             <div key={w.label} className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[9px] font-semibold text-[var(--color-text-primary)]">{w.label.split(' · ')[0]}</span>
+                <span className="text-[9px] font-semibold text-[var(--color-text-primary)]">{t(w.label.split(' · ')[0])}</span>
                 <span className="flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[8px] font-medium" style={{ backgroundColor: `${w.color}1A`, color: w.color }}>
-                  {w.label.split(' · ')[1]}
+                  {t(w.label.split(' · ')[1])}
                 </span>
               </div>
               <div className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 p-2" style={{ opacity: w.secondary ? 0.92 : 1 }}>
                 <div className="mb-1.5 h-1.5 rounded-full" style={{ backgroundColor: `${w.color}33` }} />
                 <div className="mb-1.5 h-1.5 w-3/4 rounded-full" style={{ backgroundColor: `${w.color}22` }} />
-                <p className="text-[8px] leading-tight text-[var(--color-text-secondary)]">Post ideas, captions and notes</p>
+                <p className="text-[8px] leading-tight text-[var(--color-text-secondary)]">{t('Post ideas, captions and notes')}</p>
               </div>
               <div className="flex items-center gap-1 px-1">
                 <Avatar initials="SD" size="sm" />
                 <Avatar initials="AK" size="sm" />
                 <ChevronDown className="h-2.5 w-2.5 text-[var(--color-text-muted)]" />
               </div>
-              <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-border)] px-2 py-1 text-center text-[8px] text-[var(--color-text-muted)]">
-                + Add slot
+                <div className="rounded-[var(--radius-sm)] border border-dashed border-[var(--color-border)] px-2 py-1 text-center text-[8px] text-[var(--color-text-muted)]">
+                {t('+ Add slot')}
               </div>
             </div>
           ))}
@@ -455,6 +464,7 @@ export function PlanningMock() {
 }
 
 export function WorkspaceMock() {
+  const { t } = useI18n()
   const clients = [
     { name: 'Attiva Cafe', members: 3, role: 'Client', active: true },
     { name: 'Sora Wellness', members: 2, role: 'Client', active: false },
@@ -472,17 +482,17 @@ export function WorkspaceMock() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary)] text-[10px] font-bold text-white">
                   {c.name[0]}
                 </span>
-                <StatusPill label={c.active ? 'Active' : 'On hold'} tone={c.active ? 'published' : 'review'} />
+                <StatusPill label={c.active ? t('Active') : t('On hold')} tone={c.active ? 'published' : 'review'} />
               </div>
               <p className="mt-2 truncate text-[10px] font-semibold text-[var(--color-text-primary)]">{c.name}</p>
-              <p className="text-[8px] text-[var(--color-text-muted)]">{c.role}</p>
+              <p className="text-[8px] text-[var(--color-text-muted)]">{t(c.role)}</p>
               <div className="mt-2 flex items-center">
                 <div className="flex -space-x-1">
                   {Array.from({ length: Math.min(c.members, 3) }).map((_, i) => (
                     <Avatar key={i} initials={['SD', 'AK', 'MJ'][i]} size="sm" />
                   ))}
                 </div>
-                <span className="ml-1.5 text-[8px] text-[var(--color-text-muted)]">{c.members} members</span>
+                <span className="ml-1.5 text-[8px] text-[var(--color-text-muted)]">{t('{n} members', { n: c.members })}</span>
               </div>
             </div>
           ))}
@@ -493,6 +503,7 @@ export function WorkspaceMock() {
 }
 
 export function HeroPreview() {
+  const { t } = useI18n()
   return (
     <div className="relative">
       <Chrome url="app.marktos.online/calendar" className="w-full">
@@ -511,36 +522,36 @@ export function HeroPreview() {
             <Sparkles className="h-3 w-3" />
           </span>
           <div className="leading-none">
-            <p className="text-[9px] font-semibold text-[var(--color-text-primary)]">AI suggested</p>
-            <p className="mt-0.5 text-[8px] text-[var(--color-text-muted)]">3 hooks on brand</p>
+            <p className="text-[9px] font-semibold text-[var(--color-text-primary)]">{t('AI suggested')}</p>
+            <p className="mt-0.5 text-[8px] text-[var(--color-text-muted)]">{t('{n} hooks on brand', { n: 3 })}</p>
           </div>
         </div>
         <p className="mt-2 rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2 text-[8px] leading-snug text-[var(--color-text-secondary)]">
-          “Too good to scroll past. The collection drops Friday.”
-        </p>
+           {t('“Too good to scroll past. The collection drops Friday.”')}
+         </p>
         <div className="mt-2 flex items-center justify-between">
-          <StatusPill label="Market-ready" tone="published" />
+          <StatusPill label={t('Market-ready')} tone="published" />
           <span className="flex items-center gap-1 text-[8px] font-medium text-[var(--color-primary)]">
-            Use <CheckCircle2 className="h-2.5 w-2.5" />
+            {t('Use')} <CheckCircle2 className="h-2.5 w-2.5" />
           </span>
         </div>
       </div>
 
       <div className="absolute -bottom-8 -right-3 hidden w-48 rotate-2 rounded-[var(--radius-rounded)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-lg)] md:block">
         <div className="flex items-center justify-between">
-          <span className="text-[9px] font-semibold text-[var(--color-text-primary)]">Summer Drop Teaser</span>
-          <StatusPill label="Scheduled" tone="scheduled" />
+          <span className="text-[9px] font-semibold text-[var(--color-text-primary)]">{t('Summer Drop Teaser')}</span>
+          <StatusPill label={t('Scheduled')} tone="scheduled" />
         </div>
         <div className="mt-2 flex items-center gap-1.5">
           <PlatformDot platform="facebook" />
           <PlatformDot platform="instagram" />
-          <span className="text-[8px] text-[var(--color-text-muted)]">Facebook · Instagram</span>
+          <span className="text-[8px] text-[var(--color-text-muted)]">{t('Facebook · Instagram')}</span>
         </div>
         <div className="mt-2 flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] px-2 py-1.5">
           <Clock className="h-2.5 w-2.5 text-[var(--color-text-muted)]" />
-          <span className="text-[8px] text-[var(--color-text-secondary)]">Mar 19 · 10:00 AM</span>
+          <span className="text-[8px] text-[var(--color-text-secondary)]">{t('Mar 19 · 10:00 AM')}</span>
           <span className="ml-auto flex items-center gap-1 rounded-full bg-[var(--color-success)]/10 px-1.5 py-0.5 text-[7px] font-medium text-[var(--color-success)]">
-            <CheckCircle2 className="h-2 w-2" /> Synced
+            <CheckCircle2 className="h-2 w-2" /> {t('Synced')}
           </span>
         </div>
       </div>

@@ -6,6 +6,8 @@ import type { SwotCard as SwotCardType, SwotCategory } from '@/types'
 import { SwotCard } from './SwotCard'
 import { SwotCardForm, type SwotFormValues } from './SwotCardForm'
 import { categoryMeta } from './swot-meta'
+import { useI18n } from '@/components/I18nProvider'
+
 
 export interface SwotColumnProps {
   category: SwotCategory
@@ -34,6 +36,7 @@ export function SwotColumn({
   onDropBefore,
   onDropAtEnd,
 }: SwotColumnProps) {
+  const { t } = useI18n()
   const [adding, setAdding] = useState(false)
   const meta = categoryMeta[category]
   const [dropTarget, setDropTarget] = useState(false)
@@ -63,7 +66,7 @@ export function SwotColumn({
           <span
             className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.chip}`}
           >
-            {meta.label}
+            {t(meta.label)}
           </span>
           <span className="text-xs text-[var(--color-text-muted)]">{cards.length}</span>
           <span className="hidden text-[10px] uppercase tracking-wide text-[var(--color-text-muted)] xl:inline">
@@ -76,7 +79,7 @@ export function SwotColumn({
             className="flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)]"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add card
+            {t('Add card')}
           </button>
         )}
       </div>
@@ -96,17 +99,17 @@ export function SwotColumn({
 
         {empty && !adding && (
           <div className="flex flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-3 py-8 text-center">
-            <p className={`mb-1 text-lg font-semibold ${meta.accent}`}>{meta.label}</p>
-            <p className="mb-3 text-xs text-[var(--color-text-muted)]">
-              Add your first {meta.label.toLowerCase()} point
-            </p>
+             <p className={`mb-1 text-lg font-semibold ${meta.accent}`}>{t(meta.label)}</p>
+             <p className="mb-3 text-xs text-[var(--color-text-muted)]">
+               {t('Add your first')} {t(meta.label)} {t('point')}
+             </p>
             {canEdit && (
               <button
                 onClick={() => setAdding(true)}
                 className="flex cursor-pointer items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add card
+                {t('Add card')}
               </button>
             )}
           </div>

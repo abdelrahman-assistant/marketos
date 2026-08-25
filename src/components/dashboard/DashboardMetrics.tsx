@@ -1,6 +1,9 @@
+'use client'
+
 import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Globe, Send, Target, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { DashboardMetricsData } from '@/lib/actions/dashboard'
+import { useI18n } from '@/components/I18nProvider'
 
 interface MetricDef {
   label: string
@@ -13,6 +16,7 @@ interface MetricDef {
 }
 
 export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
+  const { t } = useI18n()
   const definitions: MetricDef[] = [
     {
       label: 'Overdue Tasks',
@@ -106,7 +110,7 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
             <p className={`font-display text-3xl font-semibold tabular-nums sm:text-4xl ${color}`}>
               {value}
             </p>
-            <p className="mt-0.5 text-sm font-medium text-[var(--color-text-secondary)]">{label}</p>
+            <p className="mt-0.5 text-sm font-medium text-[var(--color-text-secondary)]">{t(label)}</p>
           </div>
         </div>
       ))}
@@ -123,7 +127,7 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
             <p className={`mt-2 font-display text-2xl font-semibold tabular-nums ${color}`}>
               {value}
             </p>
-            <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-secondary)]">{label}</p>
+            <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-secondary)]">{t(label)}</p>
           </div>
         ))}
         {rest.map(({ label, icon: Icon, color, tint, border, value }) => (
@@ -137,7 +141,7 @@ export function DashboardMetrics({ data }: { data: DashboardMetricsData }) {
             <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--color-text-primary)]">
               {value}
             </p>
-            <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-secondary)]">{label}</p>
+            <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-secondary)]">{t(label)}</p>
           </div>
         ))}
       </div>

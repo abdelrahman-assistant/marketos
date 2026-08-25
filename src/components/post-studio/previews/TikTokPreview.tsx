@@ -2,6 +2,8 @@
 
 import { Heart, MessageCircle, Bookmark, Share2, Play, MoreHorizontal, Music2 } from 'lucide-react'
 import { PostMedia } from './PostMedia'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface PreviewData {
   caption: string
@@ -9,7 +11,8 @@ interface PreviewData {
 }
 
 export function TikTokPreview({ caption, mediaUrls }: PreviewData) {
-  const captionText = caption || 'Your caption will appear here…'
+  const { t } = useI18n()
+  const captionText = caption || t('Your caption will appear here…')
 
   return (
     <div className="mx-auto flex w-full max-w-[320px] gap-2">
@@ -20,9 +23,9 @@ export function TikTokPreview({ caption, mediaUrls }: PreviewData) {
           </div>
           <div className="min-w-0 leading-tight">
             <p className="truncate text-[12px] font-semibold text-[var(--color-text-primary)]">
-              yourbrand
+              {t('yourbrand')}
             </p>
-            <p className="text-[10px] text-[var(--color-text-muted)]">Just now</p>
+            <p className="text-[10px] text-[var(--color-text-muted)]">{t('Just now')}</p>
           </div>
           <MoreHorizontal className="ml-auto h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
         </div>
@@ -33,20 +36,20 @@ export function TikTokPreview({ caption, mediaUrls }: PreviewData) {
           ) : (
             <div className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-2">
               <Play className="h-9 w-9 text-[var(--color-text-muted)]" />
-              <span className="text-[10.5px] text-[var(--color-text-muted)]">Video preview</span>
+              <span className="text-[10.5px] text-[var(--color-text-muted)]">{t('Video preview')}</span>
             </div>
           )}
         </div>
 
         <div className="px-3 py-2.5">
           <p className="text-[11.5px] leading-relaxed text-[var(--color-text-primary)]">
-            <span className="font-semibold">yourbrand</span>{' '}
+            <span className="font-semibold">{t('yourbrand')}</span>{' '}
             <span className="text-[var(--color-text-secondary)]">{captionText}</span>
           </p>
-          <p className="mt-1 text-[10.5px] text-[var(--color-text-muted)]">#fyp #trending</p>
+          <p className="mt-1 text-[10.5px] text-[var(--color-text-muted)]">{t('#fyp #trending')}</p>
           <p className="mt-1.5 flex items-center gap-1 truncate text-[10.5px] text-[var(--color-text-muted)]">
             <Music2 className="h-3 w-3 shrink-0" />
-            original sound — yourbrand
+            {t('original sound — yourbrand')}
           </p>
         </div>
       </div>

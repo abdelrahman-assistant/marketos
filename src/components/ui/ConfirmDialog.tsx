@@ -3,6 +3,8 @@
 import { useEffect, useCallback } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
 import { Button } from './Button'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface ConfirmDialogProps {
   open: boolean
@@ -25,6 +27,7 @@ export function ConfirmDialog({
   variant = 'danger',
   loading,
 }: ConfirmDialogProps) {
+  const { t } = useI18n()
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -67,7 +70,7 @@ export function ConfirmDialog({
             <button
               onClick={onClose}
               className="p-1 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-              aria-label="Close"
+              aria-label={t('Close')}
             >
               <X className="h-4 w-4" />
             </button>
@@ -75,7 +78,7 @@ export function ConfirmDialog({
           <p className="px-6 pb-5 text-sm text-[var(--color-text-secondary)]">{message}</p>
           <div className="flex items-center justify-end gap-3 px-6 pb-5">
             <Button variant="ghost" onClick={onClose} disabled={loading}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button
               variant={variant === 'danger' ? 'danger' : 'primary'}

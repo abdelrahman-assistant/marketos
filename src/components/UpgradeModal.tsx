@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useEffect } from 'react'
 import { Zap } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface UpgradeModalProps {
   title?: string
@@ -16,6 +18,7 @@ export function UpgradeModal({
   description = 'You have reached the maximum number of workspaces included in the Free plan. Upgrade to Pro to manage up to 5 workspaces.',
   onClose,
 }: UpgradeModalProps) {
+  const { t } = useI18n()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -30,7 +33,7 @@ export function UpgradeModal({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-label={t(title)}
     >
       <div
         className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-md)] shadow-xl w-full max-w-sm p-6 text-center"
@@ -40,18 +43,18 @@ export function UpgradeModal({
           <Zap className="h-6 w-6 text-[var(--color-primary)]" />
         </div>
         <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-2">
-          {title}
+          {t(title)}
         </h2>
         <p className="text-sm text-[var(--color-text-muted)] mb-6 leading-relaxed">
-          {description}
+          {t(description)}
         </p>
         <div className="flex items-center gap-3">
           <Button variant="secondary" className="flex-1" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Link href="/plans" className="flex-1">
             <Button variant="primary" className="w-full">
-              Upgrade
+              {t('Upgrade')}
             </Button>
           </Link>
         </div>

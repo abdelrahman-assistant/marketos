@@ -18,6 +18,8 @@ import { PLANNING_TEMPLATES } from '@/lib/planning-templates'
 import { wsPlanningPath } from '@/lib/workspace-paths'
 import { PlatformIcon } from '@/components/PlatformIcon'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -45,6 +47,7 @@ export function PlanningLibraryClient({
   itemSummary,
   initialError = null,
 }: PlanningLibraryClientProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
 
@@ -125,7 +128,7 @@ export function PlanningLibraryClient({
       setDocuments(await listPlanningDocuments(workspaceId))
       setError(null)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to load planning documents')
+      toast('error', err instanceof Error ? err.message : t('Failed to load planning documents'))
     }
   }, [workspaceId, toast])
 
@@ -150,11 +153,11 @@ export function PlanningLibraryClient({
           color: data.color,
           template: data.template,
         })
-        toast('success', 'Planning document created')
+        toast('success', t('Planning document created'))
         setCreateOpen(false)
         router.push(wsPlanningPath(workspaceId, doc.id))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to create planning document')
+        toast('error', err instanceof Error ? err.message : t('Failed to create planning document'))
       } finally {
         setCreating(false)
       }
@@ -167,9 +170,9 @@ export function PlanningLibraryClient({
       try {
         await duplicatePlanningDocument(id)
         await refresh()
-        toast('success', 'Planning document duplicated')
+        toast('success', t('Planning document duplicated'))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to duplicate')
+        toast('error', err instanceof Error ? err.message : t('Failed to duplicate'))
       }
     },
     [refresh, toast],
@@ -182,9 +185,9 @@ export function PlanningLibraryClient({
       await renamePlanningDocument(renameFor.id, renameFor.name)
       await refresh()
       setRenameFor(null)
-      toast('success', 'Planning document renamed')
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to rename')
+        toast('success', t('Planning document renamed'))
+      } catch (err) {
+        toast('error', err instanceof Error ? err.message : t('Failed to rename'))
     } finally {
       setRenaming(false)
     }
@@ -197,32 +200,32 @@ export function PlanningLibraryClient({
       await deletePlanningDocument(deleteFor.id)
       setDocuments((prev) => prev.filter((d) => d.id !== deleteFor.id))
       setDeleteFor(null)
-      toast('success', 'Planning document deleted')
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to delete')
+        toast('success', t('Planning document deleted'))
+      } catch (err) {
+        toast('error', err instanceof Error ? err.message : t('Failed to delete'))
     } finally {
       setDeleting(false)
     }
   }, [deleteFor, toast])
 
   const monthYear = (d: { month: number | null; year: number | null }) => {
-    if (d.month && d.year) return `${MONTH_NAMES[d.month - 1]} ${d.year}`
-    if (d.month) return MONTH_NAMES[d.month - 1]
+    if (d.month && d.year) return `${t(MONTH_NAMES[d.month - 1])} ${d.year}`
+    if (d.month) return t(MONTH_NAMES[d.month - 1])
     if (d.year) return String(d.year)
-    return 'No date set'
+    return t('No date set')
   }
 
   return (
     <div className="pb-24">
       {/* Top bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Planning</h1>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Planning')}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
             <input
               type="text"
-              placeholder="Search plans..."
+              placeholder={t('Search plans...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-52 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-10 pr-4 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-[var(--color-primary)]"
@@ -233,13 +236,13 @@ export function PlanningLibraryClient({
             onChange={(e) => setSortKey(e.target.value as SortKey)}
             className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-primary)]"
           >
-            <option value="updated">Last edited</option>
-            <option value="name">Name</option>
-            <option value="created">Created</option>
+            <option value="updated">{t('Last edited')}</option>
+            <option value="name">{t('Name')}</option>
+            <option value="created">{t('Created')}</option>
           </select>
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            New Planning
+            {t('New Planning')}
           </Button>
         </div>
       </div>
@@ -247,23 +250,23 @@ export function PlanningLibraryClient({
       {error ? (
         <div className="flex flex-col items-center justify-center py-20">
           <p className="mb-4 text-sm text-[var(--color-danger)]">{error}</p>
-          <Button variant="secondary" onClick={refresh}>Retry</Button>
+          <Button variant="secondary" onClick={refresh}>{t('Retry')}</Button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
           <FileText className="mb-4 h-10 w-10 text-[var(--color-text-muted)]/50" />
           <h3 className="mb-2 text-lg font-semibold text-[var(--color-text-primary)]">
-            {documents.length === 0 ? 'No planning documents yet' : 'No results found'}
+            {documents.length === 0 ? t('No planning documents yet') : t('No results found')}
           </h3>
           <p className="mb-5 text-sm text-[var(--color-text-muted)]">
             {documents.length === 0
-              ? 'Create your first content plan to start planning like a pro.'
-              : 'Try a different search term.'}
+              ? t('Create your first content plan to start planning like a pro.')
+              : t('Try a different search term.')}
           </p>
           {documents.length === 0 && (
             <Button variant="primary" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Create your first plan
+              {t('Create your first plan')}
             </Button>
           )}
         </div>
@@ -291,12 +294,12 @@ export function PlanningLibraryClient({
                       <div className="flex items-center gap-2">
                         {doc.status === 'draft' && (
                           <span className="rounded-full bg-[var(--color-warning)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-warning)]">
-                            Draft
+                            {t('Draft')}
                           </span>
                         )}
                         {doc.status === 'published' && (
                           <span className="rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-primary)]">
-                            Published
+                            {t('Published')}
                           </span>
                         )}
                       </div>
@@ -304,7 +307,7 @@ export function PlanningLibraryClient({
                         {doc.name}
                       </h3>
                       <p className="truncate text-xs text-[var(--color-text-muted)]">
-                        {doc.brand || 'No brand'}
+                        {doc.brand || t('No brand')}
                       </p>
                     </div>
                     <div
@@ -315,17 +318,17 @@ export function PlanningLibraryClient({
                       <button
                         onClick={() => setMenuFor(menuFor === doc.id ? null : doc.id)}
                         className="cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-[var(--color-surface-secondary)] group-hover:opacity-100"
-                        aria-label="Document menu"
+                        aria-label={t('Document menu')}
                       >
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
                       {menuFor === doc.id && (
                         <div className="absolute right-0 top-8 z-20 w-44 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
-                          <MenuAction label="Open" icon={FileText} onClick={() => router.push(wsPlanningPath(workspaceId, doc.id))} />
-                          <MenuAction label="Duplicate" icon={Copy} onClick={() => handleDuplicate(doc.id)} />
-                          <MenuAction label="Rename" icon={Pencil} onClick={() => setRenameFor(doc)} />
-                          <MenuAction label="Share" icon={Share} onClick={() => setShareFor(doc)} />
-                          <MenuAction label="Delete" icon={Trash2} danger onClick={() => setDeleteFor(doc)} />
+                          <MenuAction label={t('Open')} icon={FileText} onClick={() => router.push(wsPlanningPath(workspaceId, doc.id))} />
+                          <MenuAction label={t('Duplicate')} icon={Copy} onClick={() => handleDuplicate(doc.id)} />
+                          <MenuAction label={t('Rename')} icon={Pencil} onClick={() => setRenameFor(doc)} />
+                          <MenuAction label={t('Share')} icon={Share} onClick={() => setShareFor(doc)} />
+                          <MenuAction label={t('Delete')} icon={Trash2} danger onClick={() => setDeleteFor(doc)} />
                         </div>
                       )}
                     </div>
@@ -348,7 +351,7 @@ export function PlanningLibraryClient({
                   )}
 
                   <p className="mb-4 line-clamp-2 min-h-[2.5rem] flex-1 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">
-                    {doc.description || 'No description yet.'}
+                    {doc.description || t('No description yet.')}
                   </p>
 
                   {/* Completion */}
@@ -372,8 +375,8 @@ export function PlanningLibraryClient({
                       <CalendarDays className="h-3.5 w-3.5" />
                       {monthYear(doc)}
                     </span>
-                    <span>{doc.posts_count} {doc.posts_count === 1 ? 'post' : 'posts'}</span>
-                    <span className="ml-auto truncate">{timeAgo(doc.updated_at)}</span>
+                    <span>{doc.posts_count} {doc.posts_count === 1 ? t('post') : t('posts')}</span>
+                    <span className="ml-auto truncate">{t(timeAgo(doc.updated_at))}</span>
                   </div>
                 </div>
               </div>
@@ -402,7 +405,7 @@ export function PlanningLibraryClient({
         onClose={() => setDeleteFor(null)}
         onConfirm={handleDelete}
         loading={deleting}
-        title="Delete planning document"
+        title={t('Delete planning document')}
         message={`This removes "${deleteFor?.name}" and all of its planning rows. This can't be undone.`}
         confirmLabel="Delete"
       />
@@ -429,6 +432,8 @@ function timeAgo(iso: string): string {
   if (days < 30) return `${days}d ago`
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
+
+
 
 function MenuAction({
   label,
@@ -467,6 +472,7 @@ function CreatePlanningModal({
   onClose: () => void
   onCreate: (data: { name: string; brand: string; month: string; year: string; description: string; color: string; template: string }) => void
 }) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [brand, setBrand] = useState('')
   const [month, setMonth] = useState('')
@@ -478,7 +484,7 @@ function CreatePlanningModal({
 
   const submit = () => {
     if (!name.trim()) {
-      setError('Planning name is required')
+      setError(t('Planning name is required'))
       return
     }
     onCreate({ name: name.trim(), brand: brand.trim(), month, year, description: description.trim(), color, template })
@@ -492,11 +498,11 @@ function CreatePlanningModal({
         className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]"
       >
         <div className="mb-5 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">New planning</h3>
+          <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('New planning')}</h3>
           <button
             onClick={onClose}
             className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] transition-colors"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X className="h-4 w-4" />
           </button>
@@ -504,42 +510,42 @@ function CreatePlanningModal({
 
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">Planning name *</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Planning name *')}</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. March Content Plan"
+              placeholder={t('e.g. March Content Plan')}
               autoFocus
               className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">Brand</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Brand')}</label>
             <input
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder="e.g. PortfolioHub"
+              placeholder={t('e.g. PortfolioHub')}
               className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">Month</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Month')}</label>
               <select
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
                 className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
               >
-                <option value="">Any</option>
-                {MONTH_NAMES.map((m, i) => (
-                  <option key={m} value={i + 1}>{m}</option>
+                <option value="">{t('Any')}</option>
+                 {MONTH_NAMES.map((m, i) => (
+                  <option key={m} value={i + 1}>{t(m)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">Year</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Year')}</label>
               <input
                 type="number"
                 value={year}
@@ -550,18 +556,18 @@ function CreatePlanningModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">Description</label>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Description')}</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              placeholder="What is this plan about?"
+              placeholder={t('What is this plan about?')}
               className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] resize-none"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Color</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Color')}</label>
             <div className="flex flex-wrap gap-2">
               {COLOR_OPTIONS.map((c) => (
                 <button
@@ -571,7 +577,7 @@ function CreatePlanningModal({
                     color === c ? 'scale-110 ring-2 ring-[var(--color-primary)] ring-offset-2 ring-offset-[var(--color-surface)]' : 'hover:scale-105'
                   }`}
                   style={{ background: c }}
-                  aria-label={`Color ${c}`}
+                  aria-label={`${t('Color')} ${c}`}
                 />
               ))}
             </div>
@@ -579,7 +585,7 @@ function CreatePlanningModal({
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-              Template
+              {t('Template')}
             </label>
             <div className="grid grid-cols-2 gap-2">
               {PLANNING_TEMPLATES.map((t) => (
@@ -608,10 +614,10 @@ function CreatePlanningModal({
           {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" type="button" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" type="button" onClick={onClose}>{t('Cancel')}</Button>
             <Button variant="primary" onClick={submit} loading={saving}>
               <Plus className="h-4 w-4" />
-              Create
+              {t('Create')}
             </Button>
           </div>
         </div>
@@ -633,12 +639,13 @@ function RenameModal({
   onSave: (name: string) => void
   onConfirm: () => void
 }) {
+  const { t } = useI18n()
   const [name, setName] = useState(document.name)
   const [error, setError] = useState<string | null>(null)
 
   const submit = () => {
     if (!name.trim()) {
-      setError('Name is required')
+      setError(t('Name is required'))
       return
     }
     onSave(name.trim())
@@ -653,7 +660,7 @@ function RenameModal({
         className="w-full max-w-sm rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">Rename planning</h3>
+          <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Rename planning')}</h3>
           <button
             onClick={onClose}
             className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]"
@@ -670,8 +677,8 @@ function RenameModal({
         />
         {error && <p className="mb-2 text-xs text-[var(--color-danger)]">{error}</p>}
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={submit} loading={saving}>Save</Button>
+          <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="primary" onClick={submit} loading={saving}>{t('Save')}</Button>
         </div>
       </div>
     </div>

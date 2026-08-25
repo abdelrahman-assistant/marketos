@@ -1,6 +1,7 @@
 'use client'
 
 import { CONTENT_STATUS_LABELS, type ContentStatus } from '@/lib/content/workflow'
+import { useI18n } from '@/components/I18nProvider'
 
 const statusColors: Record<ContentStatus, string> = {
   draft: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)] border-[var(--color-warning)]/20',
@@ -16,12 +17,13 @@ interface ContentStatusBadgeProps {
 }
 
 export function ContentStatusBadge({ status, className = '' }: ContentStatusBadgeProps) {
+  const { t } = useI18n()
   const key = status in CONTENT_STATUS_LABELS ? (status as ContentStatus) : 'draft'
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${statusColors[key]} ${className}`}
     >
-      {CONTENT_STATUS_LABELS[key]}
+      {t(CONTENT_STATUS_LABELS[key])}
     </span>
   )
 }

@@ -2,6 +2,8 @@
 
 import { useEffect, useCallback } from 'react'
 import { X } from 'lucide-react'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface DrawerProps {
   open: boolean
@@ -12,6 +14,7 @@ interface DrawerProps {
 }
 
 export function Drawer({ open, onClose, title, children, wide }: DrawerProps) {
+  const { t } = useI18n()
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -53,7 +56,7 @@ export function Drawer({ open, onClose, title, children, wide }: DrawerProps) {
             <button
               onClick={onClose}
               className="p-1.5 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-              aria-label="Close drawer"
+              aria-label={t('Close drawer')}
             >
               <X className="h-5 w-5" />
             </button>

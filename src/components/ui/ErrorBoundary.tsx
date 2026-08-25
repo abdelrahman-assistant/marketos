@@ -3,6 +3,8 @@
 import { Component, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from './Button'
+import { tStatic } from '@/components/I18nProvider'
+
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -29,6 +31,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   render() {
+    
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback
@@ -40,13 +43,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <AlertTriangle className="h-8 w-8 text-[var(--color-danger)]" />
           </div>
           <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">
-            Something went wrong
+            {tStatic('Something went wrong')}
           </h3>
           <p className="text-sm text-[var(--color-text-muted)] max-w-sm mb-6">
-            An unexpected error occurred. Please try again.
+            {tStatic('An unexpected error occurred. Please try again.')}
           </p>
           <Button variant="secondary" onClick={this.handleRetry}>
-            Try again
+            {tStatic('Try again')}
           </Button>
         </div>
       )

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { BarChart3, Clock, Timer, RefreshCw } from 'lucide-react'
 import { getPublishingAnalytics } from '@/lib/actions/analytics'
 import type { PublishingAnalytics } from '@/lib/actions/analytics'
+import { useI18n } from '@/components/I18nProvider'
+
 
 function StatCard({
   icon,
@@ -35,6 +37,7 @@ export function AnalyticsClient({
   workspaceId: string | null
   analytics: PublishingAnalytics | null
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [analytics, setAnalytics] = useState(initialAnalytics)
   const [refreshing, setRefreshing] = useState(false)
@@ -54,11 +57,11 @@ export function AnalyticsClient({
   if (!analytics) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold">Publishing Analytics</h1>
+        <h1 className="text-2xl font-bold">{t('Publishing Analytics')}</h1>
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--color-border)] py-16 text-center">
           <BarChart3 className="mb-3 h-10 w-10 text-[var(--color-text-secondary)]" />
           <p className="text-sm font-medium text-[var(--color-text-secondary)]">
-            No metrics available yet.
+            {t('No metrics available yet.')}
           </p>
         </div>
       </div>
@@ -74,39 +77,39 @@ export function AnalyticsClient({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Publishing Analytics</h1>
+        <h1 className="text-2xl font-bold">{t('Publishing Analytics')}</h1>
         <button
           onClick={handleRefresh}
           disabled={refreshing || !workspaceId}
           className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
           <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          Refresh
+          {t('Refresh')}
         </button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           icon={<BarChart3 className="h-4 w-4" />}
-          label="Published"
+          label={t('Published')}
           value={String(analytics.totals.published)}
           accent="text-emerald-500"
         />
         <StatCard
           icon={<Clock className="h-4 w-4" />}
-          label="Success rate"
+          label={t('Success rate')}
           value={`${analytics.successRate}%`}
           accent="text-[var(--color-primary)]"
         />
         <StatCard
           icon={<Timer className="h-4 w-4" />}
-          label="Avg. time to publish"
+          label={t('Avg. time to publish')}
           value={analytics.avgTimeToPublishMin !== null ? `${analytics.avgTimeToPublishMin}m` : '—'}
           accent="text-sky-500"
         />
         <StatCard
           icon={<RefreshCw className="h-4 w-4" />}
-          label="In progress"
+          label={t('In progress')}
           value={String(analytics.totals.inProgress)}
           accent="text-amber-500"
         />
@@ -115,7 +118,7 @@ export function AnalyticsClient({
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-            Last 14 days
+            {t('Last 14 days')}
           </h2>
           <div className="flex h-48 items-end gap-1.5">
             {analytics.dailySeries.map((day) => (
@@ -136,10 +139,10 @@ export function AnalyticsClient({
 
         <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-            By platform
+            {t('By platform')}
           </h2>
           {analytics.byPlatform.length === 0 ? (
-            <p className="text-sm text-[var(--color-text-secondary)]">No publishing activity yet.</p>
+            <p className="text-sm text-[var(--color-text-secondary)]">{t('No publishing activity yet.')}</p>
           ) : (
             <ul className="space-y-3">
               {analytics.byPlatform.map((p) => {
@@ -149,7 +152,7 @@ export function AnalyticsClient({
                     <div className="mb-1 flex items-center justify-between text-sm">
                       <span className="font-medium capitalize">{p.platform}</span>
                       <span className="text-xs text-[var(--color-text-secondary)]">
-                        {p.published} published · {p.failed} failed
+                        {p.published} {t('published ·')} {p.failed} {t('failed')}
                       </span>
                     </div>
                     <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--color-surface-secondary)]">
@@ -172,10 +175,10 @@ export function AnalyticsClient({
 
       <section className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">
-          Recent failures
+          {t('Recent failures')}
         </h2>
         {analytics.recentFailures.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-secondary)]">No recent failures.</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t('No recent failures.')}</p>
         ) : (
           <ul className="space-y-2">
             {analytics.recentFailures.map((f) => (
@@ -186,7 +189,7 @@ export function AnalyticsClient({
                     <p className="truncate text-xs text-[var(--color-text-secondary)]">{f.error}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-red-500">Failed</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-red-500">{t('Failed')}</span>
                     <p className="text-xs text-[var(--color-text-secondary)]">{f.platform}</p>
                   </div>
                 </div>

@@ -1,6 +1,10 @@
+'use client'
+
 import { History } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import type { DashboardActivityItem } from '@/lib/actions/dashboard'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   draft: { label: 'Draft', color: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]' },
@@ -9,6 +13,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 }
 
 export function DashboardActivity({ items }: { items: DashboardActivityItem[] }) {
+  const { t } = useI18n()
   const today = new Date().toDateString()
 
   const formatted = items.map((item) => {
@@ -23,13 +28,13 @@ export function DashboardActivity({ items }: { items: DashboardActivityItem[] })
   return (
     <Card className="h-full">
       <h3 className="mb-4 text-sm font-semibold text-[var(--color-text-primary)]">
-        Recent Activity
+        {t('Recent Activity')}
       </h3>
       {formatted.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-10 text-center">
           <History className="h-6 w-6 text-[var(--color-text-muted)]" />
           <p className="text-xs text-[var(--color-text-muted)]">
-            No activity yet
+            {t('No activity yet')}
           </p>
         </div>
       ) : (
@@ -46,7 +51,7 @@ export function DashboardActivity({ items }: { items: DashboardActivityItem[] })
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${status.color}`}>
-                    {status.label}
+                    {t(status.label)}
                   </span>
                   <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
                     {item.timeAgo}

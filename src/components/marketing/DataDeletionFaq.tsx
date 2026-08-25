@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const FAQS = [
   {
@@ -22,12 +24,13 @@ const FAQS = [
 ]
 
 export function DataDeletionFaq() {
+  const { t } = useI18n()
   const [open, setOpen] = useState<number | null>(0)
 
   return (
     <div className="mt-14">
       <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-        Frequently asked questions
+        {t('Frequently asked questions')}
       </h2>
 
       <div className="mt-6 space-y-3">
@@ -44,7 +47,7 @@ export function DataDeletionFaq() {
                 className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[var(--color-surface-secondary)]/50"
               >
                 <span className="text-sm font-semibold text-[var(--color-text-primary)]">
-                  {faq.question}
+                  {t(faq.question)}
                 </span>
                 <ChevronDown
                   className={`h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
@@ -57,7 +60,7 @@ export function DataDeletionFaq() {
               >
                 <div className="overflow-hidden">
                   <p className="border-t border-[var(--color-border)] px-5 py-4 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-                    {faq.answer}
+                    {t(faq.answer)}
                   </p>
                 </div>
               </div>

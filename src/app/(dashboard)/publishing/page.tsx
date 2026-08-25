@@ -3,8 +3,11 @@ import { createClient } from '@/lib/supabase/server'
 import { getPublishLogsByWorkspace, getConnectedAccounts } from '@/lib/actions/publishing'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { PublishingClient } from './PublishingClient'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
+
 
 export default async function PublishingPage() {
+  const t = makeServerT(await getServerLang())
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -32,8 +35,8 @@ export default async function PublishingPage() {
   if (!workspaceId) {
     return (
       <div className="p-6 max-w-5xl mx-auto">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Publishing</h1>
-        <p className="text-sm text-[var(--color-text-muted)] mt-2">Select a workspace to view publishing.</p>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Publishing')}</h1>
+        <p className="text-sm text-[var(--color-text-muted)] mt-2">{t('Select a workspace to view publishing.')}</p>
       </div>
     )
   }

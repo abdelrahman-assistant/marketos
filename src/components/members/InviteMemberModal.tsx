@@ -12,11 +12,19 @@ import { useToast } from '@/components/ui/Toast'
 import { inviteMember } from '@/lib/actions/members'
 import { allowedRolesForInvite } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const ROLE_HINTS: Record<WorkspaceRole, string> = {
   admin: 'Manages workspaces, assigns managers, and controls organization settings',
   manager: 'Runs daily marketing operations, invites employees, and manages content',
   employee: 'Can only see and work on assigned tasks and content',
+}
+
+const ROLE_DISPLAY: Record<WorkspaceRole, string> = {
+  admin: 'Admin',
+  manager: 'Manager',
+  employee: 'Employee',
 }
 
 interface InviteMemberModalProps {
@@ -26,6 +34,7 @@ interface InviteMemberModalProps {
 }
 
 export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteMemberModalProps) {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<WorkspaceRole>('employee')
   const [loading, setLoading] = useState(false)
@@ -38,7 +47,7 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
 
   const handleInvite = useCallback(async () => {
     if (!email.includes('@')) {
-      toast('error', 'Please enter a valid email address')
+      toast('error', t('Please enter a valid email address'))
       return
     }
     setLoading(true)
@@ -46,13 +55,13 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
       const result = await inviteMember(workspaceId, email, role)
       if (result.sentByEmail) {
         setSentByEmail(true)
-        toast('success', 'Invitation sent')
+        toast('success', t('Invitation sent'))
       } else {
         setInviteUrl(result.inviteUrl)
-        toast('success', 'Invitation created')
+        toast('success', t('Invitation created'))
       }
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create invitation')
+      toast('error', err instanceof Error ? err.message : t('Failed to create invitation'))
     } finally {
       setLoading(false)
     }
@@ -73,7 +82,7 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Invite member</h2>
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Invite member')}</h2>
           <button
             onClick={onClose}
             className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
@@ -90,16 +99,15 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
                   <Check className="h-6 w-6 text-[var(--color-success)]" />
                 </div>
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  Invitation email sent to{' '}
-                  <strong className="text-[var(--color-text-primary)]">{email}</strong>. They&apos;ll use the link in
-                  the email to join.
+                  {t('Invitation email sent to')}{' '}
+                  <strong className="text-[var(--color-text-primary)]">{email}</strong>{t('. They&apos;ll use the link in the email to join.')}
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  This person already has an account. Share this link with{' '}
-                  <strong className="text-[var(--color-text-primary)]">{email}</strong> to let them join:
+                  {t('This person already has an account. Share this link with')}{' '}
+                  <strong className="text-[var(--color-text-primary)]">{email}</strong> {t('to let them join:')}
                 </p>
                 <div className="flex items-center gap-2">
                   <input
@@ -115,7 +123,7 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
             )}
             <div className="flex justify-end">
               <Button variant="ghost" onClick={onClose}>
-                Done
+                {t('Done')}
               </Button>
             </div>
           </div>
@@ -123,17 +131,17 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
-                Email address
+                {t('Email address')}
               </label>
               <Input
                 type="email"
-                placeholder="colleague@example.com"
+                placeholder={t('colleague@example.com')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">Role</label>
+              <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">{t('Role')}</label>
               <div className="flex items-center gap-1 border border-[var(--color-border)] rounded-[var(--radius-md)] p-0.5">
                 {allowedRoles.map((r) => (
                   <button
@@ -145,19 +153,19 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
                         : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
                     }`}
                   >
-                    {r}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[10px] text-[var(--color-text-muted)] mt-1">{ROLE_HINTS[role]}</p>
+                  {t(ROLE_DISPLAY[r])}
+                </button>
+              ))}
+            </div>
+              <p className="text-[10px] text-[var(--color-text-muted)] mt-1">{t(ROLE_HINTS[role])}</p>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="ghost" onClick={onClose}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button onClick={handleInvite} loading={loading}>
                 <Send className="h-4 w-4" />
-                Send invite
+                {t('Send invite')}
               </Button>
             </div>
           </div>

@@ -10,6 +10,8 @@ import { PlatformTile, PLATFORM_BRANDS } from './platform-icons'
 import { createContent } from '@/lib/actions/content'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface QuickCreateModalProps {
   open: boolean
@@ -35,6 +37,7 @@ function dateInputToIso(value: string): string | null {
 }
 
 export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initialDate }: QuickCreateModalProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
   const [platforms, setPlatforms] = useState<Content['platforms']>(['instagram'])
@@ -102,19 +105,19 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
           className="w-full max-w-md bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-xl)] animate-in zoom-in-95 duration-150"
           role="dialog"
           aria-modal="true"
-          aria-label="Quick create post"
+          aria-label={t('Quick create post')}
         >
           <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-[var(--color-border)]">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-[var(--radius-md)] bg-[var(--color-primary)]/10">
                 <CalendarPlus className="h-5 w-5 text-[var(--color-primary)]" />
               </div>
-              <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Quick create</h2>
+              <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Quick create')}</h2>
             </div>
             <button
               onClick={onClose}
               className="p-1.5 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-              aria-label="Close"
+              aria-label={t('Close')}
             >
               <X className="h-4 w-4" />
             </button>
@@ -124,10 +127,10 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
             <div>
               <div className="flex items-baseline justify-between">
                 <label className="text-sm font-medium text-[var(--color-text-primary)] mb-2 block">
-                  Platforms
+                  {t('Platforms')}
                 </label>
                 <span className="text-[11px] text-[var(--color-text-muted)]">
-                  {platforms.length} selected
+                  {platforms.length} {t('selected')}
                 </span>
               </div>
               <div className="grid grid-cols-4 gap-2">
@@ -178,20 +181,20 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
             </div>
 
             <Input
-              label="Title"
+              label={t('Title')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="What's this post about?"
+              placeholder={t('What\'s this post about?')}
             />
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-                Caption
+                {t('Caption')}
               </label>
               <textarea
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="Write the post caption or copy…"
+                placeholder={t('Write the post caption or copy…')}
                 rows={3}
                 className="w-full resize-none rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-all duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
               />
@@ -199,7 +202,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-                Planned date
+                {t('Planned date')}
               </label>
               <input
                 type="date"
@@ -212,16 +215,16 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
 
           <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
             <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <div className="flex items-center gap-2.5">
               <Button variant="secondary" size="sm" onClick={handleContinueEditing} loading={saving}>
                 <PenLine className="h-4 w-4" />
-                Continue editing
+                {t('Continue editing')}
               </Button>
               <Button variant="primary" size="sm" onClick={handleSaveDraft} loading={saving}>
                 <CalendarPlus className="h-4 w-4" />
-                Save draft
+                {t('Save draft')}
               </Button>
             </div>
           </div>

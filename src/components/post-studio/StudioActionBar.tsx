@@ -3,6 +3,8 @@
 import { Check, Save, Send, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { formatApprovalTimestamp, type ContentStatus } from '@/lib/content/workflow'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface StudioActionBarProps {
   saveStatus: 'idle' | 'saving' | 'saved' | 'error'
@@ -37,6 +39,7 @@ export function StudioActionBar({
   onApprove,
   onDelete,
 }: StudioActionBarProps) {
+  const { t } = useI18n()
   if (status === 'approved') {
     return (
       <div
@@ -50,17 +53,17 @@ export function StudioActionBar({
             className="mr-auto inline-flex h-8 items-center gap-2 rounded-[10px] px-2.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)] disabled:opacity-50 cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Delete Draft
+            {t('Delete Draft')}
           </button>
         )}
 
         <div data-qa="approved-state" className="ml-auto flex flex-col items-end gap-0.5">
           <span className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-success)]">
             <Check className="h-4 w-4" strokeWidth={2.5} />
-            Approved
+            {t('Approved')}
           </span>
           <span className="text-[11px] text-[var(--color-text-muted)]">
-            {approverName ?? 'A team member'} has approved this content
+            {approverName ?? t('A team member')} {t('has approved this content')}
             {approvedAt ? ` · ${formatApprovalTimestamp(approvedAt)}` : ''}
           </span>
         </div>
@@ -74,7 +77,7 @@ export function StudioActionBar({
         data-qa="action-bar"
         className="shrink-0 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2 text-center text-xs text-[var(--color-text-muted)]"
       >
-        Read-only view — you can&apos;t edit this post.
+        {t('Read-only view — you can&apos;t edit this post.')}
       </div>
     )
   }
@@ -100,7 +103,7 @@ export function StudioActionBar({
           className="mr-auto inline-flex h-8 items-center gap-2 rounded-[10px] px-2.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)] disabled:opacity-50 cursor-pointer"
         >
           <Trash2 className="h-3.5 w-3.5" />
-          Delete Draft
+          {t('Delete Draft')}
         </button>
       )}
 
@@ -119,7 +122,7 @@ export function StudioActionBar({
         <>
           <Button variant="secondary" size="sm" onClick={onSaveDraft} loading={busy}>
             <Save className="h-3.5 w-3.5" />
-            Save Draft
+            {t('Save Draft')}
           </Button>
 
           <Button
@@ -130,7 +133,7 @@ export function StudioActionBar({
             disabled={!canSubmit}
           >
             <Send className="h-3.5 w-3.5" />
-            Submit for Review
+            {t('Submit for Review')}
           </Button>
         </>
       )}
@@ -138,7 +141,7 @@ export function StudioActionBar({
       {canApprove && (
         <Button variant="success" size="sm" onClick={onApprove} loading={approving}>
           <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-          Approve
+          {t('Approve')}
         </Button>
       )}
     </div>

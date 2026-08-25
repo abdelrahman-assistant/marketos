@@ -1,22 +1,27 @@
+'use client'
+
 import { CalendarX2 } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import type { DashboardUpcomingItem } from '@/lib/actions/dashboard'
+import { useI18n } from '@/components/I18nProvider'
+
 
 export function DashboardUpcoming({
   items,
 }: {
   items: DashboardUpcomingItem[]
 }) {
+  const { t } = useI18n()
   return (
     <Card className="h-full">
       <h3 className="mb-4 text-sm font-semibold text-[var(--color-text-primary)]">
-        Upcoming
+        {t('Upcoming')}
       </h3>
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-center">
           <CalendarX2 className="h-6 w-6 text-[var(--color-text-muted)]" />
           <p className="text-xs text-[var(--color-text-muted)]">
-            Nothing scheduled yet
+            {t('Nothing scheduled yet')}
           </p>
         </div>
       ) : (

@@ -6,6 +6,8 @@ import { useToast } from '@/components/ui/Toast'
 import { createMedia } from '@/lib/actions/media'
 import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface MediaUploadProps {
   workspaceId: string
@@ -20,6 +22,7 @@ export function MediaUpload({
   imagesOnly = false,
   compact = false,
 }: MediaUploadProps) {
+  const { t } = useI18n()
   const [uploading, setUploading] = useState(false)
   const [uploadQueue, setUploadQueue] = useState(0)
   const [dragOver, setDragOver] = useState(false)
@@ -30,8 +33,8 @@ export function MediaUpload({
   const handleFile = useCallback(async (file: File) => {
     const validationError = validateFile(file, imagesOnly)
     if (validationError) {
-      setError(validationError)
-      toast('error', validationError)
+      setError(t(validationError))
+      toast('error', t(validationError))
       return
     }
 
@@ -53,7 +56,7 @@ export function MediaUpload({
 
       onUploaded(media)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upload failed'
+      const msg = err instanceof Error ? err.message : t('Upload failed')
       setError(msg)
       toast('error', `${file.name}: ${msg}`)
     } finally {
@@ -75,7 +78,7 @@ export function MediaUpload({
 
     setUploadQueue(0)
     if (list.length > 1) {
-      toast('success', `${list.length} files uploaded`)
+      toast('success', t('{count} files uploaded', { count: list.length }))
     }
   }, [handleFile, toast])
 
@@ -120,7 +123,7 @@ export function MediaUpload({
           <div className="flex flex-col items-center gap-2">
             <div className="h-8 w-8 rounded-full border-2 border-[var(--color-primary)] border-t-transparent animate-spin" />
             <p className="text-xs text-[var(--color-text-muted)]">
-              {uploadQueue > 0 ? `${uploadQueue} remaining...` : 'Uploading...'}
+              {uploadQueue > 0 ? t(`${uploadQueue} remaining...`) : t('Uploading...')}
             </p>
           </div>
         ) : (
@@ -131,12 +134,12 @@ export function MediaUpload({
           >
             <Upload className={`${compact ? 'h-4 w-4 shrink-0' : 'h-6 w-6'} text-[var(--color-text-muted)]`} />
             <p className={`text-xs text-[var(--color-text-muted)] ${compact ? 'truncate' : ''}`}>
-              <span className="text-[var(--color-primary)] font-medium">Click to upload</span>{' '}
-              {compact ? 'or drag & drop' : 'or drag and drop'}
+              <span className="text-[var(--color-primary)] font-medium">{t('Click to upload')}</span>{' '}
+              {compact ? t('or drag & drop') : t('or drag and drop')}
             </p>
             {!compact && (
               <p className="text-xs text-[var(--color-text-muted)]">
-                {imagesOnly ? 'JPG, JPEG, PNG, WebP up to 50MB' : 'JPG, PNG, WebP, MP4 up to 50MB'}
+                {imagesOnly ? t('JPG, JPEG, PNG, WebP up to 50MB') : t('JPG, PNG, WebP, MP4 up to 50MB')}
               </p>
             )}
           </div>

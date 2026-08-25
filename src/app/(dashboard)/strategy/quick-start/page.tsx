@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { createStrategy } from '@/lib/actions/strategy'
 import { getWorkspaces } from '@/lib/actions/workspace'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const industries = [
   'Technology', 'Healthcare', 'Finance', 'Education', 'Real Estate',
@@ -20,6 +22,7 @@ const platforms = [
 ]
 
 export default function QuickStartPage() {
+  const { t } = useI18n()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -30,11 +33,11 @@ export default function QuickStartPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!brandName.trim()) {
-      setError('Brand name is required')
+      setError(t('Brand name is required'))
       return
     }
     if (!industry) {
-      setError('Please select an industry')
+      setError(t('Please select an industry'))
       return
     }
 
@@ -44,7 +47,7 @@ export default function QuickStartPage() {
     try {
       const workspaces = await getWorkspaces()
       const workspaceId = workspaces[0]?.id
-      if (!workspaceId) throw new Error('No workspace found')
+      if (!workspaceId) throw new Error(t('No workspace found'))
 
       await createStrategy(workspaceId, {
         brand_name: brandName.trim(),
@@ -57,7 +60,7 @@ export default function QuickStartPage() {
 
       router.push('/strategy')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create strategy')
+      setError(err instanceof Error ? err.message : t('Failed to create strategy'))
     } finally {
       setLoading(false)
     }
@@ -70,7 +73,7 @@ export default function QuickStartPage() {
         className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] mb-6 cursor-pointer transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Strategy
+        {t('Back to Strategy')}
       </button>
 
       <Card>
@@ -80,26 +83,26 @@ export default function QuickStartPage() {
           </div>
           <div>
             <h1 className="text-lg font-bold text-[var(--color-text-primary)]">
-              Quick Start
+              {t('Quick Start')}
             </h1>
             <p className="text-sm text-[var(--color-text-muted)]">
-              Set up your strategy in 30 seconds
+              {t('Set up your strategy in 30 seconds')}
             </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <Input
-            label="Brand name"
+            label={t('Brand name')}
             value={brandName}
             onChange={(e) => setBrandName(e.target.value)}
-            placeholder="e.g. Acme Marketing"
+            placeholder={t('e.g. Acme Marketing')}
             required
           />
 
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-              Industry
+              {t('Industry')}
             </label>
             <select
               value={industry}
@@ -107,10 +110,10 @@ export default function QuickStartPage() {
               className="h-12 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent cursor-pointer"
               required
             >
-              <option value="">Select industry...</option>
+              <option value="">{t('Select industry...')}</option>
               {industries.map((ind) => (
                 <option key={ind} value={ind.toLowerCase()}>
-                  {ind}
+                  {t(ind)}
                 </option>
               ))}
             </select>
@@ -118,7 +121,7 @@ export default function QuickStartPage() {
 
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-              Primary platform
+              {t('Primary platform')}
             </label>
             <select
               value={platform}
@@ -140,7 +143,7 @@ export default function QuickStartPage() {
           )}
 
           <Button type="submit" loading={loading} className="w-full">
-            {loading ? 'Creating...' : 'Create Strategy'}
+            {loading ? t('Creating...') : t('Create Strategy')}
           </Button>
         </form>
       </Card>

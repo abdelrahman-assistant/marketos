@@ -7,6 +7,8 @@ import { TikTokPreview } from './previews/TikTokPreview'
 import { LinkedInPreview } from './previews/LinkedInPreview'
 import { ThreadsPreview } from './previews/ThreadsPreview'
 import { PlatformGlyph, PLATFORM_ORDER, PLATFORM_BRANDS } from '@/components/platform-icons'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface StudioPreviewPanelProps {
   platform: string
@@ -23,6 +25,7 @@ export function StudioPreviewPanel({
   caption,
   mediaUrls,
 }: StudioPreviewPanelProps) {
+  const { t } = useI18n()
   return (
     <aside
       data-qa="preview-col"
@@ -31,7 +34,7 @@ export function StudioPreviewPanel({
       <div className="shrink-0 border-b border-[var(--color-border)] px-4 py-2 xl:px-5">
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
-            Preview
+            {t('Preview')}
           </p>
           <p className="text-[11px] text-[var(--color-text-muted)]">{PLATFORM_BRANDS[platform as keyof typeof PLATFORM_BRANDS]?.label ?? platform}</p>
         </div>

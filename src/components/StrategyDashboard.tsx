@@ -9,12 +9,15 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { getStrategy } from '@/lib/actions/strategy'
 import type { Strategy } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface StrategyDashboardProps {
   workspaceId: string
 }
 
 export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
+  const { t } = useI18n()
   const [strategy, setStrategy] = useState<Strategy | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -54,7 +57,7 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
     return (
       <EmptyState
         icon={Target}
-        title="Could not load strategy"
+        title={t('Could not load strategy')}
         description={error}
         actionLabel="Retry"
         onAction={() => {
@@ -71,19 +74,19 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
       <div>
         <EmptyState
           icon={Target}
-          title="Welcome! Let's build your marketing strategy."
+          title={t('Welcome! Let\'s build your marketing strategy.')}
           description="Define your brand, goals, and audience to unlock smarter AI suggestions."
         />
         <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
           <Link href="/strategy/quick-start">
             <Button variant="primary" className="w-full sm:w-auto">
-              Quick Start (30 sec)
+              {t('Quick Start (30 sec)')}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
           <Link href="/strategy/wizard">
             <Button variant="secondary" className="w-full sm:w-auto">
-              Full Strategy Wizard
+              {t('Full Strategy Wizard')}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
@@ -97,11 +100,11 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
       <div>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-            Strategy
+            {t('Strategy')}
           </h1>
           <Link href="/strategy/wizard">
             <Button variant="primary">
-              Continue
+              {t('Continue')}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
@@ -113,21 +116,21 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
             </div>
             <div>
               <h3 className="font-semibold text-[var(--color-text-primary)]">
-                Strategy in progress
+                {t('Strategy in progress')}
               </h3>
               <p className="text-sm text-[var(--color-text-muted)]">
-                Continue where you left off to unlock smarter AI suggestions.
+                {t('Continue where you left off to unlock smarter AI suggestions.')}
               </p>
             </div>
           </div>
           {strategy.brand_name && (
             <p className="text-sm text-[var(--color-text-secondary)]">
-              Brand: <span className="font-medium">{strategy.brand_name}</span>
+              {t('Brand:')} <span className="font-medium">{strategy.brand_name}</span>
             </p>
           )}
           {strategy.industry && (
             <p className="text-sm text-[var(--color-text-secondary)]">
-              Industry: <span className="font-medium">{strategy.industry}</span>
+              {t('Industry:')} <span className="font-medium">{strategy.industry}</span>
             </p>
           )}
         </Card>
@@ -144,17 +147,17 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-            Strategy
+            {t('Strategy')}
           </h1>
           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-success)]/10 px-3 py-0.5 text-xs font-medium text-[var(--color-success)]">
             <CheckCircle className="h-3 w-3" />
-            Complete
+            {t('Complete')}
           </span>
         </div>
         <Link href="/strategy/wizard">
           <Button variant="secondary">
             <Edit3 className="h-4 w-4" />
-            Edit
+            {t('Edit')}
           </Button>
         </Link>
       </div>
@@ -162,24 +165,24 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
       <div className="grid gap-6 md:grid-cols-3">
         <Card>
           <h3 className="font-semibold text-[var(--color-text-primary)] mb-3">
-            Brand
+            {t('Brand')}
           </h3>
           <div className="space-y-2">
             <p className="text-sm">
-              <span className="text-[var(--color-text-muted)]">Name:</span>{' '}
+              <span className="text-[var(--color-text-muted)]">{t('Name:')}</span>{' '}
               <span className="text-[var(--color-text-primary)] font-medium">
                 {strategy.brand_name || 'Not set'}
               </span>
             </p>
             <p className="text-sm">
-              <span className="text-[var(--color-text-muted)]">Industry:</span>{' '}
+              <span className="text-[var(--color-text-muted)]">{t('Industry:')}</span>{' '}
               <span className="text-[var(--color-text-primary)]">
                 {strategy.industry || 'Not set'}
               </span>
             </p>
             {strategy.description && (
               <p className="text-sm">
-                <span className="text-[var(--color-text-muted)]">About:</span>{' '}
+                <span className="text-[var(--color-text-muted)]">{t('About:')}</span>{' '}
                 <span className="text-[var(--color-text-primary)]">
                   {strategy.description}
                 </span>
@@ -190,12 +193,12 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
 
         <Card>
           <h3 className="font-semibold text-[var(--color-text-primary)] mb-3">
-            Goals & Audience
+            {t('Goals & Audience')}
           </h3>
           <div className="space-y-2">
             {goals?.primary && (
               <p className="text-sm">
-                <span className="text-[var(--color-text-muted)]">Goal:</span>{' '}
+                <span className="text-[var(--color-text-muted)]">{t('Goal:')}</span>{' '}
                 <span className="text-[var(--color-text-primary)]">
                   {goals.primary}
                 </span>
@@ -203,7 +206,7 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
             )}
             {audience?.demographics && (
               <p className="text-sm">
-                <span className="text-[var(--color-text-muted)]">Audience:</span>{' '}
+                <span className="text-[var(--color-text-muted)]">{t('Audience:')}</span>{' '}
                 <span className="text-[var(--color-text-primary)]">
                   {audience.demographics}
                 </span>
@@ -211,7 +214,7 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
             )}
             {audience?.painPoints && (
               <p className="text-sm">
-                <span className="text-[var(--color-text-muted)]">Pain points:</span>{' '}
+                <span className="text-[var(--color-text-muted)]">{t('Pain points:')}</span>{' '}
                 <span className="text-[var(--color-text-primary)]">
                   {audience.painPoints}
                 </span>
@@ -222,12 +225,12 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
 
         <Card>
           <h3 className="font-semibold text-[var(--color-text-primary)] mb-3">
-            Brand Voice
+            {t('Brand Voice')}
           </h3>
           <div className="space-y-2">
             {brandVoice?.tone && (
               <p className="text-sm">
-                <span className="text-[var(--color-text-muted)]">Tone:</span>{' '}
+                <span className="text-[var(--color-text-muted)]">{t('Tone:')}</span>{' '}
                 <span className="text-[var(--color-text-primary)] capitalize">
                   {brandVoice.tone}
                 </span>
@@ -235,7 +238,7 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
             )}
             {brandVoice?.values && brandVoice.values.length > 0 && (
               <div>
-                <span className="text-xs text-[var(--color-text-muted)]">Values:</span>
+                <span className="text-xs text-[var(--color-text-muted)]">{t('Values:')}</span>
                 <div className="flex flex-wrap gap-1.5 mt-1">
                   {brandVoice.values.map((v: string) => (
                     <span

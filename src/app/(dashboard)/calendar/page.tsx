@@ -3,8 +3,11 @@ import { createClient } from '@/lib/supabase/server'
 import { CalendarView } from '@/components/CalendarView'
 import { CalendarShareButton } from '@/components/CalendarShareButton'
 import '@/styles/calendar.css'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
+
 
 export default async function CalendarPage() {
+  const t = makeServerT(await getServerLang())
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -26,12 +29,12 @@ export default async function CalendarPage() {
       <div>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">
-            Calendar
+            {t('Calendar')}
           </h1>
         </div>
         <div className="flex flex-col items-center justify-center py-16">
           <p className="text-sm text-[var(--color-text-muted)]">
-            No workspace found. Create one first.
+            {t('No workspace found. Create one first.')}
           </p>
         </div>
       </div>

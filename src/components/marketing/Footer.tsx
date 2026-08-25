@@ -91,10 +91,10 @@ export function Footer() {
               X
             </a>
             <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]">
-              Instagram
+              {t('Instagram')}
             </a>
             <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]">
-              LinkedIn
+              {t('LinkedIn')}
             </a>
           </div>
         </div>

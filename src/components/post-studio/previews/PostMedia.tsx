@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { isVideoUrl } from '../StudioEditorPanel'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface PostMediaProps {
   urls: string[]
@@ -10,6 +12,7 @@ interface PostMediaProps {
 }
 
 export function PostMedia({ urls, aspect }: PostMediaProps) {
+  const { t } = useI18n()
   const [index, setIndex] = useState(0)
 
   if (urls.length === 0) return null
@@ -40,14 +43,14 @@ export function PostMedia({ urls, aspect }: PostMediaProps) {
             <button
               onClick={() => go(index - 1)}
               className="absolute left-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white cursor-pointer hover:bg-black/70 transition-colors"
-              aria-label="Previous image"
+              aria-label={t('Previous image')}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               onClick={() => go(index + 1)}
               className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white cursor-pointer hover:bg-black/70 transition-colors"
-              aria-label="Next image"
+              aria-label={t('Next image')}
             >
               <ChevronRight className="h-4 w-4" />
             </button>

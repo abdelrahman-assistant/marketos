@@ -13,6 +13,8 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { getPublishLogsByWorkspace, getConnectedAccounts, disconnectAccount } from '@/lib/actions/publishing'
 import { publishSingleItem } from '@/lib/actions/publishing'
 import type { PublishLog, ConnectedAccount } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const POLL_INTERVAL = 30000
 
@@ -26,6 +28,7 @@ function StatusIcon({ status }: { status: string }) {
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useI18n()
   const colors: Record<string, string> = {
     queued: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]',
     publishing: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
@@ -34,7 +37,7 @@ function StatusBadge({ status }: { status: string }) {
   }
   return (
     <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${colors[status] || colors.queued}`}>
-      {status}
+      {t(status)}
     </span>
   )
 }
@@ -47,6 +50,7 @@ interface Props {
 }
 
 export function PublishingClient({ workspaceId, initialLogs, initialAccounts, canPublish }: Props) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [logs, setLogs] = useState<PublishLog[]>(initialLogs)
   const [accounts, setAccounts] = useState<ConnectedAccount[]>(initialAccounts)
@@ -78,7 +82,7 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
       setLogs(logsData)
       setAccounts(accountsData)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load publishing data')
+      setError(e instanceof Error ? e.message : t('Failed to load publishing data'))
     } finally {
       setLoading(false)
     }
@@ -94,10 +98,10 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
     setRetrying(logId)
     try {
       await publishSingleItem(contentId, workspaceId)
-      toast('success', 'Retrying publish')
+      toast('success', t('Retrying publish'))
       fetchData()
     } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Retry failed')
+      toast('error', e instanceof Error ? e.message : t('Retry failed'))
     } finally {
       setRetrying(null)
     }
@@ -106,10 +110,10 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
   async function handleDisconnect(accountId: string) {
     try {
       await disconnectAccount(accountId)
-      toast('success', 'Account disconnected')
+      toast('success', t('Account disconnected'))
       fetchData()
     } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Failed to disconnect')
+      toast('error', e instanceof Error ? e.message : t('Failed to disconnect'))
     }
   }
 
@@ -118,19 +122,19 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
       <div className="p-6 max-w-5xl mx-auto">
         <div className="flex items-start justify-between mb-6">
           <div>
-            <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Publishing</h1>
-            <p className="text-sm text-[var(--color-text-muted)]">Monitor and manage published content.</p>
+            <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Publishing')}</h1>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('Monitor and manage published content.')}</p>
           </div>
         </div>
         <Card>
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <Send className="h-12 w-12 text-[var(--color-text-muted)]" />
-            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Upgrade to publish</h2>
+            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Upgrade to publish')}</h2>
             <p className="text-sm text-[var(--color-text-muted)] text-center max-w-md">
-              Auto-publishing is available on paid plans. Upgrade to connect your social accounts and schedule posts.
+              {t('Auto-publishing is available on paid plans. Upgrade to connect your social accounts and schedule posts.')}
             </p>
             <a href="/settings">
-              <Button>View plans</Button>
+              <Button>{t('View plans')}</Button>
             </a>
           </div>
         </Card>
@@ -142,19 +146,19 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Publishing</h1>
-          <p className="text-sm text-[var(--color-text-muted)]">Monitor and manage published content.</p>
+          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Publishing')}</h1>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('Monitor and manage published content.')}</p>
         </div>
         <Button variant="ghost" onClick={fetchData} loading={loading}>
           <RefreshCw className="h-4 w-4" />
-          Refresh
+          {t('Refresh')}
         </Button>
       </div>
 
       {accounts.length > 0 && (
         <Card className="mb-6">
           <div className="flex items-center justify-between mb-3 px-4 pt-4">
-            <h2 className="text-sm font-medium text-[var(--color-text-primary)]">Connected Accounts</h2>
+            <h2 className="text-sm font-medium text-[var(--color-text-primary)]">{t('Connected Accounts')}</h2>
           </div>
           <div className="px-4 pb-4 space-y-2">
             {accounts.map((a) => (
@@ -166,11 +170,11 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
                   <span className="text-sm text-[var(--color-text-primary)] capitalize">{a.platform}</span>
                   <span className="text-sm text-[var(--color-text-muted)]">{a.account_name}</span>
                   {a.token_expires_at && new Date(a.token_expires_at) < new Date() && (
-                    <span className="text-xs text-[var(--color-danger)]">Token expired</span>
+                    <span className="text-xs text-[var(--color-danger)]">{t('Token expired')}</span>
                   )}
                 </div>
                 <Button variant="ghost" onClick={() => handleDisconnect(a.id)}>
-                  Disconnect
+                  {t('Disconnect')}
                 </Button>
               </div>
             ))}
@@ -183,16 +187,16 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--color-text-muted)]" />
             <input value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by post ID or error..."
+              placeholder={t('Search by post ID or error...')}
               className="w-full h-9 pl-9 pr-3 text-sm bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]" />
           </div>
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
             className="h-9 px-3 text-sm bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded-[var(--radius-md)] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]">
-            <option value="all">All status</option>
-            <option value="queued">Queued</option>
-            <option value="publishing">Publishing</option>
-            <option value="published">Published</option>
-            <option value="failed">Failed</option>
+            <option value="all">{t('All status')}</option>
+            <option value="queued">{t('Queued')}</option>
+            <option value="publishing">{t('Publishing')}</option>
+            <option value="published">{t('Published')}</option>
+            <option value="failed">{t('Failed')}</option>
           </select>
         </div>
       </Card>
@@ -202,7 +206,7 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
           <div className="flex flex-col items-center justify-center py-12 gap-3">
             <AlertCircle className="h-8 w-8 text-[var(--color-danger)]" />
             <p className="text-sm text-[var(--color-danger)]">{error}</p>
-            <Button onClick={fetchData}>Retry</Button>
+            <Button onClick={fetchData}>{t('Retry')}</Button>
           </div>
         </Card>
       ) : loading && logs.length === 0 ? (
@@ -212,9 +216,9 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Send}
-          title="No publishing activity"
-          description={search || statusFilter !== 'all' ? 'Try adjusting your filters.' : 'Content you publish will appear here.'}
-          actionLabel={search || statusFilter !== 'all' ? 'Clear filters' : undefined}
+          title={t('No publishing activity')}
+          description={search || statusFilter !== 'all' ? t('Try adjusting your filters.') : t('Content you publish will appear here.')}
+          actionLabel={search || statusFilter !== 'all' ? t('Clear filters') : undefined}
           onAction={() => { setSearch(''); setStatusFilter('all') }}
         />
       ) : (
@@ -234,7 +238,7 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
                     <div className="flex items-center gap-2">
                       <StatusBadge status={log.status} />
                       {log.platform_post_id && (
-                        <span className="text-xs text-[var(--color-text-muted)]">ID: {log.platform_post_id}</span>
+                        <span className="text-xs text-[var(--color-text-muted)]">{t('ID:')} {log.platform_post_id}</span>
                       )}
                     </div>
                     <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
@@ -255,7 +259,7 @@ export function PublishingClient({ workspaceId, initialLogs, initialAccounts, ca
                   {log.status === 'failed' && (
                     <Button variant="ghost" onClick={() => handleRetry(log.id, log.content_id)} loading={retrying === log.id}>
                       <RefreshCw className="h-3.5 w-3.5" />
-                      Retry
+                      {t('Retry')}
                     </Button>
                   )}
                 </div>

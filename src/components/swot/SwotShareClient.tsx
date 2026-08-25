@@ -1,7 +1,11 @@
+'use client'
+
 import Link from 'next/link'
 import { Clock, ArrowRight } from 'lucide-react'
 import { categoryMeta, priorityColors, priorityLabels } from './swot-meta'
 import type { SwotCard as SwotCardType, SwotCategory } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const CATEGORY_ORDER: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
 
@@ -32,6 +36,7 @@ export function SwotShareClient({
   platformName,
   registerUrl,
 }: SwotShareClientProps) {
+  const { t } = useI18n()
   const cardsByCategory = new Map<SwotCategory, SwotCardType[]>()
   for (const cat of CATEGORY_ORDER) cardsByCategory.set(cat, cards.filter((c) => c.category === cat))
 
@@ -51,7 +56,7 @@ export function SwotShareClient({
               )}
             </div>
             <div>
-              <h1 className="text-xl font-bold text-[var(--color-text-primary)]">SWOT Analysis</h1>
+              <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('SWOT Analysis')}</h1>
               <p className="text-sm text-[var(--color-text-muted)]">{workspaceName}</p>
             </div>
           </div>
@@ -59,7 +64,7 @@ export function SwotShareClient({
             href={registerUrl}
             className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
           >
-            Create your own SWOT with {platformName}
+            {t('Create your own SWOT with')} {platformName}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -68,10 +73,10 @@ export function SwotShareClient({
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="mb-6">
           <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-            Strengths, Weaknesses, Opportunities &amp; Threats
+            {t('Strengths, Weaknesses, Opportunities &amp; Threats')}
           </h2>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            A read-only view of the brand&apos;s SWOT board shared with you.
+            {t('A read-only view of the brand&apos;s SWOT board shared with you.')}
           </p>
         </div>
 
@@ -87,7 +92,7 @@ export function SwotShareClient({
                 <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] px-3.5 py-2.5">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${meta.chip}`}>
-                      {meta.label}
+                      {t(meta.label)}
                     </span>
                     <span className="text-xs text-[var(--color-text-muted)]">{list.length}</span>
                     <span className="hidden text-[10px] uppercase tracking-wide text-[var(--color-text-muted)] xl:inline">
@@ -99,8 +104,8 @@ export function SwotShareClient({
                 <div className="flex flex-1 flex-col gap-2 p-2.5">
                   {list.length === 0 && (
                     <div className="flex flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-3 py-8 text-center">
-                      <p className={`mb-1 text-lg font-semibold ${meta.accent}`}>{meta.label}</p>
-                      <p className="text-xs text-[var(--color-text-muted)]">No items shared yet</p>
+                       <p className={`mb-1 text-lg font-semibold ${meta.accent}`}>{t(meta.label)}</p>
+                      <p className="text-xs text-[var(--color-text-muted)]">{t('No items shared yet')}</p>
                     </div>
                   )}
                   {list.map((card) => (
@@ -111,8 +116,8 @@ export function SwotShareClient({
                       <div className="mb-1.5 flex items-start gap-2">
                         <span
                           className={`mt-1 h-2 w-2 shrink-0 rounded-full ${priorityColors[card.priority]}`}
-                          title={`Priority: ${priorityLabels[card.priority]}`}
-                          aria-label={`Priority: ${priorityLabels[card.priority]}`}
+                          title={`Priority: ${t(priorityLabels[card.priority])}`}
+                          aria-label={`Priority: ${t(priorityLabels[card.priority])}`}
                         />
                         <h4 className="min-w-0 flex-1 text-sm font-semibold text-[var(--color-text-primary)]">
                           {card.title}
@@ -141,7 +146,7 @@ export function SwotShareClient({
                       )}
                       <p className="flex items-center gap-1 text-[10px] text-[var(--color-text-muted)]">
                         <Clock className="h-3 w-3" />
-                        Updated {timeAgo(card.updated_at)}
+                         {t('Updated')} {t(timeAgo(card.updated_at))}
                       </p>
                     </div>
                   ))}
@@ -153,7 +158,7 @@ export function SwotShareClient({
       </main>
 
       <footer className="border-t border-[var(--color-border)] py-6 text-center text-xs text-[var(--color-text-muted)]">
-        Made with {platformName} · SWOT Analysis
+        {t('Made with')} {platformName} {t('· SWOT Analysis')}
       </footer>
     </div>
   )

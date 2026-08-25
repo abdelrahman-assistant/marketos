@@ -1,5 +1,6 @@
 import { StrategyLibrary } from '@/components/strategy-studio/StrategyLibrary'
 import { listStrategies } from '@/lib/actions/strategy'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -7,13 +8,14 @@ interface PageProps {
 
 export default async function WorkspaceStrategyPage({ params }: PageProps) {
   const { id } = await params
+  const t = makeServerT(await getServerLang())
 
   let strategies: Awaited<ReturnType<typeof listStrategies>> = []
   let initialError: string | null = null
   try {
     strategies = await listStrategies(id)
   } catch (err) {
-    initialError = err instanceof Error ? err.message : 'Failed to load strategies'
+    initialError = err instanceof Error ? err.message : t('Failed to load strategies')
   }
 
   return (

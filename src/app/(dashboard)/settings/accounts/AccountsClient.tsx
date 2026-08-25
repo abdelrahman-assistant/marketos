@@ -9,6 +9,8 @@ import { useToast } from '@/components/ui/Toast'
 import { disconnectAccount } from '@/lib/actions/publishing'
 import { getAccountExpiryLabel } from '@/lib/publishing/validation'
 import type { ConnectedAccount } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface AccountsClientProps {
   workspaceId: string | null
@@ -41,6 +43,7 @@ function platformConnectUrl(workspaceId: string, platform: ConnectedAccount['pla
 }
 
 export function AccountsClient({ workspaceId, initialAccounts, canPublish }: AccountsClientProps) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [accounts, setAccounts] = useState(initialAccounts)
   const [pending, setPending] = useState<string | null>(null)
@@ -55,9 +58,9 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
     try {
       await disconnectAccount(id)
       setAccounts((prev) => prev.filter((a) => a.id !== id))
-      toast('success', 'Account disconnected')
+      toast('success', t('Account disconnected'))
     } catch {
-      toast('error', 'Failed to disconnect account')
+      toast('error', t('Failed to disconnect account'))
     } finally {
       setPending(null)
     }
@@ -70,14 +73,14 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Settings
+        {t('Back to Settings')}
       </Link>
 
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Connected Accounts</h1>
+          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Connected Accounts')}</h1>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Manage the social accounts PortfolioHub can publish to. Tokens are encrypted at rest.
+            {t('Manage the social accounts PortfolioHub can publish to. Tokens are encrypted at rest.')}
           </p>
         </div>
       </div>
@@ -85,19 +88,19 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
       {!workspaceId ? (
         <Card>
           <p className="py-8 text-center text-sm text-[var(--color-text-muted)]">
-            Open a workspace to connect accounts.
+            {t('Open a workspace to connect accounts.')}
           </p>
         </Card>
       ) : !canPublish ? (
         <Card>
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <Globe className="h-10 w-10 text-[var(--color-text-muted)]" />
-            <p className="text-sm font-medium text-[var(--color-text-primary)]">Publishing requires a paid plan</p>
+            <p className="text-sm font-medium text-[var(--color-text-primary)]">{t('Publishing requires a paid plan')}</p>
             <p className="max-w-sm text-xs text-[var(--color-text-muted)]">
-              Upgrade to Pro to connect accounts and publish content.
+              {t('Upgrade to Pro to connect accounts and publish content.')}
             </p>
             <Link href="/settings">
-              <Button>View plans</Button>
+              <Button>{t('View plans')}</Button>
             </Link>
           </div>
         </Card>
@@ -105,9 +108,9 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
         <Card>
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <Plus className="h-10 w-10 text-[var(--color-text-muted)]" />
-            <p className="text-sm font-medium text-[var(--color-text-primary)]">No accounts connected</p>
+            <p className="text-sm font-medium text-[var(--color-text-primary)]">{t('No accounts connected')}</p>
             <p className="max-w-sm text-xs text-[var(--color-text-muted)]">
-              Connect a Facebook, Instagram, X, or TikTok account to schedule and publish content.
+              {t('Connect a Facebook, Instagram, X, or TikTok account to schedule and publish content.')}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {(['facebook', 'instagram', 'x', 'tiktok'] as const).map((platform) => {
@@ -116,13 +119,13 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
                 return (
                   <Button key={platform} variant="secondary" onClick={() => handleConnect(platform)}>
                     <Icon className="h-4 w-4" />
-                    Connect {config.label}
+                    {t('Connect')} {config.label}
                   </Button>
                 )
               })}
             </div>
             <p className="max-w-sm text-[11px] text-[var(--color-text-muted)]">
-              TikTok publishing requires a creator or business account and TikTok app approval.
+              {t('TikTok publishing requires a creator or business account and TikTok app approval.')}
             </p>
           </div>
         </Card>
@@ -154,10 +157,10 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
                                 : 'bg-[var(--color-danger)]'
                           }`}
                         />
-                        <span className="text-xs capitalize text-[var(--color-text-muted)]">{account.status}</span>
+                         <span className="text-xs capitalize text-[var(--color-text-muted)]">{t(account.status)}</span>
                         {account.token_expires_at && (
                           <span className="text-xs text-[var(--color-text-muted)]">
-                            Expires {new Date(account.token_expires_at).toLocaleDateString()}
+                            {t('Expires')} {new Date(account.token_expires_at).toLocaleDateString()}
                           </span>
                         )}
                       </div>
@@ -179,17 +182,17 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
                     {expiry?.state === 'expired' ? (
                       <Button variant="secondary" onClick={() => handleConnect(account.platform)}>
                         <RefreshCw className="h-4 w-4" />
-                        Reconnect
+                        {t('Reconnect')}
                       </Button>
                     ) : (
                       <Button variant="ghost" onClick={() => handleConnect(account.platform)}>
                         <Plus className="h-4 w-4" />
-                        Reconnect
+                        {t('Reconnect')}
                       </Button>
                     )}
                     <Button variant="ghost" loading={pending === account.id} onClick={() => handleDisconnect(account.id)}>
                       <Trash2 className="h-4 w-4 text-[var(--color-danger)]" />
-                      Disconnect
+                      {t('Disconnect')}
                     </Button>
                   </div>
                 </div>
@@ -198,7 +201,7 @@ export function AccountsClient({ workspaceId, initialAccounts, canPublish }: Acc
           })}
 
           <div className="pt-2">
-            <p className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">Connect another account</p>
+            <p className="mb-2 text-xs font-medium text-[var(--color-text-muted)]">{t('Connect another account')}</p>
             <div className="flex flex-wrap gap-2">
               {(['facebook', 'instagram', 'x', 'tiktok'] as const).map((platform) => {
                 const config = PLATFORM_CONFIG[platform]

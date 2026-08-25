@@ -2,6 +2,8 @@
 
 import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal } from 'lucide-react'
 import { PostMedia } from './PostMedia'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface PreviewData {
   caption: string
@@ -9,7 +11,8 @@ interface PreviewData {
 }
 
 export function ThreadsPreview({ caption, mediaUrls }: PreviewData) {
-  const body = caption || 'Your thread text will appear here…'
+  const { t } = useI18n()
+  const body = caption || t('Your thread text will appear here…')
   return (
     <div className="mx-auto w-full max-w-[360px] overflow-hidden rounded-xl border border-white/10 bg-[#101010] text-white">
       <div className="flex items-center gap-2.5 px-3.5 py-2.5">
@@ -17,8 +20,8 @@ export function ThreadsPreview({ caption, mediaUrls }: PreviewData) {
           A
         </div>
         <div className="min-w-0 leading-tight">
-          <p className="truncate text-[12.5px] font-semibold">yourbrand</p>
-          <p className="text-[10.5px] text-white/50">@yourbrand · Just now</p>
+          <p className="truncate text-[12.5px] font-semibold">{t('yourbrand')}</p>
+          <p className="text-[10.5px] text-white/50">{t('@yourbrand · Just now')}</p>
         </div>
         <MoreHorizontal className="ml-auto h-4 w-4 shrink-0 text-white/50" />
       </div>
@@ -47,7 +50,7 @@ export function ThreadsPreview({ caption, mediaUrls }: PreviewData) {
       </div>
 
       <p className="border-t border-white/10 px-3.5 py-2 text-[10.5px] text-white/40">
-        86 replies · View all 18 replies
+        {t('86 replies · View all 18 replies')}
       </p>
     </div>
   )

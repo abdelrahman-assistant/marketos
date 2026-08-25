@@ -6,8 +6,11 @@ import { getWorkspace } from '@/lib/workspace'
 import { PlanningLibraryClient } from '@/components/planning/PlanningLibraryClient'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
 import type { PlanningItem } from '@/types'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
+
 
 export default async function PlanningPage() {
+  const t = makeServerT(await getServerLang())
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
   const { data: { user } } = await supabase.auth.getUser()
@@ -18,7 +21,7 @@ export default async function PlanningPage() {
   if (!workspace?.id) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <p className="text-sm text-[var(--color-text-muted)]">Create a workspace to get started.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('Create a workspace to get started.')}</p>
       </div>
     )
   }
@@ -35,7 +38,7 @@ export default async function PlanningPage() {
       .is('deleted_at', null)
     itemSummary = (data as Pick<PlanningItem, 'document_id' | 'platform' | 'status'>[]) || []
   } catch (err) {
-    initialError = err instanceof Error ? err.message : 'Failed to load planning documents'
+    initialError = err instanceof Error ? err.message : t('Failed to load planning documents')
   }
 
   return (

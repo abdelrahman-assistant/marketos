@@ -8,11 +8,19 @@ import { useToast } from '@/components/ui/Toast'
 import { createMember } from '@/lib/actions/members'
 import { allowedRolesForInvite } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const ROLE_HINTS: Record<WorkspaceRole, string> = {
   admin: 'Manages workspaces, assigns managers, and controls organization settings',
   manager: 'Runs daily marketing operations, creates employee accounts, and manages content',
   employee: 'Can only see and work on assigned tasks and content',
+}
+
+const ROLE_DISPLAY: Record<WorkspaceRole, string> = {
+  admin: 'Admin',
+  manager: 'Manager',
+  employee: 'Employee',
 }
 
 interface CreateMemberModalProps {
@@ -23,6 +31,7 @@ interface CreateMemberModalProps {
 }
 
 export function CreateMemberModal({ workspaceId, currentRole, onClose, onCreated }: CreateMemberModalProps) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -34,15 +43,15 @@ export function CreateMemberModal({ workspaceId, currentRole, onClose, onCreated
 
   const handleCreate = useCallback(async () => {
     if (!name.trim()) {
-      toast('error', 'Name is required')
+      toast('error', t('Name is required'))
       return
     }
     if (!email.includes('@')) {
-      toast('error', 'Please enter a valid email address')
+      toast('error', t('Please enter a valid email address'))
       return
     }
     if (password.length < 6) {
-      toast('error', 'Password must be at least 6 characters')
+      toast('error', t('Password must be at least 6 characters'))
       return
     }
     setLoading(true)
@@ -51,12 +60,12 @@ export function CreateMemberModal({ workspaceId, currentRole, onClose, onCreated
       toast(
         'success',
         result.status === 'created'
-          ? `Account created — ${name.trim()} can now sign in`
-          : `${email} already had an account and is now a member`,
+          ? t('Account created — {name} can now sign in', { name: name.trim() })
+          : t('{email} already had an account and is now a member', { email }),
       )
       onCreated(result.status)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create member')
+      toast('error', err instanceof Error ? err.message : t('Failed to create member'))
       setLoading(false)
     }
   }, [name, email, password, role, workspaceId, toast, onCreated])
@@ -68,7 +77,7 @@ export function CreateMemberModal({ workspaceId, currentRole, onClose, onCreated
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Create member</h2>
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Create member')}</h2>
           <button
             onClick={onClose}
             className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
@@ -80,10 +89,10 @@ export function CreateMemberModal({ workspaceId, currentRole, onClose, onCreated
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
-              Full name
+              {t('Full name')}
             </label>
             <Input
-              placeholder="Jane Cooper"
+              placeholder={t('Jane Cooper')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
@@ -91,31 +100,31 @@ export function CreateMemberModal({ workspaceId, currentRole, onClose, onCreated
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
-              Email address
+              {t('Email address')}
             </label>
             <Input
               type="email"
-              placeholder="colleague@example.com"
+              placeholder={t('colleague@example.com')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <div>
             <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
-              Temporary password
+              {t('Temporary password')}
             </label>
             <Input
               type="password"
-              placeholder="At least 6 characters"
+              placeholder={t('At least 6 characters')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
             <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
-              Share this with the member — they can change it after signing in.
+              {t('Share this with the member — they can change it after signing in.')}
             </p>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">Role</label>
+            <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">{t('Role')}</label>
             <div className="flex items-center gap-1 border border-[var(--color-border)] rounded-[var(--radius-md)] p-0.5">
               {allowedRoles.map((r) => (
                 <button
@@ -127,19 +136,19 @@ export function CreateMemberModal({ workspaceId, currentRole, onClose, onCreated
                       : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
                   }`}
                 >
-                  {r}
+                  {t(ROLE_DISPLAY[r])}
                 </button>
               ))}
             </div>
-            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">{ROLE_HINTS[role]}</p>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">{t(ROLE_HINTS[role])}</p>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button onClick={handleCreate} loading={loading}>
               <UserPlus className="h-4 w-4" />
-              Create member
+              {t('Create member')}
             </Button>
           </div>
         </div>

@@ -8,6 +8,8 @@ import { removeMember, changeMemberRole, resetMemberPassword, type MemberWithPro
 import { hasPermission } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { RoleBadge } from './RoleBadge'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface MemberRowProps {
   member: MemberWithProfile
@@ -17,6 +19,7 @@ interface MemberRowProps {
 }
 
 export function MemberRow({ member, currentRole, workspaceId, onUpdate }: MemberRowProps) {
+  const { t } = useI18n()
   const [removing, setRemoving] = useState(false)
   const [changing, setChanging] = useState(false)
   const [resetting, setResetting] = useState(false)
@@ -38,7 +41,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
     setRemoving(true)
     try {
       await removeMember(workspaceId, member.id)
-      toast('success', 'Member removed')
+      toast('success', t('Member removed'))
       onUpdate()
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to remove member')
@@ -50,7 +53,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
     setChanging(true)
     try {
       await changeMemberRole(workspaceId, member.id, newRole)
-      toast('success', `Role changed to ${newRole}`)
+      toast('success', t('Role changed to {role}', { role: newRole }))
       onUpdate()
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to change role')
@@ -59,12 +62,12 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
   }, [workspaceId, member.id, toast, onUpdate])
 
   const handleResetPassword = useCallback(async () => {
-    const newPassword = window.prompt('Enter a new password (at least 6 characters)')
+    const newPassword = window.prompt(t('Enter a new password (at least 6 characters)'))
     if (newPassword === null) return
     setResetting(true)
     try {
       await resetMemberPassword(workspaceId, member.id, newPassword)
-      toast('success', 'Password reset — share the new password with the member')
+      toast('success', t('Password reset — share the new password with the member'))
       onUpdate()
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to reset password')
@@ -87,28 +90,28 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
-              {member.display_name || 'Invited user'}
+              {member.display_name || t('Invited user')}
             </p>
             <RoleBadge role={member.role} />
             {isOrgAdmin && (
               <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--color-text-muted)]">
                 <Crown className="h-3 w-3" />
-                Workspace owner
+                {t('Workspace owner')}
               </span>
             )}
             {isPending && (
               <span className="inline-flex rounded-full bg-[var(--color-warning)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--color-warning)]">
-                Pending
+                {t('Pending')}
               </span>
             )}
             {!isPending && (
               <span className="inline-flex rounded-full bg-[var(--color-success)]/10 px-2 py-0.5 text-[10px] font-medium text-[var(--color-success)]">
-                Active
+                {t('Active')}
               </span>
             )}
           </div>
           <p className="text-xs text-[var(--color-text-muted)] truncate">
-            {member.email || 'No email'} · Added{' '}
+            {member.email || t('No email')} {t('· Added')}{' '}
             {new Date(member.invited_at).toLocaleDateString(undefined, {
               year: 'numeric',
               month: 'short',
@@ -130,7 +133,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] disabled:opacity-40 disabled:cursor-not-allowed'
               }`}
             >
-              Manager
+              {t('Manager')}
             </button>
             <button
               onClick={() => handleRoleChange('employee')}
@@ -141,7 +144,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
               }`}
             >
-              Employee
+              {t('Employee')}
             </button>
           </div>
         )}
@@ -151,7 +154,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
             loading={resetting}
             onClick={handleResetPassword}
             aria-label={`Reset password for ${member.display_name || member.email || 'member'}`}
-            title="Reset password"
+            title={t('Reset password')}
           >
             <KeyRound className="h-4 w-4 text-[var(--color-text-muted)]" />
           </Button>

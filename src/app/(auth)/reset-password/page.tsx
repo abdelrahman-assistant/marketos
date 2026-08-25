@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { MailCheck } from 'lucide-react'
+import { useI18n } from '@/components/I18nProvider'
 
 export default function ResetPasswordPage() {
   const [state, action, pending] = useActionState(resetPassword, undefined)
+  const { t } = useI18n()
 
   if (state?.success) {
     return (
@@ -20,7 +22,7 @@ export default function ResetPasswordPage() {
           </div>
         </div>
         <h1 className="text-xl font-bold text-[var(--color-text-primary)] mb-2">
-          Check your email
+          {t('Check your email')}
         </h1>
         <p className="text-sm text-[var(--color-text-muted)] mb-6">
           {state.success}
@@ -29,7 +31,7 @@ export default function ResetPasswordPage() {
           href="/login"
           className="text-sm text-[var(--color-primary)] hover:underline"
         >
-          Back to login
+          {t('Back to login')}
         </Link>
       </Card>
     )
@@ -39,19 +41,19 @@ export default function ResetPasswordPage() {
     <Card className="w-full">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
-            Reset password
+            {t('Reset password')}
           </h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-2">
-            Enter your email and we&apos;ll send you a reset link
+            {t('Enter your email and we\'ll send you a reset link')}
           </p>
         </div>
 
         <form action={action} className="space-y-4">
           <Input
-            label="Email"
+            label={t('Email')}
             name="email"
             type="email"
-            placeholder="you@example.com"
+            placeholder={t('you@example.com')}
             autoComplete="email"
             required
           />
@@ -63,17 +65,17 @@ export default function ResetPasswordPage() {
           )}
 
           <Button type="submit" loading={pending} className="w-full">
-            Send reset link
+            {t('Send reset link')}
           </Button>
         </form>
 
         <p className="text-center text-sm text-[var(--color-text-muted)] mt-6">
-          Remember your password?{' '}
+          {t('Remember your password?')}{' '}
           <Link
             href="/login"
             className="text-[var(--color-primary)] hover:underline font-medium"
           >
-          Sign in
+          {t('Sign in')}
         </Link>
       </p>
     </Card>

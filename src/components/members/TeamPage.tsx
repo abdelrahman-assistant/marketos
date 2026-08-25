@@ -9,6 +9,8 @@ import { allowedRolesForInvite } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { MemberRow } from './MemberRow'
 import { CreateMemberModal } from './CreateMemberModal'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface TeamPageProps {
   workspaceId: string
@@ -20,8 +22,14 @@ const ROLE_LEGEND: { role: WorkspaceRole; description: string }[] = [
   { role: 'manager', description: 'Runs the workspace — creates employee accounts, manages content' },
   { role: 'employee', description: 'Sees only assigned work in this workspace' },
 ]
+const ROLE_LABELS: Record<WorkspaceRole, string> = {
+  admin: 'Admin',
+  manager: 'Manager',
+  employee: 'Employee',
+}
 
 export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
+  const { t } = useI18n()
   const [members, setMembers] = useState<MemberWithProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [showCreate, setShowCreate] = useState(false)
@@ -59,24 +67,24 @@ export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
             key={role}
             className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
           >
-            <p className="text-sm font-semibold text-[var(--color-text-primary)] capitalize mb-1">{role}</p>
-            <p className="text-xs text-[var(--color-text-muted)]">{description}</p>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)] capitalize mb-1">{t(ROLE_LABELS[role])}</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{t(description)}</p>
           </div>
         ))}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Team</h2>
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Team')}</h2>
           <p className="text-xs text-[var(--color-text-muted)]">
-            {members.length} member{members.length === 1 ? '' : 's'}
+            {members.length} {t('member')}{members.length === 1 ? '' : 's'}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {canCreate && (
             <Button onClick={() => setShowCreate(true)}>
               <UserPlus className="h-4 w-4" />
-              Create member
+              {t('Create member')}
             </Button>
           )}
         </div>
@@ -85,12 +93,12 @@ export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
       <Card>
         {loading ? (
           <div className="flex items-center justify-center py-8">
-            <p className="text-sm text-[var(--color-text-muted)]">Loading members…</p>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('Loading members…')}</p>
           </div>
         ) : members.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 border border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)]">
             <User className="h-8 w-8 text-[var(--color-text-muted)] mb-2" />
-            <p className="text-sm text-[var(--color-text-muted)]">No members yet</p>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('No members yet')}</p>
           </div>
         ) : (
           <div className="space-y-2">

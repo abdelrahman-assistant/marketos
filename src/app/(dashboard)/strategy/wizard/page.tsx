@@ -10,6 +10,8 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { getStrategy, createStrategy, updateStrategy, markStrategyComplete } from '@/lib/actions/strategy'
 import { getWorkspaces } from '@/lib/actions/workspace'
 import type { Strategy } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const stepLabels = ['Brand Info', 'Goals & Audience', 'Brand Voice', 'AI Review']
 
@@ -43,6 +45,7 @@ const defaultData: WizardData = {
 }
 
 export default function WizardPage() {
+  const { t } = useI18n()
   const router = useRouter()
   const [step, setStep] = useState(0)
   const [strategyId, setStrategyId] = useState<string | null>(null)
@@ -80,7 +83,7 @@ export default function WizardPage() {
           })
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to initialize')
+        setError(err instanceof Error ? err.message : t('Failed to initialize'))
       } finally {
         setLoading(false)
       }
@@ -109,7 +112,7 @@ export default function WizardPage() {
         setStrategyId(created.id)
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to save'
+      const msg = err instanceof Error ? err.message : t('Failed to save')
       setError(msg)
       throw err
     } finally {
@@ -146,10 +149,10 @@ export default function WizardPage() {
     const reviews = [
       data.brand_name
         ? `${data.brand_name} operates in the ${data.industry || 'marketing'} industry. ${data.description || 'Their focus is on delivering value to their audience.'} Their primary goal is ${data.goals.primary || 'brand awareness'}.`
-        : 'Your brand will be defined here once you complete your strategy.',
+        : t('Your brand will be defined here once you complete your strategy.'),
       data.audience.demographics
         ? `Your target audience is: ${data.audience.demographics}. ${data.audience.painPoints ? `They struggle with: ${data.audience.painPoints}.` : ''} Your content should address these pain points directly.`
-        : 'Your audience profile will appear here once you define your target audience.',
+        : t('Your audience profile will appear here once you define your target audience.'),
       `Your brand voice is ${tone} with core values: ${values}. ${data.brand_voice.messagingStyle ? `Messaging style: ${data.brand_voice.messagingStyle}.` : ''} All content should reflect this tone and these values consistently.`,
     ]
 
@@ -165,7 +168,7 @@ export default function WizardPage() {
       await markStrategyComplete(strategyId)
       router.push('/strategy')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to complete strategy')
+      setError(err instanceof Error ? err.message : t('Failed to complete strategy'))
     } finally {
       setCompleting(false)
     }
@@ -208,12 +211,12 @@ export default function WizardPage() {
         className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] mb-6 cursor-pointer transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Strategy
+        {t('Back to Strategy')}
       </button>
 
       <div className="mb-8">
         <h1 className="text-lg font-bold text-[var(--color-text-primary)] mb-6">
-          Build Your Strategy
+          {t('Build Your Strategy')}
         </h1>
         <div className="flex items-center gap-2">
           {stepLabels.map((label, i) => (
@@ -236,7 +239,7 @@ export default function WizardPage() {
                     : 'text-[var(--color-text-muted)]'
                 }`}
               >
-                {label}
+                {t(label)}
               </span>
               {i < stepLabels.length - 1 && (
                 <div
@@ -262,18 +265,18 @@ export default function WizardPage() {
         {step === 0 && (
           <div className="space-y-5">
             <h2 className="font-semibold text-[var(--color-text-primary)]">
-              Brand Info
+              {t('Brand Info')}
             </h2>
             <Input
-              label="Brand name"
+              label={t('Brand name')}
               value={data.brand_name}
               onChange={(e) => updateField('brand_name', e.target.value)}
-              placeholder="e.g. Acme Marketing"
+              placeholder={t('e.g. Acme Marketing')}
               required
             />
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Industry
+                {t('Industry')}
               </label>
               <select
                 value={data.industry}
@@ -281,29 +284,29 @@ export default function WizardPage() {
                 className="h-12 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent cursor-pointer"
                 required
               >
-                <option value="">Select industry...</option>
+                <option value="">{t('Select industry...')}</option>
                 {industries.map((ind) => (
-                  <option key={ind} value={ind.toLowerCase()}>{ind}</option>
+                  <option key={ind} value={ind.toLowerCase()}>{t(ind)}</option>
                 ))}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Description
+                {t('Description')}
               </label>
               <textarea
                 value={data.description}
                 onChange={(e) => updateField('description', e.target.value)}
-                placeholder="Briefly describe what your brand does..."
+                placeholder={t('Briefly describe what your brand does...')}
                 rows={3}
                 className="w-full rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
               />
             </div>
             <Input
-              label="Website"
+              label={t('Website')}
               value={data.website}
               onChange={(e) => updateField('website', e.target.value)}
-              placeholder="https://example.com"
+              placeholder={t('https://example.com')}
               type="url"
             />
           </div>
@@ -312,11 +315,11 @@ export default function WizardPage() {
         {step === 1 && (
           <div className="space-y-5">
             <h2 className="font-semibold text-[var(--color-text-primary)]">
-              Goals & Audience
+              {t('Goals & Audience')}
             </h2>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Primary goal
+                {t('Primary goal')}
               </label>
               <select
                 value={data.goals.primary}
@@ -324,51 +327,51 @@ export default function WizardPage() {
                 className="h-12 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent cursor-pointer"
                 required
               >
-                <option value="">Select primary goal...</option>
-                <option value="awareness">Brand Awareness</option>
-                <option value="sales">Sales & Conversions</option>
-                <option value="engagement">Community Engagement</option>
-                <option value="retention">Customer Retention</option>
-                <option value="education">Education & Authority</option>
+                <option value="">{t('Select primary goal...')}</option>
+                <option value="awareness">{t('Brand Awareness')}</option>
+                <option value="sales">{t('Sales & Conversions')}</option>
+                <option value="engagement">{t('Community Engagement')}</option>
+                <option value="retention">{t('Customer Retention')}</option>
+                <option value="education">{t('Education & Authority')}</option>
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Secondary goal
+                {t('Secondary goal')}
               </label>
               <select
                 value={data.goals.secondary}
                 onChange={(e) => updateNested('goals', 'secondary', e.target.value)}
                 className="h-12 rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent cursor-pointer"
               >
-                <option value="">Select secondary goal...</option>
-                <option value="awareness">Brand Awareness</option>
-                <option value="sales">Sales & Conversions</option>
-                <option value="engagement">Community Engagement</option>
-                <option value="retention">Customer Retention</option>
-                <option value="education">Education & Authority</option>
+                <option value="">{t('Select secondary goal...')}</option>
+                <option value="awareness">{t('Brand Awareness')}</option>
+                <option value="sales">{t('Sales & Conversions')}</option>
+                <option value="engagement">{t('Community Engagement')}</option>
+                <option value="retention">{t('Customer Retention')}</option>
+                <option value="education">{t('Education & Authority')}</option>
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Target audience
+                {t('Target audience')}
               </label>
               <textarea
                 value={data.audience.demographics}
                 onChange={(e) => updateNested('audience', 'demographics', e.target.value)}
-                placeholder="Describe your target audience (age, location, interests, etc.)"
+                placeholder={t('Describe your target audience (age, location, interests, etc.)')}
                 rows={2}
                 className="w-full rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Pain points
+                {t('Pain points')}
               </label>
               <textarea
                 value={data.audience.painPoints}
                 onChange={(e) => updateNested('audience', 'painPoints', e.target.value)}
-                placeholder="What problems does your audience face?"
+                placeholder={t('What problems does your audience face?')}
                 rows={2}
                 className="w-full rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
               />
@@ -379,11 +382,11 @@ export default function WizardPage() {
         {step === 2 && (
           <div className="space-y-5">
             <h2 className="font-semibold text-[var(--color-text-primary)]">
-              Brand Voice
+              {t('Brand Voice')}
             </h2>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Tone
+                {t('Tone')}
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {toneOptions.map((tone) => (
@@ -396,15 +399,15 @@ export default function WizardPage() {
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
                         : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)]/30 hover:bg-[var(--color-surface-hover)]'
                     }`}
-                  >
-                    {tone}
-                  </button>
+                    >
+                      {t(tone)}
+                    </button>
                 ))}
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Values
+                {t('Values')}
               </label>
               <div className="flex flex-wrap gap-2">
                 {valueOptions.map((value) => {
@@ -425,21 +428,21 @@ export default function WizardPage() {
                           ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
                           : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)]/30'
                       }`}
-                    >
-                      {value}
-                    </button>
+                      >
+                        {t(value)}
+                      </button>
                   )
                 })}
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-[var(--color-text-secondary)]">
-                Messaging style
+                {t('Messaging style')}
               </label>
               <textarea
                 value={data.brand_voice.messagingStyle}
                 onChange={(e) => updateNested('brand_voice', 'messagingStyle', e.target.value)}
-                placeholder="Any specific messaging guidelines or phrases your brand uses?"
+                placeholder={t('Any specific messaging guidelines or phrases your brand uses?')}
                 rows={2}
                 className="w-full rounded-[14px] bg-[var(--color-surface)] border border-[var(--color-border)] px-4 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] resize-none focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
               />
@@ -451,7 +454,7 @@ export default function WizardPage() {
           <div className="space-y-5">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-[var(--color-text-primary)]">
-                AI Review
+                {t('AI Review')}
               </h2>
               <Button
                 variant="secondary"
@@ -460,7 +463,7 @@ export default function WizardPage() {
                 disabled={aiLoading}
               >
                 <Sparkles className="h-4 w-4" />
-                Generate Review
+                {t('Generate Review')}
               </Button>
             </div>
 
@@ -476,26 +479,26 @@ export default function WizardPage() {
               <div className="space-y-4">
                 <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-4">
                   <h3 className="text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    Brand Summary
+                    {t('Brand Summary')}
                   </h3>
                   <p className="text-sm text-[var(--color-text-secondary)]">
-                    {aiReview[0] || 'AI-generated brand summary will appear here.'}
+                    {aiReview[0] || t('AI-generated brand summary will appear here.')}
                   </p>
                 </div>
                 <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-4">
                   <h3 className="text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    Audience Summary
+                    {t('Audience Summary')}
                   </h3>
                   <p className="text-sm text-[var(--color-text-secondary)]">
-                    {aiReview[1] || 'AI-generated audience summary will appear here.'}
+                    {aiReview[1] || t('AI-generated audience summary will appear here.')}
                   </p>
                 </div>
                 <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-4">
                   <h3 className="text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    Voice Guide
+                    {t('Voice Guide')}
                   </h3>
                   <p className="text-sm text-[var(--color-text-secondary)]">
-                    {aiReview[2] || 'AI-generated voice guide will appear here.'}
+                    {aiReview[2] || t('AI-generated voice guide will appear here.')}
                   </p>
                 </div>
               </div>
@@ -505,7 +508,7 @@ export default function WizardPage() {
               <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-8 text-center">
                 <Sparkles className="h-8 w-8 mx-auto mb-3 text-[var(--color-text-muted)]" />
                 <p className="text-sm text-[var(--color-text-muted)]">
-                  Click &quot;Generate Review&quot; to see an AI summary of your brand, audience, and voice.
+                  {t('Click &quot;Generate Review&quot; to see an AI summary of your brand, audience, and voice.')}
                 </p>
               </div>
             )}
@@ -519,11 +522,11 @@ export default function WizardPage() {
                   className="w-full"
                 >
                   {completing ? (
-                    'Completing...'
+                    t('Completing...')
                   ) : (
                     <>
                       <Check className="h-4 w-4" />
-                      Complete Strategy
+                      {t('Complete Strategy')}
                     </>
                   )}
                 </Button>
@@ -540,14 +543,14 @@ export default function WizardPage() {
           disabled={step === 0}
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
+          {t('Back')}
         </Button>
 
         <div className="flex items-center gap-2">
           {saving && (
             <span className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
               <Loader2 className="h-3 w-3 animate-spin" />
-              Saving...
+              {t('Saving...')}
             </span>
           )}
           {step < 3 && (
@@ -556,7 +559,7 @@ export default function WizardPage() {
               onClick={goNext}
               disabled={!canGoNext() || saving}
             >
-              Next
+              {t('Next')}
               <ArrowRight className="h-4 w-4" />
             </Button>
           )}

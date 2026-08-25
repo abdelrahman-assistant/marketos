@@ -17,6 +17,8 @@ import {
 import { getWorkspaceMembers, type MemberWithProfile } from '@/lib/actions/members'
 import { hasPermission } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface TasksPageProps {
   workspaceId: string
@@ -55,6 +57,7 @@ function dateInputToIso(value: string): string | null {
 }
 
 export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPageProps) {
+  const { t } = useI18n()
   const [tasks, setTasks] = useState<TaskWithAssignee[]>([])
   const [members, setMembers] = useState<MemberWithProfile[]>([])
   const [loading, setLoading] = useState(true)
@@ -74,7 +77,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
   useEffect(() => {
     listTasks(workspaceId)
       .then(setTasks)
-      .catch((err) => toast('error', err instanceof Error ? err.message : 'Failed to load tasks'))
+      .catch((err) => toast('error', err instanceof Error ? err.message : t('Failed to load tasks')))
       .finally(() => setLoading(false))
     getWorkspaceMembers(workspaceId)
       .then(setMembers)
@@ -105,7 +108,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
       await updateTask(task.id, { status })
     } catch (err) {
       setTasks(previous)
-      toast('error', err instanceof Error ? err.message : 'Failed to update task')
+      toast('error', err instanceof Error ? err.message : t('Failed to update task'))
     }
   }
 
@@ -133,10 +136,10 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
     try {
       await deleteTask(deleting.id)
       setTasks((current) => current.filter((t) => t.id !== deleting.id))
-      toast('success', 'Task deleted')
+      toast('success', t('Task deleted'))
       setDeleting(null)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to delete task')
+      toast('error', err instanceof Error ? err.message : t('Failed to delete task'))
     } finally {
       setDeleteLoading(false)
     }
@@ -171,7 +174,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Tasks</h1>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Tasks')}</h1>
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
             <button
@@ -181,10 +184,10 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
                   ? 'bg-[var(--color-primary)] text-white'
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
               }`}
-              aria-label="List view"
+              aria-label={t('List view')}
             >
               <List className="h-3.5 w-3.5" />
-              List
+              {t('List')}
             </button>
             <button
               onClick={() => setView('board')}
@@ -193,16 +196,16 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
                   ? 'bg-[var(--color-primary)] text-white'
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
               }`}
-              aria-label="Board view"
+              aria-label={t('Board view')}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              Board
+              {t('Board')}
             </button>
           </div>
           {hasPermission(currentRole, 'tasks:create') && (
             <Button onClick={() => { setEditing(null); setShowEditor(true) }}>
               <Plus className="h-4 w-4" />
-              New task
+              {t('New task')}
             </Button>
           )}
         </div>
@@ -212,7 +215,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
           <Input
-            placeholder="Search tasks or assignee…"
+            placeholder={t('Search tasks or assignee…')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="pl-9"
@@ -229,7 +232,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
               }`}
             >
-              {s === 'all' ? 'All' : STATUS_META[s].label}
+              {s === 'all' ? t('All') : t(STATUS_META[s].label)}
             </button>
           ))}
         </div>
@@ -238,23 +241,23 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
       {filtered.length === 0 ? (
         <EmptyState
           icon={CheckCircle2}
-          title={tasks.length === 0 ? 'No tasks yet' : 'No tasks match your filters'}
+          title={tasks.length === 0 ? t('No tasks yet') : t('No tasks match your filters')}
           description={
             tasks.length === 0
               ? isManager
-                ? 'Create your first task to start tracking work.'
-                : 'Tasks assigned to you will show up here.'
-              : 'Try a different search or status filter.'
+                ? t('Create your first task to start tracking work.')
+                : t('Tasks assigned to you will show up here.')
+              : t('Try a different search or status filter.')
           }
         />
       ) : view === 'list' ? (
         <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]">
           <div className="hidden grid-cols-[minmax(0,1fr)_140px_160px_120px_96px] gap-4 border-b border-[var(--color-border)] px-5 py-3 text-xs font-semibold text-[var(--color-text-muted)] md:grid">
-            <span>Task</span>
-            <span>Status</span>
-            <span>Assignee</span>
-            <span>Due date</span>
-            <span className="text-right">Actions</span>
+            <span>{t('Task')}</span>
+            <span>{t('Status')}</span>
+            <span>{t('Assignee')}</span>
+            <span>{t('Due date')}</span>
+            <span className="text-right">{t('Actions')}</span>
           </div>
           {filtered.map((task) => (
             <TaskRow
@@ -289,9 +292,9 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
               <div className="mb-3 flex items-center gap-2 px-1">
                 <span className={`h-2 w-2 rounded-full ${STATUS_META[status].dot}`} />
                 <span className="text-xs font-semibold text-[var(--color-text-primary)]">
-                  {STATUS_META[status].label}
-                </span>
-                <span className="ml-auto rounded-full bg-[var(--color-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">
+                   {t(STATUS_META[status].label)}
+                 </span>
+                 <span className="ml-auto rounded-full bg-[var(--color-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">
                   {filtered.filter((t) => t.status === status).length}
                 </span>
               </div>
@@ -310,7 +313,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
                 ))}
                 {filtered.filter((t) => t.status === status).length === 0 && (
                   <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-3 py-6 text-center text-xs text-[var(--color-text-muted)]">
-                    No tasks
+                    {t('No tasks')}
                   </p>
                 )}
               </div>
@@ -334,9 +337,9 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
         open={deleting !== null}
         onClose={() => setDeleting(null)}
         onConfirm={handleDelete}
-        title="Delete task?"
+        title={t('Delete task?')}
         message={deleting ? `"${deleting.title}" will be deleted permanently.` : ''}
-        confirmLabel="Delete task"
+        confirmLabel={t('Delete task')}
         loading={deleteLoading}
       />
     </div>
@@ -375,6 +378,7 @@ function TaskRow({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const { t } = useI18n()
   const meta = STATUS_META[task.status]
   return (
     <div className="grid grid-cols-1 gap-3 border-b border-[var(--color-border)] px-5 py-3.5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_140px_160px_120px_96px] md:items-center">
@@ -392,7 +396,7 @@ function TaskRow({
         ) : (
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${meta.badge}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-            {meta.label}
+            {t(meta.label)}
           </span>
         )}
       </div>
@@ -403,7 +407,7 @@ function TaskRow({
             {task.assignee_name}
           </>
         ) : (
-          <span className="text-[var(--color-text-muted)]">Unassigned</span>
+          <span className="text-[var(--color-text-muted)]">{t('Unassigned')}</span>
         )}
       </div>
       <div>
@@ -424,12 +428,12 @@ function TaskRow({
       </div>
       <div className="flex items-center justify-start gap-1 md:justify-end">
         {editable && (
-          <button onClick={onEdit} className="cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]" aria-label="Edit task">
+          <button onClick={onEdit} className="cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]" aria-label={t('Edit task')}>
             <Pencil className="h-4 w-4" />
           </button>
         )}
         {canDelete && (
-          <button onClick={onDelete} className="cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)]" aria-label="Delete task">
+          <button onClick={onDelete} className="cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)]" aria-label={t('Delete task')}>
             <Trash2 className="h-4 w-4" />
           </button>
         )}
@@ -455,6 +459,7 @@ function TaskCard({
   onStatusChange: (status: TaskStatus) => void
   onEdit: () => void
 }) {
+  const { t } = useI18n()
   return (
     <div
       draggable={editable}
@@ -469,7 +474,7 @@ function TaskCard({
           {task.title}
         </p>
         {editable && (
-          <button onClick={onEdit} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]" aria-label="Edit task">
+          <button onClick={onEdit} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]" aria-label={t('Edit task')}>
             <Pencil className="h-3.5 w-3.5" />
           </button>
         )}
@@ -485,7 +490,7 @@ function TaskCard({
               <span className="max-w-24 truncate">{task.assignee_name}</span>
             </>
           ) : (
-            <span className="text-[var(--color-text-muted)]">Unassigned</span>
+            <span className="text-[var(--color-text-muted)]">{t('Unassigned')}</span>
           )}
         </div>
         {task.due_date && (
@@ -507,7 +512,7 @@ function TaskCard({
         ) : (
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${STATUS_META[task.status].badge}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${STATUS_META[task.status].dot}`} />
-            {STATUS_META[task.status].label}
+            {t(STATUS_META[task.status].label)}
           </span>
         )}
       </div>
@@ -516,17 +521,18 @@ function TaskCard({
 }
 
 function StatusSelect({ value, onChange }: { value: TaskStatus; onChange: (status: TaskStatus) => void }) {
+  const { t } = useI18n()
   return (
     <div className="relative inline-flex">
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as TaskStatus)}
         className="cursor-pointer appearance-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-1.5 pl-3 pr-8 text-xs font-medium text-[var(--color-text-secondary)] focus:outline-none"
-        aria-label="Task status"
+        aria-label={t('Task status')}
       >
         {STATUS_ORDER.map((s) => (
           <option key={s} value={s}>
-            {STATUS_META[s].label}
+            {t(STATUS_META[s].label)}
           </option>
         ))}
       </select>
@@ -550,6 +556,7 @@ function TaskEditorModal({
   onClose: () => void
   onSaved: (task: TaskRow, mode: 'created' | 'updated') => void
 }) {
+  const { t } = useI18n()
   const [title, setTitle] = useState(task?.title ?? '')
   const [description, setDescription] = useState(task?.description ?? '')
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? 'todo')
@@ -568,7 +575,7 @@ function TaskEditorModal({
 
   const handleSave = async () => {
     if (!title.trim()) {
-      toast('error', 'Title is required')
+      toast('error', t('Title is required'))
       return
     }
     setLoading(true)
@@ -581,7 +588,7 @@ function TaskEditorModal({
           due_date: dateInputToIso(dueDate),
           assignee_id: assigneeId || null,
         })
-        toast('success', 'Task created')
+        toast('success', t('Task created'))
         onSaved(created, 'created')
       } else {
         const updated = await updateTask(task.id, {
@@ -591,11 +598,11 @@ function TaskEditorModal({
           due_date: dateInputToIso(dueDate),
           assignee_id: canReassign ? assigneeId || null : undefined,
         })
-        toast('success', 'Task updated')
+        toast('success', t('Task updated'))
         onSaved(updated, 'updated')
       }
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to save task')
+      toast('error', err instanceof Error ? err.message : t('Failed to save task'))
       setLoading(false)
     }
   }
@@ -608,7 +615,7 @@ function TaskEditorModal({
       >
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
-            {isNew ? 'New task' : 'Edit task'}
+            {isNew ? t('New task') : t('Edit task')}
           </h2>
           <button onClick={onClose} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]">
             <X className="h-4 w-4" />
@@ -617,13 +624,13 @@ function TaskEditorModal({
 
         <div className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Title</label>
-            <Input placeholder="Task title" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Title')}</label>
+            <Input placeholder={t('Task title')} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Description</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Description')}</label>
             <textarea
-              placeholder="Add details…"
+              placeholder={t('Add details…')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -632,7 +639,7 @@ function TaskEditorModal({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Status</label>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Status')}</label>
               <div className="relative">
                 <select
                   value={status}
@@ -640,14 +647,14 @@ function TaskEditorModal({
                   className="w-full cursor-pointer appearance-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none"
                 >
                   {STATUS_ORDER.map((s) => (
-                    <option key={s} value={s}>{STATUS_META[s].label}</option>
+                    <option key={s} value={s}>{t(STATUS_META[s].label)}</option>
                   ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Due date</label>
+              <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Due date')}</label>
               <input
                 type="date"
                 value={dueDate}
@@ -657,7 +664,7 @@ function TaskEditorModal({
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Assignee</label>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">{t('Assignee')}</label>
             <div className="relative">
               <select
                 value={assigneeId}
@@ -665,24 +672,24 @@ function TaskEditorModal({
                 disabled={!isNew && !canReassign}
                 className="w-full cursor-pointer appearance-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <option value="">Unassigned</option>
+                <option value="">{t('Unassigned')}</option>
                 {memberOptions.map((m) => (
                   <option key={m.id} value={m.user_id!}>
-                    {m.display_name || m.email || 'Member'}
+                     {m.display_name || m.email || t('Member')}
                   </option>
                 ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
             </div>
             {!isNew && !canReassign && (
-              <p className="mt-1 text-[10px] text-[var(--color-text-muted)]">Only managers can reassign tasks.</p>
+              <p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{t('Only managers can reassign tasks.')}</p>
             )}
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
             <Button onClick={handleSave} loading={loading}>
               {isNew ? <Plus className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-              {isNew ? 'Create task' : 'Save changes'}
+               {isNew ? t('Create task') : t('Save changes')}
             </Button>
           </div>
         </div>

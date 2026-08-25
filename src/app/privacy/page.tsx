@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Navbar } from '@/components/marketing/Navbar'
 import { Footer } from '@/components/marketing/Footer'
 import { getAppUrl } from '@/lib/urls'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 const SECTIONS = [
   {
@@ -213,7 +214,10 @@ export function generateMetadata(): Metadata {
   }
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
+
   return (
     <div className="min-h-screen">
       <Navbar />
@@ -222,13 +226,13 @@ export default function PrivacyPage() {
           <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-primary)/4_1px,transparent_1px),linear-gradient(to_bottom,var(--color-primary)/4_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,black,transparent)]" />
           <div className="relative mx-auto max-w-3xl px-4 pb-16 pt-20 sm:px-6 sm:pt-24">
             <div className="inline-flex items-center gap-2 rounded-[var(--radius-full)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 px-4 py-1.5 text-xs font-medium text-[var(--color-primary)]">
-              Legal
+              {t('Legal')}
             </div>
             <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-5xl">
-              Privacy Policy
+              {t('Privacy Policy')}
             </h1>
             <p className="mt-5 text-base leading-relaxed text-[var(--color-text-secondary)]">
-              Last updated: August 6, 2026
+              {t('Last updated:')} August 6, 2026
             </p>
           </div>
         </section>
@@ -237,18 +241,18 @@ export default function PrivacyPage() {
           {SECTIONS.map((section, i) => (
             <div key={section.id} className={i === 0 ? '' : 'mt-12'}>
               <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-                {i + 1}. {section.title}
+                {i + 1}. {t(section.title)}
               </h2>
               <div className="mt-4 space-y-4">
                 {section.paragraphs.map((p) => (
                   <p key={p} className="text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-                    {p}
+                    {t(p)}
                   </p>
                 ))}
                 {section.stringList && (
                   <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
                     {section.stringList.map((item) => (
-                      <li key={item}>{item}</li>
+                      <li key={item}>{t(item)}</li>
                     ))}
                   </ul>
                 )}
@@ -271,7 +275,7 @@ export default function PrivacyPage() {
                 )}
                 {section.contact && (
                   <p className="text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-                    Support Email:{' '}
+                    {t('Support Email:')}{' '}
                     <a
                       href="mailto:support@marktos.online"
                       className="text-[var(--color-primary)] hover:underline"

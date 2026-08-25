@@ -7,6 +7,8 @@ import { useToast } from '@/components/ui/Toast'
 import {
   createPlanningShare, getPlanningShare, revokePlanningShare,
 } from '@/lib/actions/planning-documents'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface SharePlanningModalProps {
   documentId: string | null
@@ -16,6 +18,7 @@ interface SharePlanningModalProps {
 }
 
 export function SharePlanningModal({ documentId, documentName, open, onClose }: SharePlanningModalProps) {
+  const { t } = useI18n()
   const [link, setLink] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -47,7 +50,7 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
       const created = await createPlanningShare(documentId)
       setLink(`${window.location.origin}/share/planning/${created.public_id}`)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create share link')
+      toast('error', err instanceof Error ? err.message : t('Failed to create share link'))
     } finally {
       setLoading(false)
     }
@@ -60,9 +63,9 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
       const share = await getPlanningShare(documentId)
       if (share) await revokePlanningShare(share.id)
       setLink(null)
-      toast('success', 'Share link disabled')
+      toast('success', t('Share link disabled'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to disable share link')
+      toast('error', err instanceof Error ? err.message : t('Failed to disable share link'))
     } finally {
       setLoading(false)
     }
@@ -90,12 +93,12 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-[var(--color-text-primary)] flex items-center gap-2">
             <Link className="h-5 w-5" />
-            Share planning
+            {t('Share planning')}
           </h2>
           <button
             onClick={onClose}
             className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -106,12 +109,11 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
         {!link ? (
           <div className="space-y-4">
             <p className="text-sm text-[var(--color-text-secondary)]">
-              Generate a secure view-only link for this planning document. Anyone with the link
-              can browse the plan, but no one can edit it.
+              {t('Generate a secure view-only link for this planning document. Anyone with the link can browse the plan, but no one can edit it.')}
             </p>
             <Button onClick={handleGenerate} loading={loading} className="w-full">
               <Link className="h-4 w-4" />
-              Generate public link
+              {t('Generate public link')}
             </Button>
           </div>
         ) : (
@@ -125,7 +127,7 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
               <button
                 onClick={handleCopy}
                 className="cursor-pointer shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
-                aria-label="Copy link"
+                aria-label={t('Copy link')}
               >
                 {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
               </button>
@@ -138,11 +140,11 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
               className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
             >
               <ExternalLink className="h-4 w-4" />
-              Open preview
+              {t('Open preview')}
             </a>
 
             <Button variant="danger" onClick={handleRevoke} loading={loading} className="w-full">
-              Disable link
+              {t('Disable link')}
             </Button>
           </div>
         )}

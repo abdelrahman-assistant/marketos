@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { X, Link, Copy, Check, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
+import { useI18n } from '@/components/I18nProvider'
+
 
 export interface ShareDialogLink {
   /** Full public URL of the shared resource. */
@@ -49,6 +51,7 @@ export function ShareDialog({
   setEnabled,
   revokeLink,
 }: ShareDialogProps) {
+  const { t } = useI18n()
   const [link, setLink] = useState<ShareDialogLink | null>(null)
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -84,7 +87,7 @@ export function ShareDialog({
       const created = await createLink()
       setLink(created)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create share link')
+      toast('error', err instanceof Error ? err.message : t('Failed to create share link'))
     } finally {
       setLoading(false)
     }
@@ -105,7 +108,7 @@ export function ShareDialog({
       await setEnabled(!link.enabled)
       setLink({ ...link, enabled: !link.enabled })
     } catch {
-      toast('error', 'Failed to update share link')
+      toast('error', t('Failed to update share link'))
     } finally {
       setLoading(false)
     }
@@ -117,9 +120,9 @@ export function ShareDialog({
     try {
       await revokeLink()
       setLink(null)
-      toast('success', 'Share link disabled')
+      toast('success', t('Share link disabled'))
     } catch {
-      toast('error', 'Failed to disable share link')
+      toast('error', t('Failed to disable share link'))
     } finally {
       setLoading(false)
     }
@@ -139,12 +142,12 @@ export function ShareDialog({
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text-primary)]">
             <Link className="h-5 w-5" />
-            {title}
-          </h2>
+             {t(title)}
+           </h2>
           <button
             onClick={onClose}
             className="cursor-pointer text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
-            aria-label="Close"
+            aria-label={t('Close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -152,17 +155,16 @@ export function ShareDialog({
 
         {!link ? (
           <div className="space-y-4">
-            <p className="text-sm text-[var(--color-text-secondary)]">{description}</p>
+             <p className="text-sm text-[var(--color-text-secondary)]">{t(description)}</p>
             <Button onClick={handleGenerate} loading={loading} className="w-full">
               <Link className="h-4 w-4" />
-              Generate public link
+              {t('Generate public link')}
             </Button>
           </div>
         ) : (
           <div className="space-y-4">
             <p className="text-xs text-[var(--color-text-muted)]">
-              Anyone with this link can view this {resourceLabel} — it&apos;s read-only and
-              separate from workspace access.
+               {t('Anyone with this link can view this')} {t(resourceLabel)} {t('— it&apos;s read-only and separate from workspace access.')}
             </p>
 
             <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2">
@@ -174,7 +176,7 @@ export function ShareDialog({
               <button
                 onClick={handleCopy}
                 className="cursor-pointer shrink-0 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
-                aria-label="Copy link"
+                aria-label={t('Copy link')}
               >
                 {copied ? <Check className="h-4 w-4 text-[var(--color-success)]" /> : <Copy className="h-4 w-4" />}
               </button>
@@ -187,21 +189,21 @@ export function ShareDialog({
               className="flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
             >
               <ExternalLink className="h-4 w-4" />
-              Open preview
+              {t('Open preview')}
             </a>
 
             {setEnabled ? (
               <div className="flex items-center justify-between">
                 <span className="text-sm text-[var(--color-text-secondary)]">
-                  Link is {link.enabled ? 'active' : 'disabled'}
-                </span>
-                <button
-                  onClick={handleToggle}
-                  disabled={loading}
-                  className={`relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full transition-colors ${
-                    link.enabled ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border)]'
-                  }`}
-                  aria-label={link.enabled ? 'Disable link' : 'Enable link'}
+                   {t('Link is')} {link.enabled ? t('active') : t('disabled')}
+                 </span>
+                 <button
+                   onClick={handleToggle}
+                   disabled={loading}
+                   className={`relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full transition-colors ${
+                     link.enabled ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border)]'
+                   }`}
+                   aria-label={link.enabled ? t('Disable link') : t('Enable link')}
                 >
                   <span
                     className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
@@ -213,7 +215,7 @@ export function ShareDialog({
             ) : (
               revokeLink && (
                 <Button variant="danger" onClick={handleRevoke} loading={loading} className="w-full">
-                  Disable link
+                  {t('Disable link')}
                 </Button>
               )
             )}

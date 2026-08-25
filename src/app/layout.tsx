@@ -71,7 +71,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var l=localStorage.getItem('portfoliohub-lang');if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl'}}catch(e){}`,
+            __html: `try{var l=localStorage.getItem('portfoliohub-lang');if(l==='ar'){document.documentElement.lang='ar';document.documentElement.dir='rtl';document.cookie='portfoliohub-lang=ar; path=/; max-age=31536000; samesite=lax'}}catch(e){}`,
           }}
         />
       </head>

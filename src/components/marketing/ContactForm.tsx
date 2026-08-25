@@ -3,31 +3,33 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { useI18n } from '@/components/I18nProvider'
 
 export function ContactForm() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
+  const { t } = useI18n()
 
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => e.preventDefault()}
     >
-      <Input label="Full Name" name="name" type="text" placeholder="Your name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
-      <Input label="Email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Input label="Subject" name="subject" type="text" placeholder="How can we help?" required value={subject} onChange={(e) => setSubject(e.target.value)} />
+      <Input label={t('contactForm.fullName')} name="name" type="text" placeholder={t('contactForm.namePlaceholder')} autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
+      <Input label={t('auth.email')} name="email" type="email" placeholder={t('auth.emailPlaceholder')} autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Input label={t('contactForm.subject')} name="subject" type="text" placeholder={t('contactForm.subjectPlaceholder')} required value={subject} onChange={(e) => setSubject(e.target.value)} />
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="message" className="text-sm font-medium text-[var(--color-text-secondary)]">
-          Message
+          {t('contactForm.message')}
         </label>
         <textarea
           id="message"
           name="message"
           rows={5}
-          placeholder="Tell us a bit more…"
+          placeholder={t('contactForm.messagePlaceholder')}
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -36,11 +38,11 @@ export function ContactForm() {
       </div>
 
       <Button type="submit" className="w-full">
-        Send Message
+        {t('contactForm.send')}
       </Button>
 
       <p className="text-center text-xs text-[var(--color-text-muted)]">
-        We usually respond within one business day.
+        {t('contactForm.responseTime')}
       </p>
     </form>
   )

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Calendar, Check, ChevronDown, X } from 'lucide-react'
 import { getHolidayCountries, getHolidayCountry } from '@/lib/calendar/holidays'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const STORAGE_KEY = 'marketos:calendar:holiday-country'
 
@@ -21,6 +23,7 @@ interface HolidaySelectorProps {
 }
 
 export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const countries = getHolidayCountries()
@@ -78,7 +81,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
                 e.stopPropagation()
                 pick(country!)
               }}
-              aria-label="Disable holidays"
+              aria-label={t('Disable holidays')}
               className="ml-0.5 rounded p-0.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
@@ -87,7 +90,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
         ) : (
           <>
             <Calendar className="h-4 w-4" />
-            Holidays
+            {t('Holidays')}
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
           </>
         )}
@@ -96,11 +99,11 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
       {open && (
         <div
           role="listbox"
-          aria-label="Holiday country"
+          aria-label={t('Holiday country')}
           className="absolute right-0 top-11 z-30 w-64 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-150"
         >
           <p className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-            Public holidays
+            {t('Public holidays')}
           </p>
           <div className="max-h-64 overflow-y-auto">
             {countries.map((c) => (

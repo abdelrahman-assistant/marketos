@@ -4,6 +4,7 @@ import { getPublicContentShare } from '@/lib/actions/content-shares'
 import { getPlatformName } from '@/lib/platform'
 import { getAppUrl } from '@/lib/urls'
 import { ContentShareClient } from '@/components/content-library/ContentShareClient'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface Props {
   params: Promise<{ publicId: string }>
@@ -11,27 +12,29 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { publicId } = await params
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   const data = await getPublicContentShare(publicId)
 
   if (!data) {
-    return { title: 'Content not found' }
+    return { title: t('Content not found') }
   }
 
   const platformName = await getPlatformName()
   const displayName = data.workspace.brand_name || data.workspace.name
-  const title = `${data.content.title || data.content.caption || 'Content'} — ${displayName}`
+  const title = `${data.content.title || data.content.caption || t('Content')} — ${displayName}`
   const url = `${getAppUrl()}/share/content/${publicId}`
 
   return {
     title,
     description: data.content.caption
-      ? `${data.content.caption.slice(0, 160)} — shared with ${platformName}.`
-      : `Marketing content from ${displayName}, created with ${platformName}.`,
+      ? `${data.content.caption.slice(0, 160)} — ${t('shared with')} ${platformName}.`
+      : `${t('Marketing content from')} ${displayName}, ${t('created with')} ${platformName}.`,
     openGraph: {
       title,
       description: data.content.caption
-        ? `${data.content.caption.slice(0, 160)} — shared with ${platformName}.`
-        : `Marketing content from ${displayName}, created with ${platformName}.`,
+        ? `${data.content.caption.slice(0, 160)} — ${t('shared with')} ${platformName}.`
+        : `${t('Marketing content from')} ${displayName}, ${t('created with')} ${platformName}.`,
       url,
       type: 'website',
       siteName: platformName,
@@ -41,8 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description: data.content.caption
-        ? `${data.content.caption.slice(0, 160)} — shared with ${platformName}.`
-        : `Marketing content from ${displayName}, created with ${platformName}.`,
+        ? `${data.content.caption.slice(0, 160)} — ${t('shared with')} ${platformName}.`
+        : `${t('Marketing content from')} ${displayName}, ${t('created with')} ${platformName}.`,
       images: data.content.media_urls?.[0] ? [data.content.media_urls[0]] : undefined,
     },
     alternates: { canonical: url },
@@ -51,6 +54,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicContentPage({ params }: Props) {
   const { publicId } = await params
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   const [data, platformName] = await Promise.all([
     getPublicContentShare(publicId),
     getPlatformName(),
@@ -63,7 +68,7 @@ export default async function PublicContentPage({ params }: Props) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CreativeWork',
-    headline: data.content.title || data.content.caption || 'Marketing content',
+    headline: data.content.title || data.content.caption || t('Marketing content'),
     publisher: { '@type': 'Organization', name: platformName, url: getAppUrl() },
     url: canonicalUrl,
   }

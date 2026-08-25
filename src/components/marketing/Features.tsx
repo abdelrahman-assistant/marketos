@@ -29,21 +29,22 @@ function PreviewShell({ children }: { children: React.ReactNode }) {
 }
 
 function StrategyPreview() {
+  const { t } = useI18n()
   return (
     <div className="w-full">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="flex items-center gap-1 rounded-full bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[8px] font-semibold text-[var(--color-primary)]">
-          🎯 Brand Playbook
+          {t('🎯 Brand Playbook')}
         </span>
-        <StatusPill label="Live" tone="published" />
+        <StatusPill label={t('Live')} tone="published" />
       </div>
       <div className="h-1.5 w-3/4 rounded-[2px] bg-[var(--color-text-primary)]/70" />
       <div className="mt-1 h-1.5 w-full rounded-[2px] bg-[var(--color-border)]" />
       <div className="mt-1 h-1.5 w-5/6 rounded-[2px] bg-[var(--color-border)]" />
       <div className="mt-2 flex flex-wrap gap-1">
-        {['Audience', 'Pillars', 'Goals'].map((t) => (
-          <span key={t} className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[7px] text-[var(--color-text-muted)]">
-            {t}
+        {['Audience', 'Pillars', 'Goals'].map((label) => (
+          <span key={label} className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[7px] text-[var(--color-text-muted)]">
+            {t(label)}
           </span>
         ))}
       </div>
@@ -52,6 +53,7 @@ function StrategyPreview() {
 }
 
 function PlanningPreview() {
+  const { t } = useI18n()
   return (
     <div className="grid w-full grid-cols-2 gap-1.5">
       {[
@@ -62,8 +64,8 @@ function PlanningPreview() {
       ].map((c) => (
         <div key={c.label} className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-[8px] font-semibold text-[var(--color-text-secondary)]">{c.label}</span>
-            <StatusPill label={c.pill} tone={c.pill === 'Done' ? 'published' : 'scheduled'} />
+            <span className="text-[8px] font-semibold text-[var(--color-text-secondary)]">{t(c.label)}</span>
+            <StatusPill label={t(c.pill)} tone={c.pill === 'Done' ? 'published' : 'scheduled'} />
           </div>
           <div className="h-1 rounded-[2px] bg-[var(--color-surface-hover)]" />
           <div className="mt-0.5 h-1 w-2/3 rounded-[2px] bg-[var(--color-surface-hover)]" />
@@ -74,24 +76,25 @@ function PlanningPreview() {
 }
 
 function StudioPreview() {
+  const { t } = useI18n()
   return (
     <div className="w-full">
       <div className="mb-1.5 flex items-center gap-1.5">
         <PlatformDot platform="instagram" />
-        <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">Caption · Reel</span>
+        <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{t('Caption · Reel')}</span>
       </div>
       <div className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2">
         <p className="text-[8px] leading-relaxed text-[var(--color-text-muted)]">
-          The drop you have been waiting for is finally here 🖤
+          {t('The drop you have been waiting for is finally here 🖤')}
         </p>
       </div>
       <div className="mt-1.5 flex items-center gap-1.5">
         <span className="flex items-center gap-1 rounded-full bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[7px] font-medium text-[var(--color-primary)]">
-          <Sparkles className="h-2 w-2" /> Improve
+          <Sparkles className="h-2 w-2" /> {t('Improve')}
         </span>
-        <span className="rounded-full border border-[var(--color-border)] px-1.5 py-0.5 text-[7px] text-[var(--color-text-muted)]">#launch</span>
+        <span className="rounded-full border border-[var(--color-border)] px-1.5 py-0.5 text-[7px] text-[var(--color-text-muted)]">{t('#launch')}</span>
         <span className="ml-auto flex items-center gap-1 rounded-full bg-[var(--color-primary)]/90 px-1.5 py-0.5 text-[7px] font-medium text-white">
-          <CheckCircle2 className="h-2 w-2" /> Review
+          <CheckCircle2 className="h-2 w-2" /> {t('Review')}
         </span>
       </div>
     </div>
@@ -99,6 +102,7 @@ function StudioPreview() {
 }
 
 function CalendarPreview() {
+  const { t } = useI18n()
   return (
     <div className="w-full">
       <div className="grid grid-cols-7 gap-0.5">
@@ -122,6 +126,7 @@ function CalendarPreview() {
 }
 
 function MediaPreview() {
+  const { t } = useI18n()
   return (
     <div className="grid w-full grid-cols-4 gap-1">
       {['bg-[var(--color-primary-light)]', 'bg-[var(--color-accent)]/20', 'bg-[var(--color-surface-hover)]', 'bg-[var(--color-primary)]/20'].map((t, i) => (
@@ -136,6 +141,7 @@ function MediaPreview() {
 }
 
 function WorkspacePreview() {
+  const { t } = useI18n()
   return (
     <div className="grid w-full grid-cols-3 gap-1.5">
       {[
@@ -156,6 +162,7 @@ function WorkspacePreview() {
 }
 
 function SchedulingPreview() {
+  const { t } = useI18n()
   return (
     <div className="w-full space-y-1">
       {[
@@ -165,10 +172,10 @@ function SchedulingPreview() {
       ].map((row) => (
         <div key={row.label} className="flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1">
           <Clock className="h-2.5 w-2.5 shrink-0 text-[var(--color-text-muted)]" />
-          <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{row.label}</span>
+          <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{t(row.label)}</span>
           <span className="ml-auto flex items-center gap-1">
             <PlatformDot platform={row.p} />
-            <StatusPill label={row.tone} tone={row.tone} />
+            <StatusPill label={t(row.tone)} tone={row.tone} />
           </span>
         </div>
       ))}
@@ -177,6 +184,7 @@ function SchedulingPreview() {
 }
 
 function TeamPreview() {
+  const { t } = useI18n()
   return (
     <div className="flex w-full items-start justify-between gap-2">
       <div className="flex -space-x-1.5">
@@ -192,19 +200,20 @@ function TeamPreview() {
       <div className="flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5">
         <div className="flex items-center gap-1">
           <MessageSquare className="h-2 w-2 text-[var(--color-accent)]" />
-          <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">Sara · Editor</span>
+          <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{t('Sara · Editor')}</span>
         </div>
-        <p className="mt-0.5 text-[7px] leading-snug text-[var(--color-text-muted)]">Approved the new campaign 👌</p>
+        <p className="mt-0.5 text-[7px] leading-snug text-[var(--color-text-muted)]">{t('Approved the new campaign 👌')}</p>
       </div>
     </div>
   )
 }
 
 function AiPreview() {
+  const { t } = useI18n()
   return (
     <div className="w-full space-y-1">
       <div className="ml-auto w-2/3 rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-2 py-1 text-[7px] font-medium text-white">
-        Write 3 hooks for the launch
+        {t('Write 3 hooks for the launch')}
       </div>
       <div className="flex w-4/5 items-start gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5">
         <Sparkles className="mt-0.5 h-2.5 w-2.5 shrink-0 text-[var(--color-primary)]" />
@@ -212,7 +221,7 @@ function AiPreview() {
           <div className="h-1 w-full rounded-[2px] bg-[var(--color-border)]" />
           <div className="h-1 w-4/5 rounded-[2px] bg-[var(--color-border)]" />
           <span className="mt-1 inline-flex rounded-full bg-[var(--color-primary-light)] px-1.5 py-0.5 text-[7px] font-medium text-[var(--color-primary)]">
-            Insert
+            {t('Insert')}
           </span>
         </div>
       </div>
@@ -221,6 +230,7 @@ function AiPreview() {
 }
 
 function SettingsPreview() {
+  const { t } = useI18n()
   return (
     <div className="w-full space-y-1">
       {[
@@ -229,7 +239,7 @@ function SettingsPreview() {
         { label: 'Team approvals', on: true },
       ].map((row) => (
         <div key={row.label} className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1">
-          <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{row.label}</span>
+          <span className="text-[8px] font-medium text-[var(--color-text-secondary)]">{t(row.label)}</span>
           <span
             className={`relative h-2.5 w-4.5 rounded-full transition-colors ${row.on ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-surface-hover)]'}`}
           >

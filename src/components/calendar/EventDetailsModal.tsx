@@ -11,6 +11,8 @@ import { EVENT_NAVIGATION, EVENT_TYPE_CONFIG } from '@/lib/calendar/types'
 import type { CalendarEvent } from '@/lib/calendar/types'
 import { isPastDate } from '@/lib/calendar/validation'
 import { useToast } from '@/components/ui/Toast'
+import { useI18n } from '@/components/I18nProvider'
+
 
 function formatDateTime(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -40,6 +42,7 @@ function toDateInput(d: Date): string {
 }
 
 export function EventDetailsModal({ event, workspaceId, onClose, onMove }: EventDetailsModalProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
   const [moveOpen, setMoveOpen] = useState(false)
@@ -62,20 +65,20 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
     if (Number.isNaN(target.getTime())) return
     const iso = target.toISOString()
     if (isSameIsoDay(iso, event.startDate)) {
-      toast('error', 'Choose a different date')
+      toast('error', t('Choose a different date'))
       return
     }
     if (isPastDate(iso)) {
-      toast('error', "Can't move events to past dates")
+      toast('error', t("Can't move events to past dates"))
       return
     }
     setMoving(true)
     try {
       await onMove(event, iso)
-      toast('success', 'Event moved')
+      toast('success', t('Event moved'))
       onClose()
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to move event')
+      toast('error', err instanceof Error ? err.message : t('Failed to move event'))
     } finally {
       setMoving(false)
     }
@@ -112,7 +115,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`${config.label} details`}
+        aria-label={`${t(config.label)} details`}
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-lg overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl animate-in fade-in-0 zoom-in-95 duration-150"
       >
@@ -135,7 +138,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
               }}
             >
               <Icon className="h-3.5 w-3.5" />
-              {config.label}
+              {t(config.label)}
             </span>
 
             {platforms && (
@@ -149,7 +152,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
 
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('Close')}
             className="cursor-pointer p-1.5 rounded-full text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
           >
             <X className="h-4 w-4" />
@@ -165,7 +168,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
             <div className="flex items-center justify-between py-1 border-b border-[var(--color-border)]/50 last:border-b-0">
               <span className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
                 <Clock className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-                Start Date & Time
+                {t('Start Date & Time')}
               </span>
               <span className="text-xs font-semibold text-[var(--color-text-primary)] tabular-nums">
                 {formatDateTime(event.startDate)}
@@ -176,7 +179,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
               <div className="flex items-center justify-between py-1 border-b border-[var(--color-border)]/50 last:border-b-0">
                 <span className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
                   <Clock className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                  End Date
+                  {t('End Date')}
                 </span>
                 <span className="text-xs font-semibold text-[var(--color-text-primary)] tabular-nums">
                   {formatDateTime(event.endDate)}
@@ -200,7 +203,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
                           : '#94a3b8',
                     }}
                   />
-                  Status
+                  {t('Status')}
                 </span>
                 <span
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize"
@@ -223,7 +226,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
                         : '#94a3b8',
                   }}
                 >
-                  {event.status.replace(/_/g, ' ')}
+                  {t(event.status.replace(/_/g, ' '))}
                 </span>
               </div>
             )}
@@ -232,7 +235,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
               <div className="flex items-center justify-between py-1 border-b border-[var(--color-border)]/50 last:border-b-0">
                 <span className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
                   <User className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                  Assignee
+                  {t('Assignee')}
                 </span>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-primary)]">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-primary)]/20 text-[10px] font-bold text-[var(--color-primary)]">
@@ -247,7 +250,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
               <div className="flex items-center justify-between py-1">
                 <span className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)]">
                   <Table2 className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                  Source Type
+                  {t('Source Type')}
                 </span>
                 <span className="text-xs font-semibold capitalize text-[var(--color-text-primary)]">
                   {event.sourceTable.replace(/_/g, ' ')}
@@ -259,7 +262,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
           {event.description && (
             <div className="mt-4 rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface)] p-3 text-xs leading-relaxed text-[var(--color-text-secondary)]">
               <p className="font-semibold text-[var(--color-text-primary)] mb-1 text-[11px] uppercase tracking-wider">
-                Description
+                {t('Description')}
               </p>
               <p className="whitespace-pre-line">{event.description}</p>
             </div>
@@ -272,11 +275,11 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
               type="date"
               value={moveDate}
               onChange={(e) => setMoveDate(e.target.value)}
-              aria-label="Move to date"
+              aria-label={t('Move to date')}
               className="h-9 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-primary)] transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             />
             <Button size="sm" variant="primary" onClick={handleMove} loading={moving}>
-              Move
+              {t('Move')}
             </Button>
           </div>
         )}
@@ -284,7 +287,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
         <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 rounded-b-[var(--radius-xl)]">
           <div className="flex items-center gap-2">
             <Button variant="secondary" onClick={onClose} className="h-9 px-4 text-xs font-medium">
-              Close
+              {t('Close')}
             </Button>
             {canMove && (
               <Button
@@ -292,14 +295,14 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
                 onClick={() => setMoveOpen((v) => !v)}
                 className="h-9 px-4 text-xs font-medium"
               >
-                {moveOpen ? 'Cancel move' : 'Move to…'}
+                {moveOpen ? t('Cancel move') : t('Move to…')}
               </Button>
             )}
           </div>
 
           {canNavigate && (
             <Button variant="primary" onClick={openSource} className="h-9 px-4 text-xs font-medium">
-              Open {config.label}
+               {t('Open')} {t(config.label)}
               <ExternalLink className="h-3.5 w-3.5 ml-1" />
             </Button>
           )}
@@ -307,7 +310,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
           {!canNavigate && (
             <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
               <CalendarDays className="h-3.5 w-3.5" />
-              Informational Event
+              {t('Informational Event')}
             </span>
           )}
         </div>

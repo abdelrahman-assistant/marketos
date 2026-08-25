@@ -33,6 +33,8 @@ import {
   type CalendarEvent, type CalendarEventType,
 } from '@/lib/calendar/types'
 import { formatTime, isSameDay } from '@/lib/calendar-utils'
+import { useI18n } from '@/components/I18nProvider'
+
 
 type ViewType = 'month' | 'week' | 'day'
 
@@ -158,6 +160,7 @@ function ControlSection({
 }
 
 export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) {
+  const { t } = useI18n()
   const calendarRef = useRef<FullCalendar>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const [events, setEvents] = useState<CalendarEvent[]>([])
@@ -379,8 +382,8 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     const evt = arg.event.extendedProps?.calendarEvent
     if (!evt) return
     const label = evt.allDay
-      ? `${EVENT_TYPE_CONFIG[evt.type]?.label || 'Event'}: ${evt.title}`
-      : `${EVENT_TYPE_CONFIG[evt.type]?.label || 'Event'}: ${evt.title} · ${formatTime(evt.startDate)}`
+      ? `${t(EVENT_TYPE_CONFIG[evt.type]?.label || 'Event')}: ${evt.title}`
+      : `${t(EVENT_TYPE_CONFIG[evt.type]?.label || 'Event')}: ${evt.title} · ${formatTime(evt.startDate)}`
     arg.el.setAttribute('aria-label', label)
 
     const show = () => {
@@ -464,7 +467,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     const readOnly = evt.type === 'holiday' || evt.type === 'campaign' || evt.type === 'strategy'
     if (readOnly) {
       arg.revert()
-      toast('error', 'This event cannot be moved')
+      toast('error', t('This event cannot be moved'))
       return
     }
 
@@ -474,7 +477,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
       arg.revert()
       arg.event.el.classList.add('fc-event-shake')
       window.setTimeout(() => arg.event.el.classList.remove('fc-event-shake'), 500)
-      toast('error', "Can't move events to past dates")
+      toast('error', t("Can't move events to past dates"))
       return
     }
 
@@ -482,14 +485,14 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
 
     try {
       await persistMove(evt, updated)
-      toast('success', 'Event moved')
+      toast('success', t('Event moved'))
     } catch {
       arg.revert()
       setEvents((prev) =>
         prev.map((e) => (e.id === evt.id ? { ...e, startDate: previous || e.startDate } : e)),
       )
-      toast('error', "Couldn't reschedule. Undo to restore", {
-        label: 'Undo',
+      toast('error', t("Couldn't reschedule. Undo to restore"), {
+        label: t('Undo'),
         onClick: () => fetchEvents(currentRange.start, currentRange.end, country),
       })
     }
@@ -504,7 +507,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     if (!evt || !newEnd) return
     if (evt.type !== 'meeting' && evt.type !== 'custom') {
       arg.revert()
-      toast('error', 'Only meetings and custom events can be resized')
+      toast('error', t('Only meetings and custom events can be resized'))
       return
     }
     const previous = evt.endDate
@@ -512,7 +515,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, endDate: updated } : e)))
     try {
       await updateCalendarEvent(evt.sourceId!, { endDate: updated })
-      toast('success', 'Event resized')
+      toast('success', t('Event resized'))
     } catch (err) {
       arg.revert()
       setEvents((prev) => prev.map((e) => (e.id === evt.id ? { ...e, endDate: previous } : e)))
@@ -587,7 +590,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
             fetchEvents(currentRange.start, currentRange.end, country)
           }}
         >
-          Retry
+          {t('Retry')}
         </Button>
       </div>
     )
@@ -604,18 +607,18 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
             onClick={() => setQuickCreate(new Date())}
           >
             <Plus className="h-4 w-4" />
-            Create Event
+            {t('Create Event')}
           </Button>
 
-          <ControlSection label="Event types">
+          <ControlSection label={t('Event types')}>
             <EventTypeFilter value={visibleTypes} onChange={setVisibleTypes} counts={typeCounts} />
           </ControlSection>
 
-          <ControlSection label="Holidays">
+          <ControlSection label={t('Holidays')}>
             <HolidaySelector country={country} onChange={setCountry} />
           </ControlSection>
 
-          <ControlSection label="Legend">
+          <ControlSection label={t('Legend')}>
             <ul className="space-y-1">
               {CALENDAR_EVENT_TYPES.map((type) => {
                 const config = EVENT_TYPE_CONFIG[type]
@@ -659,7 +662,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={goPrev}
-                  aria-label="Previous"
+                  aria-label={t('Previous')}
                   className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -677,14 +680,14 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                           setSearchQuery('')
                         }
                       }}
-                      placeholder="Search events…"
-                      aria-label="Search events"
+                      placeholder={t('Search events…')}
+                      aria-label={t('Search events')}
                       className="h-full min-w-0 flex-1 bg-transparent text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery('')}
-                        aria-label="Clear search"
+                        aria-label={t('Clear search')}
                         className="cursor-pointer text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -694,7 +697,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 ) : (
                   <button
                     onClick={() => setSearchOpen(true)}
-                    aria-label="Search events"
+                    aria-label={t('Search events')}
                     className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
                   >
                     <Search className="h-4 w-4" />
@@ -702,15 +705,15 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 )}
                 <button
                   onClick={goToday}
-                  aria-label="Go to today"
+                  aria-label={t('Go to today')}
                   className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
                 >
                   <CalendarDays className="h-3.5 w-3.5" />
-                  Today
+                  {t('Today')}
                 </button>
                 <button
                   onClick={goNext}
-                  aria-label="Next"
+                  aria-label={t('Next')}
                   className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -742,14 +745,14 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 <CalendarDays className="h-5 w-5 text-[var(--color-primary)]" />
               </div>
               <h3 className="mb-1 text-base font-semibold text-[var(--color-text-primary)]">
-                Nothing planned yet
+                {t('Nothing planned yet')}
               </h3>
               <p className="mb-3 max-w-sm text-sm text-[var(--color-text-muted)]">
-                Click any day to plan your first post or task
+                {t('Click any day to plan your first post or task')}
               </p>
               <Button className="h-9 px-5" onClick={() => setQuickCreate(new Date())}>
                 <Plus className="h-4 w-4" />
-                Plan something
+                {t('Plan something')}
               </Button>
             </div>
           )}
@@ -758,11 +761,11 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
             <>
               <div className="mb-3 flex shrink-0 items-center justify-between">
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  {dayEvents.length} event{dayEvents.length === 1 ? '' : 's'} planned
+                  {dayEvents.length} {t('event')}{dayEvents.length === 1 ? '' : 's'} {t('planned')}
                 </p>
                 <Button variant="secondary" onClick={() => setQuickCreate(viewDate)}>
                   <Plus className="h-4 w-4" />
-                  Add event
+                  {t('Add event')}
                 </Button>
               </div>
 
@@ -840,7 +843,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                       className="flex flex-col items-center justify-center py-12 px-6 text-center border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-sm text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] transition-colors cursor-pointer"
                     >
                       <Plus className="h-6 w-6 mb-2" />
-                      Nothing planned — click to plan something
+                      {t('Nothing planned — click to plan something')}
                     </button>
                   )}
                 </div>
@@ -885,7 +888,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 firstDay={0}
                 locale="en"
                 dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
-                noEventsText="Nothing planned"
+                      noEventsText={t('Nothing planned')}
               />
 
               {view === 'week' && showEarlierHint && (
@@ -894,7 +897,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                   className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-3 py-1 text-[11px] font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-md)] backdrop-blur-sm transition-colors hover:text-[var(--color-primary)]"
                 >
                   <ArrowUp className="h-3 w-3" />
-                  Earlier
+                  {t('Earlier')}
                 </button>
               )}
 

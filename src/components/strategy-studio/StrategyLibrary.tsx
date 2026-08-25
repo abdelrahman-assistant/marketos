@@ -21,6 +21,8 @@ import { wsPath, wsStrategyPath } from '@/lib/workspace-paths'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import { BrandLogoUploader } from './StrategyMetaSidebar'
 import type { Strategy, StrategyTemplate } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const statusPill: Record<string, string> = {
   draft: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
@@ -78,6 +80,7 @@ interface StrategyLibraryProps {
 }
 
 export function StrategyLibrary({ workspaceId, initialStrategies, initialError = null }: StrategyLibraryProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
   const [strategies, setStrategies] = useState<Strategy[]>(initialStrategies)
@@ -116,7 +119,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     try {
       setTemplates(await listTemplatesSummary(workspaceId))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to load templates')
+      toast('error', err instanceof Error ? err.message : t('Failed to load templates'))
     } finally {
       setTemplatesLoading(false)
     }
@@ -147,18 +150,18 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
   }, [templates, templateCategory])
 
   const createFromTemplate = useCallback(
-    async (t: StrategyTemplate) => {
+    async (tpl: StrategyTemplate) => {
       setCreating(true)
       try {
-        const strategy = await createStrategyFromTemplate(workspaceId, t.id)
-        toast('success', `Created strategy from template "${t.name}"`)
+        const strategy = await createStrategyFromTemplate(workspaceId, tpl.id)
+        toast('success', t('Created strategy from template "{name}"', { name: tpl.name }))
         router.push(wsStrategyPath(workspaceId, strategy.id))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to create strategy')
+        toast('error', err instanceof Error ? err.message : t('Failed to create strategy'))
         setCreating(false)
       }
     },
-    [workspaceId, router, toast],
+    [workspaceId, router, toast, t],
   )
 
   const handleCreate = useCallback(async () => {
@@ -168,33 +171,33 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         title: newName.trim() || 'Untitled strategy',
         logo_url: newLogo,
       })
-      toast('success', 'Strategy created')
+      toast('success', t('Strategy created'))
       router.push(wsStrategyPath(workspaceId, strategy.id))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create strategy')
+      toast('error', err instanceof Error ? err.message : t('Failed to create strategy'))
       setCreating(false)
     }
-  }, [workspaceId, newName, newLogo, router, toast])
+  }, [workspaceId, newName, newLogo, router, toast, t])
 
   const handleImport = useCallback(async () => {
     if (!parsedDoc && !importText.trim()) {
-      toast('error', 'Paste content or upload a file first')
+      toast('error', t('Paste content or upload a file first'))
       return
     }
     setCreating(true)
     try {
       const strategy = await createStrategy(workspaceId, {
-        title: importName.trim() || 'Imported document',
+        title: importName.trim() || t('Imported document'),
         logo_url: newLogo,
         content: parsedDoc ?? {
           type: 'doc',
           content: [{ type: 'paragraph', content: [{ type: 'text', text: importText.trim() }] }],
         },
       })
-      toast('success', 'Document imported')
+      toast('success', t('Document imported'))
       router.push(wsStrategyPath(workspaceId, strategy.id))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Import failed')
+      toast('error', err instanceof Error ? err.message : t('Import failed'))
       setCreating(false)
     }
   }, [workspaceId, parsedDoc, importText, importName, newLogo, router, toast])
@@ -231,9 +234,9 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
       try {
         await archiveStrategy(id)
         applyStatus(id, 'archived')
-        toast('success', 'Strategy archived')
+        toast('success', t('Strategy archived'))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Archive failed')
+        toast('error', err instanceof Error ? err.message : t('Archive failed'))
       }
     },
     [applyStatus, toast],
@@ -244,9 +247,9 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
       try {
         await restoreStrategy(id)
         applyStatus(id, 'draft')
-        toast('success', 'Strategy restored')
+        toast('success', t('Strategy restored'))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Restore failed')
+        toast('error', err instanceof Error ? err.message : t('Restore failed'))
       }
     },
     [applyStatus, toast],
@@ -259,9 +262,9 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
       await deleteStrategy(deleteFor.id)
       setStrategies((prev) => prev.filter((s) => s.id !== deleteFor.id))
       setDeleteFor(null)
-      toast('success', 'Strategy removed')
+      toast('success', t('Strategy removed'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Delete failed')
+      toast('error', err instanceof Error ? err.message : t('Delete failed'))
     } finally {
       setDeleting(false)
     }
@@ -277,10 +280,10 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
             listStrategies(workspaceId).then((data) => {
               setStrategies(data)
               setError(null)
-            }).catch((err) => setError(err instanceof Error ? err.message : 'Failed to load strategies'))
+            }              ).catch((err) => setError(err instanceof Error ? err.message : t('Failed to load strategies')))
           }}
         >
-          Retry
+          {t('Retry')}
         </Button>
       </div>
     )
@@ -292,17 +295,17 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     <div className="pb-24">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">My Strategies</h1>
-          <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">Marketing and content plans for your brand — written and shared from one place.</p>
+          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('My Strategies')}</h1>
+          <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">{t('Marketing and content plans for your brand — written and shared from one place.')}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" className="h-10" onClick={() => router.push(wsPath(workspaceId, 'strategy/templates'))}>
             <LayoutTemplate className="h-4 w-4" />
-            Templates
+            {t('Templates')}
           </Button>
           <Button variant="primary" className="h-10" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            New strategy
+            {t('New strategy')}
           </Button>
         </div>
       </div>
@@ -313,7 +316,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search strategies…"
+            placeholder={t('Search strategies…')}
             className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
           />
         </div>
@@ -323,9 +326,9 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
           onOpenChange={setFilterOpen}
           value={filter}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'draft', label: 'Draft' },
-            { value: 'archived', label: 'Archived' },
+            { value: 'all', label: t('All') },
+            { value: 'draft', label: t('Draft') },
+            { value: 'archived', label: t('Archived') },
           ]}
           onSelect={(v) => setFilter(v as FilterStatus)}
         />
@@ -335,9 +338,9 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
           onOpenChange={setSortOpen}
           value={sort}
           options={[
-            { value: 'updated', label: 'Last edited', icon: ArrowUpDown },
-            { value: 'name', label: 'Name', icon: ArrowDown },
-            { value: 'created', label: 'Created', icon: ArrowUp },
+            { value: 'updated', label: t('Last edited'), icon: ArrowUpDown },
+            { value: 'name', label: t('Name'), icon: ArrowDown },
+            { value: 'created', label: t('Created'), icon: ArrowUp },
           ]}
           onSelect={(v) => setSort(v as SortKey)}
         />
@@ -348,30 +351,30 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
           <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-[var(--radius-xl)] bg-gradient-to-br from-[var(--color-primary)]/10 to-[var(--color-primary)]/25">
             <Target className="h-12 w-12 text-[var(--color-primary)]" />
           </div>
-          <h3 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Start your first strategy</h3>
+          <h3 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">{t('Start your first strategy')}</h3>
           <p className="mb-7 text-sm text-[var(--color-text-muted)] max-w-sm">
-            Begin from a ready template, a blank page, or import an existing document.
+            {t('Begin from a ready template, a blank page, or import an existing document.')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button variant="primary" className="h-11 px-5" onClick={() => setCreateOpen(true)}>
               <FilePlus2 className="h-4 w-4" />
-              Blank strategy
+              {t('Blank strategy')}
             </Button>
             <Button variant="secondary" className="h-11 px-5" onClick={() => router.push(wsPath(workspaceId, 'strategy/templates'))}>
               <LayoutTemplate className="h-4 w-4" />
-              Pick a template
+              {t('Pick a template')}
             </Button>
             <Button variant="secondary" className="h-11 px-5" onClick={() => setCreateOpen(true)}>
               <Upload className="h-4 w-4" />
-              Import document
+              {t('Import document')}
             </Button>
           </div>
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
           <Search className="mb-4 h-8 w-8 text-[var(--color-text-muted)]" />
-          <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">No results found</h3>
-          <p className="text-sm text-[var(--color-text-muted)]">Try a different search term or filter.</p>
+          <h3 className="text-lg font-semibold text-[var(--color-text-primary)] mb-2">{t('No results found')}</h3>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('Try a different search term or filter.')}</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -397,8 +400,8 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                       setDeleteFor(s)
                     }}
                     className="relative z-10 cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)] group-hover:opacity-100"
-                    aria-label="Remove strategy"
-                    title="Remove strategy"
+                    aria-label={t('Remove strategy')}
+                    title={t('Remove strategy')}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -408,20 +411,20 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                       setMenuFor(menuFor === s.id ? null : s.id)
                     }}
                     className="relative z-10 cursor-pointer rounded-[var(--radius-sm)] p-1.5 text-[var(--color-text-muted)] opacity-0 transition-opacity hover:bg-[var(--color-surface-secondary)] group-hover:opacity-100"
-                    aria-label="Strategy menu"
+                    aria-label={t('Strategy menu')}
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              <h3 className="mb-1 truncate text-[15px] font-semibold text-[var(--color-text-primary)]">
-                {s.title || 'Untitled strategy'}
+                <h3 className="mb-1 truncate text-[15px] font-semibold text-[var(--color-text-primary)]">
+                {s.title || t('Untitled strategy')}
               </h3>
 
               <div className="mb-2.5 flex items-center gap-2">
-                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill[s.status] || statusPill.draft}`}>
-                  {statusLabel[s.status] || s.status}
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPill[s.status] || statusPill.draft}`}>
+                  {t(statusLabel[s.status] || s.status)}
                 </span>
                 {s.brand_name && (
                   <span className="truncate text-xs text-[var(--color-text-muted)]">{s.brand_name}</span>
@@ -429,12 +432,12 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
               </div>
 
               <p className="mb-4 line-clamp-2 min-h-[2.5rem] text-[13px] leading-relaxed text-[var(--color-text-secondary)]">
-                {extractPreview(s.content) || 'No content yet — open the studio to start writing.'}
+                {extractPreview(s.content) || t('No content yet — open the studio to start writing.')}
               </p>
 
               <div className="mt-auto flex items-center gap-1.5 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-text-muted)]">
                 <CalendarDays className="h-3.5 w-3.5" />
-                Last edited {timeAgo(s.updated_at)}
+                {t('Last edited')} {timeAgo(s.updated_at)}
               </div>
 
               {menuFor === s.id && (
@@ -444,14 +447,14 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                 >
                   {s.status === 'archived' && (
                     <MenuAction
-                      label="Restore"
+                      label={t('Restore')}
                       icon={CheckCircle}
                       onClick={() => handleRestore(s.id)}
                     />
                   )}
                   {s.status !== 'archived' && (
                     <MenuAction
-                      label="Archive"
+                      label={t('Archive')}
                       icon={FileText}
                       danger
                       onClick={() => handleArchive(s.id)}
@@ -468,7 +471,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         <div className="fixed bottom-6 right-6 z-30">
           <Button variant="primary" className="h-12 rounded-full px-6 shadow-lg" onClick={() => setCreateOpen(true)}>
             <Plus className="h-5 w-5" />
-            New strategy
+            {t('New strategy')}
           </Button>
         </div>
       )}
@@ -481,7 +484,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
             className="relative w-full max-w-2xl rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]"
           >
             <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">New strategy</h3>
+              <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('New strategy')}</h3>
               <button
                 onClick={() => {
                   setCreateOpen(false)
@@ -490,7 +493,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                   setImportName('')
                 }}
                 className="cursor-pointer p-2 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] transition-colors"
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -498,9 +501,9 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
 
             <div className="mb-5 flex gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-1">
               {([
-                { id: 'blank', label: 'Blank page', icon: FilePlus2 },
-                { id: 'template', label: 'Pick a template', icon: LayoutTemplate },
-                { id: 'import', label: 'Import document', icon: Upload },
+                { id: 'blank', label: t('Blank page'), icon: FilePlus2 },
+                { id: 'template', label: t('Pick a template'), icon: LayoutTemplate },
+                { id: 'import', label: t('Import document'), icon: Upload },
               ] as const).map((tab) => {
                 const Icon = tab.icon
                 const active = (createTab === tab.id)
@@ -524,26 +527,26 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
 
             {createTab === 'blank' && (
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">Strategy name</label>
+                <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">{t('Strategy name')}</label>
                 <input
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleCreate()
                   }}
-                  placeholder="e.g. Q3 growth strategy"
+                  placeholder={t('e.g. Q3 growth strategy')}
                   autoFocus
                   className="mb-4 h-12 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
                 />
 
-                <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">Brand logo</label>
+                <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">{t('Brand logo')}</label>
                 <div className="mb-5">
                   <BrandLogoUploader value={newLogo} onChange={setNewLogo} />
                 </div>
 
                 <Button variant="primary" className="w-full h-11" loading={creating} onClick={handleCreate}>
                   <Plus className="h-4 w-4" />
-                  Create strategy
+                  {t('Create strategy')}
                 </Button>
               </div>
             )}
@@ -553,7 +556,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                 {templatesLoading ? (
                   <div className="flex items-center justify-center py-12 text-sm text-[var(--color-text-muted)]">
                     <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                    Loading templates…
+                    {t('Loading templates…')}
                   </div>
                 ) : (
                   <>
@@ -566,7 +569,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                             : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
                         }`}
                       >
-                        All
+                        {t('All')}
                       </button>
                       {Object.keys(TEMPLATE_CATEGORY_LABELS).map((c) => (
                         <button
@@ -578,24 +581,24 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                               : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
                           }`}
                         >
-                          {TEMPLATE_CATEGORY_LABELS[c]}
+                          {t(TEMPLATE_CATEGORY_LABELS[c])}
                         </button>
                       ))}
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">
-                      {filteredTemplates.map((t) => (
+                      {filteredTemplates.map((tpl) => (
                         <button
-                          key={t.id}
-                          onClick={() => createFromTemplate(t)}
+                          key={tpl.id}
+                          onClick={() => createFromTemplate(tpl)}
                           disabled={creating}
                           className="group flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] p-3.5 text-left transition-all hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-surface-secondary)] disabled:opacity-60"
                         >
-                          <span className="text-2xl">{t.emoji}</span>
+                          <span className="text-2xl">{tpl.emoji}</span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)]">{t.name}</span>
-                            <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)]">{t.description}</span>
+                            <span className="block truncate text-[13px] font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)]">{tpl.name}</span>
+                            <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)]">{tpl.description}</span>
                             <span className="mt-1.5 block text-[10px] font-medium uppercase tracking-wider text-[var(--color-primary)]">
-                              {TEMPLATE_CATEGORY_LABELS[t.category] || t.category}
+                              {t(TEMPLATE_CATEGORY_LABELS[tpl.category] || tpl.category)}
                             </span>
                           </span>
                         </button>
@@ -613,8 +616,8 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                   className="flex cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed border-[var(--color-border)] px-4 py-8 text-center hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
                 >
                   <Upload className="mb-2 h-6 w-6 text-[var(--color-text-muted)]" />
-                  <p className="text-sm font-medium text-[var(--color-text-primary)]">Upload a file (.md, .txt or .html)</p>
-                  <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">Supports Markdown and Word documents exported as HTML</p>
+                  <p className="text-sm font-medium text-[var(--color-text-primary)]">{t('Upload a file (.md, .txt or .html)')}</p>
+                  <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{t('Supports Markdown and Word documents exported as HTML')}</p>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -630,7 +633,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                 {importText && <DocConverter text={importText} format={importFormat} onDoc={handleConverted} />}
 
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">Or paste content here</label>
+                  <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">{t('Or paste content here')}</label>
                   <textarea
                     value={importText}
                     onChange={(e) => {
@@ -638,22 +641,22 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
                       setParsedDoc(null)
                     }}
                     rows={6}
-                    placeholder="Paste Markdown or HTML text…"
+                    placeholder={t('Paste Markdown or HTML text…')}
                     className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                   />
                 </div>
 
-                <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">Document name</label>
+                <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">{t('Document name')}</label>
                 <input
                   value={importName}
                   onChange={(e) => setImportName(e.target.value)}
-                  placeholder="Name of the imported strategy"
+                  placeholder={t('Name of the imported strategy')}
                   className="h-11 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                 />
 
                 <Button variant="primary" className="w-full h-11" loading={creating} onClick={handleImport} disabled={!importText.trim()}>
                   <Upload className="h-4 w-4" />
-                  Import and create
+                  {t('Import and create')}
                 </Button>
               </div>
             )}
@@ -666,9 +669,9 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         onClose={() => setDeleteFor(null)}
         onConfirm={handleDelete}
         loading={deleting}
-        title="Remove strategy"
-        message={`This removes "${deleteFor?.title || 'Untitled strategy'}" from My Strategies. The strategy can't be recovered.`}
-        confirmLabel="Remove"
+        title={t('Remove strategy')}
+        message={t('This removes "{title}" from My Strategies. The strategy can\'t be recovered.', { title: deleteFor?.title || t('Untitled strategy') })}
+        confirmLabel={t('Remove')}
       />
     </div>
   )

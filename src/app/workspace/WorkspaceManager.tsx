@@ -23,6 +23,8 @@ import {
   getWorkspaceManagementData, updateWorkspaceSettings,
   type WorkspaceManagementData, type WorkspaceStatus,
 } from '@/lib/actions/workspace'
+import { useI18n } from '@/components/I18nProvider'
+
 
 export interface WorkspaceUser {
   name: string
@@ -72,28 +74,28 @@ const metrics: MetricDef[] = [
   { label: 'Content', icon: FileText, color: 'text-[#A78BFA]' },
 ]
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, t: (s: string, v?: Record<string, string | number>) => string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return t('just now')
+  if (mins < 60) return t('{mins}m ago', { mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return t('{hours}h ago', { hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
+  if (days < 30) return t('{days}d ago', { days })
   const months = Math.floor(days / 30)
-  if (months < 12) return `${months}mo ago`
-  return `${Math.floor(months / 12)}y ago`
+  if (months < 12) return t('{months}mo ago', { months })
+  return t('{years}y ago', { years: Math.floor(months / 12) })
 }
 
-function formatLastUpdated(iso: string): string {
+function formatLastUpdated(iso: string, t: (s: string, v?: Record<string, string | number>) => string): string {
   const date = new Date(iso)
   const now = new Date()
   const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  if (date.toDateString() === now.toDateString()) return `Today, ${time}`
+  if (date.toDateString() === now.toDateString()) return t('Today, {time}', { time })
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`
+  if (date.toDateString() === yesterday.toDateString()) return t('Yesterday, {time}', { time })
   return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
 }
 
@@ -105,12 +107,13 @@ function getGreeting(): string {
 }
 
 function StatusPill({ status }: { status: WorkspaceStatus }) {
+  const { t } = useI18n()
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyles[status]}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {status}
+      {t(status)}
     </span>
   )
 }
@@ -188,6 +191,7 @@ function WorkspaceMenu({
   deleting: boolean
   statusUpdating: boolean
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -223,7 +227,7 @@ function WorkspaceMenu({
         className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] cursor-pointer"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Actions for ${workspace.name}`}
+          aria-label={t('Actions for {name}', { name: workspace.name })}
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -231,12 +235,12 @@ function WorkspaceMenu({
       {open && (
         <div
           role="menu"
-          aria-label={`Actions for ${workspace.name}`}
+        aria-label={t('Actions for {name}', { name: workspace.name })}
           className="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
         >
           <button role="menuitem" onClick={() => { onEdit(); close() }} className={menuItem}>
             <Pencil className="h-4 w-4" />
-            Edit workspace
+            {t('Edit workspace')}
           </button>
 
           <button
@@ -246,7 +250,7 @@ function WorkspaceMenu({
             className={menuItem}
           >
             <Settings className="h-4 w-4" />
-            Change status
+            {t('Change status')}
             <ChevronDown
               className={`ml-auto h-4 w-4 transition-transform duration-200 ${statusOpen ? 'rotate-180' : ''}`}
             />
@@ -281,7 +285,7 @@ function WorkspaceMenu({
                             : 'bg-[var(--color-text-muted)]'
                       }`}
                     />
-                    {option.label}
+                        {t(option.label)}
                     {selected && <Check className="ml-auto h-4 w-4" />}
                   </button>
                 )
@@ -296,7 +300,7 @@ function WorkspaceMenu({
             className={`${menuItem} border-t border-[var(--color-border)] text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)] disabled:opacity-50`}
           >
             <Trash2 className="h-4 w-4" />
-            Delete workspace
+            {t('Delete workspace')}
           </button>
         </div>
       )}
@@ -323,6 +327,7 @@ function WorkspaceCard({
   deleting: boolean
   statusUpdating: boolean
 }) {
+  const { t } = useI18n()
   const category = workspaceCategory(workspace)
 
   return (
@@ -374,15 +379,15 @@ function WorkspaceCard({
                   {value}
                 </span>
               </span>
-              <span className="text-xs text-[var(--color-text-muted)]">{metric.label}</span>
+              <span className="text-xs text-[var(--color-text-muted)]">{t(metric.label)}</span>
             </div>
           )
         })}
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-text-muted)]">
-        <span className="truncate">Last activity {timeAgo(workspace.last_activity)}</span>
-        <span className="shrink-0">{formatLastUpdated(workspace.updated_at)}</span>
+        <span className="truncate">{t('Last activity')} {timeAgo(workspace.last_activity, t)}</span>
+        <span className="shrink-0">{formatLastUpdated(workspace.updated_at, t)}</span>
       </div>
 
       <div className="mt-4 flex justify-end">
@@ -391,7 +396,7 @@ function WorkspaceCard({
           style={{ backgroundColor: 'var(--ws-accent)' }}
           className="px-4 py-2 transition-colors duration-200 group-hover:brightness-110"
         >
-          Open workspace
+          {t('Open workspace')}
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </Button>
       </div>
@@ -414,6 +419,7 @@ function WorkspaceListRow({
   deleting: boolean
   statusUpdating: boolean
 }) {
+  const { t } = useI18n()
   const category = workspaceCategory(workspace)
 
   return (
@@ -450,9 +456,9 @@ function WorkspaceListRow({
             </span>
           )
         })}
-        <span className="hidden text-[var(--color-text-muted)] lg:inline">
-          Last activity {timeAgo(workspace.last_activity)}
-        </span>
+          <span className="hidden text-[var(--color-text-muted)] lg:inline">
+            {t('Last activity')} {timeAgo(workspace.last_activity, t)}
+          </span>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
@@ -461,7 +467,7 @@ function WorkspaceListRow({
           style={{ backgroundColor: 'var(--ws-accent)' }}
           className="px-3.5 py-2 transition-colors duration-200 group-hover:brightness-110"
         >
-          Open
+          {t('Open')}
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
         </Button>
         {workspace.is_owner && (
@@ -480,6 +486,7 @@ function WorkspaceListRow({
 }
 
 function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const mounted = useMounted()
@@ -516,7 +523,7 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/workspace" className="flex items-center gap-2.5" aria-label="PortfolioHub home">
+        <Link href="/workspace" className="flex items-center gap-2.5" aria-label="PortfolioHub">
           <img
             src="/favicon.png"
             alt="PortfolioHub"
@@ -531,16 +538,16 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
           <button
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-            aria-label="Toggle theme"
+            aria-label={t('Toggle theme')}
           >
             {mounted && (resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />)}
           </button>
           {/* FUTURE FEATURE: i18n — wire this button to the locale switcher once translations are added */}
           <button
             className="hidden h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] md:flex"
-            aria-label="Switch to Arabic (coming soon)"
+            aria-label={t('Switch to Arabic (coming soon)')}
           >
-            العربية
+            {t('Arabic')}
           </button>
 
         <div ref={ref} className="relative">
@@ -549,7 +556,7 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
             className="flex items-center gap-2.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-1.5 pl-1.5 pr-3 transition-colors hover:bg-[var(--color-surface-hover)] cursor-pointer"
             aria-haspopup="menu"
             aria-expanded={open}
-            aria-label="Account menu"
+            aria-label={t('Account menu')}
           >
             {user.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -576,7 +583,7 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
           {open && (
             <div
               role="menu"
-              aria-label="Account"
+              aria-label={t('Account')}
               className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
             >
               <div className="border-b border-[var(--color-border)] px-3.5 py-3">
@@ -596,7 +603,7 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
                 className="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
               >
                 <Settings className="h-4 w-4" />
-                Settings
+                {t('Settings')}
               </Link>
               <button
                 role="menuitem"
@@ -604,7 +611,7 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
                 className="flex w-full items-center gap-2 border-t border-[var(--color-border)] px-3.5 py-2.5 text-sm text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/10 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" />
-                Sign out
+                {t('Sign out')}
               </button>
             </div>
           )}
@@ -641,6 +648,7 @@ function WorkspaceToolbar({
   view: ViewMode
   onViewChange: (value: ViewMode) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="relative w-full lg:max-w-xs">
@@ -648,14 +656,14 @@ function WorkspaceToolbar({
         <input
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search workspaces..."
-          aria-label="Search workspaces"
+          placeholder={t('Search workspaces...')}
+          aria-label={t('Search workspaces')}
           className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-9 text-sm text-[var(--color-text-primary)] outline-none transition-colors focus:border-[var(--color-primary)] placeholder:text-[var(--color-text-muted)]"
         />
         {query && (
           <button
             onClick={() => onQueryChange('')}
-            aria-label="Clear search"
+            aria-label={t('Clear search')}
             className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)] cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
@@ -676,7 +684,7 @@ function WorkspaceToolbar({
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
               }`}
             >
-              {filter.label}
+              {t(filter.label)}
             </button>
           ))}
         </div>
@@ -684,18 +692,18 @@ function WorkspaceToolbar({
         <select
           value={sort}
           onChange={(e) => onSortChange(e.target.value as SortMode)}
-          aria-label="Sort workspaces"
+          aria-label={t('Sort workspaces')}
           className="h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-secondary)] outline-none transition-colors focus:border-[var(--color-primary)] cursor-pointer"
         >
-          <option value="recent">Sort by Recent</option>
-          <option value="name">Sort by Name</option>
+          <option value="recent">{t('Sort by Recent')}</option>
+          <option value="name">{t('Sort by Name')}</option>
         </select>
 
         <div className="flex h-10 items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1">
           <button
             onClick={() => onViewChange('grid')}
             aria-pressed={view === 'grid'}
-            aria-label="Grid view"
+            aria-label={t('Grid view')}
             className={`flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] transition-colors cursor-pointer ${
               view === 'grid'
                 ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
@@ -707,7 +715,7 @@ function WorkspaceToolbar({
           <button
             onClick={() => onViewChange('list')}
             aria-pressed={view === 'list'}
-            aria-label="List view"
+            aria-label={t('List view')}
             className={`flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] transition-colors cursor-pointer ${
               view === 'list'
                 ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
@@ -758,6 +766,7 @@ export function WorkspaceManager({
   user: WorkspaceUser
   canCreateWorkspace: boolean
 }) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [workspaces, setWorkspaces] = useState(initialWorkspaces)
   const [query, setQuery] = useState('')
@@ -824,7 +833,7 @@ export function WorkspaceManager({
 
   const handleCreate = async () => {
     if (!createName.trim()) {
-      toast('error', 'Workspace name is required')
+      toast('error', t('Workspace name is required'))
       return
     }
     setCreating(true)
@@ -841,10 +850,10 @@ export function WorkspaceManager({
         setCreateName('')
         setCreateOpen(false)
         await refreshWorkspaces()
-        toast('success', 'Workspace created')
+        toast('success', t('Workspace created'))
       }
     } catch {
-      toast('error', 'Failed to create workspace')
+      toast('error', t('Failed to create workspace'))
     } finally {
       setCreating(false)
     }
@@ -878,7 +887,7 @@ export function WorkspaceManager({
   const handleSaveSettings = async () => {
     if (!editing) return
     if (!editForm.name.trim()) {
-      toast('error', 'Workspace name is required')
+      toast('error', t('Workspace name is required'))
       return
     }
     setSaving(true)
@@ -901,10 +910,10 @@ export function WorkspaceManager({
       } else {
         setEditing(null)
         await refreshWorkspaces()
-        toast('success', 'Workspace updated')
+        toast('success', t('Workspace updated'))
       }
     } catch {
-      toast('error', 'Failed to update workspace')
+      toast('error', t('Failed to update workspace'))
     } finally {
       setSaving(false)
     }
@@ -919,10 +928,11 @@ export function WorkspaceManager({
         toast('error', res.error)
       } else {
         await refreshWorkspaces()
-        toast('success', `Workspace ${next === 'active' ? 'activated' : next}`)
+        const statusText = next === 'active' ? t('activated') : t(next)
+        toast('success', t('Workspace {status}', { status: statusText }))
       }
     } catch {
-      toast('error', 'Failed to change status')
+      toast('error', t('Failed to change status'))
     } finally {
       setUpdatingStatus(null)
     }
@@ -940,10 +950,10 @@ export function WorkspaceManager({
         setDeleteTarget(null)
         setDeleteConfirm('')
         await refreshWorkspaces()
-        toast('success', 'Workspace moved to Trash')
+        toast('success', t('Workspace moved to Trash'))
       }
     } catch {
-      toast('error', 'Failed to delete workspace')
+      toast('error', t('Failed to delete workspace'))
     } finally {
       setDeleting(false)
     }
@@ -960,16 +970,16 @@ export function WorkspaceManager({
         <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-              {greeting ? `${greeting}, ${firstName}!` : 'Welcome back'} 👋
+              {greeting ? `${t(greeting)}, ${firstName}!` : t('Welcome back')} 👋
             </h1>
             <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
-              Select a workspace to continue managing your clients and projects.
+              {t('Select a workspace to continue managing your clients and projects.')}
             </p>
           </div>
           {canCreateWorkspace && (
             <Button onClick={() => setCreateOpen(true)} className="shrink-0">
               <Plus className="h-4 w-4" />
-              New workspace
+              {t('New workspace')}
             </Button>
           )}
         </section>
@@ -992,17 +1002,17 @@ export function WorkspaceManager({
                 <LayoutGrid className="h-7 w-7 text-[var(--color-primary)]" />
               </div>
               <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-                {canCreateWorkspace ? 'No workspaces yet' : 'No workspaces assigned'}
+                {canCreateWorkspace ? t('No workspaces yet') : t('No workspaces assigned')}
               </h2>
               <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--color-text-muted)]">
                 {canCreateWorkspace
-                  ? 'Create your first workspace to start managing your clients and projects.'
-                  : 'Your workspace admin has not assigned you to a workspace yet. You will see it here once you are added.'}
+                  ? t('Create your first workspace to start managing your clients and projects.')
+                  : t('Your workspace admin has not assigned you to a workspace yet. You will see it here once you are added.')}
               </p>
               {canCreateWorkspace && (
                 <Button className="mt-6" onClick={() => setCreateOpen(true)}>
                   <Plus className="h-4 w-4" />
-                  Create workspace
+                  {t('Create workspace')}
                 </Button>
               )}
             </div>
@@ -1012,14 +1022,14 @@ export function WorkspaceManager({
                 <Search className="h-7 w-7 text-[var(--color-text-muted)]" />
               </div>
               <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
-                No workspaces found
+                {t('No workspaces found')}
               </h2>
               <p className="mx-auto mt-2 max-w-sm text-sm text-[var(--color-text-muted)]">
-                Try changing your search or filters.
+                {t('Try changing your search or filters.')}
               </p>
               {hasActiveFilters && (
                 <Button variant="secondary" className="mt-6" onClick={clearFilters}>
-                  Clear filters
+                  {t('Clear filters')}
                 </Button>
               )}
             </div>
@@ -1042,13 +1052,13 @@ export function WorkspaceManager({
               <button
                 onClick={() => setCreateOpen(true)}
                 className="flex min-h-[240px] flex-col items-center justify-center gap-2.5 rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] cursor-pointer"
-                aria-label="Create a new workspace"
+                aria-label={t('Create a new workspace')}
               >
                 <Plus className="h-6 w-6" />
                 <span className="text-sm font-semibold text-[var(--color-text-secondary)]">
-                  + Create a new workspace
+                  {t('+ Create a new workspace')}
                 </span>
-                <span className="px-6 text-xs">Get started by creating your first workspace.</span>
+                <span className="px-6 text-xs">{t('Get started by creating your first workspace.')}</span>
               </button>
             </div>
           ) : (
@@ -1070,11 +1080,11 @@ export function WorkspaceManager({
               <button
                 onClick={() => setCreateOpen(true)}
                 className="flex min-h-[72px] items-center justify-center gap-2.5 rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] cursor-pointer"
-                aria-label="Create a new workspace"
+                aria-label={t('Create a new workspace')}
               >
                 <Plus className="h-5 w-5" />
                 <span className="text-sm font-semibold text-[var(--color-text-secondary)]">
-                  + Create a new workspace
+                  {t('+ Create a new workspace')}
                 </span>
               </button>
             </div>
@@ -1088,23 +1098,23 @@ export function WorkspaceManager({
           onClick={() => setCreateOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Create workspace"
+          aria-label={t('Create workspace')}
         >
           <div onClick={(e) => e.stopPropagation()}>
             <Card className="w-full max-w-md p-6">
               <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-1">
-                Create a new workspace
+                {t('Create a new workspace')}
               </h2>
               <p className="text-sm text-[var(--color-text-muted)] mb-5">
-                This is where your marketing work lives.
+                {t('This is where your marketing work lives.')}
               </p>
               <div className="space-y-4">
                 <Input
-                  label="Workspace name"
+                  label={t('Workspace name')}
                   name="name"
                   value={createName}
                   onChange={(e) => setCreateName(e.target.value)}
-                  placeholder="e.g. Acme Marketing"
+                  placeholder={t('e.g. Acme Marketing')}
                   autoComplete="off"
                   autoFocus
                   onKeyDown={(e) => {
@@ -1116,10 +1126,10 @@ export function WorkspaceManager({
                 />
                 <div className="flex items-center gap-3">
                   <Button variant="secondary" className="flex-1" onClick={() => setCreateOpen(false)}>
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                   <Button className="flex-1" onClick={handleCreate} loading={creating}>
-                    Create workspace
+                    {t('Create workspace')}
                   </Button>
                 </div>
               </div>
@@ -1133,20 +1143,20 @@ export function WorkspaceManager({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label="Edit workspace"
+          aria-label={t('Edit workspace')}
         >
           <div onClick={(e) => e.stopPropagation()} className="my-8 w-full max-w-lg">
             <Card className="w-full p-6">
               <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-1">
-                Edit workspace
+                {t('Edit workspace')}
               </h2>
               <p className="text-sm text-[var(--color-text-muted)] mb-5">
-                Manage branding, status and details.
+                {t('Manage branding, status and details.')}
               </p>
 
               <div className="space-y-5">
                 <Input
-                  label="Workspace name"
+                  label={t('Workspace name')}
                   name="name"
                   value={editForm.name}
                   onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
@@ -1159,7 +1169,7 @@ export function WorkspaceManager({
                     htmlFor="workspace-description"
                     className="mb-1.5 block text-sm font-medium text-[var(--color-text-primary)]"
                   >
-                    Description
+                    {t('Description')}
                   </label>
                   <textarea
                     id="workspace-description"
@@ -1167,7 +1177,7 @@ export function WorkspaceManager({
                     onChange={(e) =>
                       setEditForm((f) => ({ ...f, description: e.target.value }))
                     }
-                    placeholder="e.g. Marketing & Branding"
+                    placeholder={t('e.g. Marketing & Branding')}
                     rows={3}
                     className="w-full resize-none rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] outline-none transition-colors focus:border-[var(--color-primary)] placeholder:text-[var(--color-text-muted)]"
                   />
@@ -1175,7 +1185,7 @@ export function WorkspaceManager({
 
                 <div>
                   <span className="mb-2 block text-sm font-medium text-[var(--color-text-primary)]">
-                    Workspace logo
+                    {t('Workspace logo')}
                   </span>
                   <div className="flex items-center gap-4">
                     <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
@@ -1183,7 +1193,7 @@ export function WorkspaceManager({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={logoPreview}
-                          alt="Workspace logo preview"
+                          alt={t('Workspace logo preview')}
                           className="h-full w-full rounded-[var(--radius-md)] object-cover"
                         />
                       ) : (
@@ -1197,7 +1207,7 @@ export function WorkspaceManager({
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       className="hidden"
-                      aria-label="Upload workspace logo"
+                      aria-label={t('Upload workspace logo')}
                       onChange={(e) => handleLogoChange(e.target.files?.[0] || null)}
                     />
                     <div className="flex flex-col gap-2">
@@ -1207,7 +1217,7 @@ export function WorkspaceManager({
                         onClick={() => logoInputRef.current?.click()}
                       >
                         <Upload className="h-3.5 w-3.5" />
-                        {logoPreview ? 'Change logo' : 'Upload logo'}
+                        {logoPreview ? t('Change logo') : t('Upload logo')}
                       </Button>
                       {logoPreview && (
                         <button
@@ -1219,7 +1229,7 @@ export function WorkspaceManager({
                           className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-danger)] transition-opacity hover:opacity-80 cursor-pointer"
                         >
                           <X className="h-3.5 w-3.5" />
-                          Remove logo
+                          {t('Remove logo')}
                         </button>
                       )}
                     </div>
@@ -1228,7 +1238,7 @@ export function WorkspaceManager({
 
                 <div>
                   <span className="mb-2 block text-sm font-medium text-[var(--color-text-primary)]">
-                    Theme color
+                    {t('Theme color')}
                   </span>
                   <div className="flex flex-wrap items-center gap-2.5">
                     {THEME_COLORS.map((color) => (
@@ -1237,7 +1247,7 @@ export function WorkspaceManager({
                         onClick={() =>
                           setEditForm((f) => ({ ...f, theme_color: color.value }))
                         }
-                        aria-label={`Theme color ${color.label}`}
+                        aria-label={`${t('Theme color')} ${t(color.label)}`}
                         aria-pressed={editForm.theme_color === color.value}
                         className="flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 hover:scale-110 cursor-pointer"
                         style={{
@@ -1261,7 +1271,7 @@ export function WorkspaceManager({
                           boxShadow: '0 0 0 1px rgba(255,255,255,0.25)',
                         }}
                       />
-                      Custom
+                      {t('Custom')}
                       <input
                         type="color"
                         value={editForm.theme_color}
@@ -1269,7 +1279,7 @@ export function WorkspaceManager({
                           setEditForm((f) => ({ ...f, theme_color: e.target.value }))
                         }
                         className="sr-only"
-                        aria-label="Custom theme color"
+                        aria-label={t('Custom theme color')}
                       />
                     </label>
                   </div>
@@ -1277,7 +1287,7 @@ export function WorkspaceManager({
 
                 <div>
                   <span className="mb-2 block text-sm font-medium text-[var(--color-text-primary)]">
-                    Status
+                    {t('Status')}
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {STATUS_OPTIONS.map((option) => (
@@ -1293,7 +1303,7 @@ export function WorkspaceManager({
                             : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
                         }`}
                       >
-                        {option.label}
+                    {t(option.label)}
                       </button>
                     ))}
                   </div>
@@ -1301,10 +1311,10 @@ export function WorkspaceManager({
 
                 <div className="flex items-center gap-3 pt-1">
                   <Button variant="secondary" className="flex-1" onClick={() => setEditing(null)}>
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                   <Button className="flex-1" onClick={handleSaveSettings} loading={saving}>
-                    Save changes
+                    {t('Save changes')}
                   </Button>
                 </div>
               </div>
@@ -1322,7 +1332,7 @@ export function WorkspaceManager({
           }}
           role="dialog"
           aria-modal="true"
-          aria-label="Delete workspace"
+          aria-label={t('Delete workspace')}
         >
           <div onClick={(e) => e.stopPropagation()}>
             <Card className="w-full max-w-md p-6">
@@ -1332,18 +1342,17 @@ export function WorkspaceManager({
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
-                    Delete workspace?
+                    {t('Delete workspace?')}
                   </h2>
                   <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                    You&apos;re about to move &quot;{deleteTarget.name}&quot; to Trash. Deleted
-                    workspaces can be restored for 15 days before they are permanently removed.
+                    {t('You&apos;re about to move &quot;')}{deleteTarget.name}{t('&quot; to Trash. Deleted workspaces can be restored for 15 days before they are permanently removed.')}
                   </p>
                 </div>
               </div>
 
               <div className="mb-4">
                 <Input
-                  label={`Type "${deleteTarget.name}" to confirm`}
+                  label={t('Type "{name}" to confirm', { name: deleteTarget.name })}
                   name="delete-confirm"
                   value={deleteConfirm}
                   onChange={(e) => setDeleteConfirm(e.target.value)}
@@ -1359,7 +1368,7 @@ export function WorkspaceManager({
                 />
                 {deleteConfirm && deleteConfirm !== deleteTarget.name && (
                   <p className="mt-1.5 text-xs text-[var(--color-danger)]">
-                    Workspace name doesn&apos;t match.
+                    {t('Workspace name doesn&apos;t match.')}
                   </p>
                 )}
               </div>
@@ -1373,7 +1382,7 @@ export function WorkspaceManager({
                     setDeleteConfirm('')
                   }}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </Button>
                 <Button
                   className="flex-1 bg-[var(--color-danger)] hover:bg-[var(--color-danger)]"
@@ -1382,7 +1391,7 @@ export function WorkspaceManager({
                   onClick={handleDelete}
                 >
                   <Trash2 className="h-4 w-4" />
-                  Move to Trash
+                  {t('Move to Trash')}
                 </Button>
               </div>
             </Card>

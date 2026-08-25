@@ -8,6 +8,8 @@ import { useToast } from '@/components/ui/Toast'
 import { deleteMedia, deleteMediaBatch } from '@/lib/actions/media'
 import { getMimeCategory } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface MediaGridProps {
   items: MediaItem[]
@@ -20,6 +22,7 @@ interface MediaGridProps {
 }
 
 export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDeleted, onDeletedBatch }: MediaGridProps) {
+  const { t } = useI18n()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [deleting, setDeleting] = useState<Set<string>>(new Set())
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -36,10 +39,10 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
     setDeleting((prev) => new Set(prev).add(id))
     try {
       await deleteMedia(id, workspaceId)
-      toast('success', 'Media deleted')
+      toast('success', t('Media deleted'))
       onDeleted?.(id)
     } catch {
-      toast('error', 'Failed to delete')
+      toast('error', t('Failed to delete'))
     } finally {
       setDeleting((prev) => { const n = new Set(prev); n.delete(id); return n })
     }
@@ -49,12 +52,12 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
     const ids = Array.from(selected)
     try {
       await deleteMediaBatch(ids, workspaceId)
-      toast('success', `${ids.length} media deleted`)
+      toast('success', t('{count} media deleted', { count: ids.length }))
       onDeletedBatch?.(ids)
       setSelected(new Set())
       setConfirmDelete(false)
     } catch {
-      toast('error', 'Failed to delete selected media')
+      toast('error', t('Failed to delete selected media'))
     }
   }
 
@@ -79,7 +82,7 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
         <AlertCircle className="h-8 w-8 text-[var(--color-danger)] mb-3" />
         <p className="text-sm text-[var(--color-danger)] mb-4">{error}</p>
         {onRetry && (
-          <Button variant="secondary" onClick={onRetry}>Retry</Button>
+          <Button variant="secondary" onClick={onRetry}>{t('Retry')}</Button>
         )}
       </div>
     )
@@ -89,7 +92,7 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
     return (
       <div className="flex flex-col items-center justify-center py-16">
         <Image className="h-10 w-10 text-[var(--color-text-muted)] mb-3" />
-        <p className="text-sm text-[var(--color-text-muted)]">No media yet. Upload your first file.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('No media yet. Upload your first file.')}</p>
       </div>
     )
   }
@@ -98,19 +101,19 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
     <div>
       {selected.size > 0 && (
         <div className="flex items-center gap-3 mb-4 px-1">
-          <span className="text-xs text-[var(--color-text-secondary)]">{selected.size} selected</span>
+          <span className="text-xs text-[var(--color-text-secondary)]">{selected.size} {t('selected')}</span>
           {confirmDelete ? (
             <div className="flex items-center gap-2">
               <Button variant="ghost" onClick={clearSelection}>
-                <X className="h-3.5 w-3.5" /> Cancel
+                <X className="h-3.5 w-3.5" /> {t('Cancel')}
               </Button>
               <Button variant="danger" onClick={handleDeleteSelected}>
-                <Trash2 className="h-3.5 w-3.5" /> Delete {selected.size}
+                <Trash2 className="h-3.5 w-3.5" /> {t('Delete')} {selected.size}
               </Button>
             </div>
           ) : (
             <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-3.5 w-3.5" /> Delete selected
+              <Trash2 className="h-3.5 w-3.5" /> {t('Delete selected')}
             </Button>
           )}
         </div>
@@ -160,7 +163,7 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
                 onClick={(e) => { e.stopPropagation(); handleDelete(media.id) }}
                 disabled={isDeleting}
                 className="absolute top-2 left-2 h-6 w-6 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--color-danger)] cursor-pointer"
-                title="Delete media"
+                title={t('Delete media')}
               >
                 {isDeleting ? (
                   <div className="h-3 w-3 rounded-full border border-white border-t-transparent animate-spin" />

@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { StrategyTemplatesGallery } from '@/components/strategy-studio/StrategyTemplatesGallery'
 import { listTemplatesSummary } from '@/lib/actions/strategy-templates'
 import '@/styles/strategy-editor.css'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
+
 
 export const metadata = {
   title: 'Strategy Templates | PortfolioHub',
@@ -10,6 +12,7 @@ export const metadata = {
 }
 
 export default async function StrategyTemplatesPage() {
+  const t = makeServerT(await getServerLang())
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -30,7 +33,7 @@ export default async function StrategyTemplatesPage() {
     return (
       <div className="flex items-center justify-center py-16">
         <p className="text-sm text-[var(--color-text-muted)]">
-          Create a workspace to get started.
+          {t('Create a workspace to get started.')}
         </p>
       </div>
     )
@@ -41,7 +44,7 @@ export default async function StrategyTemplatesPage() {
   try {
     templates = await listTemplatesSummary(workspaceId)
   } catch (err) {
-    initialError = err instanceof Error ? err.message : 'Failed to load templates'
+    initialError = err instanceof Error ? err.message : t('Failed to load templates')
   }
 
   return <StrategyTemplatesGallery workspaceId={workspaceId} initialTemplates={templates} initialError={initialError} />

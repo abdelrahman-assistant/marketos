@@ -23,6 +23,8 @@ import { SwotGenerateDialog } from './SwotGenerateDialog'
 import type { SwotFormValues } from './SwotCardForm'
 import { wsStrategyPath } from '@/lib/workspace-paths'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const CATEGORY_ORDER: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
 
@@ -56,6 +58,7 @@ export function SwotBoard({
   role,
   memberOptions,
 }: SwotBoardProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
   const canEdit = role !== 'employee' && role !== null
@@ -106,7 +109,7 @@ export function SwotBoard({
       setCards(await listSwotCards(workspaceId))
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load SWOT board')
+      setError(err instanceof Error ? err.message : t('Failed to load SWOT board'))
     } finally {
       setRetrying(false)
     }
@@ -172,14 +175,14 @@ export function SwotBoard({
         if (cardId) {
           const updated = await updateSwotCard(cardId, { ...values, category })
           setCards((prev) => prev.map((c) => (c.id === cardId ? updated : c)))
-          toast('success', 'Card updated')
+          toast('success', t('Card updated'))
         } else {
           const created = await createSwotCard(workspaceId, { ...values, category })
           setCards((prev) => [...prev, created])
-          toast('success', 'Card added')
+          toast('success', t('Card added'))
         }
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to save card')
+        toast('error', err instanceof Error ? err.message : t('Failed to save card'))
         throw err
       }
     },
@@ -193,9 +196,9 @@ export function SwotBoard({
       await softDeleteSwotCard(deleteFor.id)
       setCards((prev) => prev.filter((c) => c.id !== deleteFor.id))
       setDeleteFor(null)
-      toast('success', 'Card removed')
+      toast('success', t('Card removed'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to remove card')
+      toast('error', err instanceof Error ? err.message : t('Failed to remove card'))
     } finally {
       setDeleting(false)
     }
@@ -239,7 +242,7 @@ export function SwotBoard({
             await reorderSwotCards(workspaceId, drag.fromCategory, sourceOrder)
           }
         } catch (err) {
-          toast('error', err instanceof Error ? err.message : 'Failed to reorder cards')
+          toast('error', err instanceof Error ? err.message : t('Failed to reorder cards'))
           refresh()
         }
       }
@@ -285,9 +288,9 @@ export function SwotBoard({
       a.download = `swot-analysis-${new Date().toISOString().slice(0, 10)}.csv`
       a.click()
       URL.revokeObjectURL(url)
-      toast('success', 'SWOT board exported')
+      toast('success', t('SWOT board exported'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Export failed')
+      toast('error', err instanceof Error ? err.message : t('Export failed'))
     }
   }, [workspaceId, toast])
 
@@ -296,10 +299,10 @@ export function SwotBoard({
     try {
       const result = await generateStrategyFromSwot(workspaceId)
       setGenerateOpen(false)
-      toast('success', 'Brand strategy generated')
+      toast('success', t('Brand strategy generated'))
       router.push(wsStrategyPath(workspaceId, result.strategyId))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Generation failed')
+      toast('error', err instanceof Error ? err.message : t('Generation failed'))
     } finally {
       setGenerating(false)
     }
@@ -310,7 +313,7 @@ export function SwotBoard({
       <div className="flex flex-col items-center justify-center py-16">
         <p className="mb-4 text-sm text-[var(--color-danger)]">{error}</p>
         <Button variant="secondary" onClick={refresh} loading={retrying}>
-          Retry
+          {t('Retry')}
         </Button>
       </div>
     )
@@ -325,15 +328,15 @@ export function SwotBoard({
             className="flex cursor-pointer items-center gap-1 rounded-[var(--radius-md)] px-2 py-1.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
           >
             <ArrowLeft className="h-4 w-4" />
-            Workspace
+            {t('Workspace')}
           </button>
           <div>
-            <h1 className="text-xl font-bold text-[var(--color-text-primary)]">SWOT Analysis</h1>
+            <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('SWOT Analysis')}</h1>
             <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--color-text-muted)]">
               <span className="font-medium text-[var(--color-text-secondary)]">{workspaceName}</span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                {lastUpdated ? `Updated ${timeAgo(lastUpdated)}` : 'No activity yet'}
+                {lastUpdated ? t(`Updated ${timeAgo(lastUpdated)}`) : t('No activity yet')}
               </span>
             </p>
           </div>
@@ -342,12 +345,12 @@ export function SwotBoard({
         <div className="flex items-center gap-2">
           <Button variant="secondary" className="h-10" onClick={() => setShareOpen(true)}>
             <Share2 className="h-4 w-4" />
-            Share
+            {t('Share')}
           </Button>
 
           <Button variant="secondary" className="h-10" onClick={handleExport}>
             <Download className="h-4 w-4" />
-            Export
+            {t('Export')}
           </Button>
 
           <Button
@@ -357,14 +360,14 @@ export function SwotBoard({
             onClick={() => setGenerateOpen(true)}
           >
             <Sparkles className="h-4 w-4" />
-            Generate Strategy
+            {t('Generate Strategy')}
           </Button>
         </div>
       </div>
 
       {role === 'employee' && (
         <div className="mb-4 rounded-[var(--radius-md)] bg-[var(--color-info)]/10 px-4 py-2 text-xs text-[var(--color-info)]">
-          You have read-only access to this workspace. Ask a workspace manager to add or edit cards.
+          {t('You have read-only access to this workspace. Ask a workspace manager to add or edit cards.')}
         </div>
       )}
 
@@ -403,9 +406,9 @@ export function SwotBoard({
         onClose={() => setDeleteFor(null)}
         onConfirm={handleDelete}
         loading={deleting}
-        title="Remove card"
+        title={t('Remove card')}
         message={`Remove "${deleteFor?.title || 'This card'}" from the board? This can't be undone.`}
-        confirmLabel="Remove"
+        confirmLabel={t('Remove')}
       />
 
       <SwotGenerateDialog
@@ -419,9 +422,9 @@ export function SwotBoard({
       <ShareDialog
         open={shareOpen}
         onClose={() => setShareOpen(false)}
-        title="Share SWOT analysis"
-        description="Generate a public link to share your SWOT board with clients or stakeholders. Anyone with the link can view your analysis — they never get workspace access."
-        resourceLabel="SWOT analysis"
+        title={t('Share SWOT analysis')}
+        description={t("Generate a public link to share your SWOT board with clients or stakeholders. Anyone with the link can view your analysis — they never get workspace access.")}
+        resourceLabel={t('SWOT analysis')}
         getLink={loadShareLink}
         createLink={createShareLinkFor}
         setEnabled={setShareEnabled}

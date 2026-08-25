@@ -5,6 +5,8 @@ import { CalendarDays, X } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { formatPlannedDate } from '@/lib/calendar-utils'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface PlannedDateFieldProps {
   value: string | null
@@ -24,6 +26,7 @@ function toTimeInput(date: Date) {
 }
 
 export function PlannedDateField({ value, onChange, disabled }: PlannedDateFieldProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
@@ -61,7 +64,7 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
     <div className="min-w-0">
       <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
         <CalendarDays className="hidden h-3.5 w-3.5 xl:block" />
-        Planned date
+        {t('Planned date')}
       </label>
       <div className="relative mt-1.5">
         <button
@@ -69,9 +72,9 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
           onClick={openPopover}
           disabled={disabled}
           className="h-[38px] w-full truncate rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-left text-[13px] text-[var(--color-text-primary)] disabled:opacity-60 disabled:cursor-default hover:border-[var(--color-border)]/80 hover:bg-[var(--color-surface-secondary)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] transition-colors cursor-pointer disabled:hover:bg-[var(--color-surface)]"
-          aria-label="Set planned date"
+          aria-label={t('Set planned date')}
         >
-          {value ? formatPlannedDate(value) : disabled ? 'No planned date' : 'Set planned date'}
+          {value ? formatPlannedDate(value) : disabled ? t('No planned date') : t('Set planned date')}
         </button>
 
         {open && (
@@ -80,14 +83,14 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
             <div className="absolute right-0 z-40 mt-1.5 w-64 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-xl)]">
               <div className="grid grid-cols-2 gap-3">
                 <Input
-                  label="Date"
+                  label={t('Date')}
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   className="[color-scheme:dark]"
                 />
                 <Input
-                  label="Time"
+                  label={t('Time')}
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
@@ -98,15 +101,15 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
                 {value ? (
                   <Button variant="ghost" className="h-9 flex-1 text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10" onClick={clear}>
                     <X className="h-3.5 w-3.5" />
-                    Clear
+                    {t('Clear')}
                   </Button>
                 ) : (
                   <Button variant="ghost" className="h-9 flex-1" onClick={() => setOpen(false)}>
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                 )}
                 <Button variant="secondary" className="h-9 flex-1" onClick={apply}>
-                  Save
+                  {t('Save')}
                 </Button>
               </div>
             </div>

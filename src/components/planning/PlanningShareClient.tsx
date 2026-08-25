@@ -4,6 +4,8 @@ import { useMemo, useState, useCallback } from 'react'
 import { useTheme } from 'next-themes'
 import { ArrowRight, Clock, FileText, Sparkles, Moon, Sun } from 'lucide-react'
 import type { PlanningItem, PlanningStatus, ContentType, Platform } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const statusColors: Record<PlanningStatus, string> = {
   planning: 'bg-[var(--color-text-muted)]/10 text-[var(--color-text-muted)]',
@@ -86,6 +88,7 @@ export function PlanningShareClient({
   platformName,
   registerUrl,
 }: PlanningShareClientProps) {
+  const { t } = useI18n()
   const { theme, setTheme } = useTheme()
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<ColumnKey | null>('planned_date')
@@ -166,15 +169,15 @@ export function PlanningShareClient({
       case 'planned_date':
         return formatDate(value as string)
       case 'platform':
-        return platformLabels[value as Platform] || value
+        return t(platformLabels[value as Platform] || String(value))
       case 'content_type':
-        return contentTypeLabels[value as ContentType] || value
+        return t(contentTypeLabels[value as ContentType] || String(value))
       case 'status':
         return (
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusColors[item.status as PlanningStatus]}`}
           >
-            {statusLabels[item.status as PlanningStatus]}
+            {t(statusLabels[item.status as PlanningStatus])}
           </span>
         )
       default:
@@ -218,7 +221,7 @@ export function PlanningShareClient({
             )}
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-[var(--color-text-primary)]">{brandName}</p>
-              <p className="truncate text-xs text-[var(--color-text-muted)]">Content Planning</p>
+              <p className="truncate text-xs text-[var(--color-text-muted)]">{t('Content Planning')}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -235,7 +238,7 @@ export function PlanningShareClient({
               className="hidden items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:shadow-md hover:opacity-90 sm:flex"
             >
               <Sparkles className="h-4 w-4" />
-              Start free
+              {t('Start free')}
             </a>
           </div>
         </div>
@@ -247,19 +250,19 @@ export function PlanningShareClient({
         <section className="mb-8 text-center">
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
             <Sparkles className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            Made with {platformName}
+            {t('Made with')} {platformName}
           </span>
           <h1 className="mx-auto mb-4 max-w-2xl text-3xl font-bold leading-tight text-[var(--color-text-primary)] sm:text-4xl">
-            Content Planning
+            {t('Content Planning')}
           </h1>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-[var(--color-text-muted)]">
             <span className="flex items-center gap-1.5">
               <Clock className="h-4 w-4" />
-              Last updated {lastUpdated}
+              {t('Last updated')} {lastUpdated}
             </span>
             <span className="flex items-center gap-1.5">
               <FileText className="h-4 w-4" />
-              {processedItems.length} {processedItems.length === 1 ? 'item' : 'items'}
+              {processedItems.length} {processedItems.length === 1 ? t('item') : t('items')}
             </span>
           </div>
         </section>
@@ -277,7 +280,7 @@ export function PlanningShareClient({
             </svg>
             <input
               type="text"
-              placeholder="Search planning..."
+              placeholder={t('Search planning...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-10 pr-4 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-[var(--color-primary)]"
@@ -299,7 +302,7 @@ export function PlanningShareClient({
                       style={{ width: column.width }}
                     >
                        <div className="flex items-center gap-1">
-                         <span>{column.label}</span>
+                          <span>{t(column.label)}</span>
                          {column.key !== ('notes' as ColumnKey) && (
                            <button
                              onClick={() => handleSort(column.key as ColumnKey)}
@@ -334,7 +337,7 @@ export function PlanningShareClient({
                 {processedItems.length === 0 ? (
                   <tr>
                     <td colSpan={COLUMNS.length} className="h-20 text-center text-sm text-[var(--color-text-muted)]">
-                      No planning items match your search.
+                      {t('No planning items match your search.')}
                     </td>
                   </tr>
                 ) : (
@@ -363,7 +366,7 @@ export function PlanningShareClient({
 
         {processedItems.length > 0 && (
           <p className="mt-3 text-right text-xs text-[var(--color-text-muted)]">
-            Showing {processedItems.length} of {items.length} items
+            {t('Showing')} {processedItems.length} {t('of')} {items.length} {t('items')}
           </p>
         )}
       </main>
@@ -379,7 +382,7 @@ export function PlanningShareClient({
             <div className="flex h-full flex-col">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-[var(--color-border)] p-4">
-                <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">Row Details</h3>
+                <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Row Details')}</h3>
                 <button
                   onClick={() => setSidebarItem(null)}
                   className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
@@ -393,32 +396,32 @@ export function PlanningShareClient({
               {/* Content */}
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="space-y-4">
-                  <DetailRow label="Topic" value={sidebarItem.topic || '—'} />
-                  <DetailRow label="Week" value={sidebarItem.week || '—'} />
-                  <DetailRow label="Planned Date" value={formatDate(sidebarItem.planned_date) || '—'} />
+                  <DetailRow label={t('Topic')} value={sidebarItem.topic || '—'} />
+                  <DetailRow label={t('Week')} value={sidebarItem.week || '—'} />
+                  <DetailRow label={t('Planned Date')} value={formatDate(sidebarItem.planned_date) || '—'} />
                   <DetailRow
-                    label="Platform"
-                    value={platformLabels[sidebarItem.platform as Platform] || sidebarItem.platform}
+                    label={t('Platform')}
+                    value={t(platformLabels[sidebarItem.platform as Platform] || sidebarItem.platform)}
                   />
                   <DetailRow
-                    label="Content Type"
-                    value={contentTypeLabels[sidebarItem.content_type as ContentType] || sidebarItem.content_type}
+                    label={t('Content Type')}
+                    value={t(contentTypeLabels[sidebarItem.content_type as ContentType] || sidebarItem.content_type)}
                   />
-                  <DetailRow label="Goal" value={sidebarItem.goal || '—'} />
-                  <DetailRow label="Content Pillar" value={sidebarItem.content_pillar || '—'} />
-                  <DetailRow label="Campaign" value={sidebarItem.campaign || '—'} />
-                  <DetailRow label="CTA" value={sidebarItem.cta || '—'} />
+                  <DetailRow label={t('Goal')} value={sidebarItem.goal || '—'} />
+                  <DetailRow label={t('Content Pillar')} value={sidebarItem.content_pillar || '—'} />
+                  <DetailRow label={t('Campaign')} value={sidebarItem.campaign || '—'} />
+                  <DetailRow label={t('CTA')} value={sidebarItem.cta || '—'} />
                   <DetailRow
-                    label="Status"
+                    label={t('Status')}
                     value={
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusColors[sidebarItem.status as PlanningStatus]}`}
                       >
-                        {statusLabels[sidebarItem.status as PlanningStatus]}
+                        {t(statusLabels[sidebarItem.status as PlanningStatus])}
                       </span>
                     }
                   />
-                  <DetailRow label="Notes" value={sidebarItem.notes || '—'} multiline />
+                  <DetailRow label={t('Notes')} value={sidebarItem.notes || '—'} multiline />
                 </div>
               </div>
             </div>
@@ -432,10 +435,10 @@ export function PlanningShareClient({
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text-primary)]">
               <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
-              Plan your content with {platformName}
+              {t('Plan your content with')} {platformName}
             </p>
             <p className="hidden truncate text-xs text-[var(--color-text-muted)] sm:block">
-              Professional content planning for marketers. Create your own workspace to get started.
+              {t('Professional content planning for marketers. Create your own workspace to get started.')}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -443,7 +446,7 @@ export function PlanningShareClient({
               href={registerUrl}
               className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:opacity-90"
             >
-              Create your own workspace
+              {t('Create your own workspace')}
               <ArrowRight className="h-4 w-4" />
             </a>
           </div>

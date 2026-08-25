@@ -7,6 +7,8 @@ import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface Props {
   current: CurrentPlanInfo
@@ -57,6 +59,7 @@ function buildCardData(plan: Plan): PlanCardData {
 }
 
 export function PlansClient({ current, allPlans }: Props) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [subscribing, setSubscribing] = useState<string | null>(null)
 
@@ -74,10 +77,10 @@ export function PlansClient({ current, allPlans }: Props) {
       if (data.checkoutUrl) {
         window.location.assign(data.checkoutUrl)
       } else {
-        toast('error', data.error || 'Failed to start payment')
+        toast('error', data.error || t('Failed to start payment'))
       }
     } catch {
-      toast('error', 'Failed to start payment')
+      toast('error', t('Failed to start payment'))
     } finally {
       setSubscribing(null)
     }
@@ -90,8 +93,8 @@ export function PlansClient({ current, allPlans }: Props) {
           <ArrowLeft className="h-5 w-5" />
         </a>
         <div>
-          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Plans & Pricing</h1>
-          <p className="text-sm text-[var(--color-text-muted)]">Choose the plan that fits your needs.</p>
+          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Plans & Pricing')}</h1>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('Choose the plan that fits your needs.')}</p>
         </div>
       </div>
 
@@ -107,31 +110,31 @@ export function PlansClient({ current, allPlans }: Props) {
               {data.highlight && (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--color-primary)] text-white text-xs font-medium">
                   <Zap className="h-3 w-3" />
-                  Most popular
+                  {t('Most popular')}
                 </span>
               )}
               <div className="text-center">
-                <h3 className="text-lg font-bold text-[var(--color-text-primary)] capitalize mb-1">{data.name}</h3>
-                <p className="text-3xl font-bold text-[var(--color-text-primary)] mb-1">{data.priceLabel}</p>
+                <h3 className="text-lg font-bold text-[var(--color-text-primary)] capitalize mb-1">{t(data.name)}</h3>
+                <p className="text-3xl font-bold text-[var(--color-text-primary)] mb-1">{t(data.priceLabel)}</p>
                 <ul className="space-y-2 my-6 text-sm text-left">
                   {data.limitRows.map((row) => (
                     <li key={row.label} className="flex items-center gap-2">
                       <Check className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
-                      <span className="text-[var(--color-text-secondary)]">{row.label}: <span className="font-medium text-[var(--color-text-primary)]">{row.value}</span></span>
+                       <span className="text-[var(--color-text-secondary)]">{t(row.label)}: <span className="font-medium text-[var(--color-text-primary)]">{t(row.value)}</span></span>
                     </li>
                   ))}
                   <li className="pt-2 border-t border-[var(--color-border)]" />
                   {data.features.map((feature) => (
                     <li key={feature} className="flex items-center gap-2">
                       <Check className="h-4 w-4 shrink-0 text-[var(--color-success)]" />
-                      <span className="text-[var(--color-text-secondary)]">{feature}</span>
+                      <span className="text-[var(--color-text-secondary)]">{t(feature)}</span>
                     </li>
                   ))}
                 </ul>
                 {isCurrent ? (
                   <div className="flex items-center justify-center gap-1.5 text-xs text-[var(--color-text-muted)]">
                     <CheckCircle className="h-4 w-4 text-[var(--color-success)]" />
-                    Current plan
+                    {t('Current plan')}
                   </div>
                 ) : (
                   <Button
@@ -142,9 +145,9 @@ export function PlansClient({ current, allPlans }: Props) {
                     className="w-full"
                   >
                     {data.highlight ? (
-                      <><CreditCard className="h-4 w-4" /> Subscribe</>
+                      <><CreditCard className="h-4 w-4" /> {t('Subscribe')}</>
                     ) : (
-                      'Free'
+                       t('Free')
                     )}
                   </Button>
                 )}

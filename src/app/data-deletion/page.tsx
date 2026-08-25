@@ -4,6 +4,7 @@ import { Navbar } from '@/components/marketing/Navbar'
 import { Footer } from '@/components/marketing/Footer'
 import { DataDeletionFaq } from '@/components/marketing/DataDeletionFaq'
 import { getAppUrl } from '@/lib/urls'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 const SECTIONS = [
   {
@@ -73,7 +74,10 @@ export function generateMetadata(): Metadata {
   }
 }
 
-export default function DataDeletionPage() {
+export default async function DataDeletionPage() {
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
+
   return (
     <div className="min-h-screen">
       <Navbar />
@@ -82,15 +86,15 @@ export default function DataDeletionPage() {
           <div className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-primary)/4_1px,transparent_1px),linear-gradient(to_bottom,var(--color-primary)/4_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_0%,black,transparent)]" />
           <div className="relative mx-auto max-w-3xl px-4 pb-16 pt-20 sm:px-6 sm:pt-24">
             <div className="inline-flex items-center gap-2 rounded-[var(--radius-full)] border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/5 px-4 py-1.5 text-xs font-medium text-[var(--color-primary)]">
-              Privacy &amp; Data
+              {t('Privacy & Data')}
             </div>
             <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-5xl">
-              Data Deletion Instructions
+              {t('Data Deletion Instructions')}
             </h1>
             <p className="mt-5 text-base leading-relaxed text-[var(--color-text-secondary)]">
-              At Marktos, we respect your privacy and give you control over your personal data.
-              If you want to delete your account or remove your personal data from our systems,
-              you can submit a deletion request.
+              {t(
+                'At Marktos, we respect your privacy and give you control over your personal data. If you want to delete your account or remove your personal data from our systems, you can submit a deletion request.',
+              )}
             </p>
           </div>
         </section>
@@ -100,18 +104,18 @@ export default function DataDeletionPage() {
             <div key={section.id} className={i === 0 ? '' : 'mt-12'}>
               <h2 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
                 {section.icon}
-                {section.title}
+                {t(section.title)}
               </h2>
               <div className="mt-4 space-y-4">
                 {section.paragraphs.map((p) => (
                   <p key={p} className="text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-                    {p}
+                    {t(p)}
                   </p>
                 ))}
                 {section.list && (
                   <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
                     {section.list.map((item) => (
-                      <li key={item}>{item}</li>
+                      <li key={item}>{t(item)}</li>
                     ))}
                   </ul>
                 )}
@@ -132,11 +136,11 @@ export default function DataDeletionPage() {
           <div className="mt-12">
             <h2 className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
               <Mail className="h-4 w-4 text-[var(--color-primary)]" />
-              Contact Us
+              {t('Contact Us')}
             </h2>
             <div className="mt-4 flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-semibold text-[var(--color-text-primary)]">Email</p>
+                <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Email')}</p>
                 <a
                   href="mailto:support@marktos.online"
                   className="mt-1 block break-all text-sm text-[var(--color-primary)] hover:underline"
@@ -145,7 +149,7 @@ export default function DataDeletionPage() {
                 </a>
               </div>
               <p className="text-xs text-[var(--color-text-muted)]">
-                We typically respond within one business day.
+                {t('We typically respond within one business day.')}
               </p>
             </div>
           </div>

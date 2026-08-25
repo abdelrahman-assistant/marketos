@@ -8,6 +8,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Card } from '@/components/ui/Card'
 import type { AdminStats, AdminUser, AdminWorkspace, AdminSubscription } from '@/lib/actions/admin'
 import type { Plan } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface UsersData {
   users: AdminUser[]
@@ -43,6 +45,7 @@ export function AdminPageClient({
   planFilter: initialPlanFilter,
   userId: currentUserId,
 }: AdminPageClientProps) {
+  const { t } = useI18n()
   const [users, setUsers] = useState(usersData.users)
   const [total, setTotal] = useState(usersData.total)
   const [totalPages, setTotalPages] = useState(usersData.totalPages)
@@ -212,7 +215,7 @@ export function AdminPageClient({
   }
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'Never'
+    if (!dateString) return t('Never')
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -239,7 +242,7 @@ export function AdminPageClient({
   return (
     <div className="min-h-screen space-y-6 p-4 lg:p-6">
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Admin Dashboard</h1>
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('Admin Dashboard')}</h1>
         
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card className="glass-card">
@@ -248,7 +251,7 @@ export function AdminPageClient({
                 <User className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Total Users</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Total Users')}</p>
                 <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.total_users}</p>
               </div>
             </div>
@@ -260,7 +263,7 @@ export function AdminPageClient({
                 <CreditCard className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Active Subscribers</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Active Subscribers')}</p>
                 <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.active_subscribers}</p>
               </div>
             </div>
@@ -272,7 +275,7 @@ export function AdminPageClient({
                 <Building2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Workspaces</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Workspaces')}</p>
                 <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.total_workspaces}</p>
               </div>
             </div>
@@ -284,7 +287,7 @@ export function AdminPageClient({
                 <CreditCard className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Revenue</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Revenue')}</p>
                 <p className="text-2xl font-bold text-[var(--color-text-primary)]">{formatCurrency(stats.total_revenue)}</p>
               </div>
             </div>
@@ -300,7 +303,7 @@ export function AdminPageClient({
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
                 <input
                   type="text"
-                  placeholder="Search by name or email..."
+                  placeholder={t('Search by name or email...')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-10 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-0"
@@ -317,7 +320,7 @@ export function AdminPageClient({
                     : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                 }`}
               >
-                All Plans
+                {t('All Plans')}
               </button>
               {plans.map((plan) => (
                 <button
@@ -328,9 +331,9 @@ export function AdminPageClient({
                       ? 'bg-[var(--color-primary)] text-white'
                       : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                   }`}
-                >
-                  {plan.name}
-                </button>
+                  >
+                    {t(plan.name)}
+                  </button>
               ))}
             </div>
           </div>
@@ -339,13 +342,13 @@ export function AdminPageClient({
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">User</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Email</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Plan</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Workspaces</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Created</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Status</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Actions</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('User')}</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Email')}</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Plan')}</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Workspaces')}</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Created')}</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Status')}</th>
+                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -358,7 +361,7 @@ export function AdminPageClient({
                 ) : users.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-[var(--color-text-muted)]">
-                      No users found
+                      {t('No users found')}
                     </td>
                   </tr>
                 ) : (
@@ -372,7 +375,7 @@ export function AdminPageClient({
                           {user.avatar_url ? (
                             <img
                               src={user.avatar_url}
-                              alt={user.display_name || 'User'}
+                              alt={user.display_name || t('User')}
                               className="h-8 w-8 rounded-full object-cover"
                             />
                           ) : (
@@ -390,7 +393,7 @@ export function AdminPageClient({
                       </td>
                       <td className="px-4 py-4">
                         <span className={`px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] ${getPlanColor(user.current_plan)}`}>
-                          {user.current_plan}
+                          {t(user.current_plan)}
                         </span>
                       </td>
                       <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">
@@ -401,7 +404,7 @@ export function AdminPageClient({
                       </td>
                       <td className="px-4 py-4">
                         <span className={`px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] ${getStatusColor(user.status)}`}>
-                          {user.status}
+                          {t(user.status)}
                         </span>
                       </td>
                       <td className="px-4 py-4">
@@ -409,7 +412,7 @@ export function AdminPageClient({
                           <button
                             onClick={() => openUserDrawer(user)}
                             className="p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] rounded-[var(--radius-sm)] transition-colors"
-                            title="View"
+                            title={t('View')}
                           >
                             <Eye className="h-4 w-4" />
                           </button>
@@ -417,7 +420,7 @@ export function AdminPageClient({
                             <button
                               onClick={() => openDeleteConfirm(user.id)}
                               className="p-2 text-[var(--color-text-muted)] hover:bg-red-500/10 hover:text-red-500 rounded-[var(--radius-sm)] transition-colors"
-                              title="Delete"
+                              title={t('Delete')}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -434,7 +437,7 @@ export function AdminPageClient({
           {totalPages > 1 && (
             <div className="flex items-center justify-between pt-4">
               <p className="text-sm text-[var(--color-text-muted)]">
-                Showing {page} of {totalPages} pages ({total} total users)
+                {t('Showing')} {page} {t('of')} {totalPages} {t('pages (')}{total} {t('total users)')}
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -446,7 +449,7 @@ export function AdminPageClient({
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <span className="text-sm text-[var(--color-text-secondary)]">
-                  Page {page} of {totalPages}
+                  {t('Page')} {page} {t('of')} {totalPages}
                 </span>
                 <Button
                   variant="ghost"
@@ -462,14 +465,14 @@ export function AdminPageClient({
         </div>
       </Card>
 
-      <Drawer open={drawerOpen} onClose={closeDrawer} title="User Details" wide>
+      <Drawer open={drawerOpen} onClose={closeDrawer} title={t('User Details')} wide>
         {selectedUser && (
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               {selectedUser.avatar_url ? (
                 <img
                   src={selectedUser.avatar_url}
-                  alt={selectedUser.display_name || 'User'}
+                              alt={selectedUser.display_name || t('User')}
                   className="h-16 w-16 rounded-full object-cover"
                 />
               ) : (
@@ -487,12 +490,12 @@ export function AdminPageClient({
 
             <div className="space-y-4">
               <div className="space-y-3">
-                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Profile</h3>
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Profile')}</h3>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex items-center gap-2">
                     <User className="h-4 w-4 text-[var(--color-text-muted)]" />
                     <span className="text-sm text-[var(--color-text-secondary)]">
-                      {selectedUser.display_name || 'N/A'}
+                             {selectedUser.display_name || t('N/A')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -502,30 +505,30 @@ export function AdminPageClient({
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-[var(--color-text-muted)]" />
                     <span className="text-sm text-[var(--color-text-secondary)]">
-                      Created: {formatDate(selectedUser.created_at)}
+                      {t('Created:')} {formatDate(selectedUser.created_at)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-[var(--color-text-muted)]" />
                     <span className="text-sm text-[var(--color-text-secondary)]">
-                      Last Login: {formatDate(selectedUser.last_login)}
+                      {t('Last Login:')} {formatDate(selectedUser.last_login)}
                     </span>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Subscription</h3>
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Subscription')}</h3>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex items-center gap-2">
                     <CreditCard className="h-4 w-4 text-[var(--color-text-muted)]" />
                     <span className="text-sm text-[var(--color-text-secondary)]">
-                      Current Plan: {selectedUser.current_plan}
+                      {t('Current Plan:')} {selectedUser.current_plan}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-[var(--color-text-secondary)]">
-                      Status: 
+                      {t('Status:')} 
                       <span className={`px-2 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] ${getStatusColor(selectedUser.status)}`}>
                         {selectedUser.status}
                       </span>
@@ -535,7 +538,7 @@ export function AdminPageClient({
                 
                 {selectedUser.subscriptions.length > 0 && (
                   <div className="mt-4 space-y-2">
-                    <h4 className="text-sm font-medium text-[var(--color-text-muted)]">Subscription History</h4>
+                    <h4 className="text-sm font-medium text-[var(--color-text-muted)]">{t('Subscription History')}</h4>
                     <div className="space-y-2">
                       {selectedUser.subscriptions.map((sub) => (
                         <div
@@ -544,14 +547,14 @@ export function AdminPageClient({
                         >
                           <div className="flex items-center gap-2">
                             <span className={`px-2 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] ${getPlanColor(sub.plan_name)}`}>
-                              {sub.plan_name}
+                               {t(sub.plan_name)}
                             </span>
                             <span className="text-xs text-[var(--color-text-muted)]">
-                              {formatDate(sub.started_at)} - {sub.expires_at ? formatDate(sub.expires_at) : 'No expiry'}
+                               {formatDate(sub.started_at)} - {sub.expires_at ? formatDate(sub.expires_at) : t('No expiry')}
                             </span>
                           </div>
                           <span className={`text-xs font-medium ${getStatusColor(sub.status)}`}>
-                            {sub.status}
+                            {t(sub.status)}
                           </span>
                         </div>
                       ))}
@@ -561,7 +564,7 @@ export function AdminPageClient({
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Workspaces</h3>
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Workspaces')}</h3>
                 {userWorkspaces.length > 0 ? (
                   <div className="space-y-2">
                     {userWorkspaces.map((workspace) => (
@@ -580,7 +583,7 @@ export function AdminPageClient({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-[var(--color-text-muted)]">No workspaces</p>
+                  <p className="text-sm text-[var(--color-text-muted)]">{t('No workspaces')}</p>
                 )}
               </div>
             </div>
@@ -589,15 +592,15 @@ export function AdminPageClient({
               <div className="flex justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
                 <Button variant="secondary" onClick={handleEdit}>
                   <Edit2 className="h-4 w-4 mr-2" />
-                  Edit
+                  {t('Edit')}
                 </Button>
               </div>
             ) : (
               <div className="space-y-4 pt-4 border-t border-[var(--color-border)]">
-                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">Edit User</h3>
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Edit User')}</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">Name</label>
+                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Name')}</label>
                     <input
                       type="text"
                       value={editName}
@@ -606,7 +609,7 @@ export function AdminPageClient({
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">Email</label>
+                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Email')}</label>
                     <input
                       type="email"
                       value={editEmail}
@@ -615,7 +618,7 @@ export function AdminPageClient({
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">Plan</label>
+                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Plan')}</label>
                     <select
                       value={editPlan}
                       onChange={(e) => setEditPlan(e.target.value)}
@@ -623,7 +626,7 @@ export function AdminPageClient({
                     >
                       {plans.map((plan) => (
                         <option key={plan.id} value={plan.name}>
-                          {plan.name} - {formatCurrency(plan.price_egp)}
+                          {t(plan.name)} - {formatCurrency(plan.price_egp)}
                         </option>
                       ))}
                     </select>
@@ -632,11 +635,11 @@ export function AdminPageClient({
                 <div className="flex justify-end gap-3 pt-4">
                   <Button variant="ghost" onClick={handleCancelEdit} disabled={saving}>
                     <X className="h-4 w-4 mr-2" />
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                   <Button onClick={handleSave} loading={saving}>
                     <Check className="h-4 w-4 mr-2" />
-                    Save Changes
+                    {t('Save Changes')}
                   </Button>
                 </div>
               </div>
@@ -649,9 +652,9 @@ export function AdminPageClient({
         open={confirmDeleteOpen}
         onClose={closeDeleteConfirm}
         onConfirm={handleDelete}
-        title="Delete User"
-        message="Are you sure you want to delete this user? This action cannot be undone and will permanently remove the user and all their data."
-        confirmLabel="Delete User"
+        title={t('Delete User')}
+        message={t('Are you sure you want to delete this user? This action cannot be undone and will permanently remove the user and all their data.')}
+        confirmLabel={t('Delete User')}
         variant="danger"
         loading={deleting}
       />

@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import type { SwotCategory, SwotPriority } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const priorityOptions: { value: SwotPriority; label: string }[] = [
   { value: 'low', label: 'Low' },
@@ -49,6 +51,7 @@ export function SwotCardForm({
   onCancel,
   saving = false,
 }: SwotCardFormProps) {
+  const { t } = useI18n()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [priority, setPriority] = useState<SwotPriority>(initial?.priority ?? 'medium')
@@ -63,11 +66,11 @@ export function SwotCardForm({
     if (submitting || saving) return
 
     if (!title.trim()) {
-      setError('Title is required')
+      setError(t('Title is required'))
       return
     }
     if (!description.trim()) {
-      setError('Description is required')
+      setError(t('Description is required'))
       return
     }
 
@@ -77,7 +80,7 @@ export function SwotCardForm({
       .filter(Boolean)
       .slice(0, 10)
     if (tags.some((t) => t.length > 30)) {
-      setError('Each tag must be 30 characters or fewer')
+      setError(t('Each tag must be 30 characters or fewer'))
       return
     }
 
@@ -93,7 +96,7 @@ export function SwotCardForm({
         notes: notes.trim(),
       })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save card')
+      setError(err instanceof Error ? err.message : t('Failed to save card'))
       setSubmitting(false)
     }
   }
@@ -107,7 +110,7 @@ export function SwotCardForm({
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Card title"
+          placeholder={t('Card title')}
           maxLength={120}
           autoFocus
           className={fieldClasses(
@@ -122,7 +125,7 @@ export function SwotCardForm({
       <textarea
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        placeholder="What is this point about?"
+        placeholder={t('What is this point about?')}
         rows={2}
         maxLength={2000}
         className={fieldClasses('resize-none py-2')}
@@ -141,7 +144,7 @@ export function SwotCardForm({
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
               }`}
             >
-              {opt.label}
+              {t(opt.label)}
             </button>
           ))}
         </div>
@@ -151,9 +154,9 @@ export function SwotCardForm({
             value={ownerId}
             onChange={(e) => setOwnerId(e.target.value)}
             className="h-8 cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs text-[var(--color-text-secondary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-            aria-label="Owner"
+            aria-label={t('Owner')}
           >
-            <option value="">No owner</option>
+            <option value="">{t('No owner')}</option>
             {memberOptions.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -166,14 +169,14 @@ export function SwotCardForm({
       <input
         value={tagsText}
         onChange={(e) => setTagsText(e.target.value)}
-        placeholder="Tags (comma separated, max 10)"
+        placeholder={t('Tags (comma separated, max 10)')}
         className={fieldClasses('h-8 text-xs')}
       />
 
       <textarea
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="Private notes (optional)"
+        placeholder={t('Private notes (optional)')}
         rows={1}
         maxLength={2000}
         className={fieldClasses('resize-none text-xs leading-relaxed')}
@@ -188,11 +191,11 @@ export function SwotCardForm({
       <div className="flex items-center justify-end gap-2">
         <Button type="button" variant="ghost" className="h-8 px-3 text-xs" onClick={onCancel}>
           <X className="h-3.5 w-3.5" />
-          Cancel
+          {t('Cancel')}
         </Button>
         <Button type="submit" className="h-8 px-3 text-xs" loading={submitting || saving}>
           <Plus className="h-3.5 w-3.5" />
-          Save card
+          {t('Save card')}
         </Button>
       </div>
     </form>

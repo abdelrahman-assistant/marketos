@@ -36,13 +36,15 @@ import {
 } from './StrategyMetaSidebar'
 import { AiAssistantPanel } from './AiAssistantPanel'
 import type { TextSelectionData } from './StrategyEditor'
+import { useI18n, tStatic } from '@/components/I18nProvider'
+
 
 const StrategyEditor = dynamic(() => import('./StrategyEditor').then((m) => m.StrategyEditor), {
   ssr: false,
   loading: () => (
     <div className="flex items-center justify-center py-24 text-sm text-[var(--color-text-muted)]">
       <Loader2 className="me-2 h-4 w-4 animate-spin" />
-      Loading editor…
+      {tStatic('Loading editor…')}
     </div>
   ),
 })
@@ -54,6 +56,7 @@ interface StrategyStudioProps {
 }
 
 export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: StrategyStudioProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
 
@@ -198,7 +201,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     try {
       await persistData(data)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to save')
+      toast('error', err instanceof Error ? err.message : t('Failed to save'))
     }
   }, [persistData, toast])
 
@@ -250,9 +253,9 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         await snapshotStrategyVersion(strategyId)
         setStrategy((s) => (s ? { ...s, status } : s))
         await refreshVersions()
-        toast('success', status === 'archived' ? 'Strategy archived' : 'Saved as draft')
+        toast('success', status === 'archived' ? t('Strategy archived') : t('Saved as draft'))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to update status')
+        toast('error', err instanceof Error ? err.message : t('Failed to update status'))
       } finally {
         setStatusSaving(false)
       }
@@ -265,10 +268,10 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     try {
       await saveNow()
       await saveStrategyDraft(strategyId)
-      toast('success', 'Strategy saved as draft')
+      toast('success', t('Strategy saved as draft'))
       router.push(wsPath(workspaceId, 'strategy'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to save strategy')
+      toast('error', err instanceof Error ? err.message : t('Failed to save strategy'))
       setSaving(false)
     }
   }, [
@@ -279,9 +282,9 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     setSavingNow(true)
     try {
       await saveNow()
-      toast('success', 'Saved')
+      toast('success', t('Saved'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to save strategy')
+      toast('error', err instanceof Error ? err.message : t('Failed to save strategy'))
     } finally {
       setSavingNow(false)
     }
@@ -299,9 +302,9 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         editorRef.current?.commands.setContent(version.content ?? {}, { emitUpdate: false })
         setVersionView(null)
         await refreshVersions()
-        toast('success', `Version ${version.version} restored`)
+        toast('success', t('Version {n} restored', { n: version.version }))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Restore failed')
+        toast('error', err instanceof Error ? err.message : t('Restore failed'))
       } finally {
         setRestoringId(null)
       }
@@ -333,7 +336,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         selectionRef.current = null
         await refreshComments()
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to add comment')
+        toast('error', err instanceof Error ? err.message : t('Failed to add comment'))
       } finally {
         setCommentingId(null)
       }
@@ -347,7 +350,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         await resolveStrategyComment(id, resolved)
         await refreshComments()
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to update comment')
+        toast('error', err instanceof Error ? err.message : t('Failed to update comment'))
       }
     },
     [refreshComments, toast],
@@ -359,7 +362,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         await deleteStrategyComment(id)
         await refreshComments()
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'Failed to delete comment')
+        toast('error', err instanceof Error ? err.message : t('Failed to delete comment'))
       }
     },
     [refreshComments, toast],
@@ -372,7 +375,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
       const share = existing ?? (await createStrategyShare(strategyId))
       setShareUrl(`${window.location.origin}/share/strategy/${share.public_id}`)
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create share link')
+      toast('error', err instanceof Error ? err.message : t('Failed to create share link'))
     } finally {
       setShareLoading(false)
     }
@@ -385,9 +388,9 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
       const existing = await getStrategyShare(strategyId)
       if (existing) await revokeStrategyShare(existing.id)
       setShareUrl(null)
-      toast('success', 'Sharing revoked')
+      toast('success', t('Sharing revoked'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to revoke sharing')
+      toast('error', err instanceof Error ? err.message : t('Failed to revoke sharing'))
     } finally {
       setShareLoading(false)
     }
@@ -438,11 +441,11 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         description: `Template created from ${title}`,
         content: editorRef.current?.getJSON() ?? null,
       })
-      toast('success', 'Template saved — find it in the templates page')
+      toast('success', t('Template saved — find it in the templates page'))
       setTemplateModal(false)
       setTemplateName('')
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to save template')
+      toast('error', err instanceof Error ? err.message : t('Failed to save template'))
     } finally {
       setTemplateCreating(false)
     }
@@ -487,7 +490,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
   if (!workspaceId || !strategy) {
     return (
       <div className="flex items-center justify-center py-16">
-        <p className="text-sm text-[var(--color-text-muted)]">Strategy not found.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('Strategy not found.')}</p>
       </div>
     )
   }
@@ -530,7 +533,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Strategies
+          {t('Strategies')}
         </button>
 
         <div className="mx-1 hidden h-4 w-px bg-[var(--color-border)] sm:block" />
@@ -540,7 +543,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={meta.logo_url}
-              alt="Brand logo"
+              alt={t('Brand logo')}
               className="h-9 w-9 shrink-0 rounded-[var(--radius-md)] object-cover"
             />
           ) : (
@@ -553,7 +556,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Untitled strategy"
+              placeholder={t('Untitled strategy')}
               className="w-full truncate rounded-[var(--radius-sm)] border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border)] focus:border-[var(--color-primary)] focus:outline-none transition-colors"
             />
             <div className="flex items-center gap-2 px-2 text-[11px] text-[var(--color-text-muted)]">
@@ -564,7 +567,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                 {strategy.status === 'published' ? 'draft' : strategy.status}
               </span>
               <span className="hidden shrink-0 sm:inline">
-                Last edited {formatRelativeTime(lastEdited)}
+                {t('Last edited')} {formatRelativeTime(lastEdited)}
               </span>
             </div>
           </div>
@@ -592,7 +595,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                   </span>
                 ))}
               </span>
-              <span className="text-[11px] text-[var(--color-text-muted)]">Editing now…</span>
+              <span className="text-[11px] text-[var(--color-text-muted)]">{t('Editing now…')}</span>
             </div>
           )}
 
@@ -600,45 +603,45 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             {saveStatus === 'saving' && (
               <span className="flex items-center gap-1 text-[var(--color-text-muted)]">
                 <Save className="h-3 w-3 animate-pulse" />
-                Saving…
+                {t('Saving…')}
               </span>
             )}
             {saveStatus === 'saved' && (
               <span className="flex items-center gap-1 text-[var(--color-success)]">
                 <CheckCircle className="h-3 w-3" />
-                Saved
+                {t('Saved')}
               </span>
             )}
             {saveStatus === 'error' && (
               <span className="flex items-center gap-1 text-[var(--color-danger)]">
                 <AlertCircle className="h-3 w-3" />
-                Save failed
+                {t('Save failed')}
               </span>
             )}
           </div>
 
-          <Button variant="ghost" className="h-9 px-2.5" onClick={() => setAiOpen((v) => !v)} title="AI Assistant">
+          <Button variant="ghost" className="h-9 px-2.5" onClick={() => setAiOpen((v) => !v)} title={t('AI Assistant')}>
             <Sparkles className={`h-4 w-4 ${aiOpen ? 'text-[var(--color-primary)]' : ''}`} />
           </Button>
 
-          <Button variant="ghost" className="h-9 px-2.5" onClick={handleShare} loading={shareLoading} title="Share">
+          <Button variant="ghost" className="h-9 px-2.5" onClick={handleShare} loading={shareLoading} title={t('Share')}>
             <Link2 className="h-4 w-4" />
           </Button>
 
           <div className="relative">
-            <Button variant="ghost" className="h-9 px-2.5" onClick={() => setExportOpen((v) => !v)} title="Export">
+            <Button variant="ghost" className="h-9 px-2.5" onClick={() => setExportOpen((v) => !v)} title={t('Export')}>
               <FileDown className="h-4 w-4" />
             </Button>
             {exportOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setExportOpen(false)} />
                 <div className="absolute right-0 top-full z-40 mt-2 w-52 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-xl)]">
-                  <ExportItem icon={FileText} label="Markdown" onClick={() => { exportMarkdown(); setExportOpen(false) }} />
-                  <ExportItem icon={FileCode2} label="HTML" onClick={() => { exportHtml(); setExportOpen(false) }} />
-                  <ExportItem icon={FileType2} label="Word (.doc)" onClick={() => { exportWord(); setExportOpen(false) }} />
-                  <ExportItem icon={Printer} label="Print / PDF" onClick={() => { exportPrint(); setExportOpen(false) }} />
+                  <ExportItem icon={FileText} label={t('Markdown')} onClick={() => { exportMarkdown(); setExportOpen(false) }} />
+                  <ExportItem icon={FileCode2} label={t('HTML')} onClick={() => { exportHtml(); setExportOpen(false) }} />
+                  <ExportItem icon={FileType2} label={t('Word (.doc)')} onClick={() => { exportWord(); setExportOpen(false) }} />
+                  <ExportItem icon={Printer} label={t('Print / PDF')} onClick={() => { exportPrint(); setExportOpen(false) }} />
                   <div className="my-1 h-px bg-[var(--color-border)]" />
-                  <ExportItem icon={LayoutTemplate} label="Save as template" onClick={() => { setExportOpen(false); setTemplateModal(true) }} />
+                  <ExportItem icon={LayoutTemplate} label={t('Save as template')} onClick={() => { setExportOpen(false); setTemplateModal(true) }} />
                 </div>
               </>
             )}
@@ -649,7 +652,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               if (window.innerWidth < 768) setMobileSidebar(true)
               else setSidebarOpen((v) => !v)
             }}
-            aria-label="Details panel"
+            aria-label={t('Details panel')}
             className={`hidden cursor-pointer p-2 rounded-[var(--radius-sm)] transition-colors sm:block ${
               sidebarOpen
                 ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
@@ -661,10 +664,10 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
           <Button variant="secondary" className="h-9" loading={saving} onClick={handleSaveDraft}>
             <Save className="h-4 w-4" />
-            Save Draft
+            {t('Save Draft')}
           </Button>
           <Button variant="primary" className="h-9" loading={savingNow} onClick={handleSave}>
-            Save
+            {t('Save')}
           </Button>
         </div>
       </header>
@@ -675,7 +678,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 px-4 py-2.5 backdrop-blur sm:px-6">
               <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-primary)]">
                 <Eye className="h-4 w-4" />
-                You are viewing version {versionView.version} — {formatRelativeTime(versionView.created_at)}
+                {t('You are viewing version')} {versionView.version} — {formatRelativeTime(versionView.created_at)}
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -683,7 +686,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                   className="h-8 px-3 text-xs"
                   onClick={() => setVersionView(null)}
                 >
-                  Back to current version
+                  {t('Back to current version')}
                 </Button>
                 <Button
                   variant="primary"
@@ -692,7 +695,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                   onClick={() => handleRestore(versionView)}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Restore this version
+                  {t('Restore this version')}
                 </Button>
               </div>
             </div>
@@ -716,7 +719,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               onClick={() => setCommentDraft({ text: '' })}
               className="fixed z-40 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-[var(--shadow-lg)] transition-transform hover:scale-110"
               style={{ top: Math.max(8, selection.rect.top - 46), left: Math.min(selection.rect.left, window.innerWidth - 48) }}
-              title="Add comment"
+              title={t('Add comment')}
             >
               <MessageSquare className="h-4 w-4" />
             </button>
@@ -731,8 +734,8 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               }}
             >
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-xs font-semibold text-[var(--color-text-primary)]">Add comment</p>
-                <button onClick={() => setCommentDraft(null)} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]" aria-label="Close">
+                <p className="text-xs font-semibold text-[var(--color-text-primary)]">{t('Add comment')}</p>
+                <button onClick={() => setCommentDraft(null)} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]" aria-label={t('Close')}>
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -742,7 +745,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               <textarea
                 value={commentDraft.text}
                 onChange={(e) => setCommentDraft({ text: e.target.value })}
-                placeholder="Write your comment…"
+                placeholder={t('Write your comment…')}
                 autoFocus
                 rows={3}
                 className="w-full resize-none rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
@@ -755,7 +758,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                   disabled={!commentDraft.text.trim()}
                   onClick={() => handleAddComment(commentDraft.text.trim())}
                 >
-                  Add
+                  {t('Add')}
                 </Button>
               </div>
             </div>
@@ -795,18 +798,18 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setCompare(null)} />
           <div className="relative flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xl)]">
             <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-5 py-3.5">
-              <p className="text-sm font-semibold text-[var(--color-text-primary)]">Compare versions</p>
-              <button onClick={() => setCompare(null)} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]" aria-label="Close">
+              <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Compare versions')}</p>
+              <button onClick={() => setCompare(null)} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]" aria-label={t('Close')}>
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-2">
               <div className="min-h-0 overflow-y-auto border-b border-[var(--color-border)] p-5 scrollbar-thin md:border-b-0 md:border-r">
-                <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Current version</p>
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Current version')}</p>
                 <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--color-text-secondary)]">{extractText(compare.current) || 'No content'}</p>
               </div>
               <div className="min-h-0 overflow-y-auto p-5 scrollbar-thin">
-                <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">Version {compare.other.version} — {formatRelativeTime(compare.other.created_at)}</p>
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">{t('Version')} {compare.other.version} — {formatRelativeTime(compare.other.created_at)}</p>
                 <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--color-text-secondary)]">{extractText(compare.other.content) || 'No content'}</p>
               </div>
             </div>
@@ -821,14 +824,14 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             <div className="mb-4 flex items-center justify-between">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
                 <Share2 className="h-4 w-4 text-[var(--color-primary)]" />
-                Share strategy
+                {t('Share strategy')}
               </p>
-              <button onClick={() => setShareUrl(null)} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]" aria-label="Close">
+              <button onClick={() => setShareUrl(null)} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]" aria-label={t('Close')}>
                 <X className="h-4 w-4" />
               </button>
             </div>
             <p className="mb-3 text-[13px] leading-relaxed text-[var(--color-text-secondary)]">
-              Public read-only link — anyone with the link can view the strategy without signing in.
+              {t('Public read-only link — anyone with the link can view the strategy without signing in.')}
             </p>
             <div className="flex items-center gap-2">
               <input
@@ -842,11 +845,11 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                 className="h-10"
                 onClick={async () => {
                   await navigator.clipboard.writeText(shareUrl)
-                  toast('success', 'Link copied')
+                  toast('success', t('Link copied'))
                 }}
               >
                 <Copy className="h-4 w-4" />
-                Copy
+                {t('Copy')}
               </Button>
             </div>
             <a
@@ -856,7 +859,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
             >
               <ExternalLink className="h-4 w-4" />
-              Open preview
+              {t('Open preview')}
             </a>
             <button
               onClick={handleRevokeShare}
@@ -864,7 +867,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               className="mt-4 flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--color-danger)] hover:underline disabled:opacity-50"
             >
               <X className="h-3.5 w-3.5" />
-              Revoke sharing
+              {t('Revoke sharing')}
             </button>
           </div>
         </div>
@@ -877,13 +880,13 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             <div className="mb-4 flex items-center justify-between">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
                 <LayoutTemplate className="h-4 w-4 text-[var(--color-primary)]" />
-                Save strategy as template
+                {t('Save strategy as template')}
               </p>
-              <button onClick={() => setTemplateModal(false)} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]" aria-label="Close">
+              <button onClick={() => setTemplateModal(false)} className="cursor-pointer rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]" aria-label={t('Close')}>
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">Template name</label>
+            <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">{t('Template name')}</label>
             <input
               value={templateName}
               onChange={(e) => setTemplateName(e.target.value)}
@@ -891,19 +894,19 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               autoFocus
               className="mb-4 h-11 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             />
-            <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">Category</label>
+            <label className="mb-1.5 block text-sm font-medium text-[var(--color-text-secondary)]">{t('Category')}</label>
             <select
               value={templateCategory}
               onChange={(e) => setTemplateCategory(e.target.value)}
               className="mb-5 h-11 w-full cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             >
               {Object.entries(TEMPLATE_CATEGORY_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
+                <option key={key} value={key}>{t(label)}</option>
               ))}
             </select>
             <Button variant="primary" className="w-full h-11" loading={templateCreating} onClick={handleSaveTemplate} disabled={!templateName.trim()}>
               <LayoutTemplate className="h-4 w-4" />
-              Save as template
+              {t('Save as template')}
             </Button>
           </div>
         </div>

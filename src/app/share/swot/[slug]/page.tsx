@@ -5,6 +5,7 @@ import { getPublicSwotCards } from '@/lib/actions/swot'
 import { getPlatformName } from '@/lib/platform'
 import { getAppUrl } from '@/lib/urls'
 import { SwotShareClient } from '@/components/swot/SwotShareClient'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -12,24 +13,26 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   const link = await getShareLinkBySlug(slug)
 
   if (!link) {
-    return { title: 'SWOT Analysis not found' }
+    return { title: t('SWOT Analysis not found') }
   }
 
-  const workspaceName = link.workspaces?.name || 'Workspace'
+  const workspaceName = link.workspaces?.name || t('Workspace')
   const brand = await getPublicWorkspaceBrand(link.workspace_id)
   const platformName = await getPlatformName()
   const displayName = brand?.brand_name || workspaceName
   const url = `${getAppUrl()}/share/swot/${slug}`
 
   return {
-    title: `${displayName} SWOT Analysis`,
-    description: `View the SWOT analysis for ${workspaceName}: strengths, weaknesses, opportunities, and threats, created with ${platformName}.`,
+    title: `${displayName} ${t('SWOT Analysis')}`,
+    description: `${t('View the SWOT analysis for')} ${workspaceName}: ${t('strengths, weaknesses, opportunities, and threats, created with')} ${platformName}.`,
     openGraph: {
-      title: `${displayName} SWOT Analysis`,
-      description: `View the SWOT analysis for ${workspaceName} created with ${platformName}.`,
+      title: `${displayName} ${t('SWOT Analysis')}`,
+      description: `${t('View the SWOT analysis for')} ${workspaceName} ${t('created with')} ${platformName}.`,
       url,
       type: 'website',
       siteName: platformName,
@@ -37,8 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${displayName} SWOT Analysis`,
-      description: `View the SWOT analysis for ${workspaceName} created with ${platformName}.`,
+      title: `${displayName} ${t('SWOT Analysis')}`,
+      description: `${t('View the SWOT analysis for')} ${workspaceName} ${t('created with')} ${platformName}.`,
       images: brand?.logo_url ? [brand.logo_url] : undefined,
     },
     alternates: { canonical: url },
@@ -47,6 +50,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicSwotPage({ params }: Props) {
   const { slug } = await params
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   const link = await getShareLinkBySlug(slug)
 
   if (!link) {
@@ -59,7 +64,7 @@ export default async function PublicSwotPage({ params }: Props) {
     getPlatformName(),
   ])
 
-  const workspaceName = link.workspaces?.name || 'Workspace'
+  const workspaceName = link.workspaces?.name || t('Workspace')
   const displayName = brand?.brand_name || workspaceName
   const refParam = `?ref=${link.workspace_id}`
 

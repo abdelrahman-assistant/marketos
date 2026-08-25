@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { publicCalendarMetadata, PublicCalendarView } from '../PublicCalendarView'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -7,9 +8,11 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   return (
     (await publicCalendarMetadata(slug, '/share')) ?? {
-      title: 'Calendar not found',
+      title: t('Calendar not found'),
     }
   )
 }

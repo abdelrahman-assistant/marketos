@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { assignManagerToWorkspace } from '@/lib/actions/members'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface WorkspaceAssignModalProps {
   workspaceId: string
@@ -17,6 +19,7 @@ interface WorkspaceAssignModalProps {
 }
 
 export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignModalProps) {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
@@ -26,7 +29,7 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
 
   const handleAssign = useCallback(async () => {
     if (!email.includes('@')) {
-      toast('error', 'Please enter a valid email address')
+      toast('error', t('Please enter a valid email address'))
       return
     }
     setLoading(true)
@@ -34,13 +37,13 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
       const result = await assignManagerToWorkspace(workspaceId, email)
       if (result.sentByEmail) {
         setSentByEmail(true)
-        toast('success', 'Manager invited')
+        toast('success', t('Manager invited'))
       } else {
         setInviteUrl(result.inviteUrl)
-        toast('success', 'Manager assigned')
+        toast('success', t('Manager assigned'))
       }
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to assign manager')
+      toast('error', err instanceof Error ? err.message : t('Failed to assign manager'))
     } finally {
       setLoading(false)
     }
@@ -61,7 +64,7 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Assign a manager</h2>
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Assign a manager')}</h2>
           <button
             onClick={onClose}
             className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
@@ -78,15 +81,14 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
                   <Check className="h-6 w-6 text-[var(--color-success)]" />
                 </div>
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  Manager invitation sent to{' '}
-                  <strong className="text-[var(--color-text-primary)]">{email}</strong>. They&apos;ll use the link in
-                  the email to start managing this workspace.
+                  {t('Manager invitation sent to')}{' '}
+                  <strong className="text-[var(--color-text-primary)]">{email}</strong>{t('. They&apos;ll use the link in the email to start managing this workspace.')}
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-[var(--color-text-secondary)]">
-                  This person already has an account. Share this link to add them as a manager:
+                  {t('This person already has an account. Share this link to add them as a manager:')}
                 </p>
                 <div className="flex items-center gap-2">
                   <input
@@ -102,7 +104,7 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
             )}
             <div className="flex justify-end">
               <Button variant="ghost" onClick={onClose}>
-                Done
+                {t('Done')}
               </Button>
             </div>
           </div>
@@ -111,28 +113,27 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
             <div className="flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-info)]/20 bg-[var(--color-info)]/5 p-3">
               <ShieldCheck className="h-4 w-4 text-[var(--color-info)] shrink-0 mt-0.5" />
               <p className="text-xs text-[var(--color-text-secondary)]">
-                Managers run this workspace: invite employees, manage content, and keep operations moving. Only the
-                workspace owner can assign managers.
+                {t('Managers run this workspace: invite employees, manage content, and keep operations moving. Only the workspace owner can assign managers.')}
               </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
-                Manager email
+                {t('Manager email')}
               </label>
               <Input
                 type="email"
-                placeholder="manager@example.com"
+                placeholder={t('manager@example.com')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="ghost" onClick={onClose}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button onClick={handleAssign} loading={loading}>
                 <Send className="h-4 w-4" />
-                Assign manager
+                {t('Assign manager')}
               </Button>
             </div>
           </div>

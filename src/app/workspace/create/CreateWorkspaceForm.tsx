@@ -8,8 +8,11 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { UpgradeModal } from '@/components/UpgradeModal'
+import { useI18n } from '@/components/I18nProvider'
+
 
 export default function CreateWorkspaceForm() {
+  const { t } = useI18n()
   const router = useRouter()
   const [state, action, pending] = useActionState(createWorkspace, undefined)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
@@ -26,18 +29,18 @@ export default function CreateWorkspaceForm() {
       <Card className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
-            Name your workspace
+            {t('Name your workspace')}
           </h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-2">
-            This is where your marketing work lives
+            {t('This is where your marketing work lives')}
           </p>
         </div>
 
         <form action={action} className="space-y-4">
           <Input
-            label="Workspace name"
+            label={t('Workspace name')}
             name="name"
-            placeholder="e.g. Acme Marketing"
+            placeholder={t('e.g. Acme Marketing')}
             autoComplete="off"
             required
           />
@@ -50,7 +53,7 @@ export default function CreateWorkspaceForm() {
 
           {limitReached && (
             <p className="text-sm text-[var(--color-danger)] bg-[var(--color-danger)]/10 rounded-[var(--radius-sm)] px-3 py-2">
-              You have reached the maximum number of workspaces on your current plan.
+              {t('You have reached the maximum number of workspaces on your current plan.')}
             </p>
           )}
 
@@ -64,7 +67,7 @@ export default function CreateWorkspaceForm() {
               }
             }}
           >
-            Create workspace
+            {t('Create workspace')}
           </Button>
         </form>
       </Card>

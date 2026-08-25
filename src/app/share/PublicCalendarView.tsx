@@ -4,21 +4,24 @@ import { getShareLinkBySlug, getPublicContent, getPublicWorkspaceBrand } from '@
 import { getAppUrl } from '@/lib/urls'
 import { PublicCalendarClient } from './[slug]/PublicCalendarClient'
 import { getPlatformName } from '@/lib/platform'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 import '@/styles/calendar.css'
 
 export async function publicCalendarMetadata(slug: string, basePath: string): Promise<Metadata | null> {
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
   const link = await getShareLinkBySlug(slug)
 
   if (!link) {
     return null
   }
 
-  const workspaceName = link.workspaces?.name || 'Content Calendar'
+  const workspaceName = link.workspaces?.name || t('Content Calendar')
   const brand = await getPublicWorkspaceBrand(link.workspace_id)
   const platformName = await getPlatformName()
   const displayName = brand?.brand_name || workspaceName
-  const title = `${displayName} Content Calendar`
-  const description = `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with ${platformName}.`
+  const title = `${displayName} ${t('Content Calendar')}`
+  const description = `${t('View the content calendar for')} ${workspaceName}. ${t('Schedule, manage, and publish social media content with')} ${platformName}.`
   const url = `${getAppUrl()}${basePath}/${slug}`
   const ogImages = brand?.logo_url
     ? [{ url: brand.logo_url, width: 200, height: 200, alt: displayName }]
@@ -48,6 +51,8 @@ export async function publicCalendarMetadata(slug: string, basePath: string): Pr
 
 export async function PublicCalendarView({ slug, basePath }: { slug: string; basePath: string }) {
   const [link, platformName] = await Promise.all([getShareLinkBySlug(slug), getPlatformName()])
+  const lang = await getServerLang()
+  const t = makeServerT(lang)
 
   if (!link) {
     notFound()
@@ -65,7 +70,7 @@ export async function PublicCalendarView({ slug, basePath }: { slug: string; bas
     getPublicContent(link.workspace_id, initialStart, initialEnd),
   ])
 
-  const workspaceName = link.workspaces?.name || 'Content Calendar'
+  const workspaceName = link.workspaces?.name || t('Content Calendar')
   const displayName = brand?.brand_name || workspaceName
   const refParam = `?ref=${link.workspace_id}`
   const canonicalUrl = `${getAppUrl()}${basePath}/${slug}`
@@ -73,8 +78,8 @@ export async function PublicCalendarView({ slug, basePath }: { slug: string; bas
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: `${displayName} Content Calendar`,
-    description: `View the content calendar for ${workspaceName}. Schedule, manage, and publish social media content with ${platformName}.`,
+    name: `${displayName} ${t('Content Calendar')}`,
+    description: `${t('View the content calendar for')} ${workspaceName}. ${t('Schedule, manage, and publish social media content with')} ${platformName}.`,
     publisher: {
       '@type': 'Organization',
       name: platformName,

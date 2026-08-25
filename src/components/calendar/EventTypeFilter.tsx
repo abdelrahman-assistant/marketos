@@ -6,6 +6,8 @@ import {
   EVENT_TYPE_CONFIG,
   type CalendarEventType,
 } from '@/lib/calendar/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const STORAGE_KEY = 'marketos:calendar:visible-types'
 
@@ -31,6 +33,7 @@ interface EventTypeFilterProps {
 }
 
 export function EventTypeFilter({ value, onChange, counts = {} }: EventTypeFilterProps) {
+  const { t } = useI18n()
   const toggle = (type: CalendarEventType) => {
     const next = value.includes(type)
       ? value.filter((t) => t !== type)
@@ -44,7 +47,7 @@ export function EventTypeFilter({ value, onChange, counts = {} }: EventTypeFilte
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 lg:flex-col lg:items-stretch" role="group" aria-label="Event type filters">
+    <div className="flex flex-wrap items-center gap-1.5 lg:flex-col lg:items-stretch" role="group" aria-label={t('Event type filters')}>
       {CALENDAR_EVENT_TYPES.map((type) => {
         const config = EVENT_TYPE_CONFIG[type]
         const active = value.includes(type)
@@ -58,8 +61,8 @@ export function EventTypeFilter({ value, onChange, counts = {} }: EventTypeFilte
             aria-pressed={active}
             title={
               count === 0
-                ? `No ${config.label} events in the current period`
-                : `${count} ${config.label} event${count === 1 ? '' : 's'} in the current period`
+                ? t(`No ${t(config.label)} events in the current period`)
+                : t(`${count} ${t(config.label)} event${count === 1 ? '' : 's'} in the current period`)
             }
             className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer lg:w-full lg:justify-start ${
               active
@@ -68,7 +71,7 @@ export function EventTypeFilter({ value, onChange, counts = {} }: EventTypeFilte
             }`}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: active ? config.color : undefined }} />
-            {config.shortLabel}
+            {t(config.shortLabel)}
             <span
               className={`ml-auto shrink-0 rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums ${
                 active

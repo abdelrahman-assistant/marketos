@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react'
+import { tStatic } from '@/components/I18nProvider'
 
 type ToastType = 'success' | 'error' | 'info' | 'warning'
 
@@ -25,7 +26,7 @@ const ToastContext = createContext<ToastContextType | null>(null)
 
 export function useToast() {
   const ctx = useContext(ToastContext)
-  if (!ctx) throw new Error('useToast must be used within ToastProvider')
+  if (!ctx) throw new Error(tStatic('useToast must be used within ToastProvider'))
   return ctx
 }
 

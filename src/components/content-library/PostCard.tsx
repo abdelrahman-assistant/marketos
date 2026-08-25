@@ -6,8 +6,11 @@ import { PlatformBadge } from '@/components/PlatformBadge'
 import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
 import { formatPlannedDate } from '@/lib/calendar-utils'
 import type { Content } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 function RelativeTime({ date }: { date: string }) {
+  const { t } = useI18n()
   const [label, setLabel] = useState('')
 
   useEffect(() => {
@@ -25,7 +28,7 @@ function RelativeTime({ date }: { date: string }) {
     return () => clearInterval(interval)
   }, [date])
 
-  return <span>{label}</span>
+  return <span>{t(label)}</span>
 }
 
 interface PostCardProps {
@@ -37,6 +40,7 @@ interface PostCardProps {
 }
 
 export function PostCard({ content, canManage, onOpen, onDelete, onShare }: PostCardProps) {
+  const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const cover = content.media_urls?.[0]
 
@@ -69,7 +73,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-xs text-[var(--color-text-muted)] line-clamp-3 leading-relaxed">
-          {content.caption || 'No caption yet'}
+          {content.caption || t('No caption yet')}
         </p>
 
         {content.status === 'approved' && (
@@ -79,7 +83,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
           >
             <Check className="h-3 w-3 shrink-0" strokeWidth={2.5} />
             <span className="truncate">
-              Approved{content.approver_name ? ` · ${content.approver_name}` : ''}
+              {t('Approved')}{content.approver_name ? ` · ${content.approver_name}` : ''}
             </span>
           </p>
         )}
@@ -110,7 +114,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
               setMenuOpen((v) => !v)
             }}
             className="flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 cursor-pointer"
-            aria-label="Post actions"
+            aria-label={t('Post actions')}
           >
             <MoreHorizontal className="h-4 w-4" />
           </button>
@@ -126,7 +130,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
                   }}
                   className="w-full px-3 py-2 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
                 >
-                  Edit
+                  {t('Edit')}
                 </button>
                 {onShare && (
                   <button
@@ -137,7 +141,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
                     }}
                     className="w-full px-3 py-2 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
                   >
-                    Share
+                    {t('Share')}
                   </button>
                 )}
                 <button
@@ -148,7 +152,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
                   }}
                   className="w-full px-3 py-2 text-left text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger)]/5 cursor-pointer"
                 >
-                  Delete
+                  {t('Delete')}
                 </button>
               </div>
             </>

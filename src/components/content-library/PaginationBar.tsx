@@ -1,6 +1,8 @@
 'use client'
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface PaginationBarProps {
   page: number
@@ -11,6 +13,7 @@ interface PaginationBarProps {
 }
 
 export function PaginationBar({ page, totalPages, totalItems, pageSize, onChange }: PaginationBarProps) {
+  const { t } = useI18n()
   if (totalPages <= 1) return null
 
   const pages: (number | 'ellipsis')[] = []
@@ -28,16 +31,16 @@ export function PaginationBar({ page, totalPages, totalItems, pageSize, onChange
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs text-[var(--color-text-muted)]">
-        Showing {from}–{to} of {totalItems}
+        {t('Showing')} {from}–{to} {t('of')} {totalItems}
       </p>
-      <nav className="flex items-center gap-1.5" aria-label="Pagination">
+      <nav className="flex items-center gap-1.5" aria-label={t('Pagination')}>
         <button
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
-          Previous
+          {t('Previous')}
         </button>
 
         {pages.map((p, i) =>
@@ -66,7 +69,7 @@ export function PaginationBar({ page, totalPages, totalItems, pageSize, onChange
           disabled={page >= totalPages}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
-          Next
+          {t('Next')}
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </nav>

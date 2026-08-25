@@ -2,8 +2,11 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { StrategyLibrary } from '@/components/strategy-studio/StrategyLibrary'
 import { listStrategies } from '@/lib/actions/strategy'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
+
 
 export default async function StrategyPage() {
+  const t = makeServerT(await getServerLang())
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
@@ -24,7 +27,7 @@ export default async function StrategyPage() {
     return (
       <div className="flex items-center justify-center py-16">
         <p className="text-sm text-[var(--color-text-muted)]">
-          Create a workspace to get started.
+          {t('Create a workspace to get started.')}
         </p>
       </div>
     )
@@ -35,7 +38,7 @@ export default async function StrategyPage() {
   try {
     strategies = await listStrategies(workspaceId)
   } catch (err) {
-    initialError = err instanceof Error ? err.message : 'Failed to load strategies'
+    initialError = err instanceof Error ? err.message : t('Failed to load strategies')
   }
 
   return (

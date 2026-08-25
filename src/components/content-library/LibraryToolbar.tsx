@@ -2,6 +2,8 @@
 
 import { Plus, Search } from 'lucide-react'
 import { CONTENT_STATUS_LABELS, CONTENT_STATUSES } from '@/lib/content/workflow'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const statuses = ['all', ...CONTENT_STATUSES] as const
 
@@ -27,13 +29,14 @@ export function LibraryToolbar({
   canCreate,
   totalCount,
 }: LibraryToolbarProps) {
+  const { t } = useI18n()
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Content</h1>
+          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('Content')}</h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-0.5">
-            {totalCount} {totalCount === 1 ? 'post' : 'posts'}
+            {totalCount} {totalCount === 1 ? t('post') : t('posts')}
           </p>
         </div>
         {canCreate && (
@@ -42,7 +45,7 @@ export function LibraryToolbar({
             className="inline-flex items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white cursor-pointer hover:bg-[var(--color-primary-hover)] transition-colors"
           >
             <Plus className="h-4 w-4" />
-            Create Post
+            {t('Create Post')}
           </button>
         )}
       </div>
@@ -53,7 +56,7 @@ export function LibraryToolbar({
           <input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by caption..."
+            placeholder={t('Search by caption...')}
             className="w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
           />
         </div>
@@ -63,11 +66,11 @@ export function LibraryToolbar({
             value={status}
             onChange={(e) => onStatusChange(e.target.value)}
             className={selectClass}
-            aria-label="Filter by status"
+            aria-label={t('Filter by status')}
           >
             {statuses.map((s) => (
               <option key={s} value={s}>
-                {s === 'all' ? 'All statuses' : CONTENT_STATUS_LABELS[s]}
+                {s === 'all' ? t('All statuses') : t(CONTENT_STATUS_LABELS[s])}
               </option>
             ))}
           </select>

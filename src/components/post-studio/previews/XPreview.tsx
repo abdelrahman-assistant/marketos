@@ -2,6 +2,8 @@
 
 import { MessageCircle, Repeat2, Heart, BarChart2, MoreHorizontal } from 'lucide-react'
 import { VerifiedBadge } from './VerifiedBadge'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const TWEET_LIMIT = 280
 
@@ -10,7 +12,8 @@ interface PreviewData {
 }
 
 export function XPreview({ caption }: PreviewData) {
-  const tweet = caption || 'Your tweet will appear here…'
+  const { t } = useI18n()
+  const tweet = caption || t('Your tweet will appear here…')
   const overLimit = caption.length > TWEET_LIMIT
 
   return (
@@ -21,11 +24,11 @@ export function XPreview({ caption }: PreviewData) {
         </div>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="flex items-center gap-1 text-[13px] font-semibold text-[var(--color-text-primary)]">
-            Your Brand
+            {t('Your Brand')}
             <VerifiedBadge className="h-3 w-3" fill="#1D9BF0" />
-            <span className="font-normal text-[var(--color-text-muted)]">@yourbrand</span>
+            <span className="font-normal text-[var(--color-text-muted)]">{t('@yourbrand')}</span>
           </p>
-          <p className="text-[11px] text-[var(--color-text-muted)]">Just now</p>
+          <p className="text-[11px] text-[var(--color-text-muted)]">{t('Just now')}</p>
         </div>
         <MoreHorizontal className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
       </div>
@@ -57,7 +60,7 @@ export function XPreview({ caption }: PreviewData) {
             overLimit ? 'text-[var(--color-danger)]' : 'text-[var(--color-text-muted)]'
           }`}
         >
-          {caption.length.toLocaleString()} / {TWEET_LIMIT.toLocaleString()} characters
+          {caption.length.toLocaleString()} / {TWEET_LIMIT.toLocaleString()} {t('characters')}
           {overLimit && ` · ${caption.length - TWEET_LIMIT} over limit`}
         </span>
       </div>

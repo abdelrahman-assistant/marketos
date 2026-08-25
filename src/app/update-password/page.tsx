@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/components/I18nProvider'
 
 export default function UpdatePasswordPage() {
   const [state, action, pending] = useActionState(updatePassword, undefined)
   const [recovering, setRecovering] = useState(true)
+  const { t } = useI18n()
 
   useEffect(() => {
     let cancelled = false
@@ -41,19 +43,19 @@ export default function UpdatePasswordPage() {
       <Card className="w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
-            Set new password
+            {t('updatePassword.title')}
           </h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-2">
-            Choose a new password for your account
+            {t('updatePassword.subtitle')}
           </p>
         </div>
 
         <form action={action} className="space-y-4">
           <Input
-            label="New password"
+            label={t('updatePassword.newPassword')}
             name="password"
             type="password"
-            placeholder="At least 6 characters"
+            placeholder={t('auth.newPasswordPlaceholder')}
             autoComplete="new-password"
             required
           />
@@ -65,7 +67,7 @@ export default function UpdatePasswordPage() {
           )}
 
           <Button type="submit" loading={pending} disabled={recovering} className="w-full">
-            Update password
+            {t('updatePassword.update')}
           </Button>
         </form>
       </Card>

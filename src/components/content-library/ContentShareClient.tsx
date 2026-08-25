@@ -7,6 +7,8 @@ import { getPlatformLabel } from '@/components/PlatformSelector'
 import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
 import { useMounted } from '@/lib/hooks/useMounted'
 import type { Content } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface ContentShareClientProps {
   content: Content
@@ -23,6 +25,7 @@ export function ContentShareClient({
   platformName,
   registerUrl,
 }: ContentShareClientProps) {
+  const { t } = useI18n()
   const mounted = useMounted()
   const platform = content.platform
   const platforms = content.platforms?.length ? content.platforms : platform ? [platform] : []
@@ -56,7 +59,7 @@ export function ContentShareClient({
                   {platformName}
                 </p>
                 <p className="text-[11px] leading-tight text-[var(--color-text-muted)]">
-                  Shared content
+                  {t('Shared content')}
                 </p>
               </div>
             </Link>
@@ -65,7 +68,7 @@ export function ContentShareClient({
               href={registerUrl}
               className="inline-flex h-9 items-center rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 text-sm font-medium text-white shadow-sm transition-opacity hover:opacity-90"
             >
-              Create your workspace
+              {t('Create your workspace')}
             </Link>
           </div>
         </div>
@@ -85,7 +88,7 @@ export function ContentShareClient({
             <span className="text-sm font-medium text-[var(--color-text-secondary)]">{workspaceName}</span>
           </div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
-            Content preview
+            {t('Content preview')}
           </p>
         </div>
 
@@ -99,7 +102,7 @@ export function ContentShareClient({
             <div className="flex aspect-video w-full items-center justify-center bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-surface)]">
               <div className="flex flex-col items-center gap-2 text-[var(--color-text-muted)]">
                 <Sparkles className="h-8 w-8" />
-                <span className="text-xs font-medium">No media attached</span>
+                <span className="text-xs font-medium">{t('No media attached')}</span>
               </div>
             </div>
           )}
@@ -111,7 +114,7 @@ export function ContentShareClient({
                   {platforms.slice(0, 4).map((p) => (
                     <span
                       key={p}
-                      title={getPlatformLabel(p)}
+                      title={t(getPlatformLabel(p))}
                       className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]"
                     >
                       <PlatformIcon platform={p} className="h-4 w-4" />
@@ -128,7 +131,7 @@ export function ContentShareClient({
             </div>
 
             <h1 className="mb-3 text-2xl font-bold leading-tight text-[var(--color-text-primary)] sm:text-3xl">
-              {content.title || content.caption || 'Untitled post'}
+              {content.title || content.caption || t('Untitled post')}
             </h1>
 
             {content.caption && content.title && (
@@ -156,7 +159,7 @@ export function ContentShareClient({
       </main>
 
       <footer className="border-t border-[var(--color-border)] py-6 text-center text-xs text-[var(--color-text-muted)]">
-        Made with {platformName} · Marketing workspace
+        {t('Made with')} {platformName} {t('· Marketing workspace')}
       </footer>
     </div>
   )

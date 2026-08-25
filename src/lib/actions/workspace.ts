@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
+import { getServerLang, pick } from '@/lib/i18n/server'
 import { createClient } from '@/lib/supabase/server'
 import { checkWorkspaceCreationLimit } from './billing'
 import { createReferral } from './referrals'
@@ -39,7 +40,7 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
   const name = formData.get('name') as string
 
   if (!name || name.trim().length === 0) {
-    return { error: 'Workspace name is required' }
+    return { error: pick(await getServerLang(), 'Workspace name is required', 'اسم مساحة العمل مطلوب') }
   }
 
   const {
@@ -47,12 +48,12 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
   } = await supabase.auth.getUser()
 
   if (!user) {
-    return { error: 'You must be logged in' }
+    return { error: pick(await getServerLang(), 'You must be logged in', 'يجب تسجيل الدخول') }
   }
 
   const limitCheck = await checkWorkspaceCreationLimit()
   if (!limitCheck.allowed) {
-    return { error: 'Workspace limit reached', code: 'workspace_limit' }
+    return { error: pick(await getServerLang(), 'Workspace limit reached', 'تم الوصول إلى الحد الأقصى لمساحات العمل'), code: 'workspace_limit' }
   }
 
   const { error } = await supabase
@@ -287,7 +288,7 @@ export async function updateWorkspaceSettings(
   const { supabase } = await requireWorkspaceAccess(id, 'manager')
 
   const trimmedName = input.name.trim()
-  if (!trimmedName) return { error: 'Workspace name is required' }
+  if (!trimmedName) return { error: pick(await getServerLang(), 'Workspace name is required', 'اسم مساحة العمل مطلوب') }
 
   const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
   const status = input.status && allowedStatuses.includes(input.status) ? input.status : undefined
@@ -323,7 +324,7 @@ export async function changeWorkspaceStatus(
   const { supabase } = await requireWorkspaceAccess(id, 'admin')
 
   const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
-  if (!allowedStatuses.includes(status)) return { error: 'Invalid status' }
+  if (!allowedStatuses.includes(status)) return { error: pick(await getServerLang(), 'Invalid status', 'حالة غير صالحة') }
 
   const { error } = await supabase
     .from('workspaces')

@@ -7,6 +7,8 @@ import { EVENT_TYPE_CONFIG } from '@/lib/calendar/types'
 import type { CalendarEvent } from '@/lib/calendar/types'
 import { formatTime } from '@/lib/calendar-utils'
 import { PlatformTile } from '@/components/platform-icons'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const PREVIEW_WIDTH = 288
 const PREVIEW_V_PAD = 10
@@ -32,6 +34,7 @@ interface EventPreviewPopoverProps {
 }
 
 export function EventPreviewPopover({ event, anchor, onEnter, onOpen, onClose }: EventPreviewPopoverProps) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDivElement>(null)
   const placementRef = useRef<'above' | 'below'>('below')
   const [pos, setPos] = useState<{ top: number; left: number; placement: 'above' | 'below' } | null>(null)
@@ -105,7 +108,7 @@ export function EventPreviewPopover({ event, anchor, onEnter, onOpen, onClose }:
             }}
           >
             <Icon className="h-3 w-3" />
-            {config.label}
+            {t(config.label)}
           </span>
           {platforms && (
             <span className="flex items-center gap-1">
@@ -151,7 +154,7 @@ export function EventPreviewPopover({ event, anchor, onEnter, onOpen, onClose }:
           ) : (
             <span className="flex items-center gap-1.5 text-[11px] text-[var(--color-text-muted)]">
               <User className="h-3 w-3" />
-              Unassigned
+              {t('Unassigned')}
             </span>
           )}
           <button
@@ -159,7 +162,7 @@ export function EventPreviewPopover({ event, anchor, onEnter, onOpen, onClose }:
             onClick={() => onOpen(event)}
             className="flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/10"
           >
-            View details
+            {t('View details')}
             <ArrowUpRight className="h-3 w-3" />
           </button>
         </div>

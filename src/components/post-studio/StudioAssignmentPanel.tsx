@@ -3,6 +3,8 @@
 import { ChevronDown, User, UserCheck } from 'lucide-react'
 import { PlannedDateField } from './PlannedDateField'
 import type { MemberWithProfile } from '@/lib/actions/members'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface StudioAssignmentPanelProps {
   assignedTo: string | null
@@ -30,6 +32,7 @@ export function StudioAssignmentPanel({
   canEdit,
   disabled,
 }: StudioAssignmentPanelProps) {
+  const { t } = useI18n()
   const options = members.filter((m) => m.user_id)
 
   return (
@@ -37,7 +40,7 @@ export function StudioAssignmentPanel({
       <div>
         <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
           <User className="h-3.5 w-3.5" />
-          Assignee
+          {t('Assignee')}
         </label>
         <div className="relative">
           <User className="pointer-events-none absolute bottom-2.5 left-3 h-3.5 w-3.5 text-[var(--color-text-muted)]" />
@@ -46,9 +49,9 @@ export function StudioAssignmentPanel({
             onChange={(e) => onAssignedToChange(e.target.value || null)}
             disabled={disabled || !canEdit}
             className={selectClass}
-            aria-label="Assignee"
+            aria-label={t('Assignee')}
           >
-            <option value="">Unassigned</option>
+            <option value="">{t('Unassigned')}</option>
             {options.map((m) => (
               <option key={m.user_id} value={m.user_id}>
                 {m.display_name || m.email}
@@ -62,7 +65,7 @@ export function StudioAssignmentPanel({
       <div>
         <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
           <UserCheck className="h-3.5 w-3.5" />
-          Reviewer
+          {t('Reviewer')}
         </label>
         <div className="relative">
           <UserCheck className="pointer-events-none absolute bottom-2.5 left-3 h-3.5 w-3.5 text-[var(--color-text-muted)]" />
@@ -71,9 +74,9 @@ export function StudioAssignmentPanel({
             onChange={(e) => onReviewerChange(e.target.value || null)}
             disabled={disabled || !canEdit}
             className={selectClass}
-            aria-label="Reviewer"
+            aria-label={t('Reviewer')}
           >
-            <option value="">No reviewer</option>
+            <option value="">{t('No reviewer')}</option>
             {options.map((m) => (
               <option key={m.user_id} value={m.user_id}>
                 {m.display_name || m.email}

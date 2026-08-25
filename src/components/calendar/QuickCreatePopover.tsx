@@ -10,6 +10,8 @@ import { useToast } from '@/components/ui/Toast'
 import { createTask, type TaskStatus } from '@/lib/actions/tasks'
 import { getWorkspaceMembers, type MemberWithProfile } from '@/lib/actions/members'
 import { isPastDate } from '@/lib/calendar/validation'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface QuickCreatePopoverProps {
   date: Date
@@ -78,6 +80,7 @@ function MemberSelect({
   value: string
   onChange: (id: string) => void
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const ref = useRef<HTMLDivElement>(null)
@@ -116,7 +119,7 @@ function MemberSelect({
           <>
             <MemberAvatar name={selected.display_name || selected.email} avatar={selected.avatar_url} />
             <span className="min-w-0 flex-1 truncate text-[var(--color-text-primary)]">
-              {selected.display_name || selected.email || 'Member'}
+              {selected.display_name || selected.email || t('Member')}
             </span>
           </>
         ) : (
@@ -124,7 +127,7 @@ function MemberSelect({
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
               <User className="h-3 w-3" />
             </span>
-            <span className="flex-1 text-[var(--color-text-muted)]">Unassigned</span>
+            <span className="flex-1 text-[var(--color-text-muted)]">{t('Unassigned')}</span>
           </>
         )}
         <ChevronDown
@@ -135,7 +138,7 @@ function MemberSelect({
       {open && (
         <div
           role="listbox"
-          aria-label="Assignee"
+          aria-label={t('Assignee')}
           className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-150"
         >
           <div className="border-b border-[var(--color-border)] p-2">
@@ -144,7 +147,7 @@ function MemberSelect({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search members…"
+                placeholder={t('Search members…')}
                 className="h-8 w-full bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
               />
             </div>
@@ -164,13 +167,13 @@ function MemberSelect({
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
                   <User className="h-3 w-3" />
                 </span>
-                <span className="flex-1">Unassigned</span>
+                <span className="flex-1">{t('Unassigned')}</span>
                 {value === '' && <Check className="h-4 w-4 text-[var(--color-primary)]" />}
               </button>
             </li>
             {filtered.map((m) => {
               const id = m.user_id!
-              const name = m.display_name || m.email || 'Member'
+              const name = m.display_name || m.email || t('Member')
               return (
                 <li key={m.id}>
                   <button
@@ -192,7 +195,7 @@ function MemberSelect({
             })}
             {filtered.length === 0 && (
               <li className="px-2 py-3 text-center text-xs text-[var(--color-text-muted)]">
-                No members found
+                {t('No members found')}
               </li>
             )}
           </ul>
@@ -209,6 +212,7 @@ export function QuickCreatePopover({
   onAddContent,
   onCreated,
 }: QuickCreatePopoverProps) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [mode, setMode] = useState<'choose' | 'task'>('choose')
   const [title, setTitle] = useState('')
@@ -230,19 +234,19 @@ export function QuickCreatePopover({
     try {
       setMembers(await getWorkspaceMembers(workspaceId))
     } catch (err) {
-      setMembersError(err instanceof Error ? err.message : 'Failed to load members')
+      setMembersError(err instanceof Error ? err.message : t('Failed to load members'))
     }
   }
 
   const handleCreateTask = async () => {
     if (!title.trim()) {
-      toast('error', 'Task title is required')
+      toast('error', t('Task title is required'))
       return
     }
     setSaving(true)
     try {
       const dueIso = dateInputToIso(dueDate)
-      if (dueIso && isPastDate(dueIso)) throw new Error('Cannot create a task with a past due date')
+      if (dueIso && isPastDate(dueIso)) throw new Error(t('Cannot create a task with a past due date'))
       await createTask(workspaceId, {
         title,
         description,
@@ -250,11 +254,11 @@ export function QuickCreatePopover({
         due_date: dueIso,
         assignee_id: assigneeId || null,
       })
-      toast('success', 'Task created')
+      toast('success', t('Task created'))
       onCreated()
       onClose()
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to create task')
+      toast('error', err instanceof Error ? err.message : t('Failed to create task'))
     } finally {
       setSaving(false)
     }
@@ -266,7 +270,7 @@ export function QuickCreatePopover({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Quick create"
+        aria-label={t('Quick create')}
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-md rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-150"
       >
@@ -277,14 +281,14 @@ export function QuickCreatePopover({
             </div>
             <div>
               <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-                {mode === 'choose' ? 'Quick create' : 'New task'}
+                {mode === 'choose' ? t('Quick create') : t('New task')}
               </p>
               <p className="text-[11px] text-[var(--color-text-muted)]">{dayLabel}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('Close')}
             className="p-1.5 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -302,9 +306,9 @@ export function QuickCreatePopover({
                 <FileText className="h-4.5 w-4.5 text-[var(--color-primary)]" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-[var(--color-text-primary)]">Add Content</span>
+                <span className="block text-sm font-medium text-[var(--color-text-primary)]">{t('Add Content')}</span>
                 <span className="block text-xs text-[var(--color-text-muted)]">
-                  Planned date prefilled for {dayLabel}
+                  {t('Planned date prefilled for')} {dayLabel}
                 </span>
               </span>
             </button>
@@ -317,9 +321,9 @@ export function QuickCreatePopover({
                 <ListChecks className="h-4.5 w-4.5 text-[var(--color-info)]" />
               </span>
               <span>
-                <span className="block text-sm font-medium text-[var(--color-text-primary)]">Add Task</span>
+                <span className="block text-sm font-medium text-[var(--color-text-primary)]">{t('Add Task')}</span>
                 <span className="block text-xs text-[var(--color-text-muted)]">
-                  Due date prefilled for {dayLabel}
+                  {t('Due date prefilled for')} {dayLabel}
                 </span>
               </span>
             </button>
@@ -327,37 +331,37 @@ export function QuickCreatePopover({
         ) : (
           <div className="p-4 space-y-3.5">
             <Input
-              label="Title"
+              label={t('Title')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="What needs to be done?"
+              placeholder={t('What needs to be done?')}
               autoFocus
             />
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-                Description
+                {t('Description')}
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Add details…"
+                placeholder={t('Add details…')}
                 rows={3}
                 className="w-full resize-none rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-all duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
               />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-                Assignee
+                {t('Assignee')}
               </label>
               <MemberSelect members={members} value={assigneeId} onChange={setAssigneeId} />
               {membersError && (
-                <p className="mt-1 text-[10px] text-[var(--color-danger)]">Could not load members: {membersError}</p>
+                <p className="mt-1 text-[10px] text-[var(--color-danger)]">{t('Could not load members:')} {membersError}</p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-                  Status
+                  {t('Status')}
                 </label>
                 <div className="relative">
                   <select
@@ -365,8 +369,8 @@ export function QuickCreatePopover({
                     onChange={(e) => setStatus(e.target.value as TaskStatus)}
                     className="h-11 w-full cursor-pointer appearance-none rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 pr-8 text-sm text-[var(--color-text-primary)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
                   >
-                    {STATUS_ORDER.map((s) => (
-                      <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                     {STATUS_ORDER.map((s) => (
+                      <option key={s} value={s}>{t(STATUS_LABELS[s])}</option>
                     ))}
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
@@ -374,7 +378,7 @@ export function QuickCreatePopover({
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-                  Due date
+                  {t('Due date')}
                 </label>
                 <input
                   type="date"
@@ -386,11 +390,11 @@ export function QuickCreatePopover({
             </div>
             <div className="flex items-center justify-end gap-2 pt-1">
               <Button variant="ghost" onClick={() => setMode('choose')} disabled={saving}>
-                Back
+                {t('Back')}
               </Button>
               <Button variant="primary" onClick={handleCreateTask} loading={saving}>
                 <CheckCircle2 className="h-4 w-4" />
-                Create task
+                {t('Create task')}
               </Button>
             </div>
           </div>

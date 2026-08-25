@@ -12,6 +12,9 @@ import { useMounted } from '@/lib/hooks/useMounted'
 import { ROLE_LABELS } from '@/types/roles'
 import type { WorkspaceRole } from '@/types/roles'
 import type { ShellWorkspace } from './WorkspaceSidebar'
+import { useI18n } from '@/components/I18nProvider'
+import { LanguageToggle } from '@/components/marketing/LanguageToggle'
+
 
 export interface ShellUser {
   name: string
@@ -48,6 +51,7 @@ export function WorkspaceHeader({
   role?: WorkspaceRole | null
   onMenuToggle: () => void
 }) {
+  const { t } = useI18n()
   const pathname = usePathname()
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
@@ -118,7 +122,7 @@ export function WorkspaceHeader({
       <button
         onClick={onMenuToggle}
         className="cursor-pointer rounded-[var(--radius-md)] p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] lg:hidden"
-        aria-label="Toggle workspace menu"
+        aria-label={t('Toggle workspace menu')}
       >
         <Menu className="h-5 w-5" />
       </button>
@@ -129,7 +133,7 @@ export function WorkspaceHeader({
           className="flex max-w-[220px] cursor-pointer items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-1.5 pl-1.5 pr-2.5 transition-colors hover:bg-[var(--color-surface-hover)]"
           aria-haspopup="menu"
           aria-expanded={workspaceOpen}
-          aria-label="Switch workspace"
+          aria-label={t('Switch workspace')}
         >
           {workspace.logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -150,7 +154,7 @@ export function WorkspaceHeader({
         {workspaceOpen && (
           <div className="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] py-1.5 shadow-[var(--shadow-lg)]">
             <p className="px-3 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-muted)]">
-              Workspaces
+              {t('Workspaces')}
             </p>
             {workspaces.map((w) => {
               const active = w.id === workspace.id
@@ -181,7 +185,7 @@ export function WorkspaceHeader({
               )
             })}
             {workspaces.length === 0 && (
-              <p className="px-3 py-2 text-xs text-[var(--color-text-muted)]">No other workspaces.</p>
+              <p className="px-3 py-2 text-xs text-[var(--color-text-muted)]">{t('No other workspaces.')}</p>
             )}
             <div className="mx-3 my-1.5 border-t border-[var(--color-border)]" />
             <Link
@@ -189,7 +193,7 @@ export function WorkspaceHeader({
               onClick={() => setWorkspaceOpen(false)}
               className="block px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
             >
-              All workspaces
+              {t('All workspaces')}
             </Link>
           </div>
         )}
@@ -197,38 +201,38 @@ export function WorkspaceHeader({
 
       <div className="mx-1 hidden h-5 w-px bg-[var(--color-border)] sm:block" />
 
-      <nav className="hidden min-w-0 items-center gap-1.5 text-sm sm:flex" aria-label="Breadcrumb">
+      <nav className="hidden min-w-0 items-center gap-1.5 text-sm sm:flex" aria-label={t('Breadcrumb')}>
         {rest.startsWith('content') ? (
           <>
             <Link
               href={`/workspace/${workspace.id}/content`}
               className="truncate font-semibold text-[var(--color-primary)] transition-opacity hover:opacity-80"
             >
-              Content
+              {t('Content')}
             </Link>
             {isContentNew || isContentDetail ? (
               <>
                 <span className="text-[var(--color-text-muted)]">/</span>
-                <span className="font-semibold text-[var(--color-text-primary)]">New Post</span>
+                <span className="font-semibold text-[var(--color-text-primary)]">{t('New Post')}</span>
               </>
             ) : null}
             {isContentDetail && (
               <>
                 <span className="text-[var(--color-text-muted)]">/</span>
-                <span className="font-semibold text-amber-500 dark:text-amber-400">Draft</span>
+                <span className="font-semibold text-amber-500 dark:text-amber-400">{t('Draft')}</span>
               </>
             )}
           </>
         ) : (
-          <span className="truncate font-medium text-[var(--color-text-muted)]">{pageTitle}</span>
+          <span className="truncate font-medium text-[var(--color-text-muted)]">{t(pageTitle)}</span>
         )}
       </nav>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <button
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-          aria-label="Notifications (coming soon)"
-          title="Notifications"
+          aria-label={t('Notifications (coming soon)')}
+          title={t('Notifications')}
         >
           <Bell className="h-4 w-4" />
         </button>
@@ -236,18 +240,13 @@ export function WorkspaceHeader({
         <button
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-          aria-label="Toggle theme"
+          aria-label={t('Toggle theme')}
         >
           {mounted && (resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />)}
         </button>
 
-        {/* FUTURE FEATURE: i18n — wire this button to the locale switcher once translations are added */}
-        <button
-          className="hidden h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] md:flex"
-          aria-label="Switch to Arabic (coming soon)"
-        >
-          العربية
-        </button>
+        {/* Language switcher — reuses the same implementation as the Landing Page */}
+        <LanguageToggle className="h-9" />
 
         <div ref={userRef} className="relative flex shrink-0 items-center">
           <button
@@ -273,7 +272,7 @@ export function WorkspaceHeader({
                 {user.name}
               </span>
               {roleLabel && (
-                <span className="text-[10px] capitalize text-[var(--color-text-muted)]">{roleLabel}</span>
+                <span className="text-[10px] capitalize text-[var(--color-text-muted)]">{t(roleLabel)}</span>
               )}
             </span>
           </button>
@@ -286,7 +285,7 @@ export function WorkspaceHeader({
                 </p>
                 {roleLabel && (
                   <p className="mt-0.5 text-[11px] font-medium capitalize text-[var(--color-primary)]">
-                    {roleLabel}
+                    {t(roleLabel)}
                   </p>
                 )}
                 {user.email && (
@@ -299,7 +298,7 @@ export function WorkspaceHeader({
                 className="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger)]"
               >
                 <LogOut className="h-4 w-4" />
-                Sign out
+                {t('Sign out')}
               </button>
             </div>
           )}

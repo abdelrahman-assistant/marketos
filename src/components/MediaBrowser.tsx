@@ -7,6 +7,8 @@ import { useToast } from '@/components/ui/Toast'
 import { getMedia } from '@/lib/actions/media'
 import { getMimeCategory } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
+
 
 interface MediaBrowserProps {
   workspaceId: string
@@ -16,6 +18,7 @@ interface MediaBrowserProps {
 }
 
 export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: MediaBrowserProps) {
+  const { t } = useI18n()
   const [items, setItems] = useState<MediaItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -27,7 +30,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
       setItems(data)
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load media')
+      setError(err instanceof Error ? err.message : t('Failed to load media'))
     } finally {
       setLoading(false)
     }
@@ -59,7 +62,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
         className="bg-[var(--color-surface)] rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] w-full max-w-2xl max-h-[80vh] flex flex-col m-4"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--color-border)]">
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Media Library</h2>
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Media Library')}</h2>
           <button
             onClick={onClose}
             className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
@@ -81,7 +84,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
               <Image className="h-8 w-8 text-[var(--color-text-muted)] mb-2" />
-              <p className="text-xs text-[var(--color-text-muted)]">No media yet.</p>
+              <p className="text-xs text-[var(--color-text-muted)]">{t('No media yet.')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
@@ -125,11 +128,11 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
         </div>
 
         <div className="flex items-center justify-between px-6 py-4 border-t border-[var(--color-border)]">
-          <span className="text-xs text-[var(--color-text-muted)]">{selected.size} selected</span>
+          <span className="text-xs text-[var(--color-text-muted)]">{selected.size} {t('selected')}</span>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" onClick={onClose}>{t('Cancel')}</Button>
             <Button variant="primary" onClick={handleAttach} disabled={selected.size === 0}>
-              Attach selected
+              {t('Attach selected')}
             </Button>
           </div>
         </div>

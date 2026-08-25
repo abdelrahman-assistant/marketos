@@ -3,11 +3,13 @@
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { useI18n } from '@/components/I18nProvider'
 
 function AuthCallbackInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [busy, setBusy] = useState(true)
+  const { t } = useI18n()
 
   useEffect(() => {
     let cancelled = false
@@ -46,7 +48,7 @@ function AuthCallbackInner() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
-      <p className="text-sm text-[var(--color-text-muted)]">Verifying your email…</p>
+      <p className="text-sm text-[var(--color-text-muted)]">{t('Verifying your email…')}</p>
     </div>
   )
 }

@@ -1,4 +1,7 @@
+'use client'
+
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
 
 const ROLE_STYLES: Record<WorkspaceRole, string> = {
   admin: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]',
@@ -17,11 +20,12 @@ interface RoleBadgeProps {
 }
 
 export function RoleBadge({ role }: RoleBadgeProps) {
+  const { t } = useI18n()
   return (
     <span
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${ROLE_STYLES[role]}`}
     >
-      {ROLE_LABELS[role]}
+      {t(ROLE_LABELS[role])}
     </span>
   )
 }

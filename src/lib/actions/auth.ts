@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { getServerLang, pick } from '@/lib/i18n/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getSiteUrl, getSafeRedirect } from '@/lib/urls'
@@ -19,11 +20,11 @@ export async function signup(_prevState: { error?: string; success?: string } | 
   const ref = formData.get('ref') as string
 
   if (!email || !password) {
-    return { error: 'Email and password are required' }
+    return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
   }
 
   if (password.length < 6) {
-    return { error: 'Password must be at least 6 characters' }
+    return { error: pick(await getServerLang(), 'Password must be at least 6 characters', 'يجب أن تكون كلمة المرور 6 أحرف على الأقل') }
   }
 
   const metadata: Record<string, string> = { display_name: displayName || email.split('@')[0] }
@@ -61,7 +62,7 @@ export async function login(_prevState: { error?: string; success?: string } | u
   const password = formData.get('password') as string
 
   if (!email || !password) {
-    return { error: 'Email and password are required' }
+    return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
   }
 
   const { error } = await supabase.auth.signInWithPassword({
@@ -86,7 +87,7 @@ export async function resetPassword(_prevState: { error?: string; success?: stri
   const email = formData.get('email') as string
 
   if (!email) {
-    return { error: 'Email is required' }
+    return { error: pick(await getServerLang(), 'Email is required', 'البريد الإلكتروني مطلوب') }
   }
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -97,7 +98,7 @@ export async function resetPassword(_prevState: { error?: string; success?: stri
     return { error: error.message }
   }
 
-  return { success: 'Check your email for the reset link' }
+  return { success: pick(await getServerLang(), 'Check your email for the reset link', 'تحقق من بريدك الإلكتروني للحصول على رابط إعادة التعيين') }
 }
 
 export async function updatePassword(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
@@ -107,7 +108,7 @@ export async function updatePassword(_prevState: { error?: string; success?: str
   const password = formData.get('password') as string
 
   if (!password || password.length < 6) {
-    return { error: 'Password must be at least 6 characters' }
+    return { error: pick(await getServerLang(), 'Password must be at least 6 characters', 'يجب أن تكون كلمة المرور 6 أحرف على الأقل') }
   }
 
   const { error } = await supabase.auth.updateUser({ password })

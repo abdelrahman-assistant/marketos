@@ -33,6 +33,8 @@ import { useToast } from '@/components/ui/Toast'
 import { MediaBrowser } from '@/components/MediaBrowser'
 import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
 import { createMedia } from '@/lib/actions/media'
+import { useI18n } from '@/components/I18nProvider'
+
 
 const lowlight = createLowlight(common)
 
@@ -178,6 +180,7 @@ export function StrategyEditor({
   onEditorReady,
   onSelectionChange,
 }: StrategyEditorProps) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [slash, setSlash] = useState<{ open: boolean; top: number; left: number; filter: string; index: number } | null>(null)
   const [imagePicker, setImagePicker] = useState<{ top: number; left: number } | null>(null)
@@ -233,7 +236,7 @@ export function StrategyEditor({
       CharacterCount,
       CodeBlockLowlight.configure({ lowlight }),
       Callout,
-      Placeholder.configure({ placeholder: 'Write your strategy here… or press / for commands' }),
+       Placeholder.configure({ placeholder: t('Write your strategy here… or press / for commands') }),
       Markdown,
     ],
     content: initialContent ?? '',
@@ -403,7 +406,7 @@ export function StrategyEditor({
       }
       editor?.chain().focus().setImage({ src: result.url }).run()
     } catch {
-      toast('error', 'Failed to upload image')
+      toast('error', t('Failed to upload image'))
     } finally {
       uploadQueue.current -= 1
       if (uploadQueue.current === 0) setUploading(false)
@@ -426,7 +429,7 @@ export function StrategyEditor({
   if (!editor) {
     return (
       <div className="flex items-center justify-center py-24 text-sm text-[var(--color-text-muted)]">
-        Loading editor…
+        {t('Loading editor…')}
       </div>
     )
   }
@@ -443,48 +446,48 @@ export function StrategyEditor({
     <div className="strategy-editor">
       {!readOnly && (
         <div className="sticky top-0 z-20 -mx-2 mb-6 flex flex-wrap items-center gap-0.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-2 py-1.5 shadow-[var(--shadow-sm)] backdrop-blur">
-          <ToolbarButton label="Undo (Ctrl+Z)" active={false} onClick={() => editor.chain().focus().undo().run()}>
+          <ToolbarButton label={t('Undo (Ctrl+Z)')} active={false} onClick={() => editor.chain().focus().undo().run()}>
             <Undo2 className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Redo (Ctrl+Y)" active={false} onClick={() => editor.chain().focus().redo().run()}>
+          <ToolbarButton label={t('Redo (Ctrl+Y)')} active={false} onClick={() => editor.chain().focus().redo().run()}>
             <Redo2 className="h-4 w-4" />
           </ToolbarButton>
 
           <ToolbarDivider />
 
           <ToolbarButton
-            label="Plain text"
+            label={t('Plain text')}
             active={editor.isActive('paragraph')}
             onClick={() => editor.chain().focus().setParagraph().run()}
           >
             <Pilcrow className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
-            label="Heading 1"
+            label={t('Heading 1')}
             active={editor.isActive('heading', { level: 1 })}
             onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           >
             <Heading1 className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
-            label="Heading 2"
+            label={t('Heading 2')}
             active={editor.isActive('heading', { level: 2 })}
             onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           >
             <Heading2 className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
-            label="Heading 3"
+            label={t('Heading 3')}
             active={editor.isActive('heading', { level: 3 })}
             onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           >
             <Heading3 className="h-4 w-4" />
           </ToolbarButton>
 
-          <ToolbarPopover label="Font size" icon={Type} active={false}>
+          <ToolbarPopover label={t('Font size')} icon={Type} active={false}>
             {(close) => (
               <div className="w-36 p-2">
-                <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Font size</p>
+                <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Font size')}</p>
                 <div className="space-y-0.5">
                   {FONT_SIZES.map((s) => (
                     <button
@@ -498,7 +501,7 @@ export function StrategyEditor({
                       style={{ fontSize: `${Math.max(12, s)}px` }}
                     >
                       {s}
-                      {s === 16 && <span className="text-[10px] text-[var(--color-text-muted)]">Default</span>}
+                      {s === 16 && <span className="text-[10px] text-[var(--color-text-muted)]">{t('Default')}</span>}
                     </button>
                   ))}
                 </div>
@@ -508,70 +511,70 @@ export function StrategyEditor({
 
           <ToolbarDivider />
 
-          <ToolbarButton label="Bold (Ctrl+B)" active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <ToolbarButton label={t('Bold (Ctrl+B)')} active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}>
             <Bold className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Italic (Ctrl+I)" active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          <ToolbarButton label={t('Italic (Ctrl+I)')} active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()}>
             <Italic className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Underline (Ctrl+U)" active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()}>
+          <ToolbarButton label={t('Underline (Ctrl+U)')} active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()}>
             <UnderlineIcon className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Strikethrough" active={editor.isActive('strike')} onClick={() => editor.chain().focus().toggleStrike().run()}>
+          <ToolbarButton label={t('Strikethrough')} active={editor.isActive('strike')} onClick={() => editor.chain().focus().toggleStrike().run()}>
             <Strikethrough className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Highlight" active={editor.isActive('highlight')} onClick={() => editor.chain().focus().toggleHighlight().run()}>
+          <ToolbarButton label={t('Highlight')} active={editor.isActive('highlight')} onClick={() => editor.chain().focus().toggleHighlight().run()}>
             <Highlighter className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Inline code" active={editor.isActive('code')} onClick={() => editor.chain().focus().toggleCode().run()}>
+          <ToolbarButton label={t('Inline code')} active={editor.isActive('code')} onClick={() => editor.chain().focus().toggleCode().run()}>
             <Code2 className="h-4 w-4" />
           </ToolbarButton>
 
           <ToolbarDivider />
 
-          <ToolbarButton label="Bulleted list" active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+          <ToolbarButton label={t('Bulleted list')} active={editor.isActive('bulletList')} onClick={() => editor.chain().focus().toggleBulletList().run()}>
             <List className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Numbered list" active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+          <ToolbarButton label={t('Numbered list')} active={editor.isActive('orderedList')} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
             <ListOrdered className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Checklist" active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()}>
+          <ToolbarButton label={t('Checklist')} active={editor.isActive('taskList')} onClick={() => editor.chain().focus().toggleTaskList().run()}>
             <ListChecks className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Blockquote" active={editor.isActive('blockquote')} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
+          <ToolbarButton label={t('Blockquote')} active={editor.isActive('blockquote')} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
             <TextQuote className="h-4 w-4" />
           </ToolbarButton>
 
           <ToolbarDivider />
 
-          <ToolbarButton label="Align left" active={activeAlign('left')} onClick={() => editor.chain().focus().setTextAlign('left').run()}>
+          <ToolbarButton label={t('Align left')} active={activeAlign('left')} onClick={() => editor.chain().focus().setTextAlign('left').run()}>
             <AlignLeft className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Align center" active={activeAlign('center')} onClick={() => editor.chain().focus().setTextAlign('center').run()}>
+          <ToolbarButton label={t('Align center')} active={activeAlign('center')} onClick={() => editor.chain().focus().setTextAlign('center').run()}>
             <AlignCenter className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Align right" active={activeAlign('right')} onClick={() => editor.chain().focus().setTextAlign('right').run()}>
+          <ToolbarButton label={t('Align right')} active={activeAlign('right')} onClick={() => editor.chain().focus().setTextAlign('right').run()}>
             <AlignRight className="h-4 w-4" />
           </ToolbarButton>
 
           <ToolbarDivider />
 
           <ToolbarButton
-            label="Right to left (RTL)"
+            label={t('Right to left (RTL)')}
             active={currentDir === 'rtl'}
             onClick={() => editor.chain().focus().setTextDirection('rtl').run()}
           >
             <span className="text-[13px] font-bold leading-none">ع</span>
           </ToolbarButton>
           <ToolbarButton
-            label="Left to right (LTR)"
+            label={t('Left to right (LTR)')}
             active={currentDir === 'ltr'}
             onClick={() => editor.chain().focus().setTextDirection('ltr').run()}
           >
             <span className="text-[13px] font-bold leading-none">A</span>
           </ToolbarButton>
           <ToolbarButton
-            label="Auto direction"
+            label={t('Auto direction')}
             active={!currentDir || currentDir === 'auto'}
             onClick={() => editor.chain().focus().setTextDirection('auto').run()}
           >
@@ -580,15 +583,15 @@ export function StrategyEditor({
 
           <ToolbarDivider />
 
-          <ToolbarPopover label="Text color" icon={Palette}>
+          <ToolbarPopover label={t('Text color')} icon={Palette}>
             {(close) => (
               <div className="w-40 p-2">
-                <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Text color</p>
+                <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Text color')}</p>
                 <div className="grid grid-cols-4 gap-1.5">
                   {TEXT_COLORS.map((c) => (
                     <button
                       key={c.label}
-                      title={c.label}
+                      title={t(c.label)}
                       onClick={() => {
                         if (c.value) editor.chain().focus().setColor(c.value).run()
                         else editor.chain().focus().unsetColor().run()
@@ -612,13 +615,13 @@ export function StrategyEditor({
                   className="mt-2 flex w-full cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
                 >
                   <RemoveFormatting className="h-3.5 w-3.5" />
-                  Remove color
+                  {t('Remove color')}
                 </button>
               </div>
             )}
           </ToolbarPopover>
 
-          <ToolbarPopover label="Link (Ctrl+K)" icon={Link2} active={editor.isActive('link')}>
+          <ToolbarPopover label={t('Link (Ctrl+K)')} icon={Link2} active={editor.isActive('link')}>
             {(close) => (
               <LinkForm
                 onSave={(url) => {
@@ -636,7 +639,7 @@ export function StrategyEditor({
           </ToolbarPopover>
 
           <ToolbarButton
-            label="Insert image"
+            label={t('Insert image')}
             active={false}
             onClick={() => {
               const coords = editor.view.coordsAtPos(editor.state.selection.from)
@@ -649,7 +652,7 @@ export function StrategyEditor({
             <ImageIcon className="h-4 w-4" />
           </ToolbarButton>
           <ToolbarButton
-            label="Table"
+            label={t('Table')}
             active={editor.isActive('table')}
             onClick={() => {
               if (editor.isActive('table')) editor.chain().focus().deleteTable().run()
@@ -658,10 +661,10 @@ export function StrategyEditor({
           >
             <TableIcon className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Divider" active={false} onClick={() => editor.chain().focus().setHorizontalRule().run()}>
+          <ToolbarButton label={t('Divider')} active={false} onClick={() => editor.chain().focus().setHorizontalRule().run()}>
             <Minus className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton label="Callout" active={editor.isActive('callout')} onClick={() => editor.chain().focus().toggleNode('callout', 'paragraph').run()}>
+          <ToolbarButton label={t('Callout')} active={editor.isActive('callout')} onClick={() => editor.chain().focus().toggleNode('callout', 'paragraph').run()}>
             <Lightbulb className="h-4 w-4" />
           </ToolbarButton>
         </div>
@@ -672,7 +675,7 @@ export function StrategyEditor({
       {uploading && (
         <div className="mt-4 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Uploading image…
+          {t('Uploading image…')}
         </div>
       )}
 
@@ -694,8 +697,8 @@ export function StrategyEditor({
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-[var(--color-text-primary)]">{cmd.label}</span>
-                  <span className="block truncate text-xs text-[var(--color-text-muted)]">{cmd.hint}</span>
+                  <span className="block text-sm font-medium text-[var(--color-text-primary)]">{t(cmd.label)}</span>
+                  <span className="block truncate text-xs text-[var(--color-text-muted)]">{t(cmd.hint)}</span>
                 </span>
               </button>
             )
@@ -708,11 +711,11 @@ export function StrategyEditor({
           className="fixed z-50 w-72 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-xl)]"
           style={{ top: imagePicker.top, left: imagePicker.left }}
         >
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Insert image</p>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Insert image')}</p>
           <div className="flex flex-col gap-2">
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-3 py-2.5 text-sm text-[var(--color-text-secondary)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors">
               <Upload className="h-4 w-4" />
-              Upload from device
+              {t('Upload from device')}
               <input
                 type="file"
                 accept="image/*"
@@ -734,20 +737,20 @@ export function StrategyEditor({
               className="flex cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2.5 text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
             >
               <FolderOpen className="h-4 w-4" />
-              From media library
+              {t('From media library')}
             </button>
             <div className="flex items-center gap-2">
               <input
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Paste image URL"
+                placeholder={t('Paste image URL')}
                 className="h-10 min-w-0 flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
               />
               <button
                 onClick={() => insertImageUrl(imageUrl)}
                 className="h-10 shrink-0 cursor-pointer rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3.5 text-sm font-medium text-white hover:opacity-90 transition-opacity"
               >
-                Add
+                {t('Add')}
               </button>
             </div>
           </div>
@@ -876,6 +879,7 @@ function LinkForm({
   onRemove: () => void
   currentUrl: string
 }) {
+  const { t } = useI18n()
   const [url, setUrl] = useState(currentUrl)
   const save = () => {
     if (!url.trim()) return
@@ -884,14 +888,14 @@ function LinkForm({
   }
   return (
     <div className="w-64 p-3">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Link</p>
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Link')}</p>
       <input
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') save()
         }}
-        placeholder="https://…"
+        placeholder={t('https://…')}
         autoFocus
         className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
       />
@@ -900,14 +904,14 @@ function LinkForm({
           onClick={save}
           className="h-9 flex-1 cursor-pointer rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3 text-sm font-medium text-white hover:opacity-90 transition-opacity"
         >
-          Apply
+          {t('Apply')}
         </button>
         {currentUrl && (
           <button
             onClick={onRemove}
             className="h-9 cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors"
           >
-            Remove
+            {t('Remove')}
           </button>
         )}
       </div>
