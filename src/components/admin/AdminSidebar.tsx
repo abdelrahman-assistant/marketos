@@ -11,7 +11,9 @@ import {
   Settings,
   ScrollText,
   ArrowLeft,
+  LogOut,
 } from 'lucide-react'
+import { signout } from '@/lib/actions/auth'
 import { useI18n } from '@/components/I18nProvider'
 
 const NAV_ITEMS = [
@@ -27,6 +29,11 @@ const NAV_ITEMS = [
 export function AdminSidebar() {
   const pathname = usePathname()
   const { t } = useI18n()
+
+  const handleSignout = async () => {
+    await signout()
+    window.location.href = '/login'
+  }
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
@@ -71,6 +78,15 @@ export function AdminSidebar() {
         <ArrowLeft className="h-4 w-4" />
         {t('Back to App')}
       </Link>
+
+      <button
+        type="button"
+        onClick={handleSignout}
+        className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger)]"
+      >
+        <LogOut className="h-4 w-4" />
+        {t('Log out')}
+      </button>
     </aside>
   )
 }
