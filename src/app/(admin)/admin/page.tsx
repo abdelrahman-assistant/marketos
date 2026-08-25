@@ -4,12 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { AdminPageClient } from './AdminPageClient'
-import {
-  getAdminStats,
-  getAdminUsers,
-  getAllPlans,
-  isAdminUser,
-} from '@/lib/actions/admin'
+import { getAdminStats, getAdminUsers, getAllPlans } from '@/lib/actions/admin'
 
 export default async function AdminPage({
   searchParams,
@@ -25,10 +20,6 @@ export default async function AdminPage({
 
   if (!user) {
     redirect('/login')
-  }
-
-  if (!(await isAdminUser(user.id))) {
-    redirect('/workspace')
   }
 
   const { page: pageParam, search, plan: planFilter } = await searchParams

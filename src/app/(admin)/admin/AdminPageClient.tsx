@@ -7,7 +7,8 @@ import { Drawer } from '@/components/ui/Drawer'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
-import type { AdminStats, AdminUser, AdminWorkspace, AdminSubscription } from '@/lib/actions/admin'
+import type { AdminStats, AdminUser, AdminWorkspace, AdminSubscription, AdminUserNote, AdminAuditEntry } from '@/lib/actions/admin'
+import { addUserNote, getUserNotes, getAdminAuditLog } from '@/lib/actions/admin'
 import type { Plan } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -69,6 +70,12 @@ export function AdminPageClient({
   const [editEmail, setEditEmail] = useState('')
   const [editPlan, setEditPlan] = useState('')
 
+  const [notes, setNotes] = useState<AdminUserNote[]>([])
+  const [activity, setActivity] = useState<AdminAuditEntry[]>([])
+  const [noteText, setNoteText] = useState('')
+  const [savingNote, setSavingNote] = useState(false)
+  const [planReason, setPlanReason] = useState('')
+
   const loadUsers = useCallback(async () => {
     setLoading(true)
     try {
@@ -119,6 +126,10 @@ export function AdminPageClient({
     setEditEmail(user.email)
     setEditPlan(user.current_plan)
     setEditMode(false)
+    setPlanReason('')
+    setNoteText('')
+    setNotes([])
+    setActivity([])
     
     try {
       const workspaces = await fetchJson<AdminWorkspace[]>(`/admin/api/${user.id}/workspaces`)
@@ -128,6 +139,17 @@ export function AdminPageClient({
     } catch (error) {
       console.error('Failed to load user workspaces:', error)
     }
+
+    try {
+      const [userNotes, audit] = await Promise.all([
+        getUserNotes(user.id),
+        getAdminAuditLog({ targetUserId: user.id, limit: 50 }),
+      ])
+      setNotes(userNotes)
+      setActivity(audit)
+    } catch (error) {
+      console.error('Failed to load user details:', error)
+    }
     
     setDrawerOpen(true)
   }
@@ -136,6 +158,31 @@ export function AdminPageClient({
     setDrawerOpen(false)
     setSelectedUser(null)
     setUserWorkspaces([])
+    setNotes([])
+    setActivity([])
+    setNoteText('')
+    setPlanReason('')
+  }
+
+  const handleSaveNote = async () => {
+    if (!selectedUser || !noteText.trim()) return
+    setSavingNote(true)
+    try {
+      const result = await addUserNote(selectedUser.id, noteText, currentUserId)
+      if (result.error) {
+        toast('error', result.error)
+      } else {
+        setNoteText('')
+        const updated = await getUserNotes(selectedUser.id)
+        setNotes(updated)
+        toast('success', t('Note added'))
+      }
+    } catch (error) {
+      console.error('Failed to add note:', error)
+      toast('error', t('Failed to save note'))
+    } finally {
+      setSavingNote(false)
+    }
   }
 
   const handleEdit = () => {
@@ -154,6 +201,12 @@ export function AdminPageClient({
   const handleSave = async () => {
     if (!selectedUser) return
     
+    const planChanged = editPlan !== selectedUser.current_plan
+    if (planChanged && !planReason.trim()) {
+      toast('error', t('Please provide a reason for the plan change'))
+      return
+    }
+    
     setSaving(true)
     try {
       const data = await fetchJson<{ success?: boolean; error?: string }>(`/admin/api/${selectedUser.id}`, {
@@ -163,6 +216,7 @@ export function AdminPageClient({
           displayName: editName,
           email: editEmail,
           planName: editPlan,
+          reason: planChanged ? planReason.trim() : undefined,
         }),
       })
       
@@ -610,6 +664,64 @@ export function AdminPageClient({
                   <p className="text-sm text-[var(--color-text-muted)]">{t('No workspaces')}</p>
                 )}
               </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Internal Notes')}</h3>
+                <div className="flex flex-col gap-2">
+                  <textarea
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    rows={2}
+                    placeholder={t('Add a private note about this user...')}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  />
+                  <div className="flex justify-end">
+                    <Button variant="secondary" onClick={handleSaveNote} loading={savingNote} disabled={!noteText.trim()}>
+                      {t('Add Note')}
+                    </Button>
+                  </div>
+                </div>
+                {notes.length > 0 ? (
+                  <div className="space-y-2">
+                    {notes.map((n) => (
+                      <div key={n.id} className="rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2">
+                        <p className="text-sm text-[var(--color-text-secondary)]">{n.note}</p>
+                        <p className="mt-1 text-xs text-[var(--color-text-muted)]">{formatDate(n.created_at)}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-muted)]">{t('No notes yet')}</p>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Activity Log')}</h3>
+                {activity.length > 0 ? (
+                  <div className="space-y-2">
+                    {activity.map((entry) => (
+                      <div key={entry.id} className="flex items-start justify-between gap-3 rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2">
+                        <div className="min-w-0">
+                          <p className="text-sm text-[var(--color-text-secondary)]">
+                            <span className="font-medium text-[var(--color-text-primary)]">{t(entry.action)}</span>
+                            {entry.reason ? ` — ${entry.reason}` : ''}
+                          </p>
+                          {entry.metadata && Object.keys(entry.metadata).length > 0 && (
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              {Object.entries(entry.metadata)
+                                .map(([k, v]) => `${k}: ${String(v)}`)
+                                .join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                        <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{formatDate(entry.created_at)}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-text-muted)]">{t('No activity recorded')}</p>
+                )}
+              </div>
             </div>
 
             {!editMode ? (
@@ -671,6 +783,20 @@ export function AdminPageClient({
                       ))}
                     </select>
                   </div>
+                  {selectedUser && editPlan !== selectedUser.current_plan && (
+                    <div>
+                      <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">
+                        {t('Reason for change')} <span className="text-red-500">*</span>
+                      </label>
+                      <textarea
+                        value={planReason}
+                        onChange={(e) => setPlanReason(e.target.value)}
+                        rows={2}
+                        placeholder={t('Explain why the plan is being changed...')}
+                        className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                      />
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-end gap-3 pt-4">
                   <Button variant="ghost" onClick={handleCancelEdit} disabled={saving}>

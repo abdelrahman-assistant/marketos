@@ -26,7 +26,7 @@ export async function PUT(
   }
 
   const { userId } = await params
-  const { displayName, email, planName } = await request.json()
+  const { displayName, email, planName, reason } = await request.json()
 
   // Guard against an admin locking themselves out: changing your own email
   // triggers a Supabase confirmation email to the new address.
@@ -49,7 +49,7 @@ export async function PUT(
       if (!plan) {
         return NextResponse.json({ error: `Unknown plan: ${planName}` }, { status: 400 })
       }
-      const planResult = await updateUserPlan(userId, plan.id)
+      const planResult = await updateUserPlan(userId, plan.id, reason, admin.id)
       if (planResult.error) {
         return NextResponse.json({ error: planResult.error }, { status: 400 })
       }

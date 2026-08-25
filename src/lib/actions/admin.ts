@@ -357,12 +357,17 @@ export async function getUserWorkspaces(userId: string): Promise<AdminWorkspace[
   return (data as AdminWorkspace[]) || []
 }
 
-export async function updateUserPlan(userId: string, planId: string): Promise<{ error?: string }> {
+export async function updateUserPlan(
+  userId: string,
+  planId: string,
+  reason?: string,
+  adminId?: string
+): Promise<{ error?: string }> {
   const supabase = createAdminClient()
 
   const { data: currentSubs } = await supabase
     .from('subscriptions')
-    .select('id')
+    .select('id, plan_id, plans(name)')
     .eq('user_id', userId)
     .eq('status', 'active')
     .is('deleted_at', null)
@@ -370,6 +375,8 @@ export async function updateUserPlan(userId: string, planId: string): Promise<{ 
     .limit(1)
 
   const currentSub = currentSubs?.[0] || null
+  const fromPlanName = ((currentSub?.plans as unknown) as { name: string } | null)?.name || 'free'
+  const now = new Date().toISOString()
 
   if (currentSub) {
     const { error } = await supabase
@@ -381,24 +388,180 @@ export async function updateUserPlan(userId: string, planId: string): Promise<{ 
 
     const { error: retireError } = await supabase
       .from('subscriptions')
-      .update({ deleted_at: new Date().toISOString() })
+      .update({ deleted_at: now })
       .eq('user_id', userId)
       .eq('status', 'active')
       .is('deleted_at', null)
       .neq('id', currentSub.id)
 
     if (retireError) return { error: retireError.message }
-  } else {
-    const now = new Date().toISOString()
-    const { error } = await supabase.from('subscriptions').insert({
-      user_id: userId,
-      plan_id: planId,
-      status: 'active',
-      started_at: now,
+
+    await supabase.from('subscription_events').insert({
+      subscription_id: currentSub.id,
+      event_type: 'plan_changed',
+      from_plan_id: currentSub.plan_id,
+      to_plan_id: planId,
+      metadata: { reason: reason ?? null, changed_by: adminId ?? null },
+      created_by: adminId || userId,
+      created_at: now,
     })
+  } else {
+    const { data: inserted, error } = await supabase
+      .from('subscriptions')
+      .insert({
+        user_id: userId,
+        plan_id: planId,
+        status: 'active',
+        started_at: now,
+      })
+      .select('id')
+      .single()
 
     if (error) return { error: error.message }
+
+    if (inserted?.id) {
+      await supabase.from('subscription_events').insert({
+        subscription_id: inserted.id,
+        event_type: 'created',
+        to_plan_id: planId,
+        metadata: { reason: reason ?? null, changed_by: adminId ?? null },
+        created_by: adminId || userId,
+        created_at: now,
+      })
+    }
   }
+
+  await logAudit({
+    adminId,
+    action: 'plan_change',
+    targetType: 'user',
+    targetUserId: userId,
+    reason,
+    metadata: { from_plan: fromPlanName, to_plan_id: planId },
+  })
+
+  revalidatePath('/admin')
+  revalidatePath('/admin/analytics')
+  return {}
+}
+
+interface AuditEntryInput {
+  adminId?: string | null
+  action: string
+  targetType: string
+  targetId?: string | null
+  targetUserId?: string | null
+  reason?: string | null
+  metadata?: Record<string, unknown>
+}
+
+async function logAudit(input: AuditEntryInput): Promise<void> {
+  try {
+    const supabase = createAdminClient()
+    await supabase.from('admin_audit_log').insert({
+      admin_id: input.adminId || null,
+      action: input.action,
+      target_type: input.targetType,
+      target_id: input.targetId || null,
+      target_user_id: input.targetUserId || null,
+      reason: input.reason ?? null,
+      metadata: (input.metadata as never) || {},
+      created_at: new Date().toISOString(),
+    })
+  } catch (error) {
+    console.error('[admin] failed to write audit log:', error)
+  }
+}
+
+export interface AdminAuditEntry {
+  id: string
+  admin_id: string | null
+  action: string
+  target_type: string
+  target_user_id: string | null
+  reason: string | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export async function getAdminAuditLog(opts?: {
+  targetUserId?: string
+  action?: string
+  limit?: number
+}): Promise<AdminAuditEntry[]> {
+  try {
+    const supabase = createAdminClient()
+    let query = supabase
+      .from('admin_audit_log')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(opts?.limit || 50)
+
+    if (opts?.targetUserId) query = query.eq('target_user_id', opts.targetUserId)
+    if (opts?.action) query = query.eq('action', opts.action)
+
+    const { data, error } = await query
+    if (error || !data) return []
+    return (data as unknown as AdminAuditEntry[]).map((row) => ({
+      ...row,
+      metadata: (row.metadata as Record<string, unknown>) || {},
+    }))
+  } catch (error) {
+    console.error('[admin] failed to load audit log:', error)
+    return []
+  }
+}
+
+export interface AdminUserNote {
+  id: string
+  user_id: string
+  admin_id: string | null
+  note: string
+  created_at: string
+}
+
+export async function getUserNotes(userId: string): Promise<AdminUserNote[]> {
+  try {
+    const supabase = createAdminClient()
+    const { data, error } = await supabase
+      .from('admin_user_notes')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(100)
+
+    if (error || !data) return []
+    return data as unknown as AdminUserNote[]
+  } catch (error) {
+    console.error('[admin] failed to load user notes:', error)
+    return []
+  }
+}
+
+export async function addUserNote(
+  userId: string,
+  note: string,
+  adminId?: string
+): Promise<{ error?: string }> {
+  const trimmed = (note || '').trim()
+  if (!trimmed) return { error: 'Note cannot be empty' }
+
+  const supabase = createAdminClient()
+  const { error } = await supabase.from('admin_user_notes').insert({
+    user_id: userId,
+    admin_id: adminId || null,
+    note: trimmed,
+    created_at: new Date().toISOString(),
+  })
+  if (error) return { error: error.message }
+
+  await logAudit({
+    adminId,
+    action: 'note_added',
+    targetType: 'user',
+    targetUserId: userId,
+    metadata: { note_length: trimmed.length },
+  })
 
   revalidatePath('/admin')
   return {}
@@ -536,6 +699,192 @@ export async function deleteUser(userId: string): Promise<{ error?: string }> {
 
   revalidatePath('/admin')
   return {}
+}
+
+export interface AnalyticsSeriesPoint {
+  date: string
+  count: number
+}
+
+export interface AnalyticsTopUser {
+  user_id: string
+  display_name: string | null
+  email: string
+  workspaces: number
+  plan: string
+}
+
+export interface AdminAnalytics {
+  total_users: number
+  active_today: number
+  active_week: number
+  active_month: number
+  new_users_series: AnalyticsSeriesPoint[]
+  revenue_series: AnalyticsSeriesPoint[]
+  plan_distribution: { plan: string; count: number }[]
+  conversion_rate: number
+  churn_rate: number
+  total_revenue: number
+  top_users: AnalyticsTopUser[]
+}
+
+const ANALYTICS_PAGE_CAP = 200
+
+async function collectAll<T>(
+  fetcher: (offset: number) => Promise<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const all: T[] = []
+  for (let page = 0; page < ANALYTICS_PAGE_CAP; page++) {
+    const offset = page * 1000
+    const { data, error } = await fetcher(offset)
+    if (error || !data) break
+    all.push(...data)
+    if (data.length < 1000) break
+  }
+  return all
+}
+
+export async function getAdminAnalytics(): Promise<AdminAnalytics> {
+  const supabase = createAdminClient()
+  const now = new Date()
+  const dayBucket = (iso: string) => iso.slice(0, 10)
+
+  const startOfDay = new Date(now)
+  startOfDay.setHours(0, 0, 0, 0)
+  const dayMs = 86_400_000
+  const activeDayCutoff = startOfDay.getTime()
+  const activeWeekCutoff = activeDayCutoff - 6 * dayMs
+  const activeMonthCutoff = activeDayCutoff - 29 * dayMs
+  const rangeStart = activeMonthCutoff
+
+  // All auth users (capped) -> new-user + active-user metrics.
+  const users = await collectAll<{ id: string; email: string | null; created_at: string; last_sign_in_at: string | null; user_metadata: { display_name?: string } | null }>(
+    async (offset) => {
+      const res = await supabase.auth.admin.listUsers({ page: offset / 1000 + 1, perPage: 1000 })
+      return { data: (res.data?.users as never) || null, error: res.error }
+    }
+  )
+
+  const newUsersMap = new Map<string, number>()
+  let activeToday = 0
+  let activeWeek = 0
+  let activeMonth = 0
+
+  for (const u of users) {
+    const created = dayBucket(u.created_at)
+    if (new Date(u.created_at).getTime() >= rangeStart) {
+      newUsersMap.set(created, (newUsersMap.get(created) || 0) + 1)
+    }
+    const last = u.last_sign_in_at ? new Date(u.last_sign_in_at).getTime() : 0
+    if (last >= activeDayCutoff) activeToday++
+    if (last >= activeWeekCutoff) activeWeek++
+    if (last >= activeMonthCutoff) activeMonth++
+  }
+
+  const newUsersSeries: AnalyticsSeriesPoint[] = []
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(rangeStart + i * dayMs)
+    const key = d.toISOString().slice(0, 10)
+    newUsersSeries.push({ date: key, count: newUsersMap.get(key) || 0 })
+  }
+
+  // Revenue: completed payments bucketed by day.
+  const payments = await collectAll<{ amount_egp: number; created_at: string; status: string }>(
+    async (offset) => {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('amount_egp, created_at, status')
+        .order('created_at', { ascending: true })
+        .range(offset, offset + 999)
+      return { data: (data as never) || null, error }
+    }
+  )
+  const revenueMap = new Map<string, number>()
+  let totalRevenue = 0
+  for (const p of payments) {
+    if (p.status !== 'completed') continue
+    totalRevenue += p.amount_egp || 0
+    const key = dayBucket(p.created_at)
+    if (new Date(p.created_at).getTime() >= rangeStart) {
+      revenueMap.set(key, (revenueMap.get(key) || 0) + (p.amount_egp || 0))
+    }
+  }
+  const revenueSeries: AnalyticsSeriesPoint[] = newUsersSeries.map((pt) => ({
+    date: pt.date,
+    count: revenueMap.get(pt.date) || 0,
+  }))
+
+  // Plan distribution + conversion + churn.
+  const currentPlans = await getCurrentPlansByUser(supabase)
+  const planDistribution = new Map<string, number>()
+  let currentPaid = 0
+  for (const plan of currentPlans.values()) {
+    planDistribution.set(plan, (planDistribution.get(plan) || 0) + 1)
+    if (plan !== 'free') currentPaid++
+  }
+
+  const subs = await collectAll<{ user_id: string; plans: { name: string } | null; status: string }>(
+    async (offset) => {
+      const { data, error } = await supabase
+        .from('subscriptions')
+        .select('user_id, status, plans(name)')
+        .is('deleted_at', null)
+        .range(offset, offset + 999)
+      return { data: (data as never) || null, error }
+    }
+  )
+  const everPaid = new Set<string>()
+  for (const s of subs) {
+    const name = s.plans?.name
+    if (name && name !== 'free') everPaid.add(s.user_id)
+  }
+  const churnRate = everPaid.size === 0 ? 0 : ((everPaid.size - currentPaid) / everPaid.size) * 100
+  const conversionRate = users.length === 0 ? 0 : (currentPaid / users.length) * 100
+
+  // Top users by workspace count.
+  const workspaceRows = await collectAll<{ owner_id: string }>(
+    async (offset) => {
+      const { data, error } = await supabase
+        .from('workspaces')
+        .select('owner_id')
+        .is('deleted_at', null)
+        .range(offset, offset + 999)
+      return { data: (data as never) || null, error }
+    }
+  )
+  const wsCount = new Map<string, number>()
+  for (const w of workspaceRows) {
+    if (!w.owner_id) continue
+    wsCount.set(w.owner_id, (wsCount.get(w.owner_id) || 0) + 1)
+  }
+  const userMeta = new Map(users.map((u) => [u.id, u]))
+  const topUsers: AnalyticsTopUser[] = [...wsCount.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([uid, count]) => {
+      const u = userMeta.get(uid)
+      return {
+        user_id: uid,
+        display_name: u?.user_metadata?.display_name || null,
+        email: u?.email || '',
+        workspaces: count,
+        plan: currentPlans.get(uid) || 'free',
+      }
+    })
+
+  return {
+    total_users: users.length,
+    active_today: activeToday,
+    active_week: activeWeek,
+    active_month: activeMonth,
+    new_users_series: newUsersSeries,
+    revenue_series: revenueSeries,
+    plan_distribution: [...planDistribution.entries()].map(([plan, count]) => ({ plan, count })),
+    conversion_rate: Math.round(conversionRate * 10) / 10,
+    churn_rate: Math.round(churnRate * 10) / 10,
+    total_revenue: totalRevenue,
+    top_users: topUsers,
+  }
 }
 
 export async function isAdminUser(userId: string): Promise<boolean> {
