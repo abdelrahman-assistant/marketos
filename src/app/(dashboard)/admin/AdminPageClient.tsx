@@ -1,11 +1,12 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
-import { Eye, Trash2, Search, ChevronLeft, ChevronRight, Edit2, X, Check, User, Mail, Calendar, CreditCard, Building2, Loader2 } from 'lucide-react'
+import { Eye, Trash2, Search, ChevronLeft, ChevronRight, Edit2, X, Check, User, Mail, Calendar, CreditCard, Building2, Loader2, Download } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Drawer } from '@/components/ui/Drawer'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Card } from '@/components/ui/Card'
+import { useToast } from '@/components/ui/Toast'
 import type { AdminStats, AdminUser, AdminWorkspace, AdminSubscription } from '@/lib/actions/admin'
 import type { Plan } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
@@ -46,6 +47,7 @@ export function AdminPageClient({
   userId: currentUserId,
 }: AdminPageClientProps) {
   const { t } = useI18n()
+  const { toast } = useToast()
   const [users, setUsers] = useState(usersData.users)
   const [total, setTotal] = useState(usersData.total)
   const [totalPages, setTotalPages] = useState(usersData.totalPages)
@@ -168,9 +170,15 @@ export function AdminPageClient({
         setEditMode(false)
         closeDrawer()
         loadUsers()
+        toast('success', t('Changes saved'))
+      } else if (data?.error) {
+        toast('error', data.error)
+      } else {
+        toast('error', t('Failed to save user'))
       }
     } catch (error) {
       console.error('Failed to save user:', error)
+      toast('error', t('Failed to save user'))
     } finally {
       setSaving(false)
     }
@@ -198,9 +206,16 @@ export function AdminPageClient({
       if (data?.success) {
         closeDeleteConfirm()
         loadUsers()
+        toast('success', t('User deleted'))
+      } else if (data?.error) {
+        closeDeleteConfirm()
+        toast('error', data.error)
+      } else {
+        toast('error', t('Failed to delete user'))
       }
     } catch (error) {
       console.error('Failed to delete user:', error)
+      toast('error', t('Failed to delete user'))
     } finally {
       setDeleting(false)
     }
@@ -224,12 +239,14 @@ export function AdminPageClient({
   }
 
   const getPlanColor = (planName: string) => {
-    const plan = plans.find(p => p.name === planName)
-    if (planName === 'free') return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
-    if (planName === 'pro') return 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400'
-    if (planName === 'business') return 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-    if (planName === 'enterprise') return 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400'
-    return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+    switch (planName) {
+      case 'free':
+        return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+      case 'pro':
+        return 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400'
+      default:
+        return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+    }
   }
 
   const getStatusColor = (status: string) => {
@@ -300,7 +317,7 @@ export function AdminPageClient({
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <form onSubmit={handleSearch} className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
+                 <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
                 <input
                   type="text"
                   placeholder={t('Search by name or email...')}
@@ -312,6 +329,13 @@ export function AdminPageClient({
             </form>
 
             <div className="flex items-center gap-2 overflow-x-auto">
+              <a
+                href={`/admin/api/export${search ? `?search=${encodeURIComponent(search)}` : ''}${planFilter ? `${search ? '&' : '?'}plan=${encodeURIComponent(planFilter)}` : ''}`}
+                className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] transition-colors"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                {t('Export CSV')}
+              </a>
               <button
                 onClick={() => handlePlanFilter('')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors ${
@@ -522,9 +546,9 @@ export function AdminPageClient({
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex items-center gap-2">
                     <CreditCard className="h-4 w-4 text-[var(--color-text-muted)]" />
-                    <span className="text-sm text-[var(--color-text-secondary)]">
-                      {t('Current Plan:')} {selectedUser.current_plan}
-                    </span>
+                     <span className="text-sm text-[var(--color-text-secondary)]">
+                       {t('Current Plan:')} {t(selectedUser.current_plan)}
+                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-[var(--color-text-secondary)]">
@@ -589,12 +613,28 @@ export function AdminPageClient({
             </div>
 
             {!editMode ? (
-              <div className="flex justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
-                <Button variant="secondary" onClick={handleEdit}>
-                  <Edit2 className="h-4 w-4 mr-2" />
-                  {t('Edit')}
-                </Button>
-              </div>
+              <>
+                <div className="flex justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
+                  <Button variant="secondary" onClick={handleEdit}>
+                    <Edit2 className="h-4 w-4 mr-2" />
+                    {t('Edit')}
+                  </Button>
+                </div>
+                <div className="mt-4 rounded-[var(--radius-md)] border border-red-500/30 bg-red-500/5 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-red-600 dark:text-red-400">{t('Danger Zone')}</p>
+                      <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                        {t('Deleting this user permanently removes their account and all data. This cannot be undone.')}
+                      </p>
+                    </div>
+                    <Button variant="danger" onClick={() => openDeleteConfirm(selectedUser.id)}>
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      {t('Delete User')}
+                    </Button>
+                  </div>
+                </div>
+              </>
             ) : (
               <div className="space-y-4 pt-4 border-t border-[var(--color-border)]">
                 <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Edit User')}</h3>

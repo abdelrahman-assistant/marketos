@@ -639,6 +639,26 @@ export const phrases: Record<string, string> = {
   'of': 'من',
   'Pagination': 'ترقيم الصفحات',
   'Any': 'أي',
+  'Export CSV': 'تصدير CSV',
+  'Danger Zone': 'منطقة الخطر',
+  'Changes saved': 'تم حفظ التغييرات',
+  'Failed to save user': 'فشل حفظ المستخدم',
+  'User deleted': 'تم حذف المستخدم',
+  'Failed to delete user': 'فشل حذف المستخدم',
+  'Deleting this user permanently removes their account and all data. This cannot be undone.': 'حذف هذا المستخدم يزيل حسابه وكل بياناته نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+
+  // --- Admin: plan & status values (lowercase keys as emitted by the API) ---
+  'free': 'مجاني',
+  'pro': 'برو',
+  'business': 'أعمال',
+  'enterprise': 'مؤسسات',
+  'inactive': 'غير نشط',
+  'suspended': 'موقوف',
+  'canceled': 'ملغى',
+  'past_due': 'متأخر السداد',
+  'trialing': 'تجريبي',
+  'unpaid': 'غير مدفوع',
+  'incomplete': 'غير مكتمل',
 
   // --- SWOT ---
   'SWOT Analysis': 'تحليل SWOT',

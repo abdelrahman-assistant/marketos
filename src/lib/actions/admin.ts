@@ -154,12 +154,24 @@ export async function getAdminUsers(
 ): Promise<{ users: AdminUser[]; total: number; totalPages: number }> {
   const supabase = createAdminClient()
 
-  const { data: usersRes } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 })
+  const needsFilter = Boolean(search || planFilter)
+
+  // Server-side pagination for the plain list (correct for >1000 users).
+  // When searching/filtering we must scan users, so we fetch a bounded batch
+  // (Auth admin caps perPage at 1000) and filter client-side — documented limit.
+  const perPage = needsFilter ? 1000 : limit
+  const listPage = needsFilter ? 1 : page
+  const { data: usersRes, error } = await supabase.auth.admin.listUsers({
+    page: listPage,
+    perPage,
+  })
+  if (error) throw error
+
   const allUsers = (usersRes?.users || [])
-  const total = (usersRes as { total?: number } | null)?.total || allUsers.length
+  const totalUsers = (usersRes as { total?: number } | null)?.total || allUsers.length
 
   const currentPlans = new Map<string, string>()
-  if (allUsers.length > 0 && (search || planFilter)) {
+  if (needsFilter) {
     const plans = await getCurrentPlansByUser(supabase)
     for (const [userId, plan] of plans) {
       currentPlans.set(userId, plan)
@@ -182,9 +194,12 @@ export async function getAdminUsers(
     filtered = filtered.filter((u) => (currentPlans.get(u.id) || 'free') === planFilter)
   }
 
-  const totalPages = Math.ceil(filtered.length / limit)
+  // For the filtered view, pagination reflects the matched subset; otherwise it
+  // reflects the true total from Auth (works for >1000 users).
+  const total = needsFilter ? filtered.length : totalUsers
+  const totalPages = Math.max(1, Math.ceil(total / limit))
   const offset = (page - 1) * limit
-  const pageUsers = filtered.slice(offset, offset + limit)
+  const pageUsers = needsFilter ? filtered.slice(offset, offset + limit) : allUsers
 
   const users: AdminUser[] = []
   const userIds = pageUsers.map((u) => u.id)
@@ -337,7 +352,7 @@ export async function getUserWorkspaces(userId: string): Promise<AdminWorkspace[
     .select('id, name, created_at, owner_id')
     .eq('owner_id', userId)
     .is('deleted_at', null)
-    .order('started_at', { ascending: false })
+    .order('created_at', { ascending: false })
 
   return (data as AdminWorkspace[]) || []
 }
@@ -396,6 +411,11 @@ export async function updateUserInfo(
 ): Promise<{ error?: string }> {
   const supabase = createAdminClient()
 
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!email || !emailRegex.test(email)) {
+    return { error: 'Invalid email address' }
+  }
+
   const { error: profileError } = await supabase
     .from('profiles')
     .upsert({
@@ -406,8 +426,11 @@ export async function updateUserInfo(
 
   if (profileError) return { error: profileError.message }
 
+  // Keep auth user_metadata.display_name in sync so consumers that read
+  // user_metadata (instead of the profiles table) stay consistent.
   const { error: authError } = await supabase.auth.admin.updateUserById(userId, {
     email,
+    user_metadata: { display_name: displayName },
   })
 
   if (authError) return { error: authError.message }
@@ -419,8 +442,96 @@ export async function updateUserInfo(
 export async function deleteUser(userId: string): Promise<{ error?: string }> {
   const supabase = createAdminClient()
 
-  const { error } = await supabase.auth.admin.deleteUser(userId)
+  // Most app FKs are NO ACTION (only `profiles` cascades from auth.users and
+  // `swot_cards.owner_id` sets null), so we must remove child rows explicitly in
+  // dependency order BEFORE deleting the auth user, otherwise the delete fails or
+  // leaves orphaned records.
 
+  // 1) Owned workspaces and their child data.
+  const { data: ownedWorkspaces } = await supabase
+    .from('workspaces')
+    .select('id')
+    .eq('owner_id', userId)
+    .is('deleted_at', null)
+  const workspaceIds = ((ownedWorkspaces as { id: string }[]) || []).map((w) => w.id)
+
+  const deleteIn = async (table: string, column: string, values: string[]) => {
+    if (values.length === 0) return
+    try {
+      const { error } = await (supabase.from(table as never) as unknown as {
+        delete: () => { in: (c: string, v: string[]) => Promise<{ error: unknown }> }
+      }).delete().in(column, values)
+      if (error) console.error(`[admin] delete ${table}.${column} failed:`, error)
+    } catch (e) {
+      console.error(`[admin] delete ${table}.${column} threw:`, e)
+    }
+  }
+
+  const deleteBy = async (table: string, column: string, value: string) => {
+    try {
+      const { error } = await (supabase.from(table as never) as unknown as {
+        delete: () => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+      }).delete().eq(column, value)
+      if (error) console.error(`[admin] delete ${table}.${column} failed:`, error)
+    } catch (e) {
+      console.error(`[admin] delete ${table}.${column} threw:`, e)
+    }
+  }
+
+  if (workspaceIds.length > 0) {
+    const workspaceChildTables = [
+      'content',
+      'content_shares',
+      'planning_items',
+      'planning_documents',
+      'planning_shares',
+      'strategy',
+      'strategy_comments',
+      'strategy_shares',
+      'strategy_versions',
+      'strategy_templates',
+      'swot_cards',
+      'calendar_events',
+      'media',
+      'shared_links',
+      'publish_logs',
+      'tasks',
+      'campaigns',
+      'leads',
+      'referrals',
+      'workspace_members',
+    ]
+    for (const table of workspaceChildTables) {
+      await deleteIn(table, 'workspace_id', workspaceIds)
+    }
+  }
+
+  // 2) Owned workspaces.
+  await deleteBy('workspaces', 'owner_id', userId)
+
+  // 3) Clear the user's references inside OTHER workspaces' content so the auth
+  //    user delete (NO ACTION FK) does not fail.
+  try {
+    await (supabase.from('content' as never) as unknown as {
+      update: (v: Record<string, unknown>) => {
+        eq: (c: string, v: string) => Promise<{ error: unknown }>
+      }
+    })
+      .update({ assigned_to: null, reviewer_id: null })
+      .eq('assigned_to', userId)
+  } catch (e) {
+    console.error('[admin] clear content.assigned_to threw:', e)
+  }
+
+  // 4) User-scoped rows (auth.users FKs are NO ACTION).
+  await deleteBy('workspace_members', 'user_id', userId)
+  await deleteBy('subscriptions', 'user_id', userId)
+  await deleteBy('payments', 'user_id', userId)
+  await deleteBy('notifications', 'user_id', userId)
+  await deleteBy('ai_usage_logs', 'user_id', userId)
+
+  // 5) Finally remove the auth user (profiles cascades via on-delete cascade).
+  const { error } = await supabase.auth.admin.deleteUser(userId)
   if (error) return { error: error.message }
 
   revalidatePath('/admin')

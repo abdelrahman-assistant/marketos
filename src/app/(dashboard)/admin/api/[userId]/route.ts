@@ -22,11 +22,20 @@ export async function PUT(
 ) {
   const admin = await requireAdmin()
   if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
   const { userId } = await params
   const { displayName, email, planName } = await request.json()
+
+  // Guard against an admin locking themselves out: changing your own email
+  // triggers a Supabase confirmation email to the new address.
+  if (admin.id === userId && email && email !== admin.email) {
+    return NextResponse.json(
+      { error: 'You cannot change your own email address.' },
+      { status: 400 }
+    )
+  }
 
   try {
     const result = await updateUserInfo(userId, displayName, email)
@@ -58,7 +67,7 @@ export async function DELETE(
 ) {
   const admin = await requireAdmin()
   if (!admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
   const { userId } = await params
