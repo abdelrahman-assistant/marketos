@@ -7,6 +7,7 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getSiteUrl, getSafeRedirect } from '@/lib/urls'
 import { requireUser, requireWorkspaceOwner, requireContentOwner, requireWorkspaceAccess } from './members'
+import { isAdminUser } from './admin'
 
 export { requireUser, requireWorkspaceOwner, requireContentOwner, requireWorkspaceAccess }
 
@@ -65,7 +66,7 @@ export async function login(_prevState: { error?: string; success?: string } | u
     return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
   }
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: signInData, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   })
@@ -73,6 +74,12 @@ export async function login(_prevState: { error?: string; success?: string } | u
   if (error) {
     console.error('Login error:', error)
     return { error: error.message }
+  }
+
+  const userId = signInData.user?.id
+  if (userId && (await isAdminUser(userId))) {
+    revalidatePath('/', 'layout')
+    redirect('/admin')
   }
 
   const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace')
