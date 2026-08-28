@@ -17,6 +17,17 @@ services:
       retries: 5
       start_period: 10s
 
+  redis:
+    image: redis:7-alpine
+    restart: always
+    volumes:
+      - redisdata:/var/lib/redis/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   app:
     build:
       context: .
@@ -36,10 +47,11 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgresql://marketos:marketos@db:5432/marketos
+      DATABASE_URL: postgresql://marketos:marketos@db:5432/marketos?connection_limit=20&pool_timeout=10
       DIRECT_URL: postgresql://marketos:marketos@db:5432/marketos
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
+      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-session_token}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
@@ -60,6 +72,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   pgdata:
+  redisdata:

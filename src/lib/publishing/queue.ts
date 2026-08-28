@@ -5,6 +5,7 @@ import { publishTweet } from '@/lib/x/client'
 import { refreshAccessToken } from '@/lib/x/oauth'
 import { assertAccountUsableForContent } from '@/lib/publishing/validation'
 import { sendFcmNotification } from '@/lib/fcm'
+import { redis } from '@/lib/redis'
 import type { ConnectedAccount, Content, PublishLog } from '@/types'
 
 const MAX_RETRIES = 3
@@ -125,20 +126,24 @@ function mapContent(row: {
   }
 }
 
-// Local in-memory queue lock — replaces the previous edge-platform KV binding used
-// before the Docker migration. Correct for a single-process standalone deployment.
-// TODO: if you run multiple app replicas, switch to a DB/Redis-backed lock.
-const queueLocks = new Map<string, number>()
+// Distributed Redis lock — replaces the previous process-local Map lock so that
+// multiple app replicas cannot run the same workspace's publishing queue at once.
+const LOCK_KEY_PREFIX = 'publishing:queue:lock'
+const LOCK_TTL_MS = LOCK_TTL_SECONDS * 1000
 
-async function acquireQueueLock(workspaceId: string): Promise<boolean> {
-  const existing = queueLocks.get(workspaceId)
-  if (existing && Date.now() - existing < LOCK_TTL_SECONDS * 1000) return false
-  queueLocks.set(workspaceId, Date.now())
-  return true
+async function acquireLock(workspaceId: string): Promise<boolean> {
+  const result = await redis.set(
+    `${LOCK_KEY_PREFIX}:${workspaceId}`,
+    '1',
+    'PX',
+    LOCK_TTL_MS,
+    'NX',
+  )
+  return result === 'OK'
 }
 
-async function releaseQueueLock(workspaceId: string): Promise<void> {
-  queueLocks.delete(workspaceId)
+async function releaseLock(workspaceId: string): Promise<void> {
+  await redis.del(`${LOCK_KEY_PREFIX}:${workspaceId}`)
 }
 
 async function runWithConcurrency<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -169,7 +174,7 @@ async function notify(
 }
 
 export async function processPublishingQueue(workspaceId: string) {
-  const acquired = await acquireQueueLock(workspaceId)
+  const acquired = await acquireLock(workspaceId)
   if (!acquired) {
     return { processed: 0, errors: ['Queue is locked by another run'], locked: true }
   }
@@ -569,7 +574,7 @@ export async function processPublishingQueue(workspaceId: string) {
       errors: results.filter((r) => r.status === 'failed').map((r) => r.error!).filter(Boolean),
     }
   } finally {
-    await releaseQueueLock(workspaceId)
+    await releaseLock(workspaceId)
   }
 }
 
