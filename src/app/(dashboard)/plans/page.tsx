@@ -1,15 +1,12 @@
 import { redirect } from 'next/navigation'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
 import { getWorkspaceRole } from '@/lib/actions/members'
 import { getUserWorkspaceId } from '@/lib/workspace'
 import { PlansClient } from './PlansClient'
 
 export default async function PlansPage() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) return null
 
   // Billing is an Admin-level area. Managers/Employees get routed to their

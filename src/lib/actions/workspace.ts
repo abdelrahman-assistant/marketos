@@ -4,10 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getServerLang, pick } from '@/lib/i18n/server'
-import { createClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
+import { getCurrentUser } from '@/lib/auth'
 import { checkWorkspaceCreationLimit } from './billing'
 import { createReferral } from './referrals'
 import { requireWorkspaceAccess } from './members'
+import { mapWorkspace } from '@/lib/mappers'
 import type { Workspace } from '@/types'
 
 export type WorkspaceState = { error?: string; code?: string; success?: boolean } | undefined
@@ -34,8 +36,10 @@ export interface WorkspaceManagementData {
 type WorkspaceRow = Workspace & { suspended_at?: string | null; archived_at?: string | null }
 
 export async function createWorkspace(_prevState: WorkspaceState, formData: FormData) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const user = await getCurrentUser()
+  if (!user) {
+    return { error: pick(await getServerLang(), 'You must be logged in', 'يجب تسجيل الدخول') }
+  }
 
   const name = formData.get('name') as string
 
@@ -43,56 +47,28 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
     return { error: pick(await getServerLang(), 'Workspace name is required', 'اسم مساحة العمل مطلوب') }
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    return { error: pick(await getServerLang(), 'You must be logged in', 'يجب تسجيل الدخول') }
-  }
-
   const limitCheck = await checkWorkspaceCreationLimit()
   if (!limitCheck.allowed) {
     return { error: pick(await getServerLang(), 'Workspace limit reached', 'تم الوصول إلى الحد الأقصى لمساحات العمل'), code: 'workspace_limit' }
   }
 
-  const { error } = await supabase
-    .from('workspaces')
-    .insert({ name: name.trim(), owner_id: user.id })
-
-  if (error) {
-    return { error: error.message }
-  }
-
-  // RLS on the live DB rejects INSERT ... RETURNING, so fetch the id with a
-  // separate query instead of using .select() on the insert.
-  const { data: workspace, error: fetchError } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .eq('name', name.trim())
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  if (fetchError || !workspace) {
-    return { error: fetchError?.message || 'Failed to locate the new workspace' }
-  }
-
-  const { error: memberError } = await supabase.from('workspace_members').insert({
-    workspace_id: workspace.id,
-    user_id: user.id,
-    email: user.email ?? null,
-    role: 'admin',
-    invited_at: new Date().toISOString(),
-    accepted_at: new Date().toISOString(),
+  const workspace = await prisma.workspace.create({
+    data: { name: name.trim(), ownerId: user.id, settings: {} },
   })
 
-  if (memberError) {
-    return { error: memberError.message }
-  }
+  await prisma.workspaceMember.create({
+    data: {
+      workspaceId: workspace.id,
+      userId: user.id,
+      email: user.email ?? null,
+      role: 'admin',
+      invitedBy: user.id,
+      invitedAt: new Date(),
+      acceptedAt: new Date(),
+    },
+  })
 
-  const referredBy = user.user_metadata?.referred_by as string | undefined
+  const referredBy = (user.metadata as Record<string, unknown> | null)?.referred_by as string | undefined
   if (referredBy) {
     await createReferral(referredBy, user.email || undefined)
   }
@@ -102,56 +78,35 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
   return { success: true }
 }
 
-export async function getWorkspaces() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+export async function getWorkspaces(): Promise<Workspace[]> {
+  const user = await getCurrentUser()
+  if (!user) return []
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const owned = await prisma.workspace.findMany({
+    where: { ownerId: user.id, deletedAt: null },
+    orderBy: { createdAt: 'asc' },
+  })
 
-  if (!user) {
-    return []
-  }
-
-  const { data: owned } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('owner_id', user.id)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: true })
-
-  const { data: memberWorkspaceIds } = await supabase
-    .from('workspace_members')
-    .select('workspace_id')
-    .eq('user_id', user.id)
-    .not('accepted_at', 'is', null)
-
-  const memberIds = (memberWorkspaceIds || []).map((m) => m.workspace_id)
-  const ownedIds = new Set((owned || []).map((w) => w.id))
+  const memberRows = await prisma.workspaceMember.findMany({
+    where: { userId: user.id, acceptedAt: { not: null } },
+    select: { workspaceId: true },
+  })
+  const memberIds = memberRows.map((m) => m.workspaceId)
+  const ownedIds = new Set(owned.map((w) => w.id))
   const missingMemberIds = memberIds.filter((id) => !ownedIds.has(id))
 
-  let memberWorkspaces: Workspace[] = []
-  if (missingMemberIds.length > 0) {
-    const { data: mw } = await supabase
-      .from('workspaces')
-      .select('*')
-      .in('id', missingMemberIds)
-      .is('deleted_at', null)
-    memberWorkspaces = (mw as Workspace[]) || []
-  }
+  const memberWorkspaces =
+    missingMemberIds.length > 0
+      ? await prisma.workspace.findMany({
+          where: { id: { in: missingMemberIds }, deletedAt: null },
+        })
+      : []
 
-  return [...(owned || []), ...memberWorkspaces]
+  return [...owned, ...memberWorkspaces].map(mapWorkspace)
 }
 
 export async function getWorkspaceManagementData(): Promise<WorkspaceManagementData[]> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser()
   if (!user) return []
 
   const workspaces = (await getWorkspaces()) as WorkspaceRow[]
@@ -159,56 +114,51 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
 
   const ids = workspaces.map((w) => w.id)
 
-  const [{ data: contentRows }, { data: platformRows }, { data: memberRows }, { data: taskRows }] =
-    await Promise.all([
-      supabase
-        .from('content')
-        .select('workspace_id, updated_at, created_at')
-        .in('workspace_id', ids)
-        .is('deleted_at', null),
-      supabase
-        .from('connected_accounts')
-        .select('workspace_id, platform')
-        .in('workspace_id', ids),
-      supabase
-        .from('workspace_members')
-        .select('workspace_id')
-        .in('workspace_id', ids)
-        .not('accepted_at', 'is', null),
-      supabase
-        .from('tasks')
-        .select('workspace_id')
-        .in('workspace_id', ids)
-        .is('deleted_at', null)
-        .neq('status', 'done'),
-    ])
+  const [contentRows, platformRows, memberRows, taskRows] = await Promise.all([
+    prisma.content.findMany({
+      where: { workspaceId: { in: ids }, deletedAt: null },
+      select: { workspaceId: true, updatedAt: true, createdAt: true },
+    }),
+    prisma.connectedAccount.findMany({
+      where: { workspaceId: { in: ids } },
+      select: { workspaceId: true, platform: true },
+    }),
+    prisma.workspaceMember.findMany({
+      where: { workspaceId: { in: ids }, acceptedAt: { not: null } },
+      select: { workspaceId: true },
+    }),
+    prisma.task.findMany({
+      where: { workspaceId: { in: ids }, deletedAt: null, status: { not: 'done' } },
+      select: { workspaceId: true },
+    }),
+  ])
 
   const byWorkspace = new Map<string, { posts: number; lastActivity: string }>()
   for (const w of workspaces) {
     byWorkspace.set(w.id, { posts: 0, lastActivity: w.updated_at || w.created_at })
   }
-  for (const c of (contentRows as { workspace_id: string; updated_at: string; created_at: string }[]) || []) {
-    const entry = byWorkspace.get(c.workspace_id)
+  for (const c of contentRows) {
+    const entry = byWorkspace.get(c.workspaceId)
     if (!entry) continue
     entry.posts += 1
-    const activity = c.updated_at || c.created_at
+    const activity = c.updatedAt.toISOString() || c.createdAt.toISOString()
     if (activity > entry.lastActivity) entry.lastActivity = activity
   }
 
   const membersByWorkspace = new Map<string, number>()
-  for (const m of (memberRows as { workspace_id: string }[]) || []) {
-    membersByWorkspace.set(m.workspace_id, (membersByWorkspace.get(m.workspace_id) || 0) + 1)
+  for (const m of memberRows) {
+    membersByWorkspace.set(m.workspaceId, (membersByWorkspace.get(m.workspaceId) || 0) + 1)
   }
 
   const platformsByWorkspace = new Map<string, Set<string>>()
-  for (const p of (platformRows as { workspace_id: string; platform: string }[]) || []) {
-    if (!platformsByWorkspace.has(p.workspace_id)) platformsByWorkspace.set(p.workspace_id, new Set())
-    platformsByWorkspace.get(p.workspace_id)!.add(p.platform)
+  for (const p of platformRows) {
+    if (!platformsByWorkspace.has(p.workspaceId)) platformsByWorkspace.set(p.workspaceId, new Set())
+    platformsByWorkspace.get(p.workspaceId)!.add(p.platform)
   }
 
   const tasksByWorkspace = new Map<string, number>()
-  for (const t of (taskRows as { workspace_id: string }[]) || []) {
-    tasksByWorkspace.set(t.workspace_id, (tasksByWorkspace.get(t.workspace_id) || 0) + 1)
+  for (const t of taskRows) {
+    tasksByWorkspace.set(t.workspaceId, (tasksByWorkspace.get(t.workspaceId) || 0) + 1)
   }
 
   return workspaces.map((w) => {
@@ -233,37 +183,24 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
 }
 
 export async function activateWorkspace(workspaceId: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser()
   if (!user) {
     redirect('/login')
   }
 
-  const { data: owned } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('id', workspaceId)
-    .eq('owner_id', user.id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
+  const owned = await prisma.workspace.findFirst({
+    where: { id: workspaceId, ownerId: user.id, deletedAt: null },
+    select: { id: true },
+  })
   if (!owned) {
-    const { data: member } = await supabase
-      .from('workspace_members')
-      .select('workspace_id')
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', user.id)
-      .not('accepted_at', 'is', null)
-      .maybeSingle()
-
+    const member = await prisma.workspaceMember.findFirst({
+      where: { workspaceId, userId: user.id, acceptedAt: { not: null } },
+      select: { workspaceId: true },
+    })
     if (!member) redirect('/workspace')
   }
 
+  const cookieStore = await cookies()
   cookieStore.set('active_workspace', workspaceId, {
     httpOnly: true,
     sameSite: 'lax',
@@ -285,7 +222,7 @@ export async function updateWorkspaceSettings(
   id: string,
   input: WorkspaceSettingsInput,
 ): Promise<{ error?: string }> {
-  const { supabase } = await requireWorkspaceAccess(id, 'manager')
+  await requireWorkspaceAccess(id, 'manager')
 
   const trimmedName = input.name.trim()
   if (!trimmedName) return { error: pick(await getServerLang(), 'Workspace name is required', 'اسم مساحة العمل مطلوب') }
@@ -297,22 +234,19 @@ export async function updateWorkspaceSettings(
   const validColor =
     themeColor === null || /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(themeColor)
 
-  const updates: Record<string, string | null> = {
+  const updates: Record<string, unknown> = {
     name: trimmedName,
     description: input.description?.trim() ? input.description.trim() : null,
-    logo_url: input.logo_url ?? null,
-    theme_color: validColor ? themeColor : null,
+    logoUrl: input.logo_url ?? null,
+    themeColor: validColor ? themeColor : null,
   }
 
   if (status) {
-    updates.suspended_at = status === 'paused' ? new Date().toISOString() : null
-    updates.archived_at = status === 'archived' ? new Date().toISOString() : null
+    updates.suspendedAt = status === 'paused' ? new Date() : null
+    updates.archivedAt = status === 'archived' ? new Date() : null
   }
 
-  const { error } = await supabase.from('workspaces').update(updates).eq('id', id)
-
-  if (error) return { error: error.message }
-
+  await prisma.workspace.update({ where: { id }, data: updates })
   revalidatePath('/workspace')
   return {}
 }
@@ -321,34 +255,26 @@ export async function changeWorkspaceStatus(
   id: string,
   status: WorkspaceStatus,
 ): Promise<{ error?: string }> {
-  const { supabase } = await requireWorkspaceAccess(id, 'admin')
+  await requireWorkspaceAccess(id, 'admin')
 
   const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
   if (!allowedStatuses.includes(status)) return { error: pick(await getServerLang(), 'Invalid status', 'حالة غير صالحة') }
 
-  const { error } = await supabase
-    .from('workspaces')
-    .update({
-      suspended_at: status === 'paused' ? new Date().toISOString() : null,
-      archived_at: status === 'archived' ? new Date().toISOString() : null,
-    })
-    .eq('id', id)
-
-  if (error) return { error: error.message }
-
+  await prisma.workspace.update({
+    where: { id },
+    data: {
+      suspendedAt: status === 'paused' ? new Date() : null,
+      archivedAt: status === 'archived' ? new Date() : null,
+    },
+  })
   revalidatePath('/workspace')
   return {}
 }
 
 export async function archiveWorkspace(id: string): Promise<{ error?: string }> {
-  const { supabase } = await requireWorkspaceAccess(id, 'admin')
+  await requireWorkspaceAccess(id, 'admin')
 
-  const { error } = await supabase
-    .from('workspaces')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) return { error: error.message }
+  await prisma.workspace.update({ where: { id }, data: { deletedAt: new Date() } })
 
   const cookieStore = await cookies()
   cookieStore.delete('active_workspace')

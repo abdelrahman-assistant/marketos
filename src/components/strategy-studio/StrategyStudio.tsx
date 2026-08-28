@@ -13,7 +13,6 @@ import type { Editor } from '@tiptap/react'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
-import { createClient } from '@/lib/supabase/client'
 import {
   updateStrategyContent, updateStrategyMetadata, saveStrategyDraft,
   listStrategyVersions, restoreStrategyVersion,
@@ -127,25 +126,10 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     listStrategyComments(strategyId).then(setComments).catch(() => {})
   }, [strategyId])
 
+  // realtime disabled: no socket server in Prisma migration
+  // Presence (presenceNames) is no longer updated; collaborators list stays empty.
   useEffect(() => {
-    const client = createClient()
-    const channel = client.channel(`presence:strategy:${strategyId}`)
-    channel.on('presence', { event: 'sync' }, () => {
-      const state = channel.presenceState()
-      const names = Object.values(state)
-        .flat()
-        .map((p) => (p as { name?: string }).name)
-        .filter((n): n is string => Boolean(n) && n !== myName)
-      setPresenceNames(names)
-    })
-    channel.subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await channel.track({ name: myName })
-      }
-    })
-    return () => {
-      client.removeChannel(channel)
-    }
+    return () => {}
   }, [strategyId, myName])
 
   const currentData = useMemo(

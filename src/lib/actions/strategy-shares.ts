@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/actions/auth'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
+import { mapStrategy as toStrategy, mapStrategyShare as toStrategyShare, mapStrategyVersion as toStrategyVersion } from '@/lib/mappers'
 import type { Strategy, StrategyShare, StrategyVersion } from '@/types'
 
 function generatePublicId(): string {
@@ -14,95 +15,71 @@ function generatePublicId(): string {
   return id
 }
 
-async function assertOwned(strategyId: string) {
-  const { supabase, user } = await requireUser()
+async function assertOwned(strategyId: string): Promise<string> {
+  const { user } = await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', strategyId)
-    .single()
-
+  const strategy = await prisma.strategy.findUnique({
+    where: { id: strategyId },
+    select: { workspaceId: true },
+  })
   if (!strategy) throw new Error('Strategy not found')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', strategy.workspace_id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
-  return strategy.workspace_id
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: strategy.workspaceId },
+    select: { ownerId: true },
+  })
+  if (!workspace || workspace.ownerId !== user.id) throw new Error('Forbidden')
+  return strategy.workspaceId
 }
 
 export async function createStrategyShare(strategyId: string): Promise<StrategyShare> {
   await assertOwned(strategyId)
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: existing } = await supabase
-    .from('strategy_shares')
-    .select('*')
-    .eq('strategy_id', strategyId)
-    .is('revoked_at', null)
-    .maybeSingle()
-
-  if (existing) return existing as StrategyShare
+  const existing = await prisma.strategyShare.findFirst({
+    where: { strategyId, revokedAt: null },
+  })
+  if (existing) return toStrategyShare(existing)
 
   let publicId = generatePublicId()
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { data: clash } = await supabase
-      .from('strategy_shares')
-      .select('id')
-      .eq('public_id', publicId)
-      .maybeSingle()
+    const clash = await prisma.strategyShare.findFirst({ where: { publicId } })
     if (!clash) break
     publicId = generatePublicId()
   }
 
-  const { data, error } = await supabase
-    .from('strategy_shares')
-    .insert({ strategy_id: strategyId, public_id: publicId, created_by: user.id })
-    .select()
-    .single()
-
-  if (error) throw new Error(error.message)
+  const data = await prisma.strategyShare.create({
+    data: { strategyId, publicId, createdBy: user.id },
+  })
   revalidatePath('/strategy')
-  return data as StrategyShare
+  return toStrategyShare(data)
 }
 
 export async function revokeStrategyShare(shareId: string) {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: share } = await supabase
-    .from('strategy_shares')
-    .select('strategy_id')
-    .eq('id', shareId)
-    .single()
-
+  const share = await prisma.strategyShare.findUnique({
+    where: { id: shareId },
+    select: { strategyId: true },
+  })
   if (!share) throw new Error('Share not found')
-  await assertOwned(share.strategy_id)
+  await assertOwned(share.strategyId)
 
-  const { error } = await supabase
-    .from('strategy_shares')
-    .update({ revoked_at: new Date().toISOString() })
-    .eq('id', shareId)
-
-  if (error) throw new Error(error.message)
+  await prisma.strategyShare.update({
+    where: { id: shareId },
+    data: { revokedAt: new Date() },
+  })
   revalidatePath('/strategy')
 }
 
 export async function getStrategyShare(strategyId: string): Promise<StrategyShare | null> {
   await assertOwned(strategyId)
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data } = await supabase
-    .from('strategy_shares')
-    .select('*')
-    .eq('strategy_id', strategyId)
-    .is('revoked_at', null)
-    .maybeSingle()
-
-  return (data as StrategyShare | null) ?? null
+  const share = await prisma.strategyShare.findFirst({
+    where: { strategyId, revokedAt: null },
+  })
+  return share ? toStrategyShare(share) : null
 }
 
 export interface PublicStrategyData {
@@ -117,62 +94,38 @@ export interface PublicStrategyData {
 }
 
 export async function getPublicStrategy(publicId: string): Promise<PublicStrategyData | null> {
-  const supabase = createAdminClient()
+  const share = await prisma.strategyShare.findFirst({ where: { publicId } })
+  if (!share || share.revokedAt) return null
 
-  const { data: share } = await supabase
-    .from('strategy_shares')
-    .select('strategy_id, revoked_at')
-    .eq('public_id', publicId)
-    .maybeSingle()
-
-  if (!share || share.revoked_at) return null
-
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('*')
-    .eq('id', share.strategy_id)
-    .maybeSingle()
-
+  const strategy = await prisma.strategy.findUnique({ where: { id: share.strategyId } })
   if (!strategy) return null
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('name, brand_name, logo_url')
-    .eq('id', strategy.workspace_id)
-    .maybeSingle()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: strategy.workspaceId },
+    select: { name: true, logoUrl: true },
+  })
 
-  let authorEmail: string | null = null
-  if (strategy.created_by_name) {
-    authorEmail = strategy.created_by_name
-  }
-
-  const { count } = await supabase
-    .from('strategy_versions')
-    .select('id', { count: 'exact', head: true })
-    .eq('strategy_id', strategy.id)
+  const versionCount = await prisma.strategyVersion.count({
+    where: { strategyId: strategy.id },
+  })
 
   return {
-    strategy: strategy as Strategy,
-    versionCount: count ?? 0,
+    strategy: toStrategy(strategy),
+    versionCount,
     workspace: {
       name: workspace?.name ?? 'Strategy',
-      logo_url: workspace?.logo_url ?? null,
-      brand_name: workspace?.brand_name ?? null,
+      logo_url: workspace?.logoUrl ?? null,
+      brand_name: null,
     },
-    authorEmail,
+    authorEmail: strategy.createdByName || null,
   }
 }
 
 export async function getPublicStrategyVersions(strategyId: string): Promise<StrategyVersion[]> {
-  const supabase = createAdminClient()
-
-  const { data, error } = await supabase
-    .from('strategy_versions')
-    .select('*')
-    .eq('strategy_id', strategyId)
-    .order('version', { ascending: false })
-    .limit(50)
-
-  if (error) throw new Error(error.message)
-  return (data as StrategyVersion[]) || []
+  const versions = await prisma.strategyVersion.findMany({
+    where: { strategyId },
+    orderBy: { version: 'desc' },
+    take: 50,
+  })
+  return versions.map(toStrategyVersion)
 }

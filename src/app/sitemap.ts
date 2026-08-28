@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { createClient } from '@supabase/supabase-js'
+import { prisma } from '@/lib/prisma'
 import { getAppUrl } from '@/lib/urls'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -13,27 +13,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   try {
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    )
+    const links = await prisma.sharedLink.findMany({
+      where: { isActive: true },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: { slug: true, createdAt: true },
+    })
 
-    const { data: links } = await supabase
-      .from('shared_links')
-      .select('slug, created_at')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .limit(50)
-
-    if (links) {
-      for (const link of links) {
-        entries.push({
-          url: `${baseUrl}/share/${link.slug}`,
-          changeFrequency: 'daily',
-          priority: 0.6,
-          lastModified: link.created_at ? new Date(link.created_at) : undefined,
-        })
-      }
+    for (const link of links) {
+      entries.push({
+        url: `${baseUrl}/share/${link.slug}`,
+        changeFrequency: 'daily',
+        priority: 0.6,
+        lastModified: link.createdAt,
+      })
     }
   } catch {
     // sitemap should still work without DB access

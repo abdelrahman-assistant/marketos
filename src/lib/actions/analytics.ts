@@ -1,4 +1,5 @@
-import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
 
 export interface PlatformStats {
   platform: string
@@ -41,33 +42,50 @@ const PLATFORM_LABELS: Record<string, string> = {
   tiktok: 'TikTok',
 }
 
+interface AnalyticsRow {
+  id: string
+  status: string
+  attempted_at: string | null
+  error_message: string | null
+  content: {
+    id: string
+    title: string
+    platform: string
+    published_at: string | null
+  }
+}
+
 export async function getPublishingAnalytics(workspaceId: string): Promise<PublishingAnalytics> {
   await requireWorkspaceAccess(workspaceId, 'manager')
-  const { supabase } = await requireUser()
 
-  const { data: logs } = await supabase
-    .from('publish_logs')
-    .select(
-      'id, status, attempted_at, error_message, content:content_id(id, title, platform, published_at)',
-    )
-    .eq('content.workspace_id', workspaceId)
-    .limit(5000)
+  const logs = await prisma.publishLog.findMany({
+    where: { content: { workspaceId } },
+    take: 5000,
+    select: {
+      id: true,
+      status: true,
+      attemptedAt: true,
+      errorMessage: true,
+      content: {
+        select: { id: true, title: true, platform: true, publishedAt: true },
+      },
+    },
+  })
 
-  const rows = (logs || []).filter(
-    (log: { content: { id: string } | { id: string }[] | null }) =>
-      log.content && Array.isArray(log.content) && log.content.length > 0,
-  ) as Array<{
-    id: string
-    status: string
-    attempted_at: string | null
-    error_message: string | null
-    content: Array<{
-      id: string
-      title: string
-      platform: string
-      published_at: string | null
-    }>
-  }>
+  const rows: AnalyticsRow[] = logs
+    .filter((log) => log.content)
+    .map((log) => ({
+      id: log.id,
+      status: log.status,
+      attempted_at: log.attemptedAt.toISOString(),
+      error_message: log.errorMessage,
+      content: {
+        id: log.content!.id,
+        title: log.content!.title,
+        platform: log.content!.platform,
+        published_at: log.content!.publishedAt ? log.content!.publishedAt.toISOString() : null,
+      },
+    }))
 
   const totals = { published: 0, failed: 0, queued: 0, inProgress: 0, canceled: 0 }
   for (const log of rows) {
@@ -81,7 +99,7 @@ export async function getPublishingAnalytics(workspaceId: string): Promise<Publi
   const durations: number[] = []
   for (const log of rows) {
     if (log.status !== 'published') continue
-    const content = log.content[0]
+    const content = log.content
     const started = log.attempted_at ? new Date(log.attempted_at).getTime() : null
     const finished = content.published_at ? new Date(content.published_at).getTime() : null
     if (started && finished && finished >= started) {
@@ -95,7 +113,7 @@ export async function getPublishingAnalytics(workspaceId: string): Promise<Publi
 
   const byPlatformMap = new Map<string, PlatformStats>()
   for (const log of rows) {
-    const platform = log.content[0].platform
+    const platform = log.content.platform
     if (!byPlatformMap.has(platform)) {
       byPlatformMap.set(platform, { platform, published: 0, failed: 0 })
     }
@@ -131,8 +149,8 @@ export async function getPublishingAnalytics(workspaceId: string): Promise<Publi
     .slice(0, 10)
     .map((log) => ({
       id: log.id,
-      title: log.content[0].title || 'Untitled',
-      platform: PLATFORM_LABELS[log.content[0].platform] || log.content[0].platform,
+      title: log.content.title || 'Untitled',
+      platform: PLATFORM_LABELS[log.content.platform] || log.content.platform,
       error: log.error_message || 'Unknown error',
       attemptedAt: log.attempted_at || '',
     }))

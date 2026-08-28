@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
 import { canTransition, isContentStatus, type ContentStatus } from '@/lib/content/workflow'
 
 interface ContentRow {
@@ -18,16 +19,35 @@ export interface ContentWorkflowResult {
   status: ContentStatus
 }
 
-async function loadContent(supabase: Awaited<ReturnType<typeof requireUser>>['supabase'], id: string) {
-  const { data, error } = await supabase
-    .from('content')
-    .select('id, workspace_id, status, assigned_to, reviewer_id')
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
+async function loadContent(id: string): Promise<ContentRow> {
+  const content = await prisma.content.findUnique({
+    where: { id },
+    select: { id: true, workspaceId: true, status: true, assignedTo: true, reviewerId: true },
+  })
 
-  if (error || !data) throw new Error('Content not found')
-  return data as ContentRow
+  if (!content) throw new Error('Content not found')
+  return {
+    id: content.id,
+    workspace_id: content.workspaceId,
+    status: content.status,
+    assigned_to: content.assignedTo,
+    reviewer_id: content.reviewerId,
+  }
+}
+
+function mapContentUpdate(
+  extra: Record<string, unknown>,
+  status: string,
+): Record<string, unknown> {
+  const data: Record<string, unknown> = { status, updatedAt: new Date() }
+  for (const [key, value] of Object.entries(extra)) {
+    if (key === 'submitted_for_review_at') data.submittedForReviewAt = value
+    else if (key === 'reviewer_id') data.reviewerId = value
+    else if (key === 'review_notes') data.reviewNotes = value
+    else if (key === 'approved_by') data.approvedBy = value
+    else if (key === 'approved_at') data.approvedAt = value
+  }
+  return data
 }
 
 async function transition(
@@ -36,8 +56,8 @@ async function transition(
   extra: Record<string, unknown>,
   permission: 'manager_or_assignee' | 'manager_or_reviewer' | 'manager',
 ) {
-  const { supabase, user } = await requireUser()
-  const content = await loadContent(supabase, contentId)
+  const { user } = await requireUser()
+  const content = await loadContent(contentId)
 
   const { role } = await requireWorkspaceAccess(content.workspace_id)
   const isManager = role === 'admin' || role === 'manager'
@@ -55,12 +75,10 @@ async function transition(
     throw new Error(`Cannot move content from ${content.status} to ${to}`)
   }
 
-  const { error } = await supabase
-    .from('content')
-    .update({ status: to, ...extra, updated_at: new Date().toISOString() })
-    .eq('id', contentId)
-
-  if (error) throw new Error(error.message)
+  await prisma.content.update({
+    where: { id: contentId },
+    data: mapContentUpdate(extra, to) as Record<string, unknown> & { status: string },
+  })
 
   revalidatePath('/content')
   revalidatePath('/planning')
@@ -75,8 +93,8 @@ export async function requestContentChanges(
   contentId: string,
   notes: string,
 ): Promise<ContentWorkflowResult> {
-  const { supabase, user } = await requireUser()
-  const content = await loadContent(supabase, contentId)
+  const { user } = await requireUser()
+  const content = await loadContent(contentId)
   const { role } = await requireWorkspaceAccess(content.workspace_id)
   const isManager = role === 'admin' || role === 'manager'
 
@@ -89,17 +107,15 @@ export async function requestContentChanges(
     throw new Error(`Cannot move content from ${content.status} to changes_requested`)
   }
 
-  const { error } = await supabase
-    .from('content')
-    .update({
+  await prisma.content.update({
+    where: { id: contentId },
+    data: {
       status: 'changes_requested',
-      reviewer_id: isManager ? content.reviewer_id : user.id,
-      review_notes: trimmed,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', contentId)
-
-  if (error) throw new Error(error.message)
+      reviewerId: isManager ? content.reviewer_id : user.id,
+      reviewNotes: trimmed,
+      updatedAt: new Date(),
+    },
+  })
 
   revalidatePath('/content')
   revalidatePath('/planning')
@@ -107,8 +123,8 @@ export async function requestContentChanges(
 }
 
 export async function approveContent(contentId: string): Promise<ContentWorkflowResult> {
-  const { supabase, user } = await requireUser()
-  const content = await loadContent(supabase, contentId)
+  const { user } = await requireUser()
+  const content = await loadContent(contentId)
   const { role } = await requireWorkspaceAccess(content.workspace_id)
   const isManager = role === 'admin' || role === 'manager'
 
@@ -118,18 +134,16 @@ export async function approveContent(contentId: string): Promise<ContentWorkflow
     throw new Error(`Cannot move content from ${content.status} to approved`)
   }
 
-  const { error } = await supabase
-    .from('content')
-    .update({
+  await prisma.content.update({
+    where: { id: contentId },
+    data: {
       status: 'approved',
-      reviewer_id: isManager ? content.reviewer_id : user.id,
-      approved_by: user.id,
-      approved_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', contentId)
-
-  if (error) throw new Error(error.message)
+      reviewerId: isManager ? content.reviewer_id : user.id,
+      approvedBy: user.id,
+      approvedAt: new Date(),
+      updatedAt: new Date(),
+    },
+  })
 
   revalidatePath('/content')
   revalidatePath('/planning')
@@ -141,21 +155,30 @@ export async function markContentReady(contentId: string): Promise<ContentWorkfl
 }
 
 export async function getReviewQueue(workspaceId: string): Promise<ContentRow[]> {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
   const { role } = await requireWorkspaceAccess(workspaceId)
 
-  let query = supabase
-    .from('content')
-    .select('id, workspace_id, status, assigned_to, reviewer_id')
-    .eq('workspace_id', workspaceId)
-    .eq('status', 'in_review')
-    .is('deleted_at', null)
+  const where: {
+    workspaceId: string
+    status: string
+    deletedAt: null
+    reviewerId?: string
+  } = { workspaceId, status: 'in_review', deletedAt: null }
 
   if (role !== 'admin' && role !== 'manager') {
-    query = query.eq('reviewer_id', user.id)
+    where.reviewerId = user.id
   }
 
-  const { data, error } = await query
-  if (error) throw new Error(error.message)
-  return (data as ContentRow[]) || []
+  const rows = await prisma.content.findMany({
+    where,
+    select: { id: true, workspaceId: true, status: true, assignedTo: true, reviewerId: true },
+  })
+
+  return rows.map((c) => ({
+    id: c.id,
+    workspace_id: c.workspaceId,
+    status: c.status,
+    assigned_to: c.assignedTo,
+    reviewer_id: c.reviewerId,
+  }))
 }

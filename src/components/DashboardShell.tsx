@@ -1,14 +1,14 @@
 'use server'
 
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { Sidebar } from './Sidebar'
 import { ContentWidth } from './ContentWidth'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { getWorkspaceRole } from '@/lib/actions/members'
 import { getUserWorkspaceId } from '@/lib/workspace'
-import { isAdminUser } from '@/lib/actions/admin'
-import { getUnreadNotificationsCount } from '@/lib/actions/notifications'
+import { isAdminUser } from '@/lib/auth'
+import { FcmInitializer } from '@/components/FcmInitializer'
 import type { WorkspaceRole } from '@/types/roles'
 import { Zap } from 'lucide-react'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
@@ -16,28 +16,21 @@ import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
   const t = makeServerT(await getServerLang())
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
 
   let workspaceName = 'PortfolioHub'
   let planName = 'free'
   let role: WorkspaceRole | null = null
   let isAdmin = false
-  let unreadNotifications = 0
 
   if (user) {
     const workspaceId = await getUserWorkspaceId()
 
     if (workspaceId) {
-      const { data: ws } = await supabase
-        .from('workspaces')
-        .select('name')
-        .eq('id', workspaceId)
-        .single()
+      const ws = await prisma.workspace.findUnique({
+        where: { id: workspaceId },
+        select: { name: true },
+      })
       if (ws) workspaceName = ws.name
     }
 
@@ -51,17 +44,14 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
     }
 
     isAdmin = await isAdminUser(user.id)
-
-    if (workspaceId) {
-      unreadNotifications = await getUnreadNotificationsCount(workspaceId).catch(() => 0)
-    }
   }
 
   const isFree = planName === 'free'
 
   return (
     <div className="min-h-screen">
-       <Sidebar workspaceName={workspaceName} role={role} isAdmin={isAdmin} unreadNotifications={unreadNotifications} />
+       <FcmInitializer />
+       <Sidebar workspaceName={workspaceName} role={role} isAdmin={isAdmin} />
       <main className="lg:pl-[var(--sidebar-width)] pt-14 lg:pt-0 min-h-screen transition-[padding-left] duration-200 ease-out">
         {isFree && user && (
           <div className="flex items-center justify-center gap-2 border-b border-[var(--ph-gold)]/15 bg-[var(--ph-gold)]/5 py-2 px-4">

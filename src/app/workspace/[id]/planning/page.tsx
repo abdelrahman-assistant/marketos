@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { listPlanningDocuments } from '@/lib/actions/planning-documents'
 import { PlanningLibraryClient } from '@/components/planning/PlanningLibraryClient'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
@@ -14,20 +14,19 @@ export default async function WorkspacePlanningPage({ params }: PageProps) {
   const { id } = await params
   const t = makeServerT(await getServerLang())
 
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const user = await getCurrentUser()
+  if (!user) return null
 
   let documents: PlanningDocumentWithCount[] = []
   let initialError: string | null = null
   let itemSummary: { document_id: string; platform: string; status: string }[] = []
   try {
     documents = await listPlanningDocuments(id)
-    const { data } = await supabase
-      .from('planning_items')
-      .select('document_id, platform, status')
-      .eq('workspace_id', id)
-      .is('deleted_at', null)
-    itemSummary = (data as Pick<PlanningItem, 'document_id' | 'platform' | 'status'>[]) || []
+    const items = await prisma.planningItem.findMany({
+      where: { workspaceId: id, deletedAt: null },
+      select: { documentId: true, platform: true, status: true },
+    })
+    itemSummary = items.map((i) => ({ document_id: i.documentId, platform: i.platform, status: i.status }))
   } catch (err) {
     initialError = err instanceof Error ? err.message : t('Failed to load planning documents')
   }

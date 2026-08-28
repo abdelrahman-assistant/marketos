@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { prisma } from '@/lib/prisma'
 import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { hasPermission } from '@/lib/permissions'
 import { assertNotPast } from '@/lib/calendar/validation'
@@ -34,44 +35,77 @@ export interface TaskInput {
   assignee_id?: string | null
 }
 
-const TASK_FIELDS =
-  'id, workspace_id, title, description, status, due_date, assignee_id, created_by, created_at, updated_at, deleted_at'
+const TASK_SELECT = {
+  id: true,
+  workspaceId: true,
+  title: true,
+  description: true,
+  status: true,
+  dueDate: true,
+  assignedToId: true,
+  authorId: true,
+  createdAt: true,
+  updatedAt: true,
+  deletedAt: true,
+} as const
+
+function mapTask(t: {
+  id: string
+  workspaceId: string
+  title: string
+  description: string | null
+  status: string
+  dueDate: Date | null
+  assignedToId: string | null
+  authorId: string | null
+  createdAt: Date
+  updatedAt: Date
+  deletedAt: Date | null
+}): TaskRow {
+  return {
+    id: t.id,
+    workspace_id: t.workspaceId,
+    title: t.title,
+    description: t.description ?? '',
+    status: t.status as TaskStatus,
+    due_date: t.dueDate ? t.dueDate.toISOString() : null,
+    assignee_id: t.assignedToId,
+    created_by: t.authorId,
+    created_at: t.createdAt.toISOString(),
+    updated_at: t.updatedAt.toISOString(),
+    deleted_at: t.deletedAt ? t.deletedAt.toISOString() : null,
+  }
+}
 
 export async function listTasks(workspaceId: string): Promise<TaskWithAssignee[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data: tasks, error } = await supabase
-    .from('tasks')
-    .select(TASK_FIELDS)
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('due_date', { ascending: true, nullsFirst: false })
-    .order('created_at', { ascending: false })
+  const tasks = await prisma.task.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
+    select: TASK_SELECT,
+  })
 
-  if (error) throw new Error(error.message)
-
-  const rows = (tasks as TaskRow[] | null) || []
-  const assigneeIds = [...new Set(rows.map((t) => t.assignee_id).filter(Boolean))] as string[]
+  const assigneeIds = [...new Set(tasks.map((t) => t.assignedToId).filter(Boolean))] as string[]
 
   const profileMap = new Map<string, { display_name: string | null; avatar_url: string | null }>()
   if (assigneeIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, display_name, avatar_url')
-      .in('id', assigneeIds)
-    for (const profile of profiles || []) {
-      profileMap.set(profile.id, {
-        display_name: profile.display_name,
-        avatar_url: profile.avatar_url,
+    const profiles = await prisma.profile.findMany({
+      where: { userId: { in: assigneeIds } },
+      select: { userId: true, displayName: true, avatarUrl: true },
+    })
+    for (const profile of profiles) {
+      profileMap.set(profile.userId, {
+        display_name: profile.displayName,
+        avatar_url: profile.avatarUrl,
       })
     }
   }
 
-  return rows.map((task) => {
-    const assignee = task.assignee_id ? profileMap.get(task.assignee_id) : undefined
+  return tasks.map((task) => {
+    const assignee = task.assignedToId ? profileMap.get(task.assignedToId) : undefined
     return {
-      ...task,
+      ...mapTask(task),
       assignee_name: assignee?.display_name || null,
       assignee_avatar: assignee?.avatar_url || null,
     }
@@ -79,22 +113,19 @@ export async function listTasks(workspaceId: string): Promise<TaskWithAssignee[]
 }
 
 export async function getTask(id: string): Promise<TaskRow | null> {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: task } = await supabase
-    .from('tasks')
-    .select(TASK_FIELDS)
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
-
+  const task = await prisma.task.findFirst({
+    where: { id, deletedAt: null },
+    select: TASK_SELECT,
+  })
   if (!task) return null
-  await requireWorkspaceAccess(task.workspace_id)
-  return task as TaskRow
+  await requireWorkspaceAccess(task.workspaceId)
+  return mapTask(task)
 }
 
 export async function createTask(workspaceId: string, input: TaskInput): Promise<TaskRow> {
-  const { supabase, user, role } = await requireWorkspaceAccess(workspaceId)
+  const { user, role } = await requireWorkspaceAccess(workspaceId)
   if (!hasPermission(role, 'tasks:create')) throw new Error('Forbidden')
 
   const title = input.title.trim()
@@ -104,41 +135,36 @@ export async function createTask(workspaceId: string, input: TaskInput): Promise
 
   if (input.due_date) assertNotPast(input.due_date, 'due date')
 
-  const { data, error } = await supabase
-    .from('tasks')
-    .insert({
-      workspace_id: workspaceId,
+  const created = await prisma.task.create({
+    data: {
+      workspaceId,
       title,
       description: input.description?.trim() ?? '',
       status: input.status ?? 'todo',
-      due_date: input.due_date || null,
-      assignee_id: input.assignee_id || null,
-      created_by: user.id,
-    })
-    .select(TASK_FIELDS)
-    .single()
+      dueDate: input.due_date || null,
+      assignedToId: input.assignee_id || null,
+      authorId: user.id,
+    },
+    select: TASK_SELECT,
+  })
 
-  if (error || !data) throw new Error(error?.message || 'Failed to create task')
   revalidatePath('/dashboard')
-  return data as TaskRow
+  return mapTask(created)
 }
 
 export async function updateTask(id: string, input: Partial<TaskInput>): Promise<TaskRow> {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: task } = await supabase
-    .from('tasks')
-    .select(TASK_FIELDS)
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
-
+  const task = await prisma.task.findFirst({
+    where: { id, deletedAt: null },
+    select: TASK_SELECT,
+  })
   if (!task) throw new Error('Task not found')
 
-  const { role: workspaceRole } = await requireWorkspaceAccess(task.workspace_id)
+  const { role: workspaceRole } = await requireWorkspaceAccess(task.workspaceId)
 
   const isManager = hasPermission(workspaceRole, 'tasks:update:any')
-  const isAssigned = task.assignee_id === user.id
+  const isAssigned = task.assignedToId === user.id
   if (!isManager && !isAssigned) throw new Error('Forbidden')
 
   if (input.assignee_id !== undefined && !isManager) {
@@ -146,7 +172,7 @@ export async function updateTask(id: string, input: Partial<TaskInput>): Promise
   }
 
   if (input.assignee_id !== undefined) {
-    await assertAssigneeIsMember(task.workspace_id, input.assignee_id)
+    await assertAssigneeIsMember(task.workspaceId, input.assignee_id)
   }
 
   const updates: Record<string, unknown> = {}
@@ -155,56 +181,45 @@ export async function updateTask(id: string, input: Partial<TaskInput>): Promise
   if (input.status !== undefined) updates.status = input.status
   if (input.due_date !== undefined) {
     if (input.due_date !== null) assertNotPast(input.due_date, 'due date')
-    updates.due_date = input.due_date || null
+    updates.dueDate = input.due_date || null
   }
-  if (input.assignee_id !== undefined) updates.assignee_id = input.assignee_id || null
+  if (input.assignee_id !== undefined) updates.assignedToId = input.assignee_id || null
 
-  if (Object.keys(updates).length === 0) return task as TaskRow
+  if (Object.keys(updates).length === 0) return mapTask(task)
 
   if (updates.title === '') throw new Error('Title is required')
 
-  const { data, error } = await supabase
-    .from('tasks')
-    .update(updates)
-    .eq('id', id)
-    .select(TASK_FIELDS)
-    .single()
-
-  if (error || !data) throw new Error(error?.message || 'Failed to update task')
+  const updated = await prisma.task.update({
+    where: { id },
+    data: updates,
+    select: TASK_SELECT,
+  })
   revalidatePath('/dashboard')
-  return data as TaskRow
+  return mapTask(updated)
 }
 
 export async function deleteTask(id: string): Promise<void> {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: task } = await supabase
-    .from('tasks')
-    .select('workspace_id')
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
-
+  const task = await prisma.task.findFirst({
+    where: { id, deletedAt: null },
+    select: { workspaceId: true },
+  })
   if (!task) throw new Error('Task not found')
 
-  const { role } = await requireWorkspaceAccess(task.workspace_id)
+  const { role } = await requireWorkspaceAccess(task.workspaceId)
   if (!hasPermission(role, 'tasks:update:any')) throw new Error('Forbidden')
 
-  const { error } = await supabase.from('tasks').update({ deleted_at: new Date().toISOString() }).eq('id', id)
-
-  if (error) throw new Error(error.message)
+  await prisma.task.update({ where: { id }, data: { deletedAt: new Date() } })
   revalidatePath('/dashboard')
 }
 
 async function assertAssigneeIsMember(workspaceId: string, assigneeId: string | null | undefined) {
   if (!assigneeId) return
-  const { supabase } = await requireUser()
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('id')
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', assigneeId)
-    .not('accepted_at', 'is', null)
-    .maybeSingle()
+  await requireUser()
+  const member = await prisma.workspaceMember.findFirst({
+    where: { workspaceId, userId: assigneeId, acceptedAt: { not: null } },
+    select: { id: true },
+  })
   if (!member) throw new Error('Assignee must be a member of this workspace')
 }

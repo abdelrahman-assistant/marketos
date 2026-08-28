@@ -1,7 +1,6 @@
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import { requireUser } from '@/lib/supabase/guards'
+import { requireUser } from '@/lib/guards'
+import { prisma } from '@/lib/prisma'
 import { getWorkspaceManagementData } from '@/lib/actions/workspace'
 import { WorkspaceManager, type WorkspaceUser } from './WorkspaceManager'
 
@@ -12,13 +11,10 @@ export const metadata = {
 export default async function WorkspacesPage() {
   const user = await requireUser()
 
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('display_name, avatar_url')
-    .eq('id', user.id)
-    .maybeSingle()
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: { displayName: true, avatarUrl: true },
+  })
 
   const workspaces = await getWorkspaceManagementData()
 
@@ -37,17 +33,15 @@ export default async function WorkspacesPage() {
   }
 
   const displayName =
-    profile?.display_name ||
-    (typeof user.user_metadata?.name === 'string' ? user.user_metadata.name : '') ||
+    profile?.displayName ||
+    user.displayName ||
     user.email?.split('@')[0] ||
     'Admin'
 
   const workspaceUser: WorkspaceUser = {
     name: displayName,
     email: user.email || null,
-    avatarUrl:
-      profile?.avatar_url ||
-      (typeof user.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : null),
+    avatarUrl: profile?.avatarUrl || user.avatarUrl || null,
   }
 
   return <WorkspaceManager initialWorkspaces={workspaces} user={workspaceUser} canCreateWorkspace={canCreateWorkspace} />

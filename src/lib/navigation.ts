@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Bell,
   Calendar,
   ClipboardList,
   CreditCard,
@@ -58,7 +57,6 @@ export const GLOBAL_NAV_ITEMS: NavItem[] = [
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/plans', label: 'Plans', icon: CreditCard, requiredCapability: 'workspace:manage' },
   { href: '/settings', label: 'Settings', icon: Settings, requiredCapability: 'workspace:manage' },
-  { href: '/notifications', label: 'Notifications', icon: Bell },
   { href: '/admin', label: 'Admin', icon: ShieldCheck, requiresPlatformAdmin: true },
 ]
 

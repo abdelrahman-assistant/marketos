@@ -2,33 +2,59 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
+import type { Prisma } from '@prisma/client'
+import { mapPlanningItem } from '@/lib/mappers'
 import type { PlanningItem } from '@/types'
 
-async function getDocumentWorkspaceId(documentId: string) {
-  const { supabase } = await requireUser()
+const PLANNING_ITEM_FIELD_MAP: Record<string, string> = {
+  week: 'week',
+  planned_date: 'plannedDate',
+  platform: 'platform',
+  content_type: 'contentType',
+  topic: 'topic',
+  goal: 'goal',
+  content_pillar: 'contentPillar',
+  campaign: 'campaign',
+  cta: 'cta',
+  status: 'status',
+  notes: 'notes',
+  content_id: 'contentId',
+}
 
-  const { data: doc } = await supabase
-    .from('planning_documents')
-    .select('workspace_id')
-    .eq('id', documentId)
-    .single()
+function toPrismaPlanningItemUpdate(updates: Record<string, unknown>) {
+  const data: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(updates)) {
+    const camel = PLANNING_ITEM_FIELD_MAP[key]
+    if (camel) data[camel] = value
+  }
+  data.updatedAt = new Date()
+  return data
+}
+
+async function getDocumentWorkspaceId(documentId: string) {
+  await requireUser()
+
+  const doc = await prisma.planningDocument.findUnique({
+    where: { id: documentId },
+    select: { workspaceId: true },
+  })
 
   if (!doc) throw new Error('Planning document not found')
-  await requireWorkspaceAccess(doc.workspace_id)
-  return doc.workspace_id
+  await requireWorkspaceAccess(doc.workspaceId)
+  return doc.workspaceId
 }
 
 async function assertPlanningOwner(planningId: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: item } = await supabase
-    .from('planning_items')
-    .select('workspace_id, document_id')
-    .eq('id', planningId)
-    .single()
+  const item = await prisma.planningItem.findUnique({
+    where: { id: planningId },
+    select: { workspaceId: true, documentId: true },
+  })
 
   if (!item) throw new Error('Planning item not found')
-  await requireWorkspaceOwner(item.workspace_id)
+  await requireWorkspaceOwner(item.workspaceId)
   return item
 }
 
@@ -36,18 +62,14 @@ async function assertPlanningOwner(planningId: string) {
 
 export async function listPlanningItems(documentId: string): Promise<PlanningItem[]> {
   await getDocumentWorkspaceId(documentId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data, error } = await supabase
-    .from('planning_items')
-    .select('*')
-    .eq('document_id', documentId)
-    .is('deleted_at', null)
-    .order('planned_date', { ascending: true, nullsFirst: false })
-    .order('created_at', { ascending: false })
+  const rows = await prisma.planningItem.findMany({
+    where: { documentId, deletedAt: null },
+    orderBy: [{ plannedDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as PlanningItem[]) || []
+  return rows.map(mapPlanningItem)
 }
 
 export interface CreatePlanningItemData {
@@ -69,32 +91,29 @@ export async function createPlanningItem(
   data: CreatePlanningItemData = {},
 ): Promise<PlanningItem> {
   const workspaceId = await getDocumentWorkspaceId(documentId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: inserted, error } = await supabase
-    .from('planning_items')
-    .insert({
-      workspace_id: workspaceId,
-      document_id: documentId,
+  const created = await prisma.planningItem.create({
+    data: {
+      workspaceId,
+      documentId,
       week: data.week ?? '',
-      planned_date: data.planned_date ?? null,
+      plannedDate: data.planned_date ?? null,
       platform: data.platform ?? 'instagram',
-      content_type: data.content_type ?? 'post',
+      contentType: data.content_type ?? 'post',
       topic: data.topic ?? '',
       goal: data.goal ?? '',
-      content_pillar: data.content_pillar ?? '',
+      contentPillar: data.content_pillar ?? '',
       campaign: data.campaign ?? null,
       cta: data.cta ?? null,
       status: data.status ?? 'planning',
       notes: data.notes ?? null,
-      content_id: null,
-    })
-    .select()
-    .single()
+      contentId: null,
+    },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/planning')
-  return inserted as PlanningItem
+  return mapPlanningItem(created)
 }
 
 export async function updatePlanningItem(
@@ -102,37 +121,33 @@ export async function updatePlanningItem(
   updates: Partial<PlanningItem>,
 ): Promise<PlanningItem> {
   await assertPlanningOwner(id)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const safe = { ...updates }
-  delete (safe as Record<string, unknown>)['id']
-  delete (safe as Record<string, unknown>)['workspace_id']
-  delete (safe as Record<string, unknown>)['document_id']
-  delete (safe as Record<string, unknown>)['created_at']
-  delete (safe as Record<string, unknown>)['deleted_at']
+  const safe = { ...updates } as Record<string, unknown>
+  delete safe['id']
+  delete safe['workspace_id']
+  delete safe['document_id']
+  delete safe['created_at']
+  delete safe['deleted_at']
 
-  const { data: updated, error } = await supabase
-    .from('planning_items')
-    .update({ ...safe, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single()
+  const updated = await prisma.planningItem.update({
+    where: { id },
+    data: toPrismaPlanningItemUpdate(safe) as Prisma.PlanningItemUpdateInput,
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/planning')
-  return updated as PlanningItem
+  return mapPlanningItem(updated)
 }
 
 export async function deletePlanningItem(id: string): Promise<void> {
   await assertPlanningOwner(id)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { error } = await supabase
-    .from('planning_items')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.planningItem.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/planning')
 }
 
@@ -144,57 +159,48 @@ export async function listPlanningItemsInRange(
   end: string,
 ): Promise<PlanningItem[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data, error } = await supabase
-    .from('planning_items')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .gte('planned_date', start)
-    .lt('planned_date', end)
-    .order('planned_date', { ascending: true })
+  const rows = await prisma.planningItem.findMany({
+    where: {
+      workspaceId,
+      deletedAt: null,
+      plannedDate: { gte: new Date(start), lt: new Date(end) },
+    },
+    orderBy: { plannedDate: 'asc' },
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as PlanningItem[]) || []
+  return rows.map(mapPlanningItem)
 }
 
 // ========== Row duplication ==========
 
 export async function duplicatePlanningItem(id: string): Promise<PlanningItem> {
   await assertPlanningOwner(id)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: original } = await supabase
-    .from('planning_items')
-    .select('*')
-    .eq('id', id)
-    .single()
-
+  const original = await prisma.planningItem.findUnique({ where: { id } })
   if (!original) throw new Error('Planning item not found')
 
-  const { data: inserted, error } = await supabase
-    .from('planning_items')
-    .insert({
-      workspace_id: original.workspace_id,
-      document_id: original.document_id,
+  const created = await prisma.planningItem.create({
+    data: {
+      workspaceId: original.workspaceId,
+      documentId: original.documentId,
       week: original.week,
-      planned_date: original.planned_date,
+      plannedDate: original.plannedDate,
       platform: original.platform,
-      content_type: original.content_type,
+      contentType: original.contentType,
       topic: original.topic,
       goal: original.goal,
-      content_pillar: original.content_pillar,
+      contentPillar: original.contentPillar,
       campaign: original.campaign,
       cta: original.cta,
       status: original.status,
       notes: original.notes,
-      content_id: null,
-    })
-    .select()
-    .single()
+      contentId: null,
+    },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/planning')
-  return inserted as PlanningItem
+  return mapPlanningItem(created)
 }

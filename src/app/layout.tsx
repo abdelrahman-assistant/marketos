@@ -9,6 +9,8 @@ import { getPlatformName } from '@/lib/platform'
 import { getAppUrl } from '@/lib/urls'
 import './globals.css'
 
+export const dynamic = 'force-dynamic'
+
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-sans',

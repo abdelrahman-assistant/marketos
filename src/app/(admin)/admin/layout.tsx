@@ -1,5 +1,5 @@
-import { requireUser } from '@/lib/supabase/guards'
-import { isAdminUser } from '@/lib/actions/admin'
+import { requireUser } from '@/lib/guards'
+import { isAdminUser } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
 

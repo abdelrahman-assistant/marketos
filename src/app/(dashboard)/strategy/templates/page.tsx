@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { StrategyTemplatesGallery } from '@/components/strategy-studio/StrategyTemplatesGallery'
 import { listTemplatesSummary } from '@/lib/actions/strategy-templates'
 import '@/styles/strategy-editor.css'
@@ -13,21 +13,14 @@ export const metadata = {
 
 export default async function StrategyTemplatesPage() {
   const t = makeServerT(await getServerLang())
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const user = await getCurrentUser()
+  if (!user) return null
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const { data: workspaces } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user?.id)
-    .is('deleted_at', null)
-    .limit(1)
-
-  const workspaceId = workspaces?.[0]?.id || null
+  const owned = await prisma.workspace.findFirst({
+    where: { ownerId: user.id, deletedAt: null },
+    select: { id: true },
+  })
+  const workspaceId = owned?.id || null
 
   if (!workspaceId) {
     return (

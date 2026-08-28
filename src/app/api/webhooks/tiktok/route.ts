@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 
 interface TikTokWebhookBody {
   event?: string
@@ -31,18 +31,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing publish_id' }, { status: 400 })
   }
 
-  const admin = createAdminClient()
-
   if (event === 'PUBLISH_COMPLETE' || event === 'PUBLISHED') {
-    await admin
-      .from('publish_logs')
-      .update({ status: 'published', published_at: new Date().toISOString() })
-      .eq('platform_post_id', publishId)
+    await prisma.publishLog.updateMany({
+      where: { platformPostId: publishId },
+      data: { status: 'published', publishedAt: new Date() },
+    })
   } else if (event === 'PUBLISH_FAILED' || event === 'FAILED') {
-    await admin
-      .from('publish_logs')
-      .update({ status: 'failed', error_message: body.reason || 'TikTok reported a failure.' })
-      .eq('platform_post_id', publishId)
+    await prisma.publishLog.updateMany({
+      where: { platformPostId: publishId },
+      data: { status: 'failed', errorMessage: body.reason || 'TikTok reported a failure.' },
+    })
   } else {
     console.log('[tiktok-webhook] unhandled event', event, publishId)
   }

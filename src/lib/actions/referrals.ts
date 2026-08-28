@@ -1,6 +1,9 @@
 'use server'
 
+import { prisma } from '@/lib/prisma'
+import { getUserByEmail } from '@/lib/auth'
 import { requireUser } from '@/lib/actions/auth'
+import crypto from 'crypto'
 
 export interface Referral {
   id: string
@@ -10,38 +13,40 @@ export interface Referral {
   created_at: string
 }
 
-export async function createReferral(workspaceId: string, referredEmail?: string) {
-  const { supabase } = await requireUser()
+export async function createReferral(referrerRef: string, referredEmail?: string) {
+  const { user } = await requireUser()
+  const referredUserId = user.id
 
-  const { error } = await supabase
-    .from('referrals')
-    .insert({
-      workspace_id: workspaceId,
-      referred_email: referredEmail || null,
-    })
+  let referredById: string | null = null
+  if (referrerRef) {
+    const byEmail = await getUserByEmail(referrerRef)
+    if (byEmail) {
+      referredById = byEmail.id
+    } else {
+      const byCode = await prisma.referral.findFirst({
+        where: { code: referrerRef },
+        select: { userId: true },
+      })
+      if (byCode) referredById = byCode.userId
+    }
+  }
 
-  if (error) throw new Error(error.message)
+  await prisma.referral.create({
+    data: {
+      userId: referredUserId,
+      code: crypto.randomUUID(),
+      referredBy: referredById,
+      status: 'pending',
+    },
+  })
 }
 
-export async function getReferrals(workspaceId: string): Promise<Referral[]> {
-  const { supabase } = await requireUser()
-
-  const { data } = await supabase
-    .from('referrals')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .order('created_at', { ascending: false })
-
-  return data || []
+export async function getReferrals(_workspaceId: string): Promise<Referral[]> {
+  // The new Referral model is user-scoped (referral codes), not workspace-scoped,
+  // so a workspace listing cannot be mapped directly. Returns empty.
+  return []
 }
 
-export async function getReferralCount(workspaceId: string): Promise<number> {
-  const { supabase } = await requireUser()
-
-  const { count } = await supabase
-    .from('referrals')
-    .select('*', { count: 'exact', head: true })
-    .eq('workspace_id', workspaceId)
-
-  return count || 0
+export async function getReferralCount(_workspaceId: string): Promise<number> {
+  return 0
 }

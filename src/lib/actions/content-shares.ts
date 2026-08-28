@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/actions/auth'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
+import { mapContent as toContent, mapContentShare as toContentShare } from '@/lib/mappers'
 import type { Content, ContentShare } from '@/types'
 
 function generatePublicId(): string {
@@ -14,95 +15,71 @@ function generatePublicId(): string {
   return id
 }
 
-async function assertOwned(contentId: string) {
-  const { supabase, user } = await requireUser()
+async function assertOwned(contentId: string): Promise<string> {
+  const { user } = await requireUser()
 
-  const { data: content } = await supabase
-    .from('content')
-    .select('workspace_id')
-    .eq('id', contentId)
-    .single()
-
+  const content = await prisma.content.findUnique({
+    where: { id: contentId },
+    select: { workspaceId: true },
+  })
   if (!content) throw new Error('Content not found')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', content.workspace_id)
-    .single()
-
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
-  return content.workspace_id
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: content.workspaceId },
+    select: { ownerId: true },
+  })
+  if (!workspace || workspace.ownerId !== user.id) throw new Error('Forbidden')
+  return content.workspaceId
 }
 
 export async function createContentShare(contentId: string): Promise<ContentShare> {
   await assertOwned(contentId)
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: existing } = await supabase
-    .from('content_shares')
-    .select('*')
-    .eq('content_id', contentId)
-    .is('revoked_at', null)
-    .maybeSingle()
-
-  if (existing) return existing as ContentShare
+  const existing = await prisma.contentShare.findFirst({
+    where: { contentId, revokedAt: null },
+  })
+  if (existing) return toContentShare(existing)
 
   let publicId = generatePublicId()
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { data: clash } = await supabase
-      .from('content_shares')
-      .select('id')
-      .eq('public_id', publicId)
-      .maybeSingle()
+    const clash = await prisma.contentShare.findFirst({ where: { publicId } })
     if (!clash) break
     publicId = generatePublicId()
   }
 
-  const { data, error } = await supabase
-    .from('content_shares')
-    .insert({ content_id: contentId, public_id: publicId, created_by: user.id })
-    .select()
-    .single()
-
-  if (error) throw new Error(error.message)
+  const data = await prisma.contentShare.create({
+    data: { contentId, publicId, createdBy: user.id },
+  })
   revalidatePath('/content')
-  return data as ContentShare
+  return toContentShare(data)
 }
 
 export async function revokeContentShare(shareId: string) {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: share } = await supabase
-    .from('content_shares')
-    .select('content_id')
-    .eq('id', shareId)
-    .single()
-
+  const share = await prisma.contentShare.findUnique({
+    where: { id: shareId },
+    select: { contentId: true },
+  })
   if (!share) throw new Error('Share not found')
-  await assertOwned(share.content_id)
+  await assertOwned(share.contentId)
 
-  const { error } = await supabase
-    .from('content_shares')
-    .update({ revoked_at: new Date().toISOString() })
-    .eq('id', shareId)
-
-  if (error) throw new Error(error.message)
+  await prisma.contentShare.update({
+    where: { id: shareId },
+    data: { revokedAt: new Date() },
+  })
   revalidatePath('/content')
 }
 
 export async function getContentShare(contentId: string): Promise<ContentShare | null> {
   await assertOwned(contentId)
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data } = await supabase
-    .from('content_shares')
-    .select('*')
-    .eq('content_id', contentId)
-    .is('revoked_at', null)
-    .maybeSingle()
-
-  return (data as ContentShare | null) ?? null
+  const share = await prisma.contentShare.findFirst({
+    where: { contentId, revokedAt: null },
+  })
+  return share ? toContentShare(share) : null
 }
 
 export interface PublicContentShareData {
@@ -115,37 +92,25 @@ export interface PublicContentShareData {
 }
 
 export async function getPublicContentShare(publicId: string): Promise<PublicContentShareData | null> {
-  const supabase = createAdminClient()
+  const share = await prisma.contentShare.findFirst({ where: { publicId } })
+  if (!share || share.revokedAt) return null
 
-  const { data: share } = await supabase
-    .from('content_shares')
-    .select('content_id, revoked_at')
-    .eq('public_id', publicId)
-    .maybeSingle()
-
-  if (!share || share.revoked_at) return null
-
-  const { data: content } = await supabase
-    .from('content')
-    .select('*')
-    .eq('id', share.content_id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
+  const content = await prisma.content.findFirst({
+    where: { id: share.contentId, deletedAt: null },
+  })
   if (!content) return null
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('name, brand_name, logo_url')
-    .eq('id', content.workspace_id)
-    .maybeSingle()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: content.workspaceId },
+    select: { name: true, logoUrl: true },
+  })
 
   return {
-    content: content as Content,
+    content: toContent(content),
     workspace: {
       name: workspace?.name ?? 'Workspace',
-      logo_url: workspace?.logo_url ?? null,
-      brand_name: workspace?.brand_name ?? null,
+      logo_url: workspace?.logoUrl ?? null,
+      brand_name: null,
     },
   }
 }

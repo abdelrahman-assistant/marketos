@@ -1,10 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createServerClient } from '@supabase/ssr'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
-const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME || 'session_token'
 
 // User-facing routes an admin should be kept out of. /admin is the exception.
 const ADMIN_REDIRECT_PREFIXES = [
@@ -18,7 +14,6 @@ const ADMIN_REDIRECT_PREFIXES = [
   '/swot',
   '/media',
   '/publishing',
-  '/notifications',
   '/planning',
 ]
 
@@ -37,48 +32,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  let response = NextResponse.next({ request })
+  const response = NextResponse.next({ request })
 
-  if (!SUPABASE_URL || !PUBLISHABLE_KEY || !SERVICE_ROLE_KEY) {
+  const sessionToken = request.cookies.get(SESSION_COOKIE)?.value
+  if (!sessionToken) {
     return response
   }
 
-  const supabase = createServerClient(SUPABASE_URL, PUBLISHABLE_KEY, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll()
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
-        response = NextResponse.next({ request })
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
-        )
-      },
-    },
-  })
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  // Not authenticated: let the pages handle auth (e.g. redirect to /login).
-  if (!user) {
-    return response
-  }
-
-  // Admin check mirrors isAdminUser: profiles.is_admin OR user_metadata.is_admin.
-  const serviceClient = createSupabaseClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  })
-  const { data: profile } = await serviceClient
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .maybeSingle()
-  const isAdmin =
-    profile?.is_admin === true || (user.user_metadata?.is_admin as unknown) === true
-
+  // Admin flag is mirrored from the session at login time.
+  const isAdmin = request.cookies.get('is_admin')?.value === '1'
   if (!isAdmin) {
     return response
   }
@@ -105,7 +67,6 @@ export const config = {
     '/swot/:path*',
     '/media/:path*',
     '/publishing/:path*',
-    '/notifications/:path*',
     '/planning/:path*',
   ],
 }

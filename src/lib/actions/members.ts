@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
+import { getCurrentUser, getUserByEmail, createUser, updatePassword, deleteAllSessions, isAdminUser } from '@/lib/auth'
 import { getSiteUrl } from '@/lib/urls'
 import { hasPermission, allowedRolesForInvite, LEGACY_ROLE_MAP } from '@/lib/permissions'
 import { isWorkspaceRole, type WorkspaceRole, type Capability } from '@/types/roles'
@@ -30,37 +30,37 @@ function normalizeRole(value: string | null | undefined): WorkspaceRole {
   return LEGACY_ROLE_MAP[value ?? ''] ?? 'employee'
 }
 
+function roleLevel(role: WorkspaceRole): number {
+  return { admin: 3, manager: 2, employee: 1 }[role]
+}
+
 export async function requireUser() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) throw new Error('Unauthorized')
-  return { supabase, user }
+  return { user }
 }
 
 export async function requireWorkspaceAccess(workspaceId: string, minRole: MinRole = 'any') {
-  const { supabase, user } = await requireUser()
+  const user = await getCurrentUser()
+  if (!user) throw new Error('Unauthorized')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', workspaceId)
-    .single()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { ownerId: true },
+  })
 
   if (!workspace) throw new Error('Workspace not found')
 
-  if (workspace.owner_id === user.id) {
-    return { supabase, user, role: 'admin' as WorkspaceRole, workspaceId, ownerId: workspace.owner_id }
+  if (workspace.ownerId === user.id) {
+    return { user, role: 'admin' as WorkspaceRole, workspaceId, ownerId: workspace.ownerId }
   }
 
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('role, accepted_at')
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', user.id)
-    .maybeSingle()
+  const member = await prisma.workspaceMember.findFirst({
+    where: { workspaceId, userId: user.id, acceptedAt: { not: null } },
+    select: { role: true },
+  })
 
-  if (!member || !member.accepted_at) throw new Error('Forbidden')
+  if (!member) throw new Error('Forbidden')
 
   const role = normalizeRole(member.role)
   const min = minRole === 'any' || minRole === 'viewer' || minRole === 'employee' ? 'employee' : normalizeRole(minRole)
@@ -68,11 +68,7 @@ export async function requireWorkspaceAccess(workspaceId: string, minRole: MinRo
     throw new Error('Forbidden')
   }
 
-  return { supabase, user, role, workspaceId, ownerId: workspace.owner_id }
-}
-
-function roleLevel(role: WorkspaceRole): number {
-  return { admin: 3, manager: 2, employee: 1 }[role]
+  return { user, role, workspaceId, ownerId: workspace.ownerId }
 }
 
 export async function requireWorkspaceOwner(workspaceId: string) {
@@ -80,42 +76,48 @@ export async function requireWorkspaceOwner(workspaceId: string) {
 }
 
 export async function requireContentOwner(contentId: string) {
-  const { supabase, user } = await requireUser()
-  const { data: content } = await supabase
-    .from('content')
-    .select('id, workspace_id')
-    .eq('id', contentId)
-    .single()
+  const user = await getCurrentUser()
+  if (!user) throw new Error('Unauthorized')
+  const content = await prisma.content.findUnique({
+    where: { id: contentId },
+    select: { id: true, workspaceId: true },
+  })
   if (!content) throw new Error('Content not found')
-  await requireWorkspaceAccess(content.workspace_id, 'manager')
-  return { supabase, user, content }
+  await requireWorkspaceAccess(content.workspaceId, 'manager')
+  return { user, content }
 }
 
 export async function getWorkspaceMembers(workspaceId: string) {
-  const { supabase, role } = await requireWorkspaceAccess(workspaceId, 'any')
+  const { role } = await requireWorkspaceAccess(workspaceId, 'any')
 
-  const { data: members, error } = await supabase
-    .from('workspace_members')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .order('invited_at', { ascending: true })
+  const members = await prisma.workspaceMember.findMany({
+    where: { workspaceId },
+    orderBy: { invitedAt: 'asc' },
+  })
 
-  if (error) throw new Error(error.message)
-
-  const { data: profiles } = await supabase
-    .from('profiles')
-    .select('id, display_name, avatar_url')
-
-  const profileMap = new Map((profiles || []).map((p) => [p.id, p]))
+  const userIds = members.map((m) => m.userId).filter(Boolean) as string[]
+  const profiles = userIds.length
+    ? await prisma.profile.findMany({
+        where: { userId: { in: userIds } },
+        select: { userId: true, displayName: true, avatarUrl: true },
+      })
+    : []
+  const profileMap = new Map(profiles.map((p) => [p.userId, p]))
 
   const canSeeInvitedBy = hasPermission(role, 'members:view-invited-by')
 
-  return (members || []).map((m) => ({
-    ...m,
+  return members.map((m) => ({
+    id: m.id,
+    workspace_id: m.workspaceId,
+    user_id: m.userId,
+    email: m.email,
     role: normalizeRole(m.role),
-    invited_by: canSeeInvitedBy ? m.invited_by : null,
-    display_name: m.user_id ? profileMap.get(m.user_id)?.display_name || null : null,
-    avatar_url: m.user_id ? profileMap.get(m.user_id)?.avatar_url || null : null,
+    invited_by: canSeeInvitedBy ? m.invitedBy : null,
+    invite_token: m.inviteToken,
+    invited_at: m.invitedAt.toISOString(),
+    accepted_at: m.acceptedAt ? m.acceptedAt.toISOString() : null,
+    display_name: m.userId ? profileMap.get(m.userId)?.displayName || null : null,
+    avatar_url: m.userId ? profileMap.get(m.userId)?.avatarUrl || null : null,
   }))
 }
 
@@ -133,13 +135,8 @@ export type InviteMemberResult =
 // password, and the new user can sign in immediately.
 //
 // The email-invitation flow that follows (inviteMember, assignManagerToWorkspace,
-// getInviteContext, acceptInvite, src/app/accept-invite) is PRESERVED for a
-// future email-delivery integration (e.g. Resend). When email sending lands:
-//   - wire inviteMember's invite_url / sentByEmail result into an email send,
-//   - flip the primary Members UI back to invitation links,
-//   - and remove the manual password step from createMember.
-// Do NOT delete this code — acceptInvite/getInviteContext back the
-// /accept-invite route, and workspace_members.invite_token is still used.
+// getInviteContext, acceptInvite) is PRESERVED for a future email-delivery
+// integration (e.g. Resend).
 // ---------------------------------------------------------------------------
 
 export type CreateMemberResult = { status: 'created' | 'existing' }
@@ -148,7 +145,7 @@ export async function createMember(
   workspaceId: string,
   input: { name: string; email: string; password: string; role: WorkspaceRole },
 ): Promise<CreateMemberResult> {
-  const { supabase, user, role: callerRole } = await requireWorkspaceAccess(workspaceId, 'any')
+  const { user, role: callerRole } = await requireWorkspaceAccess(workspaceId, 'any')
 
   if (input.role === 'admin') throw new Error('You cannot create an Admin — the Admin is the workspace owner')
   if (input.role === 'manager' && !hasPermission(callerRole, 'members:invite:manager')) {
@@ -163,76 +160,57 @@ export async function createMember(
   if (!input.name.trim()) throw new Error('Name is required')
   if (!input.password || input.password.length < 6) throw new Error('Password must be at least 6 characters')
 
-  const { data: existing } = await supabase
-    .from('workspace_members')
-    .select('id, email, user_id, accepted_at')
-    .eq('workspace_id', workspaceId)
-    .or(`email.eq.${normalizedEmail},user_id.eq.${normalizedEmail}`)
-    .maybeSingle()
+  const existing = await prisma.workspaceMember.findFirst({
+    where: {
+      workspaceId,
+      OR: [{ email: normalizedEmail }, { userId: normalizedEmail }],
+    },
+    select: { id: true, email: true, userId: true, acceptedAt: true },
+  })
 
   if (existing) {
-    if (existing.accepted_at) throw new Error('User is already a member of this workspace')
+    if (existing.acceptedAt) throw new Error('User is already a member of this workspace')
     throw new Error('An invitation has already been sent to this email')
   }
 
-  const admin = createAdminClient()
   const displayName = input.name.trim()
 
-  const { data: createdUser, error: createError } = await admin.auth.admin.createUser({
-    email: normalizedEmail,
-    password: input.password,
-    email_confirm: true,
-    user_metadata: { display_name: displayName },
-  })
-
-  let targetUserId: string | null = createdUser?.user?.id ?? null
+  let targetUser = await getUserByEmail(normalizedEmail)
   let status: CreateMemberResult['status'] = 'created'
 
-  if (!targetUserId) {
-    const alreadyRegistered =
-      createError && (createError.code === 'user_already_exists' || /already been registered/i.test(createError.message))
-
-    if (!alreadyRegistered) throw new Error(createError?.message || 'Failed to create the account')
-
-    const existingUsers = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
-    const match = (existingUsers.data.users || []).find((u) => u.email === normalizedEmail)
-    if (!match) throw new Error('User already exists with this email, but could not be linked')
-
-    targetUserId = match.id
+  if (!targetUser) {
+    targetUser = await createUser(normalizedEmail, input.password, { displayName })
+  } else {
     status = 'existing'
   }
 
-  await admin.from('profiles').upsert({ id: targetUserId, display_name: displayName }, { onConflict: 'id' })
-
-  const { error } = await admin.from('workspace_members').insert({
-    workspace_id: workspaceId,
-    user_id: targetUserId,
-    email: normalizedEmail,
-    role: input.role,
-    invited_by: user.id,
-    invited_at: new Date().toISOString(),
-    accepted_at: new Date().toISOString(),
+  await prisma.workspaceMember.create({
+    data: {
+      workspaceId,
+      userId: targetUser.id,
+      email: normalizedEmail,
+      role: input.role,
+      invitedBy: user.id,
+      invitedAt: new Date(),
+      acceptedAt: new Date(),
+    },
   })
-
-  if (error) throw new Error(error.message)
 
   revalidatePath('/settings')
   return { status }
 }
 
 export async function resetMemberPassword(workspaceId: string, memberId: string, newPassword: string) {
-  const { supabase, user, role } = await requireWorkspaceAccess(workspaceId, 'any')
+  const { user, role } = await requireWorkspaceAccess(workspaceId, 'any')
 
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('user_id, role')
-    .eq('id', memberId)
-    .eq('workspace_id', workspaceId)
-    .single()
+  const member = await prisma.workspaceMember.findUnique({
+    where: { id: memberId },
+    select: { userId: true, role: true },
+  })
 
   if (!member) throw new Error('Member not found')
-  if (!member.user_id) throw new Error('This member does not have an account yet')
-  if (member.user_id === user.id) throw new Error('Cannot reset your own password')
+  if (!member.userId) throw new Error('This member does not have an account yet')
+  if (member.userId === user.id) throw new Error('Cannot reset your own password')
   if (newPassword.length < 6) throw new Error('Password must be at least 6 characters')
 
   const targetRole = normalizeRole(member.role)
@@ -242,9 +220,7 @@ export async function resetMemberPassword(workspaceId: string, memberId: string,
     targetRole === 'manager' ? 'members:remove:manager' : 'members:remove:employee'
   if (!hasPermission(role, capability)) throw new Error('Forbidden')
 
-  const admin = createAdminClient()
-  const { error } = await admin.auth.admin.updateUserById(member.user_id, { password: newPassword })
-  if (error) throw new Error(error.message)
+  await updatePassword(member.userId, newPassword)
 
   revalidatePath('/settings')
 }
@@ -254,7 +230,7 @@ export async function inviteMember(
   email: string,
   role: WorkspaceRole,
 ): Promise<InviteMemberResult> {
-  const { supabase, user, role: callerRole } = await requireWorkspaceAccess(workspaceId, 'any')
+  const { user, role: callerRole } = await requireWorkspaceAccess(workspaceId, 'any')
 
   if (role === 'admin') throw new Error('You cannot invite an Admin')
   if (role === 'manager') {
@@ -266,55 +242,33 @@ export async function inviteMember(
   const normalizedEmail = email.trim().toLowerCase()
   if (!normalizedEmail || !normalizedEmail.includes('@')) throw new Error('Valid email is required')
 
-  const { data: existing } = await supabase
-    .from('workspace_members')
-    .select('id, email, user_id, accepted_at')
-    .eq('workspace_id', workspaceId)
-    .or(`email.eq.${normalizedEmail},user_id.eq.${normalizedEmail}`)
-    .maybeSingle()
+  const existing = await prisma.workspaceMember.findFirst({
+    where: {
+      workspaceId,
+      OR: [{ email: normalizedEmail }, { userId: normalizedEmail }],
+    },
+    select: { id: true, email: true, userId: true, acceptedAt: true },
+  })
 
   if (existing) {
-    if (existing.accepted_at) throw new Error('User is already a member of this workspace')
+    if (existing.acceptedAt) throw new Error('User is already a member of this workspace')
     throw new Error('An invitation has already been sent to this email')
   }
 
-  const admin = createAdminClient()
-
-  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(normalizedEmail, {
-    redirectTo: `${getSiteUrl()}/accept-invite`,
-    data: { invited_by: user.id, invited_role: role },
-  })
-
-  const userAlreadyExists =
-    inviteError && (inviteError.code === 'user_already_exists' || /already been registered/i.test(inviteError.message))
-
-  if (inviteError && !userAlreadyExists) {
-    throw new Error(inviteError.message)
-  }
-
-  const { data: invite, error } = await supabase
-    .from('workspace_members')
-    .insert({
-      workspace_id: workspaceId,
+  const invite = await prisma.workspaceMember.create({
+    data: {
+      workspaceId,
       email: normalizedEmail,
       role,
-      invited_by: user.id,
-      invite_token: crypto.randomUUID(),
-    })
-    .select()
-    .single()
-
-  if (error) throw new Error(error.message)
+      invitedBy: user.id,
+      inviteToken: crypto.randomUUID(),
+      invitedAt: new Date(),
+    },
+  })
 
   revalidatePath('/settings')
 
-  if (userAlreadyExists) {
-    const baseUrl = getSiteUrl()
-    const inviteUrl = `${baseUrl}/accept-invite?token=${invite.invite_token}`
-    return { sentByEmail: false, inviteUrl }
-  }
-
-  return { sentByEmail: true }
+  return { sentByEmail: false, inviteUrl: `${getSiteUrl()}/accept-invite?token=${invite.inviteToken}` }
 }
 
 export async function assignManagerToWorkspace(workspaceId: string, email: string): Promise<InviteMemberResult> {
@@ -331,193 +285,156 @@ export interface InviteContext {
 }
 
 export async function getInviteContext(token: string | null): Promise<InviteContext | null> {
-  const { supabase, user } = await requireUser()
+  const user = await getCurrentUser()
+  if (!user) return null
+  if (!user.email) return null
 
-  const { data: invite } = await supabase
-    .from('workspace_members')
-    .select('*, workspaces!inner(name)')
-    .order('invited_at', { ascending: true })
-    .limit(1)
-    .is('accepted_at', null)
-    .eq('email', user.email)
-    .maybeSingle()
+  const invite = await prisma.workspaceMember.findFirst({
+    where: {
+      acceptedAt: null,
+      email: user.email,
+      ...(token ? { inviteToken: token } : {}),
+    },
+    orderBy: { invitedAt: 'asc' },
+    include: { workspace: { select: { name: true } } },
+  })
 
-  if (!invite || (token && invite.invite_token !== token)) {
-    return null
-  }
-
-  if (invite.email && invite.email.toLowerCase() !== (user.email || '').toLowerCase()) {
-    return null
-  }
+  if (!invite) return null
+  if (invite.email && invite.email.toLowerCase() !== (user.email || '').toLowerCase()) return null
 
   return {
-    workspaceId: invite.workspace_id,
-    workspaceName: invite.workspaces?.name || 'a workspace',
+    workspaceId: invite.workspaceId,
+    workspaceName: invite.workspace?.name || 'a workspace',
     role: normalizeRole(invite.role),
     email: invite.email || user.email || '',
   }
 }
 
 export async function acceptInvite(token: string | null): Promise<{ workspaceId: string }> {
-  const { supabase, user } = await requireUser()
+  const user = await getCurrentUser()
+  if (!user) throw new Error('Unauthorized')
+  if (!user.email) throw new Error('Account email is required')
 
-  const query = supabase
-    .from('workspace_members')
-    .select('*')
-    .order('invited_at', { ascending: true })
+  const invite = await prisma.workspaceMember.findFirst({
+    where: token ? { inviteToken: token } : { email: user.email, acceptedAt: null },
+    orderBy: { invitedAt: 'asc' },
+  })
 
-  if (token) {
-    query.eq('invite_token', token)
-  } else {
-    query.eq('email', user.email).is('accepted_at', null)
-  }
-
-  const { data: invites, error: fetchError } = await query.limit(1)
-
-  if (fetchError) throw new Error(fetchError.message)
-  const invite = invites?.[0]
   if (!invite) throw new Error('Invite not found')
-  if (invite.accepted_at) throw new Error('Invite has already been accepted')
-  if (invite.user_id && invite.user_id !== user.id) throw new Error('This invite was sent to a different user')
-
-  const userEmail = user.email
-  if (invite.email && invite.email.toLowerCase() !== (userEmail || '').toLowerCase()) {
-    throw new Error(`This invite was sent to ${invite.email}, but you are logged in as ${userEmail}`)
+  if (invite.acceptedAt) throw new Error('Invite has already been accepted')
+  if (invite.userId && invite.userId !== user.id) throw new Error('This invite was sent to a different user')
+  if (invite.email && invite.email.toLowerCase() !== user.email.toLowerCase()) {
+    throw new Error(`This invite was sent to ${invite.email}, but you are logged in as ${user.email}`)
   }
 
-  const { error: updateError } = await supabase
-    .from('workspace_members')
-    .update({ user_id: user.id, accepted_at: new Date().toISOString() })
-    .eq('id', invite.id)
-
-  if (updateError) throw new Error(updateError.message)
+  await prisma.workspaceMember.update({
+    where: { id: invite.id },
+    data: { userId: user.id, acceptedAt: new Date() },
+  })
 
   revalidatePath('/', 'layout')
-  return { workspaceId: invite.workspace_id }
+  return { workspaceId: invite.workspaceId }
 }
 
 export async function removeMember(workspaceId: string, memberId: string) {
-  const { supabase, user, role } = await requireWorkspaceAccess(workspaceId, 'any')
-  const { data: owner } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', workspaceId)
-    .single()
+  const { user, role } = await requireWorkspaceAccess(workspaceId, 'any')
 
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('user_id, role')
-    .eq('id', memberId)
-    .eq('workspace_id', workspaceId)
-    .single()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { ownerId: true },
+  })
+
+  const member = await prisma.workspaceMember.findUnique({
+    where: { id: memberId },
+    select: { userId: true, role: true },
+  })
 
   if (!member) throw new Error('Member not found')
-  if (member.user_id === owner?.owner_id) throw new Error('Cannot remove the workspace owner')
-  if (member.user_id === user.id) throw new Error('Cannot remove yourself')
+  if (member.userId && member.userId === workspace?.ownerId) throw new Error('Cannot remove the workspace owner')
+  if (member.userId === user.id) throw new Error('Cannot remove yourself')
 
   const capability: Capability =
     normalizeRole(member.role) === 'manager' ? 'members:remove:manager' : 'members:remove:employee'
 
   if (!hasPermission(role, capability)) throw new Error('Forbidden')
 
-  const { error } = await supabase
-    .from('workspace_members')
-    .delete()
-    .eq('id', memberId)
+  await prisma.workspaceMember.delete({ where: { id: memberId } })
 
-  if (error) throw new Error(error.message)
-
-  if (member.user_id && member.user_id !== owner?.owner_id && member.user_id !== user.id) {
-    await deleteOrphanedUser(member.user_id)
+  if (member.userId && member.userId !== workspace?.ownerId && member.userId !== user.id) {
+    await deleteOrphanedUser(member.userId)
   }
 
   revalidatePath('/settings')
 }
 
 async function deleteOrphanedUser(userId: string) {
-  const admin = createAdminClient()
+  const remainingMemberships = await prisma.workspaceMember.findFirst({
+    where: { userId },
+    select: { id: true },
+  })
+  if (remainingMemberships) return
 
-  const { data: remainingMemberships } = await admin
-    .from('workspace_members')
-    .select('id')
-    .eq('user_id', userId)
-    .limit(1)
-
-  if (remainingMemberships?.length) return
-
-  const { data: ownedWorkspaces } = await admin
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', userId)
-    .limit(1)
-
-  if (ownedWorkspaces?.length) return
+  const ownedWorkspaces = await prisma.workspace.findFirst({
+    where: { ownerId: userId },
+    select: { id: true },
+  })
+  if (ownedWorkspaces) return
 
   try {
-    await admin.from('profiles').delete().eq('id', userId)
-    await admin.auth.admin.deleteUser(userId)
+    await prisma.profile.deleteMany({ where: { userId } })
+    await prisma.session.deleteMany({ where: { userId } })
+    await prisma.user.delete({ where: { id: userId } })
   } catch (err) {
     console.error('Failed to clean up removed user:', err)
   }
 }
 
 export async function changeMemberRole(workspaceId: string, memberId: string, newRole: WorkspaceRole) {
-  const { supabase, user, role } = await requireWorkspaceAccess(workspaceId, 'any')
+  const { user, role } = await requireWorkspaceAccess(workspaceId, 'any')
 
   if (!hasPermission(role, 'members:change-role')) throw new Error('Forbidden')
   if (newRole === 'admin') throw new Error('Cannot assign the Admin role')
 
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('role, user_id')
-    .eq('id', memberId)
-    .eq('workspace_id', workspaceId)
-    .single()
+  const member = await prisma.workspaceMember.findUnique({
+    where: { id: memberId },
+    select: { role: true, userId: true },
+  })
 
   if (!member) throw new Error('Member not found')
-  if (member.user_id === user.id) throw new Error('Cannot change your own role')
+  if (member.userId === user.id) throw new Error('Cannot change your own role')
 
-  const { data: owner } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', workspaceId)
-    .single()
-  if (member.user_id === owner?.owner_id) throw new Error('Cannot change the workspace owner role')
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { ownerId: true },
+  })
+  if (member.userId && member.userId === workspace?.ownerId) throw new Error('Cannot change the workspace owner role')
 
-  const { error } = await supabase
-    .from('workspace_members')
-    .update({ role: newRole })
-    .eq('id', memberId)
-
-  if (error) throw new Error(error.message)
+  await prisma.workspaceMember.update({
+    where: { id: memberId },
+    data: { role: newRole },
+  })
 
   revalidatePath('/settings')
 }
 
 export async function getWorkspaceRole(workspaceId: string): Promise<WorkspaceRole | null> {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) return null
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', workspaceId)
-    .single()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { ownerId: true },
+  })
 
   if (!workspace) return null
-  if (workspace.owner_id === user.id) return 'admin'
+  if (workspace.ownerId === user.id) return 'admin'
 
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('role, accepted_at')
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', user.id)
-    .maybeSingle()
+  const member = await prisma.workspaceMember.findFirst({
+    where: { workspaceId, userId: user.id, acceptedAt: { not: null } },
+    select: { role: true },
+  })
 
-  if (!member || !member.accepted_at) return null
+  if (!member) return null
   return normalizeRole(member.role)
 }
 

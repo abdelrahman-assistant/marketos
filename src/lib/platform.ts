@@ -1,16 +1,13 @@
 import { cache } from 'react'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 
 export const getPlatformName = cache(async () => {
   try {
-    const supabase = createAdminClient()
-    const { data } = await supabase
-      .from('system_settings')
-      .select('value')
-      .eq('key', 'platform.name')
-      .maybeSingle()
-
-    const name = data?.value
+    const setting = await prisma.systemSetting.findUnique({
+      where: { key: 'platform.name' },
+      select: { value: true },
+    })
+    const name = setting?.value
     if (typeof name === 'string' && name.trim()) return name.trim()
   } catch {
     // fall through to env/default

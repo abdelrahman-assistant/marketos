@@ -7,7 +7,6 @@ import {
   BarChart3,
   Building2,
   CreditCard,
-  Bell,
   Settings,
   ScrollText,
   ArrowLeft,
@@ -21,7 +20,6 @@ const NAV_ITEMS = [
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/workspaces', label: 'Workspaces', icon: Building2 },
   { href: '/admin/revenue', label: 'Revenue', icon: CreditCard },
-  { href: '/admin/notifications', label: 'Notifications', icon: Bell },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
   { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
 ] as const

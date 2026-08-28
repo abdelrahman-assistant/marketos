@@ -1,5 +1,5 @@
 import crypto from 'crypto'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 import type { PaymobConfig } from './types'
 
 const PAYMOB_API = 'https://accept.paymob.com/api'
@@ -11,11 +11,10 @@ async function getConfig(): Promise<PaymobConfig> {
   let iframeId = process.env.PAYMOB_IFRAME_ID
 
   if (!apiKey || !hmacSecret || !integrationId || !iframeId) {
-    const supabase = createAdminClient()
-    const { data: settings } = await supabase
-      .from('system_settings')
-      .select('key, value')
-      .in('key', ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id'])
+    const settings = await prisma.systemSetting.findMany({
+      where: { key: { in: ['paymob.api_key', 'paymob.hmac_secret', 'paymob.integration_id', 'paymob.iframe_id'] } },
+      select: { key: true, value: true },
+    })
 
     if (settings) {
       for (const s of settings) {

@@ -1,101 +1,88 @@
 'use server'
 
 import { requireUser } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
+import type { Prisma } from '@prisma/client'
+import { mapStrategyComment } from '@/lib/mappers'
 import type { StrategyComment } from '@/types'
 
 async function assertOwned(strategyId: string) {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', strategyId)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id: strategyId },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', strategy.workspace_id)
-    .single()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: strategy.workspaceId },
+    select: { ownerId: true },
+  })
 
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  if (!workspace || workspace.ownerId !== user.id) throw new Error('Forbidden')
 }
 
 export async function listStrategyComments(strategyId: string): Promise<StrategyComment[]> {
-  const { supabase } = await requireUser()
+  await requireUser()
   await assertOwned(strategyId)
 
-  const { data, error } = await supabase
-    .from('strategy_comments')
-    .select('*')
-    .eq('strategy_id', strategyId)
-    .order('created_at', { ascending: false })
+  const rows = await prisma.strategyComment.findMany({
+    where: { strategyId },
+    orderBy: { createdAt: 'desc' },
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as StrategyComment[]) || []
+  return rows.map(mapStrategyComment)
 }
 
 export async function addStrategyComment(
   strategyId: string,
   input: { text: string; selection?: Record<string, unknown> | null; parent_id?: string | null },
 ) {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
   await assertOwned(strategyId)
 
-  const { data, error } = await supabase
-    .from('strategy_comments')
-    .insert({
-      strategy_id: strategyId,
-      user_id: user.id,
+  const created = await prisma.strategyComment.create({
+    data: {
+      strategyId,
+      userId: user.id,
       text: input.text,
       selection: input.selection ?? null,
-      parent_id: input.parent_id ?? null,
-    })
-    .select()
-    .single()
+      parentId: input.parent_id ?? null,
+    } as unknown as Prisma.StrategyCommentCreateInput,
+  })
 
-  if (error) throw new Error(error.message)
-  return data as StrategyComment
+  return mapStrategyComment(created)
 }
 
 export async function resolveStrategyComment(commentId: string, resolved: boolean) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: comment } = await supabase
-    .from('strategy_comments')
-    .select('strategy_id')
-    .eq('id', commentId)
-    .single()
+  const comment = await prisma.strategyComment.findUnique({
+    where: { id: commentId },
+    select: { strategyId: true },
+  })
 
   if (!comment) throw new Error('Comment not found')
-  await assertOwned(comment.strategy_id)
+  await assertOwned(comment.strategyId)
 
-  const { error } = await supabase
-    .from('strategy_comments')
-    .update({ resolved_at: resolved ? new Date().toISOString() : null })
-    .eq('id', commentId)
-
-  if (error) throw new Error(error.message)
+  await prisma.strategyComment.update({
+    where: { id: commentId },
+    data: { resolvedAt: resolved ? new Date() : null },
+  })
 }
 
 export async function deleteStrategyComment(commentId: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: comment } = await supabase
-    .from('strategy_comments')
-    .select('strategy_id')
-    .eq('id', commentId)
-    .single()
+  const comment = await prisma.strategyComment.findUnique({
+    where: { id: commentId },
+    select: { strategyId: true },
+  })
 
   if (!comment) throw new Error('Comment not found')
-  await assertOwned(comment.strategy_id)
+  await assertOwned(comment.strategyId)
 
-  const { error } = await supabase
-    .from('strategy_comments')
-    .delete()
-    .eq('id', commentId)
-
-  if (error) throw new Error(error.message)
+  await prisma.strategyComment.delete({ where: { id: commentId } })
 }

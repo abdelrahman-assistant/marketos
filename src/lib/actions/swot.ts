@@ -1,9 +1,10 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
-import { requireWorkspaceAccess } from '@/lib/actions/members'
-import { createAdminClient } from '@/lib/supabase/server'
+import type { Prisma } from '@prisma/client'
+import { requireUser, requireWorkspaceAccess } from '@/lib/actions/members'
+import { prisma } from '@/lib/prisma'
+import { mapSwotCard as toSwotCard } from '@/lib/mappers'
 import { generateAiSuggestions } from '@/lib/ai/service'
 import type { SwotCard, SwotCategory, SwotPriority } from '@/types'
 
@@ -56,81 +57,60 @@ function validateInput(input: SwotCardInput) {
 }
 
 export async function listSwotCards(workspaceId: string): Promise<SwotCard[]> {
-  const { supabase } = await requireWorkspaceAccess(workspaceId, 'viewer')
+  const { user } = await requireWorkspaceAccess(workspaceId, 'viewer')
 
-  const { data, error } = await supabase
-    .from('swot_cards')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('category', { ascending: true })
-    .order('order_num', { ascending: true })
+  const cards = await prisma.swotCard.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as SwotCard[]) || []
+  return cards.map(toSwotCard)
 }
 
 export async function getPublicSwotCards(workspaceId: string): Promise<SwotCard[]> {
-  const supabase = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  )
-  const { data, error } = await supabase
-    .from('swot_cards')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('category', { ascending: true })
-    .order('order_num', { ascending: true })
+  const cards = await prisma.swotCard.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as SwotCard[]) || []
+  return cards.map(toSwotCard)
 }
 
 export async function createSwotCard(workspaceId: string, input: SwotCardInput): Promise<SwotCard> {
-  const { supabase, user } = await requireWorkspaceAccess(workspaceId, 'editor')
+  const { user } = await requireWorkspaceAccess(workspaceId, 'editor')
   const { title, description, tags, notes } = validateInput(input)
 
-  const { data: existing } = await supabase
-    .from('swot_cards')
-    .select('order_num')
-    .eq('workspace_id', workspaceId)
-    .eq('category', input.category)
-    .is('deleted_at', null)
-    .order('order_num', { ascending: false })
-    .limit(1)
+  const last = await prisma.swotCard.findFirst({
+    where: { workspaceId, category: input.category, deletedAt: null },
+    orderBy: { orderNum: 'desc' },
+  })
+  const nextOrder = (last?.orderNum ?? -1) + 1
 
-  const nextOrder = (existing?.[0]?.order_num ?? -1) + 1
-
-  const { data, error } = await supabase
-    .from('swot_cards')
-    .insert({
-      workspace_id: workspaceId,
+  const data = await prisma.swotCard.create({
+    data: {
+      workspaceId,
       category: input.category,
       title,
       description,
       priority: input.priority,
-      owner_id: input.owner_id || null,
+      ownerId: input.owner_id || null,
       tags,
       notes,
-      order_num: nextOrder,
-      created_by: user.id,
-    })
-    .select()
-    .single()
+      orderNum: nextOrder,
+    },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/swot')
-  return data as SwotCard
+  return toSwotCard(data)
 }
 
 export async function updateSwotCard(
   cardId: string,
   patch: Partial<SwotCardInput>,
 ): Promise<SwotCard> {
-  const { supabase } = await requireWorkspaceAccessForCard(cardId, 'editor')
+  const { user } = await requireWorkspaceAccessForCard(cardId, 'editor')
 
-  const current = await fetchCard(supabase, cardId)
+  const current = await fetchCard(cardId)
   const merged = {
     category: patch.category ?? current.category,
     title: patch.title ?? current.title,
@@ -142,58 +122,49 @@ export async function updateSwotCard(
   }
   const { title, description, tags, notes } = validateInput(merged)
 
-  const { data, error } = await supabase
-    .from('swot_cards')
-    .update({
+  const data = await prisma.swotCard.update({
+    where: { id: cardId },
+    data: {
       title,
       description,
       priority: merged.priority,
-      owner_id: merged.owner_id || null,
+      ownerId: merged.owner_id || null,
       tags,
       notes,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', cardId)
-    .select()
-    .single()
+      updatedAt: new Date(),
+    },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/swot')
-  return data as SwotCard
+  return toSwotCard(data)
 }
 
 export async function softDeleteSwotCard(cardId: string) {
-  const { supabase } = await requireWorkspaceAccessForCard(cardId, 'editor')
+  const { user } = await requireWorkspaceAccessForCard(cardId, 'editor')
 
-  const { error } = await supabase
-    .from('swot_cards')
-    .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('id', cardId)
+  await prisma.swotCard.update({
+    where: { id: cardId },
+    data: { deletedAt: new Date(), updatedAt: new Date() },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/swot')
 }
 
 export async function reorderSwotCards(workspaceId: string, category: SwotCategory, orderedIds: string[]) {
-  const { supabase } = await requireWorkspaceAccess(workspaceId, 'editor')
+  const { user } = await requireWorkspaceAccess(workspaceId, 'editor')
 
-  const { data: cards, error: fetchError } = await supabase
-    .from('swot_cards')
-    .select('id')
-    .eq('workspace_id', workspaceId)
-    .eq('category', category)
-    .is('deleted_at', null)
-
-  if (fetchError) throw new Error(fetchError.message)
-  const knownIds = new Set((cards || []).map((c) => c.id))
+  const cards = await prisma.swotCard.findMany({
+    where: { workspaceId, category, deletedAt: null },
+    select: { id: true },
+  })
+  const knownIds = new Set(cards.map((c) => c.id))
   if (orderedIds.some((id) => !knownIds.has(id))) throw new Error('Cannot reorder a card from another board')
 
   for (let i = 0; i < orderedIds.length; i++) {
-    const { error } = await supabase
-      .from('swot_cards')
-      .update({ order_num: i, updated_at: new Date().toISOString() })
-      .eq('id', orderedIds[i])
-    if (error) throw new Error(error.message)
+    await prisma.swotCard.update({
+      where: { id: orderedIds[i] },
+      data: { orderNum: i, updatedAt: new Date() },
+    })
   }
 
   revalidatePath('/swot')
@@ -201,46 +172,36 @@ export async function reorderSwotCards(workspaceId: string, category: SwotCatego
 
 export async function moveSwotCard(cardId: string, category: SwotCategory) {
   if (!CATEGORIES.includes(category)) throw new Error('Invalid category')
-  const { supabase } = await requireWorkspaceAccessForCard(cardId, 'editor')
+  const { user } = await requireWorkspaceAccessForCard(cardId, 'editor')
 
-  const card = await fetchCard(supabase, cardId)
+  const card = await fetchCard(cardId)
   if (card.category === category) return
 
-  const { data: existing } = await supabase
-    .from('swot_cards')
-    .select('order_num')
-    .eq('workspace_id', card.workspace_id)
-    .eq('category', category)
-    .is('deleted_at', null)
-    .order('order_num', { ascending: false })
-    .limit(1)
+  const last = await prisma.swotCard.findFirst({
+    where: { workspaceId: card.workspace_id, category, deletedAt: null },
+    orderBy: { orderNum: 'desc' },
+  })
 
-  const { error } = await supabase
-    .from('swot_cards')
-    .update({
+  await prisma.swotCard.update({
+    where: { id: cardId },
+    data: {
       category,
-      order_num: (existing?.[0]?.order_num ?? -1) + 1,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', cardId)
+      orderNum: (last?.orderNum ?? -1) + 1,
+      updatedAt: new Date(),
+    },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/swot')
 }
 
 export async function exportSwotCards(workspaceId: string): Promise<string> {
-  const { supabase } = await requireWorkspaceAccess(workspaceId, 'viewer')
+  const { user } = await requireWorkspaceAccess(workspaceId, 'viewer')
 
-  const { data, error } = await supabase
-    .from('swot_cards')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('category', { ascending: true })
-    .order('order_num', { ascending: true })
-
-  if (error) throw new Error(error.message)
-  const cards = (data as SwotCard[]) || []
+  const cards = await prisma.swotCard.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
+  })
+  const rows = cards.map(toSwotCard)
 
   const escape = (value: string) => {
     const s = value ?? ''
@@ -248,7 +209,7 @@ export async function exportSwotCards(workspaceId: string): Promise<string> {
   }
 
   const header = 'category,title,description,priority,tags,notes,created_at,updated_at'
-  const rows = cards.map((c) =>
+  const csvRows = rows.map((c) =>
     [
       c.category,
       c.title,
@@ -263,27 +224,26 @@ export async function exportSwotCards(workspaceId: string): Promise<string> {
       .join(','),
   )
 
-  return [header, ...rows].join('\n')
+  return [header, ...csvRows].join('\n')
 }
 
-async function fetchCard(supabase: Awaited<ReturnType<typeof requireWorkspaceAccess>>['supabase'], cardId: string): Promise<SwotCard> {
-  const { data, error } = await supabase
-    .from('swot_cards')
-    .select('*')
-    .eq('id', cardId)
-    .is('deleted_at', null)
-    .maybeSingle()
-
-  if (error || !data) throw new Error('Card not found')
-  return data as SwotCard
+async function fetchCard(cardId: string): Promise<SwotCard> {
+  const card = await prisma.swotCard.findFirst({
+    where: { id: cardId, deletedAt: null },
+  })
+  if (!card) throw new Error('Card not found')
+  return toSwotCard(card)
 }
 
 async function requireWorkspaceAccessForCard(cardId: string, minRole: 'editor') {
-  const { requireUser } = await import('@/lib/actions/auth')
-  const { supabase, user } = await requireUser()
-  const card = await fetchCard(supabase, cardId)
-  await requireWorkspaceAccess(card.workspace_id, minRole)
-  return { supabase, user, card }
+  const { user } = await requireUser()
+  const card = await prisma.swotCard.findFirst({
+    where: { id: cardId, deletedAt: null },
+    select: { workspaceId: true },
+  })
+  if (!card) throw new Error('Card not found')
+  await requireWorkspaceAccess(card.workspaceId, minRole)
+  return { user }
 }
 
 type AdminStrategyDoc = {
@@ -322,18 +282,13 @@ export interface GenerateStrategyResult {
 }
 
 export async function generateStrategyFromSwot(workspaceId: string): Promise<GenerateStrategyResult> {
-  const { supabase, user } = await requireWorkspaceAccess(workspaceId, 'editor')
+  const { user } = await requireWorkspaceAccess(workspaceId, 'editor')
 
-  const { data: cardsData, error } = await supabase
-    .from('swot_cards')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('category', { ascending: true })
-    .order('order_num', { ascending: true })
-
-  if (error) throw new Error(error.message)
-  const cards = (cardsData as SwotCard[]) || []
+  const cardsData = await prisma.swotCard.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
+  })
+  const cards = cardsData.map(toSwotCard)
 
   const byCategory = new Map<SwotCategory, SwotCard[]>()
   for (const cat of CATEGORIES) byCategory.set(cat, cards.filter((c) => c.category === cat))
@@ -344,13 +299,11 @@ export async function generateStrategyFromSwot(workspaceId: string): Promise<Gen
     }
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('name')
-    .eq('id', workspaceId)
-    .single()
-
-  const workspaceName = (workspace as { name?: string } | null)?.name || 'Your Brand'
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { name: true },
+  })
+  const workspaceName = workspace?.name || 'Your Brand'
   const title = `Brand Strategy — ${workspaceName}`
 
   const doc: AdminStrategyDoc = {
@@ -401,32 +354,23 @@ export async function generateStrategyFromSwot(workspaceId: string): Promise<Gen
     doc.content.push(bulletList(aiNotes))
   }
 
-  const metadata: Record<string, unknown> = user.user_metadata ?? {}
-  const displayName =
-    (metadata.display_name as string) ||
-    (metadata.full_name as string) ||
-    user.email?.split('@')[0] ||
-    'Owner'
+  const displayName = user.displayName || user.email?.split('@')[0] || 'Owner'
 
-  const admin = createAdminClient()
-  const { data: inserted, error: insertError } = await admin
-    .from('strategy')
-    .insert({
-      workspace_id: workspaceId,
+  const inserted = await prisma.strategy.create({
+    data: {
+      workspaceId,
       title,
-      content: doc as unknown as Record<string, unknown>,
+      content: doc as unknown as Prisma.InputJsonValue,
       status: 'draft',
       emoji: '🎯',
       tags: ['swot'],
       description: 'Generated from SWOT analysis',
-      created_by: user.id,
-      created_by_name: displayName,
-    })
-    .select('id')
-    .single()
-
-  if (insertError) throw new Error(insertError.message)
+      createdBy: user.id,
+      createdByName: displayName,
+    } as unknown as Prisma.StrategyCreateInput,
+    select: { id: true },
+  })
 
   revalidatePath('/strategy')
-  return { strategyId: (inserted as { id: string }).id, title }
+  return { strategyId: inserted.id, title }
 }

@@ -1,5 +1,5 @@
 import { DashboardShell } from '@/components/DashboardShell'
-import { requireUser } from '@/lib/supabase/guards'
+import { requireUser } from '@/lib/guards'
 
 export default async function DashboardLayout({
   children,

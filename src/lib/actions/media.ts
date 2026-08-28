@@ -1,21 +1,21 @@
 'use server'
 
 import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
+import { mapMediaItem } from '@/lib/mappers'
 import { destroyCloudinaryAsset } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
 
 export async function getMedia(workspaceId: string): Promise<MediaItem[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data } = await supabase
-    .from('media')
-    .select('*')
-    .is('deleted_at', null)
-    .eq('workspace_id', workspaceId)
-    .order('created_at', { ascending: false })
+  const rows = await prisma.media.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: { createdAt: 'desc' },
+  })
 
-  return data || []
+  return rows.map(mapMediaItem)
 }
 
 export async function createMedia(
@@ -31,79 +31,69 @@ export async function createMedia(
   },
 ): Promise<MediaItem> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: media, error } = await supabase
-    .from('media')
-    .insert({
-      workspace_id: workspaceId,
-      ...data,
-    })
-    .select()
-    .single()
+  const media = await prisma.media.create({
+    data: {
+      workspaceId,
+      cloudinaryId: data.cloudinary_id,
+      url: data.url,
+      filename: data.filename,
+      mimeType: data.mime_type,
+      sizeBytes: data.size_bytes,
+      width: data.width,
+      height: data.height,
+      altText: '',
+    },
+  })
 
-  if (error || !media) throw new Error(error?.message || 'Failed to create media')
-  return media
+  return mapMediaItem(media)
 }
 
 export async function deleteMedia(id: string, workspaceId: string): Promise<void> {
   await requireWorkspaceAccess(workspaceId, 'manager')
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: rows } = await supabase
-    .from('media')
-    .select('cloudinary_id')
-    .eq('id', id)
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
+  const rows = await prisma.media.findMany({
+    where: { id, workspaceId, deletedAt: null },
+    select: { cloudinaryId: true },
+  })
 
-  if (rows?.length) {
-    await destroyCloudinaryAsset(rows[0].cloudinary_id)
+  if (rows.length) {
+    await destroyCloudinaryAsset(rows[0].cloudinaryId)
   }
 
-  const { error } = await supabase
-    .from('media')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', id)
-    .eq('workspace_id', workspaceId)
-
-  if (error) throw new Error(error.message)
+  await prisma.media.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
 }
 
 export async function getMediaById(id: string): Promise<MediaItem | null> {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data } = await supabase
-    .from('media')
-    .select('*')
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
+  const media = await prisma.media.findUnique({ where: { id } })
+  if (!media) return null
 
-  if (data) await requireWorkspaceAccess((data as MediaItem).workspace_id)
-  return data || null
+  await requireWorkspaceAccess(media.workspaceId)
+  return mapMediaItem(media)
 }
 
 export async function deleteMediaBatch(ids: string[], workspaceId: string): Promise<void> {
   await requireWorkspaceAccess(workspaceId, 'manager')
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: rows } = await supabase
-    .from('media')
-    .select('id, cloudinary_id')
-    .in('id', ids)
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
+  const rows = await prisma.media.findMany({
+    where: { id: { in: ids }, workspaceId, deletedAt: null },
+    select: { id: true, cloudinaryId: true },
+  })
 
-  if (rows?.length) {
-    await Promise.all(rows.map((row) => destroyCloudinaryAsset(row.cloudinary_id)))
+  if (rows.length) {
+    await Promise.all(rows.map((row) => destroyCloudinaryAsset(row.cloudinaryId)))
   }
 
-  const { error } = await supabase
-    .from('media')
-    .update({ deleted_at: new Date().toISOString() })
-    .in('id', ids)
-    .eq('workspace_id', workspaceId)
-
-  if (error) throw new Error(error.message)
+  await prisma.media.updateMany({
+    where: { id: { in: ids }, workspaceId },
+    data: { deletedAt: new Date() },
+  })
 }

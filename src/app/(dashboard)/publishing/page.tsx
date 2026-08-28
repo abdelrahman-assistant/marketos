@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { getPublishLogsByWorkspace, getConnectedAccounts } from '@/lib/actions/publishing'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { PublishingClient } from './PublishingClient'
@@ -8,28 +8,21 @@ import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 export default async function PublishingPage() {
   const t = makeServerT(await getServerLang())
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const user = await getCurrentUser()
+  if (!user) return null
 
-  const { data: { user } } = await supabase.auth.getUser()
-
-  const { data: owned } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user?.id)
-    .is('deleted_at', null)
-    .limit(1)
-
-  let workspaceId = owned?.[0]?.id || null
+  const owned = await prisma.workspace.findFirst({
+    where: { ownerId: user.id, deletedAt: null },
+    select: { id: true },
+  })
+  let workspaceId = owned?.id || null
 
   if (!workspaceId && user) {
-    const { data: memberWorkspaces } = await supabase
-      .from('workspace_members')
-      .select('workspace_id')
-      .eq('user_id', user.id)
-      .limit(1)
-
-    workspaceId = memberWorkspaces?.[0]?.workspace_id || null
+    const memberWorkspace = await prisma.workspaceMember.findFirst({
+      where: { userId: user.id },
+      select: { workspaceId: true },
+    })
+    workspaceId = memberWorkspace?.workspaceId || null
   }
 
   if (!workspaceId) {

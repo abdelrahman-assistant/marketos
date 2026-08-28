@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { getPlanningDocument } from '@/lib/actions/planning-documents'
 import { listPlanningItems } from '@/lib/actions/planning'
 import { PlanningSheet } from '@/components/planning/PlanningSheet'
@@ -13,8 +13,8 @@ interface PageProps {
 export default async function WorkspacePlanningEditorPage({ params }: PageProps) {
   const { id, planDocId } = await params
 
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const user = await getCurrentUser()
+  if (!user) return null
 
   const [document, initialItems] = await Promise.all([
     getPlanningDocument(planDocId).catch(() => null),
@@ -25,14 +25,11 @@ export default async function WorkspacePlanningEditorPage({ params }: PageProps)
 
   let strategyTitle: string | null = null
   try {
-    const { data: strategy } = await supabase
-      .from('strategy')
-      .select('title')
-      .eq('workspace_id', document.workspace_id)
-      .is('deleted_at', null)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
+    const strategy = await prisma.strategy.findFirst({
+      where: { workspaceId: document.workspace_id },
+      orderBy: { updatedAt: 'desc' },
+      select: { title: true },
+    })
     strategyTitle = strategy?.title ?? null
   } catch {
     strategyTitle = null

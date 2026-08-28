@@ -1,7 +1,6 @@
 'use server'
 
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 
 export async function logAiUsage(
   userId: string,
@@ -10,17 +9,17 @@ export async function logAiUsage(
   model: string,
 ) {
   try {
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-
-    const { error } = await supabase.from('ai_usage_logs').insert({
-      user_id: userId,
-      workspace_id: workspaceId,
-      generations,
-      model,
+    await prisma.aiUsageLog.create({
+      data: {
+        userId,
+        workspaceId,
+        feature: 'ai_generation',
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: generations,
+        model,
+      },
     })
-
-    if (error) console.error('logAiUsage error:', error)
   } catch (err) {
     console.error('logAiUsage exception:', err)
   }

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
+import { mapPlanningDocument as toPlanningDocument, mapPlanningItem as toPlanningItem, mapPlanningShare as toPlanningShare } from '@/lib/mappers'
 import { PLANNING_TEMPLATES } from '@/lib/planning-templates'
 import type { PlanningDocument, PlanningItem, PlanningShare } from '@/types'
 
@@ -15,18 +16,14 @@ function generatePublicId(): string {
   return id
 }
 
-async function assertDocumentOwner(documentId: string) {
-  const { supabase } = await requireUser()
-
-  const { data: doc } = await supabase
-    .from('planning_documents')
-    .select('workspace_id')
-    .eq('id', documentId)
-    .single()
-
+async function assertDocumentOwner(documentId: string): Promise<string> {
+  const doc = await prisma.planningDocument.findUnique({
+    where: { id: documentId },
+    select: { workspaceId: true },
+  })
   if (!doc) throw new Error('Planning document not found')
-  await requireWorkspaceOwner(doc.workspace_id)
-  return doc.workspace_id
+  await requireWorkspaceOwner(doc.workspaceId)
+  return doc.workspaceId
 }
 
 export interface PlanningDocumentWithCount extends PlanningDocument {
@@ -35,37 +32,25 @@ export interface PlanningDocumentWithCount extends PlanningDocument {
 
 export async function listPlanningDocuments(workspaceId: string): Promise<PlanningDocumentWithCount[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data, error } = await supabase
-    .from('planning_documents')
-    .select('*, planning_items(count)')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
+  const docs = await prisma.planningDocument.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: { updatedAt: 'desc' },
+    include: { _count: { select: { items: true } } },
+  })
 
-  if (error) throw new Error(error.message)
-
-  return ((data as Array<PlanningDocument & { planning_items: { count: number }[] }>) || []).map((doc) => ({
-    ...doc,
-    posts_count: doc.planning_items?.[0]?.count ?? 0,
+  return docs.map((doc) => ({
+    ...toPlanningDocument(doc),
+    posts_count: doc._count.items,
   }))
 }
 
 export async function getPlanningDocument(id: string): Promise<PlanningDocument | null> {
-  const { supabase } = await requireUser()
+  const doc = await prisma.planningDocument.findUnique({ where: { id } })
+  if (!doc || doc.deletedAt) return null
 
-  const { data: doc } = await supabase
-    .from('planning_documents')
-    .select('*')
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
-
-  if (!doc) return null
-
-  await requireWorkspaceAccess(doc.workspace_id)
-  return doc as PlanningDocument
+  await requireWorkspaceAccess(doc.workspaceId)
+  return toPlanningDocument(doc)
 }
 
 export interface CreatePlanningDocumentData {
@@ -83,19 +68,17 @@ export async function createPlanningDocument(
   data: CreatePlanningDocumentData,
 ): Promise<PlanningDocument> {
   await requireWorkspaceOwner(workspaceId)
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
   const name = data.name?.trim() || 'Untitled plan'
   const templateId = data.template || 'blank'
   const template = PLANNING_TEMPLATES.find((t) => t.id === templateId)
 
-  const ownerName =
-    (user.user_metadata?.name as string) || (user.user_metadata?.full_name as string) || user.email || 'Owner'
+  const ownerName = user.displayName || user.email || 'Owner'
 
-  const { data: inserted, error } = await supabase
-    .from('planning_documents')
-    .insert({
-      workspace_id: workspaceId,
+  const inserted = await prisma.planningDocument.create({
+    data: {
+      workspaceId,
       name,
       brand: data.brand?.trim() ?? '',
       month: data.month ?? null,
@@ -104,61 +87,48 @@ export async function createPlanningDocument(
       color: data.color || template?.color || '#7C3AED',
       template: templateId,
       status: 'draft',
-      owner_name: ownerName,
-    })
-    .select()
-    .single()
+      ownerName,
+    },
+  })
 
-  if (error) throw new Error(error.message)
-  const document = inserted as PlanningDocument
-
-  // Seed template rows
   if (template && template.rows.length > 0) {
-    const rows = template.rows.map((row) => ({
-      workspace_id: workspaceId,
-      document_id: document.id,
-      week: row.week,
-      platform: row.platform,
-      content_type: row.content_type,
-      topic: row.topic,
-      goal: row.goal,
-      content_pillar: row.content_pillar,
-      campaign: row.campaign,
-      cta: row.cta,
-      status: row.status,
-      notes: row.notes,
-      content_id: null,
-    }))
-    const { error: seedError } = await supabase.from('planning_items').insert(rows)
-    if (seedError) throw new Error(seedError.message)
+    await prisma.planningItem.createMany({
+      data: template.rows.map((row) => ({
+        workspaceId,
+        documentId: inserted.id,
+        week: row.week,
+        platform: row.platform,
+        contentType: row.content_type,
+        topic: row.topic,
+        goal: row.goal,
+        contentPillar: row.content_pillar,
+        campaign: row.campaign ?? null,
+        cta: row.cta ?? null,
+        status: row.status,
+        notes: row.notes ?? null,
+        contentId: null,
+      })),
+    })
   }
 
   revalidatePath('/planning')
-  return document
+  return toPlanningDocument(inserted)
 }
 
 export async function duplicatePlanningDocument(id: string): Promise<PlanningDocument> {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
   const workspaceId = await assertDocumentOwner(id)
 
-  const { data: doc } = await supabase
-    .from('planning_documents')
-    .select('*')
-    .eq('id', id)
-    .single()
-
+  const doc = await prisma.planningDocument.findUnique({ where: { id } })
   if (!doc) throw new Error('Planning document not found')
 
-  const { data: items } = await supabase
-    .from('planning_items')
-    .select('*')
-    .eq('document_id', id)
-    .is('deleted_at', null)
+  const items = await prisma.planningItem.findMany({
+    where: { documentId: id, deletedAt: null },
+  })
 
-  const { data: inserted, error } = await supabase
-    .from('planning_documents')
-    .insert({
-      workspace_id: workspaceId,
+  const copy = await prisma.planningDocument.create({
+    data: {
+      workspaceId,
       name: `${doc.name} (copy)`,
       brand: doc.brand,
       month: doc.month,
@@ -167,70 +137,51 @@ export async function duplicatePlanningDocument(id: string): Promise<PlanningDoc
       color: doc.color,
       template: doc.template,
       status: 'draft',
-      owner_name: doc.owner_name,
+      ownerName: doc.ownerName,
+    },
+  })
+
+  if (items.length > 0) {
+    await prisma.planningItem.createMany({
+      data: items.map((item) => ({
+        workspaceId,
+        documentId: copy.id,
+        week: item.week,
+        plannedDate: item.plannedDate,
+        platform: item.platform,
+        contentType: item.contentType,
+        topic: item.topic,
+        goal: item.goal,
+        contentPillar: item.contentPillar,
+        campaign: item.campaign ?? null,
+        cta: item.cta ?? null,
+        status: item.status,
+        notes: item.notes ?? null,
+        contentId: null,
+      })),
     })
-    .select()
-    .single()
-
-  if (error) throw new Error(error.message)
-  const copy = inserted as PlanningDocument
-
-  if (items && items.length > 0) {
-    const rows = (items as PlanningItem[]).map((item) => ({
-      workspace_id: workspaceId,
-      document_id: copy.id,
-      week: item.week,
-      planned_date: item.planned_date,
-      platform: item.platform,
-      content_type: item.content_type,
-      topic: item.topic,
-      goal: item.goal,
-      content_pillar: item.content_pillar,
-      campaign: item.campaign,
-      cta: item.cta,
-      status: item.status,
-      notes: item.notes,
-      content_id: null,
-    }))
-    const { error: seedError } = await supabase.from('planning_items').insert(rows)
-    if (seedError) throw new Error(seedError.message)
   }
 
   revalidatePath('/planning')
-  return copy
+  return toPlanningDocument(copy)
 }
 
 export async function renamePlanningDocument(id: string, name: string) {
   await assertDocumentOwner(id)
-  const { supabase } = await requireUser()
 
-  const { error } = await supabase
-    .from('planning_documents')
-    .update({ name: name.trim() || 'Untitled plan', updated_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) throw new Error(error.message)
+  await prisma.planningDocument.update({
+    where: { id },
+    data: { name: name.trim() || 'Untitled plan', updatedAt: new Date() },
+  })
   revalidatePath('/planning')
 }
 
 export async function deletePlanningDocument(id: string) {
   await assertDocumentOwner(id)
-  const { supabase } = await requireUser()
 
-  const now = new Date().toISOString()
-  const { error: docError } = await supabase
-    .from('planning_documents')
-    .update({ deleted_at: now })
-    .eq('id', id)
-
-  if (docError) throw new Error(docError.message)
-
-  const { error: itemsError } = await supabase
-    .from('planning_items')
-    .update({ deleted_at: now })
-    .eq('document_id', id)
-
-  if (itemsError) throw new Error(itemsError.message)
+  const now = new Date()
+  await prisma.planningDocument.update({ where: { id }, data: { deletedAt: now } })
+  await prisma.planningItem.updateMany({ where: { documentId: id }, data: { deletedAt: now } })
   revalidatePath('/planning')
 }
 
@@ -238,71 +189,51 @@ export async function deletePlanningDocument(id: string) {
 
 export async function createPlanningShare(documentId: string): Promise<PlanningShare> {
   await assertDocumentOwner(documentId)
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: existing } = await supabase
-    .from('planning_shares')
-    .select('*')
-    .eq('document_id', documentId)
-    .is('revoked_at', null)
-    .maybeSingle()
-
-  if (existing) return existing as PlanningShare
+  const existing = await prisma.planningShare.findFirst({
+    where: { documentId, revokedAt: null },
+  })
+  if (existing) return toPlanningShare(existing)
 
   let publicId = generatePublicId()
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { data: clash } = await supabase
-      .from('planning_shares')
-      .select('id')
-      .eq('public_id', publicId)
-      .maybeSingle()
+    const clash = await prisma.planningShare.findFirst({ where: { publicId } })
     if (!clash) break
     publicId = generatePublicId()
   }
 
-  const { data, error } = await supabase
-    .from('planning_shares')
-    .insert({ document_id: documentId, public_id: publicId, created_by: user.id })
-    .select()
-    .single()
-
-  if (error) throw new Error(error.message)
+  const data = await prisma.planningShare.create({
+    data: { documentId, publicId, createdBy: user.id },
+  })
   revalidatePath('/planning')
-  return data as PlanningShare
+  return toPlanningShare(data)
 }
 
 export async function getPlanningShare(documentId: string): Promise<PlanningShare | null> {
   await assertDocumentOwner(documentId)
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data } = await supabase
-    .from('planning_shares')
-    .select('*')
-    .eq('document_id', documentId)
-    .is('revoked_at', null)
-    .maybeSingle()
-
-  return (data as PlanningShare | null) ?? null
+  const share = await prisma.planningShare.findFirst({
+    where: { documentId, revokedAt: null },
+  })
+  return share ? toPlanningShare(share) : null
 }
 
 export async function revokePlanningShare(shareId: string) {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: share } = await supabase
-    .from('planning_shares')
-    .select('document_id')
-    .eq('id', shareId)
-    .single()
-
+  const share = await prisma.planningShare.findUnique({
+    where: { id: shareId },
+    select: { documentId: true },
+  })
   if (!share) throw new Error('Share not found')
-  await assertDocumentOwner(share.document_id)
+  await assertDocumentOwner(share.documentId)
 
-  const { error } = await supabase
-    .from('planning_shares')
-    .update({ revoked_at: new Date().toISOString() })
-    .eq('id', shareId)
-
-  if (error) throw new Error(error.message)
+  await prisma.planningShare.update({
+    where: { id: shareId },
+    data: { revokedAt: new Date() },
+  })
   revalidatePath('/planning')
 }
 
@@ -318,73 +249,50 @@ export interface PublicPlanningData {
 }
 
 export async function getPublicPlanning(publicId: string): Promise<PublicPlanningData | null> {
-  const supabase = createAdminClient()
+  const share = await prisma.planningShare.findFirst({ where: { publicId } })
+  if (!share || share.revokedAt) return null
 
-  const { data: share } = await supabase
-    .from('planning_shares')
-    .select('document_id, revoked_at')
-    .eq('public_id', publicId)
-    .maybeSingle()
-
-  if (!share || share.revoked_at || !share.document_id) return null
-
-  const { data: document } = await supabase
-    .from('planning_documents')
-    .select('*')
-    .eq('id', share.document_id)
-    .is('deleted_at', null)
-    .maybeSingle()
-
+  const document = await prisma.planningDocument.findFirst({
+    where: { id: share.documentId, deletedAt: null },
+  })
   if (!document) return null
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('name, logo_url, brand_name')
-    .eq('id', document.workspace_id)
-    .maybeSingle()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: document.workspaceId },
+    select: { name: true, logoUrl: true },
+  })
 
   return {
-    document: document as PlanningDocument,
+    document: toPlanningDocument(document),
     workspace: {
       name: workspace?.name ?? 'Planning',
-      logo_url: workspace?.logo_url ?? null,
-      brand_name: workspace?.brand_name ?? null,
+      logo_url: workspace?.logoUrl ?? null,
+      brand_name: null,
     },
   }
 }
 
 export async function getPublicPlanningItems(documentId: string): Promise<PlanningItem[]> {
-  const supabase = createAdminClient()
-
-  const { data, error } = await supabase
-    .from('planning_items')
-    .select('*')
-    .eq('document_id', documentId)
-    .is('deleted_at', null)
-    .order('planned_date', { ascending: true, nullsFirst: false })
-    .order('created_at', { ascending: false })
-
-  if (error) throw new Error(error.message)
-  return (data as PlanningItem[]) || []
+  const items = await prisma.planningItem.findMany({
+    where: { documentId, deletedAt: null },
+    orderBy: [{ plannedDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
+  })
+  return items.map(toPlanningItem)
 }
 
 export async function getPublicWorkspaceBrand(workspaceId: string) {
-  const supabase = createAdminClient()
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('brand_name, logo_url, industry')
-    .eq('workspace_id', workspaceId)
-    .limit(1)
-    .maybeSingle()
+  const strategy = await prisma.strategy.findFirst({
+    where: { workspaceId },
+    select: { brandName: true, logoUrl: true },
+  })
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('name, logo_url')
-    .eq('id', workspaceId)
-    .maybeSingle()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { name: true, logoUrl: true },
+  })
 
   return {
-    brand_name: strategy?.brand_name ?? workspace?.name ?? 'Workspace',
-    logo_url: strategy?.logo_url ?? workspace?.logo_url ?? null,
+    brand_name: strategy?.brandName ?? workspace?.name ?? 'Workspace',
+    logo_url: strategy?.logoUrl ?? workspace?.logoUrl ?? null,
   }
 }

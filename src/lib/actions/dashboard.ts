@@ -1,6 +1,7 @@
 'use server'
 
 import { requireWorkspaceAccess } from '@/lib/actions/members'
+import { prisma } from '@/lib/prisma'
 
 export interface DashboardMetricsData {
   open_tasks: number
@@ -58,34 +59,42 @@ interface TaskCountRow {
 }
 
 export async function getWorkspaceDashboardData(workspaceId: string): Promise<DashboardData> {
-  const { supabase } = await requireWorkspaceAccess(workspaceId, 'viewer')
+  await requireWorkspaceAccess(workspaceId, 'viewer')
 
-  const [{ data: contentRows }, { data: memberRows }, { data: taskRows }] = await Promise.all([
-    supabase
-      .from('content')
-      .select('id, title, status, campaign_id, scheduled_at, updated_at, created_at')
-      .eq('workspace_id', workspaceId)
-      .is('deleted_at', null),
-    supabase
-      .from('workspace_members')
-      .select('id')
-      .eq('workspace_id', workspaceId)
-      .not('accepted_at', 'is', null),
-    supabase
-      .from('tasks')
-      .select('id, title, status, due_date')
-      .eq('workspace_id', workspaceId)
-      .is('deleted_at', null),
+  const [contentRows, memberCount, taskRows] = await Promise.all([
+    prisma.content.findMany({
+      where: { workspaceId, deletedAt: null },
+      select: { id: true, title: true, status: true, campaignId: true, scheduledAt: true, updatedAt: true, createdAt: true },
+    }),
+    prisma.workspaceMember.count({ where: { workspaceId, acceptedAt: { not: null } } }),
+    prisma.task.findMany({
+      where: { workspaceId, deletedAt: null },
+      select: { id: true, title: true, status: true, dueDate: true },
+    }),
   ])
 
-  const content = (contentRows as ContentRow[] | null) || []
-  const members = memberRows?.length || 0
-  const tasks = (taskRows as TaskCountRow[] | null) || []
+  const content: ContentRow[] = contentRows.map((c) => ({
+    id: c.id,
+    title: c.title,
+    status: c.status,
+    campaign_id: c.campaignId,
+    scheduled_at: c.scheduledAt ? c.scheduledAt.toISOString() : null,
+    updated_at: c.updatedAt.toISOString(),
+    created_at: c.createdAt.toISOString(),
+  }))
 
-  const openTasks = tasks.filter((t) => t.status !== 'done').length
-  const completedTasks = tasks.filter((t) => t.status === 'done').length
+  const tasks: TaskCountRow[] = taskRows.map((t) => ({
+    id: t.id,
+    title: t.title,
+    status: t.status,
+    due_date: t.dueDate ? t.dueDate.toISOString() : null,
+  }))
+
+  const members = memberCount
   const now = new Date().toISOString()
   const overdueTasks = tasks.filter((t) => t.status !== 'done' && t.due_date && t.due_date < now).length
+  const openTasks = tasks.filter((t) => t.status !== 'done').length
+  const completedTasks = tasks.filter((t) => t.status === 'done').length
 
   const drafts = content.filter((c) => c.status === 'draft').length
   const inReview = content.filter((c) => c.status === 'in_review').length

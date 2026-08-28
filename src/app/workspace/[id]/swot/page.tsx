@@ -1,5 +1,5 @@
-import { createClient } from '@/lib/supabase/server'
-import { cookies } from 'next/headers'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { listSwotCards } from '@/lib/actions/swot'
 import { getWorkspaceMembers, getWorkspaceRole } from '@/lib/actions/members'
 import { SwotBoard } from '@/components/swot/SwotBoard'
@@ -14,14 +14,13 @@ export default async function WorkspaceSwotPage({ params }: PageProps) {
   const { id } = await params
   const t = makeServerT(await getServerLang())
 
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const user = await getCurrentUser()
+  if (!user) return null
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('name, owner_id')
-    .eq('id', id)
-    .single()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id },
+    select: { name: true, ownerId: true },
+  })
 
   let cards: SwotCard[] = []
   let initialError: string | null = null
@@ -35,16 +34,16 @@ export default async function WorkspaceSwotPage({ params }: PageProps) {
   try {
     const members = await getWorkspaceMembers(id)
 
-    const { data: ownerProfile } = await supabase
-      .from('profiles')
-      .select('display_name')
-      .eq('id', workspace?.owner_id)
-      .maybeSingle()
-
-    const ownerName = (ownerProfile as { display_name?: string } | null)?.display_name || t('Owner')
+    const ownerProfile = workspace
+      ? await prisma.profile.findUnique({
+          where: { userId: workspace.ownerId },
+          select: { displayName: true },
+        })
+      : null
+    const ownerName = ownerProfile?.displayName || t('Owner')
 
     roleOptions = [
-      { id: workspace?.owner_id ?? '', name: ownerName },
+      { id: workspace?.ownerId ?? '', name: ownerName },
       ...members
         .filter((m) => m.user_id)
         .map((m) => ({ id: m.user_id!, name: m.display_name || m.email || t('Member') })),

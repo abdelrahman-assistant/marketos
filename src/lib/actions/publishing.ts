@@ -1,44 +1,45 @@
 'use server'
 
+import { prisma } from '@/lib/prisma'
 import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
 import { publishToFacebook, publishToInstagram, getFacebookPostUrl, validateContentLength, refreshToken, revokeToken } from '@/lib/meta/client'
 import { encryptToken, decryptToken } from '@/lib/crypto'
 import { assertAccountUsableForContent } from '@/lib/publishing/validation'
+import { mapContent, mapPublishLog } from '@/lib/mappers'
 import type { ConnectedAccount, PublishLog, Content } from '@/types'
 
 export async function getConnectedAccounts(workspaceId: string): Promise<ConnectedAccount[]> {
   await requireWorkspaceAccess(workspaceId)
+  const { user } = await requireUser()
 
-  const { supabase } = await requireUser()
+  const accounts = await prisma.connectedAccount.findMany({
+    where: { workspaceId },
+    orderBy: { createdAt: 'desc' },
+  })
 
-  const { data } = await supabase
-    .from('connected_accounts')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .order('created_at', { ascending: false })
-
-  const rows = (data as ConnectedAccount[]) || []
-
-  return rows.map((account) => ({
-    ...account,
-    access_token: decryptToken(account.access_token) || '',
-    refresh_token: decryptToken(account.refresh_token),
+  return accounts.map((account) => ({
+    id: account.id,
+    workspace_id: account.workspaceId,
+    platform: account.platform as ConnectedAccount['platform'],
+    account_name: account.accountName,
+    account_id: account.accountId,
+    access_token: decryptToken(account.accessToken) || '',
+    refresh_token: decryptToken(account.refreshToken),
+    token_expires_at: account.tokenExpiresAt ? account.tokenExpiresAt.toISOString() : null,
+    status: account.status as ConnectedAccount['status'],
+    created_at: account.createdAt.toISOString(),
+    updated_at: account.updatedAt.toISOString(),
   }))
 }
 
-export async function disconnectAccount(id: string) {
-  const { supabase } = await requireUser()
+export async function disconnectAccount(id: string): Promise<void> {
+  const { user } = await requireUser()
 
-  const { data: account } = await supabase
-    .from('connected_accounts')
-    .select('*')
-    .eq('id', id)
-    .single()
-
+  const account = await prisma.connectedAccount.findUnique({ where: { id } })
   if (!account) throw new Error('Account not found')
-  await requireWorkspaceOwner(account.workspace_id)
+  await requireWorkspaceOwner(account.workspaceId)
 
-  const accessToken = decryptToken(account.access_token)
+  const accessToken = decryptToken(account.accessToken)
   if (accessToken) {
     try {
       if (account.platform === 'x') {
@@ -55,77 +56,60 @@ export async function disconnectAccount(id: string) {
     }
   }
 
-  const { error } = await supabase
-    .from('connected_accounts')
-    .delete()
-    .eq('id', id)
-
-  if (error) throw new Error(error.message)
+  await prisma.connectedAccount.delete({ where: { id } })
 }
 
 export async function getPublishLogsByWorkspace(workspaceId: string): Promise<PublishLog[]> {
   await requireWorkspaceAccess(workspaceId)
+  const { user } = await requireUser()
 
-  const { supabase } = await requireUser()
-
-  const { data: contentIds } = await supabase
-    .from('content')
-    .select('id')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-
-  const ids = (contentIds || []).map((c: { id: string }) => c.id)
-
+  const contentIds = await prisma.content.findMany({
+    where: { workspaceId, deletedAt: null },
+    select: { id: true },
+  })
+  const ids = contentIds.map((c) => c.id)
   if (ids.length === 0) return []
 
-  const { data } = await supabase
-    .from('publish_logs')
-    .select('*')
-    .in('content_id', ids)
-    .order('attempted_at', { ascending: false })
-
-  return (data as PublishLog[]) || []
+  const logs = await prisma.publishLog.findMany({
+    where: { contentId: { in: ids } },
+    orderBy: { attemptedAt: 'desc' },
+  })
+  return logs.map(mapPublishLog)
 }
 
 export async function getPublishLogsForContent(contentId: string): Promise<PublishLog[]> {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: content } = await supabase
-    .from('content')
-    .select('workspace_id')
-    .eq('id', contentId)
-    .single()
-
+  const content = await prisma.content.findUnique({
+    where: { id: contentId },
+    select: { workspaceId: true },
+  })
   if (!content) throw new Error('Content not found')
-  await requireWorkspaceAccess(content.workspace_id)
+  await requireWorkspaceAccess(content.workspaceId)
 
-  const { data } = await supabase
-    .from('publish_logs')
-    .select('*')
-    .eq('content_id', contentId)
-    .order('attempted_at', { ascending: false })
-
-  return (data as PublishLog[]) || []
+  const logs = await prisma.publishLog.findMany({
+    where: { contentId },
+    orderBy: { attemptedAt: 'desc' },
+  })
+  return logs.map(mapPublishLog)
 }
 
 export async function getPublishableContent(workspaceId: string): Promise<Content[]> {
   await requireWorkspaceAccess(workspaceId)
+  const { user } = await requireUser()
 
-  const { supabase } = await requireUser()
+  const now = new Date()
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
 
-  const now = new Date().toISOString()
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-
-  const { data } = await supabase
-    .from('content')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .eq('status', 'scheduled')
-    .is('deleted_at', null)
-    .lte('scheduled_at', now)
-    .gte('scheduled_at', sevenDaysAgo)
-
-  return (data || []) as Content[]
+  const items = await prisma.content.findMany({
+    where: {
+      workspaceId,
+      status: 'scheduled',
+      deletedAt: null,
+      scheduledAt: { lte: now, gte: sevenDaysAgo },
+    },
+  })
+  return items.map(mapContent)
 }
 
 export async function upsertPublishLog(log: {
@@ -135,32 +119,26 @@ export async function upsertPublishLog(log: {
   platform_post_id?: string
   platform_post_url?: string
   error_message?: string
-}) {
-  const { supabase } = await requireUser()
+}): Promise<void> {
+  const { user } = await requireUser()
 
-  const { error } = await supabase
-    .from('publish_logs')
-    .insert({
-      content_id: log.content_id,
-      connected_account_id: log.connected_account_id,
+  await prisma.publishLog.create({
+    data: {
+      contentId: log.content_id,
+      connectedAccountId: log.connected_account_id,
       status: log.status,
-      platform_post_id: log.platform_post_id || null,
-      platform_post_url: log.platform_post_url || null,
-      error_message: log.error_message || null,
-    })
-
-  if (error) throw new Error(error.message)
+      platformPostId: log.platform_post_id || null,
+      platformPostUrl: log.platform_post_url || null,
+      errorMessage: log.error_message || null,
+      attemptedAt: new Date(),
+    },
+  })
 }
 
-export async function publishSingleItem(contentId: string, workspaceId: string) {
-  const { supabase } = await requireUser()
+export async function publishSingleItem(contentId: string, workspaceId: string): Promise<{ success: boolean; postUrl: string }> {
+  const { user } = await requireUser()
 
-  const { data: content } = await supabase
-    .from('content')
-    .select('*')
-    .eq('id', contentId)
-    .single()
-
+  const content = await prisma.content.findUnique({ where: { id: contentId } })
   if (!content) throw new Error('Content not found')
 
   const platform = content.platform as 'facebook' | 'instagram' | 'x' | 'tiktok'
@@ -174,7 +152,7 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
     )
   }
 
-  const contentRecord = content as Content
+  const contentRecord = mapContent(content)
   assertAccountUsableForContent(connectedAccount, contentRecord)
 
   const canRefreshToken = (platform === 'x' || platform === 'tiktok') && !!connectedAccount.refresh_token
@@ -183,7 +161,7 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
   }
 
   try {
-    const c = content as Content
+    const c = contentRecord
     const caption = c.caption || ''
 
     const lengthError = validateContentLength(platform, caption, c.title)
@@ -209,20 +187,22 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
         const refreshed = await refreshAccessToken(connectedAccount.refresh_token)
         accessToken = refreshed.access_token
 
-        await supabase
-          .from('connected_accounts')
-          .update({
-            access_token: encryptToken(refreshed.access_token),
-            refresh_token: refreshed.refresh_token
+        await prisma.connectedAccount.update({
+          where: { id: connectedAccount.id },
+          data: {
+            accessToken: encryptToken(refreshed.access_token),
+            refreshToken: refreshed.refresh_token
               ? encryptToken(refreshed.refresh_token)
               : connectedAccount.refresh_token
                 ? encryptToken(connectedAccount.refresh_token)
                 : null,
-            token_expires_at: refreshed.expires_in
-              ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
-              : connectedAccount.token_expires_at,
-          })
-          .eq('id', connectedAccount.id)
+            tokenExpiresAt: refreshed.expires_in
+              ? new Date(Date.now() + refreshed.expires_in * 1000)
+              : connectedAccount.token_expires_at
+                ? new Date(connectedAccount.token_expires_at)
+                : null,
+          },
+        })
       }
       const { publishTweet } = await import('@/lib/x/client')
       const result = await publishTweet(accessToken, caption)
@@ -255,12 +235,12 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
         platform_post_url: postUrl,
       })
 
-      await supabase
-        .from('content')
-        .update({ status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq('id', contentId)
+      await prisma.content.update({
+        where: { id: contentId },
+        data: { status: 'published', publishedAt: new Date(), updatedAt: new Date() },
+      })
 
-      return { success: true, postUrl }
+      return { success: true, postUrl: postUrl ?? '' }
     }
 
     if (platform === 'tiktok') {
@@ -270,20 +250,22 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
         const refreshed = await refreshAccessToken(connectedAccount.refresh_token)
         accessToken = refreshed.access_token
 
-        await supabase
-          .from('connected_accounts')
-          .update({
-            access_token: encryptToken(refreshed.access_token),
-            refresh_token: refreshed.refresh_token
+        await prisma.connectedAccount.update({
+          where: { id: connectedAccount.id },
+          data: {
+            accessToken: encryptToken(refreshed.access_token),
+            refreshToken: refreshed.refresh_token
               ? encryptToken(refreshed.refresh_token)
               : connectedAccount.refresh_token
                 ? encryptToken(connectedAccount.refresh_token)
                 : null,
-            token_expires_at: refreshed.expires_in
-              ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
-              : connectedAccount.token_expires_at,
-          })
-          .eq('id', connectedAccount.id)
+            tokenExpiresAt: refreshed.expires_in
+              ? new Date(Date.now() + refreshed.expires_in * 1000)
+              : connectedAccount.token_expires_at
+                ? new Date(connectedAccount.token_expires_at)
+                : null,
+          },
+        })
       }
 
       const videoUrl = findVideoUrl(mediaUrls)
@@ -321,12 +303,12 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
         platform_post_url: postUrl ?? undefined,
       })
 
-      await supabase
-        .from('content')
-        .update({ status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq('id', contentId)
+      await prisma.content.update({
+        where: { id: contentId },
+        data: { status: 'published', publishedAt: new Date(), updatedAt: new Date() },
+      })
 
-      return { success: true, postUrl }
+      return { success: true, postUrl: postUrl ?? '' }
     }
 
     const result = platform === 'instagram' ? await publishToInstagram(connectedAccount.account_id, accessToken, caption, mediaUrls?.[0])
@@ -364,12 +346,12 @@ export async function publishSingleItem(contentId: string, workspaceId: string) 
       platform_post_url: postUrl,
     })
 
-    await supabase
-      .from('content')
-      .update({ status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq('id', contentId)
+    await prisma.content.update({
+      where: { id: contentId },
+      data: { status: 'published', publishedAt: new Date(), updatedAt: new Date() },
+    })
 
-    return { success: true, postUrl }
+    return { success: true, postUrl: postUrl ?? '' }
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : 'Unknown error'
 
@@ -408,21 +390,20 @@ export async function storeConnectedAccount(params: {
   access_token: string
   token_expires_at: string | null
   refresh_token?: string | null
-}) {
-  const { supabase } = await requireUser()
+}): Promise<void> {
+  const { user } = await requireUser()
 
-  const { error } = await supabase
-    .from('connected_accounts')
-    .insert({
-      workspace_id: params.workspace_id,
+  await prisma.connectedAccount.create({
+    data: {
+      workspaceId: params.workspace_id,
+      userId: user.id,
       platform: params.platform,
-      account_name: params.account_name,
-      account_id: params.account_id,
-      access_token: encryptToken(params.access_token),
-      refresh_token: params.refresh_token ? encryptToken(params.refresh_token) : null,
-      token_expires_at: params.token_expires_at,
+      accountName: params.account_name,
+      accountId: params.account_id,
+      accessToken: encryptToken(params.access_token),
+      refreshToken: params.refresh_token ? encryptToken(params.refresh_token) : null,
+      tokenExpiresAt: params.token_expires_at ? new Date(params.token_expires_at) : null,
       status: 'connected',
-    })
-
-  if (error) throw new Error(error.message)
+    },
+  })
 }

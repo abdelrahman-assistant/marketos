@@ -53,7 +53,7 @@ export function StudioAssignmentPanel({
           >
             <option value="">{t('Unassigned')}</option>
             {options.map((m) => (
-              <option key={m.user_id} value={m.user_id}>
+              <option key={m.user_id ?? ''} value={m.user_id ?? ''}>
                 {m.display_name || m.email}
               </option>
             ))}
@@ -78,7 +78,7 @@ export function StudioAssignmentPanel({
           >
             <option value="">{t('No reviewer')}</option>
             {options.map((m) => (
-              <option key={m.user_id} value={m.user_id}>
+              <option key={m.user_id ?? ''} value={m.user_id ?? ''}>
                 {m.display_name || m.email}
               </option>
             ))}

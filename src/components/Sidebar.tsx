@@ -30,7 +30,6 @@ const NAV_LABEL_KEYS: Record<string, TranslationKey> = {
   '/analytics': 'nav.analytics',
   '/plans': 'nav.plans',
   '/settings': 'nav.settings',
-  '/notifications': 'nav.notifications',
   '/admin': 'nav.admin',
 }
 
@@ -38,10 +37,9 @@ interface SidebarProps {
   workspaceName?: string
   role?: WorkspaceRole | null
   isAdmin?: boolean
-  unreadNotifications?: number
 }
 
-export function Sidebar({ workspaceName = 'PortfolioHub', role, isAdmin = false, unreadNotifications = 0 }: SidebarProps) {
+export function Sidebar({ workspaceName = 'PortfolioHub', role, isAdmin = false }: SidebarProps) {
   const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
@@ -108,15 +106,6 @@ export function Sidebar({ workspaceName = 'PortfolioHub', role, isAdmin = false,
             >
               <Icon className="h-5 w-5 shrink-0" />
               <span className={collapsed ? 'lg:hidden' : ''}>{labelKey ? t(labelKey) : item.label}</span>
-              {item.href === '/notifications' && unreadNotifications > 0 && (
-                <span
-                  className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                    active ? 'bg-white/25 text-white' : 'bg-[var(--color-primary)] text-white'
-                  } ${collapsed ? 'lg:hidden' : ''}`}
-                >
-                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
-                </span>
-              )}
             </Link>
           )
         })}

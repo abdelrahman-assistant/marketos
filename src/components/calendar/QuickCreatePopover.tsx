@@ -117,7 +117,7 @@ function MemberSelect({
       >
         {selected ? (
           <>
-            <MemberAvatar name={selected.display_name || selected.email} avatar={selected.avatar_url} />
+            <MemberAvatar name={selected.display_name || selected.email || ''} avatar={selected.avatar_url} />
             <span className="min-w-0 flex-1 truncate text-[var(--color-text-primary)]">
               {selected.display_name || selected.email || t('Member')}
             </span>

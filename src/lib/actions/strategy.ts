@@ -2,74 +2,115 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
+import type { Prisma } from '@prisma/client'
+import { mapStrategy, mapStrategyVersion } from '@/lib/mappers'
 import type { Strategy, StrategyVersion } from '@/types'
+
+const STRATEGY_FIELD_MAP: Record<string, string> = {
+  workspace_id: 'workspaceId',
+  title: 'title',
+  brand_name: 'brandName',
+  industry: 'industry',
+  description: 'description',
+  website: 'website',
+  logo_url: 'logoUrl',
+  goals: 'goals',
+  audience: 'audience',
+  brand_voice: 'brandVoice',
+  content_pillars: 'contentPillars',
+  content: 'content',
+  status: 'status',
+  tags: 'tags',
+  emoji: 'emoji',
+  cover_url: 'coverUrl',
+  is_complete: 'isComplete',
+  created_by: 'createdBy',
+  created_by_name: 'createdByName',
+  published_at: 'publishedAt',
+  archived_at: 'archivedAt',
+  campaign: 'campaign',
+  objective: 'objective',
+  target_audience: 'targetAudience',
+  primary_persona: 'primaryPersona',
+  pain_points: 'painPoints',
+  goals_text: 'goalsText',
+  kpis: 'kpis',
+  duration: 'duration',
+  competitors: 'competitors',
+  channels: 'channels',
+  publishing_frequency: 'publishingFrequency',
+  tone_of_voice: 'toneOfVoice',
+  brand_personality: 'brandPersonality',
+  writing_style: 'writingStyle',
+  cta_style: 'ctaStyle',
+  language: 'language',
+  collaborators: 'collaborators',
+}
+
+function convertStrategyInput(input: Record<string, unknown>) {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(input)) {
+    const camel = STRATEGY_FIELD_MAP[key]
+    if (camel && !(key === 'workspace_id' || key === 'created_by' || key === 'created_by_name')) {
+      out[camel] = value
+    }
+  }
+  return out
+}
 
 export async function listStrategies(workspaceId: string): Promise<Strategy[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data, error } = await supabase
-    .from('strategy')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
+  const rows = await prisma.strategy.findMany({
+    where: { workspaceId },
+    orderBy: { updatedAt: 'desc' },
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as Strategy[]) || []
+  return rows.map(mapStrategy)
 }
 
 export async function getStrategy(workspaceId: string) {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data, error } = await supabase
-    .from('strategy')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const strategy = await prisma.strategy.findFirst({
+    where: { workspaceId },
+    orderBy: { updatedAt: 'desc' },
+  })
 
-  if (error) throw new Error(error.message)
-  return data as Strategy | null
+  return strategy ? mapStrategy(strategy) : null
 }
 
 export async function getStrategyById(id: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy, error } = await supabase
-    .from('strategy')
-    .select('*')
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+  })
 
-  if (error || !strategy) throw new Error('Strategy not found')
+  if (!strategy) throw new Error('Strategy not found')
 
-  await requireWorkspaceAccess(strategy.workspace_id)
-  return strategy as Strategy
+  await requireWorkspaceAccess(strategy.workspaceId)
+  return mapStrategy(strategy)
 }
 
 export async function deleteStrategy(id: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.strategy.delete({
+    where: { id },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy')
 }
 
@@ -78,103 +119,95 @@ export async function createStrategy(
   data: Partial<Strategy>,
 ) {
   await requireWorkspaceOwner(workspaceId)
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const metadata: Record<string, unknown> = user.user_metadata ?? {}
   const displayName =
-    (metadata.display_name as string) ||
-    (metadata.full_name as string) ||
+    user.displayName ||
     user.email?.split('@')[0] ||
     'Owner'
 
-  const { data: inserted, error } = await supabase
-    .from('strategy')
-    .insert({
-      workspace_id: workspaceId,
-      created_by: user.id,
-      created_by_name: displayName,
-      ...data,
-    })
-    .select()
-    .single()
+  const created = await prisma.strategy.create({
+    data: {
+      workspaceId,
+      createdBy: user.id,
+      createdByName: displayName,
+      ...convertStrategyInput(data as Record<string, unknown>),
+    } as unknown as Prisma.StrategyCreateInput,
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy')
-  return inserted as Strategy
+  return mapStrategy(created)
 }
 
 export async function updateStrategy(id: string, updates: Partial<Strategy>) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.strategy.update({
+    where: { id },
+    data: {
+      ...convertStrategyInput(updates as Record<string, unknown>),
+      updatedAt: new Date(),
+    } as Prisma.StrategyUpdateInput,
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy')
 }
 
 export async function markStrategyComplete(id: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy')
-    .update({ is_complete: true, updated_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.strategy.update({
+    where: { id },
+    data: { isComplete: true, updatedAt: new Date() },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy')
 }
 
 async function snapshotVersion(strategyId: string, status?: string) {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('title, content, status')
-    .eq('id', strategyId)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id: strategyId },
+    select: { title: true, content: true, status: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
 
-  const { data: versions } = await supabase
-    .from('strategy_versions')
-    .select('version')
-    .eq('strategy_id', strategyId)
-    .order('version', { ascending: false })
-    .limit(1)
-
-  const nextVersion = (versions?.[0]?.version ?? 0) + 1
-
-  const { error } = await supabase.from('strategy_versions').insert({
-    strategy_id: strategyId,
-    version: nextVersion,
-    title: strategy.title,
-    content: strategy.content,
-    status: status ?? strategy.status ?? 'draft',
-    created_by: user.id,
+  const versions = await prisma.strategyVersion.findMany({
+    where: { strategyId },
+    orderBy: { version: 'desc' },
+    take: 1,
   })
 
-  if (error) throw new Error(error.message)
+  const nextVersion = (versions[0]?.version ?? 0) + 1
+
+  await prisma.strategyVersion.create({
+    data: {
+      strategyId,
+      version: nextVersion,
+      title: strategy.title,
+      content: strategy.content as Prisma.InputJsonValue,
+      status: status ?? strategy.status ?? 'draft',
+      createdBy: user.id,
+    },
+  })
 }
 
 export async function snapshotStrategyVersion(strategyId: string) {
@@ -192,174 +225,159 @@ export type StrategyMetadataFields = Partial<Pick<
 >>
 
 export async function updateStrategyMetadata(id: string, updates: StrategyMetadataFields) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) throw new Error(error.message)
+  await prisma.strategy.update({
+    where: { id },
+    data: {
+      ...convertStrategyInput(updates as Record<string, unknown>),
+      updatedAt: new Date(),
+    } as Prisma.StrategyUpdateInput,
+  })
 }
 
 export async function updateStrategyContent(
   id: string,
   updates: { title?: string; content?: Record<string, unknown> | null; emoji?: string; tags?: string[] },
 ) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) throw new Error(error.message)
+  await prisma.strategy.update({
+    where: { id },
+    data: {
+      ...convertStrategyInput(updates as Record<string, unknown>),
+      updatedAt: new Date(),
+    } as Prisma.StrategyUpdateInput,
+  })
 }
 
 export async function saveStrategyDraft(id: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id, status')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true, status: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
   await snapshotVersion(id, 'draft')
-  const { error } = await supabase
-    .from('strategy')
-    .update({ status: 'draft', updated_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.strategy.update({
+    where: { id },
+    data: { status: 'draft', updatedAt: new Date() },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy')
 }
 
 export async function archiveStrategy(id: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy')
-    .update({ status: 'archived', archived_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.strategy.update({
+    where: { id },
+    data: { status: 'archived', archivedAt: new Date(), updatedAt: new Date() },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy')
 }
 
 export async function restoreStrategy(id: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
-  await requireWorkspaceOwner(strategy.workspace_id)
+  await requireWorkspaceOwner(strategy.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy')
-    .update({ status: 'draft', archived_at: null, updated_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.strategy.update({
+    where: { id },
+    data: { status: 'draft', archivedAt: null, updatedAt: new Date() },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy')
 }
 
 export async function listStrategyVersions(id: string): Promise<StrategyVersion[]> {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', id)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
 
-  await requireWorkspaceAccess(strategy.workspace_id)
+  await requireWorkspaceAccess(strategy.workspaceId)
 
-  const { data, error } = await supabase
-    .from('strategy_versions')
-    .select('*')
-    .eq('strategy_id', id)
-    .order('version', { ascending: false })
+  const rows = await prisma.strategyVersion.findMany({
+    where: { strategyId: id },
+    orderBy: { version: 'desc' },
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as StrategyVersion[]) || []
+  return rows.map(mapStrategyVersion)
 }
 
 export async function restoreStrategyVersion(strategyId: string, versionId: string) {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('workspace_id')
-    .eq('id', strategyId)
-    .single()
+  const strategy = await prisma.strategy.findUnique({
+    where: { id: strategyId },
+    select: { workspaceId: true },
+  })
 
   if (!strategy) throw new Error('Strategy not found')
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', strategy.workspace_id)
-    .single()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: strategy.workspaceId },
+    select: { ownerId: true },
+  })
 
-  if (!workspace || workspace.owner_id !== user.id) throw new Error('Forbidden')
+  if (!workspace || workspace.ownerId !== user.id) throw new Error('Forbidden')
 
-  const { data: version, error } = await supabase
-    .from('strategy_versions')
-    .select('*')
-    .eq('id', versionId)
-    .eq('strategy_id', strategyId)
-    .single()
+  const version = await prisma.strategyVersion.findUnique({
+    where: { id: versionId },
+  })
 
-  if (error || !version) throw new Error('Version not found')
+  if (!version || version.strategyId !== strategyId) throw new Error('Version not found')
 
   await snapshotVersion(strategyId)
 
-  const { error: updateError } = await supabase
-    .from('strategy')
-    .update({
+  await prisma.strategy.update({
+    where: { id: strategyId },
+    data: {
       title: version.title,
-      content: version.content,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', strategyId)
+      content: version.content as Prisma.InputJsonValue,
+      updatedAt: new Date(),
+    },
+  })
 
-  if (updateError) throw new Error(updateError.message)
   revalidatePath('/strategy')
 }

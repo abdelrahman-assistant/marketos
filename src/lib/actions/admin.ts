@@ -1,9 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import type { SupabaseClient } from '@supabase/supabase-js'
-import { createAdminClient } from '@/lib/supabase/server'
-import type { Plan, Profile } from '@/types'
+import { prisma } from '@/lib/prisma'
+import { Prisma } from '@prisma/client'
+import type { Plan } from '@/types'
 
 export interface AdminUser {
   id: string
@@ -55,34 +55,46 @@ interface SubscriptionRow {
   plans: { name: string } | null
 }
 
-async function getCurrentPlansByUser(supabase: SupabaseClient): Promise<Map<string, string>> {
-  const newest = new Map<string, { plan: string; startedAt: string | null }>()
-  let offset = 0
-
+async function getAllUsersBatched() {
+  const all: {
+    id: string
+    email: string | null
+    createdAt: Date
+    lastLoginAt: Date | null
+    metadata: unknown
+  }[] = []
+  let skip = 0
   for (;;) {
-    const { data, error } = await supabase
-      .from('subscriptions')
-      .select('user_id, plans(name), started_at')
-      .eq('status', 'active')
-      .is('deleted_at', null)
-      .range(offset, offset + 999)
-
-    if (error || !data) break
-
-    for (const sub of (data as unknown) as { user_id: string; plans: { name: string } | null; started_at: string | null }[]) {
-      if (!sub.user_id) continue
-      const plan = sub.plans?.name || 'free'
-      const startedAt = sub.started_at
-      const current = newest.get(sub.user_id)
-      if (!current || (startedAt && (!current.startedAt || startedAt > current.startedAt))) {
-        newest.set(sub.user_id, { plan, startedAt })
-      }
-    }
-
-    if (data.length < 1000) break
-    offset += 1000
+    const batch = await prisma.user.findMany({
+      skip,
+      take: 1000,
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true },
+    })
+    if (batch.length === 0) break
+    all.push(...batch)
+    if (batch.length < 1000) break
+    skip += 1000
   }
+  return all
+}
 
+async function getCurrentPlansByUser(): Promise<Map<string, string>> {
+  const newest = new Map<string, { plan: string; startedAt: string | null }>()
+  const subs = await prisma.subscription.findMany({
+    where: { status: 'active', deletedAt: null },
+    orderBy: { startedAt: 'desc' },
+    include: { plan: { select: { name: true } } },
+  })
+  for (const sub of subs) {
+    if (!sub.userId) continue
+    const plan = sub.plan?.name || 'free'
+    const startedAt = sub.startedAt.toISOString()
+    const current = newest.get(sub.userId)
+    if (!current || (startedAt && (!current.startedAt || startedAt > current.startedAt))) {
+      newest.set(sub.userId, { plan, startedAt })
+    }
+  }
   const result = new Map<string, string>()
   for (const [userId, value] of newest) {
     result.set(userId, value.plan)
@@ -90,59 +102,46 @@ async function getCurrentPlansByUser(supabase: SupabaseClient): Promise<Map<stri
   return result
 }
 
-async function getSubscriptionsForUsers(
-  supabase: SupabaseClient,
-  userIds: string[]
-): Promise<SubscriptionRow[]> {
-  const all: SubscriptionRow[] = []
-  let offset = 0
-
-  for (;;) {
-    const { data, error } = await supabase
-      .from('subscriptions')
-      .select('*, plans(name)')
-      .in('user_id', userIds)
-      .order('started_at', { ascending: false })
-      .range(offset, offset + 999)
-
-    if (error || !data) break
-
-    all.push(...(data as unknown as SubscriptionRow[]))
-
-    if (data.length < 1000) break
-    offset += 1000
-  }
-
-  return all
+async function getSubscriptionsForUsers(userIds: string[]): Promise<SubscriptionRow[]> {
+  if (userIds.length === 0) return []
+  const subs = await prisma.subscription.findMany({
+    where: { userId: { in: userIds } },
+    orderBy: { startedAt: 'desc' },
+    include: { plan: { select: { name: true } } },
+  })
+  return subs.map((sub) => ({
+    id: sub.id,
+    user_id: sub.userId,
+    plan_id: sub.planId,
+    status: sub.status,
+    started_at: sub.startedAt.toISOString(),
+    expires_at: sub.expiresAt ? sub.expiresAt.toISOString() : null,
+    amount_egp: sub.amountEgp ?? null,
+    payment_provider: sub.paymentProvider ?? null,
+    plans: sub.plan ? { name: sub.plan.name } : null,
+  }))
 }
 
 export async function getAdminStats(): Promise<AdminStats> {
-  const supabase = createAdminClient()
-
-  const [usersRes, paymentsRes, workspacesRes] = await Promise.all([
-    supabase.auth.admin.listUsers({ page: 1, perPage: 1 }),
-    supabase
-      .from('payments')
-      .select('amount_egp')
-      .eq('status', 'completed'),
-    supabase.from('workspaces').select('*', { count: 'exact', head: true }).is('deleted_at', null),
+  const [usersCount, payments, workspacesCount] = await Promise.all([
+    prisma.user.count(),
+    prisma.payment.findMany({ where: { status: 'completed' }, select: { amountEgp: true } }),
+    prisma.workspace.count({ where: { deletedAt: null } }),
   ])
 
-  const totalUsers = (usersRes.data as { total?: number } | null)?.total || 0
-
-  const currentPlans = await getCurrentPlansByUser(supabase)
+  const currentPlans = await getCurrentPlansByUser()
   const activeSubscriberCount = [...currentPlans.values()].filter((plan) => plan !== 'free').length
 
-  const revenueData = (paymentsRes.data as { amount_egp: number }[]) || []
-  const totalRevenue = revenueData.reduce((sum, p) => sum + (p.amount_egp || 0), 0)
-
-  const totalWorkspaces = workspacesRes.count || 0
+  const totalRevenue = (payments as { amountEgp: number | null }[]).reduce(
+    (sum, p) => sum + (p.amountEgp || 0),
+    0,
+  )
 
   return {
-    total_users: totalUsers,
+    total_users: usersCount,
     active_subscribers: activeSubscriberCount,
     total_revenue: totalRevenue,
-    total_workspaces: totalWorkspaces,
+    total_workspaces: workspacesCount,
   }
 }
 
@@ -150,90 +149,60 @@ export async function getAdminUsers(
   page: number = 1,
   limit: number = 20,
   search?: string,
-  planFilter?: string
+  planFilter?: string,
 ): Promise<{ users: AdminUser[]; total: number; totalPages: number }> {
-  const supabase = createAdminClient()
-
   const needsFilter = Boolean(search || planFilter)
 
-  // Server-side pagination for the plain list (correct for >1000 users).
-  // When searching/filtering we must scan users, so we fetch a bounded batch
-  // (Auth admin caps perPage at 1000) and filter client-side — documented limit.
-  const perPage = needsFilter ? 1000 : limit
-  const listPage = needsFilter ? 1 : page
-  const { data: usersRes, error } = await supabase.auth.admin.listUsers({
-    page: listPage,
-    perPage,
-  })
-  if (error) throw error
+  const allUsers = await getAllUsersBatched()
+  const totalUsers = allUsers.length
 
-  const allUsers = (usersRes?.users || [])
-  const totalUsers = (usersRes as { total?: number } | null)?.total || allUsers.length
-
-  const currentPlans = new Map<string, string>()
-  if (needsFilter) {
-    const plans = await getCurrentPlansByUser(supabase)
-    for (const [userId, plan] of plans) {
-      currentPlans.set(userId, plan)
-    }
-  }
+  const currentPlans = needsFilter ? await getCurrentPlansByUser() : new Map<string, string>()
 
   let filtered = allUsers
   if (search) {
     const needle = search.toLowerCase()
     filtered = filtered.filter((u) => {
-      const meta = u.user_metadata || {}
+      const meta = (u.metadata as { display_name?: string } | null) || {}
       const display = typeof meta.display_name === 'string' ? meta.display_name : ''
-      return (
-        (u.email || '').toLowerCase().includes(needle) ||
-        display.toLowerCase().includes(needle)
-      )
+      return (u.email || '').toLowerCase().includes(needle) || display.toLowerCase().includes(needle)
     })
   }
   if (planFilter) {
     filtered = filtered.filter((u) => (currentPlans.get(u.id) || 'free') === planFilter)
   }
 
-  // For the filtered view, pagination reflects the matched subset; otherwise it
-  // reflects the true total from Auth (works for >1000 users).
   const total = needsFilter ? filtered.length : totalUsers
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const offset = (page - 1) * limit
-  const pageUsers = needsFilter ? filtered.slice(offset, offset + limit) : allUsers
+  const pageUsers = filtered.slice(offset, offset + limit)
 
   const users: AdminUser[] = []
   const userIds = pageUsers.map((u) => u.id)
 
   if (userIds.length > 0) {
     const [subscriptions, workspacesRes, profilesRes] = await Promise.all([
-      getSubscriptionsForUsers(supabase, userIds),
-      supabase
-        .from('workspaces')
-        .select('id, name, owner_id, created_at')
-        .in('owner_id', userIds)
-        .is('deleted_at', null),
-      supabase
-        .from('profiles')
-        .select('*')
-        .in('id', userIds),
+      getSubscriptionsForUsers(userIds),
+      prisma.workspace.findMany({
+        where: { ownerId: { in: userIds }, deletedAt: null },
+        select: { id: true, name: true, ownerId: true, createdAt: true },
+      }),
+      prisma.profile.findMany({ where: { userId: { in: userIds } } }),
     ])
 
-    const workspaces = workspacesRes.data as AdminWorkspace[] || []
-    const profiles = profilesRes.data as Profile[] || []
-
     const workspacesByUser = new Map<string, AdminWorkspace[]>()
-    for (const ws of workspaces) {
-      if (!workspacesByUser.has(ws.owner_id)) {
-        workspacesByUser.set(ws.owner_id, [])
-      }
-      workspacesByUser.get(ws.owner_id)!.push(ws)
+    for (const ws of workspacesRes) {
+      if (!workspacesByUser.has(ws.ownerId)) workspacesByUser.set(ws.ownerId, [])
+      workspacesByUser.get(ws.ownerId)!.push({
+        id: ws.id,
+        name: ws.name,
+        owner_id: ws.ownerId,
+        created_at: ws.createdAt.toISOString(),
+      })
     }
 
     const subscriptionsByUser = new Map<string, AdminSubscription[]>()
     for (const sub of subscriptions) {
-      if (!subscriptionsByUser.has(sub.user_id)) {
-        subscriptionsByUser.set(sub.user_id, [])
-      }
+      if (!subscriptionsByUser.has(sub.user_id)) subscriptionsByUser.set(sub.user_id, [])
       subscriptionsByUser.get(sub.user_id)!.push({
         id: sub.id,
         plan_id: sub.plan_id,
@@ -246,14 +215,14 @@ export async function getAdminUsers(
       })
     }
 
-    const profilesByUser = new Map<string, Profile>()
-    for (const profile of profiles) {
-      profilesByUser.set(profile.id, profile)
+    const profilesByUser = new Map<string, { displayName: string | null; avatarUrl: string | null }>()
+    for (const profile of profilesRes) {
+      profilesByUser.set(profile.userId, { displayName: profile.displayName, avatarUrl: profile.avatarUrl })
     }
 
     for (const userData of pageUsers) {
       const userId = userData.id
-      const userMetadata = userData.user_metadata || {}
+      const userMetadata = (userData.metadata as { display_name?: string; avatar_url?: string } | null) || {}
       const profile = profilesByUser.get(userId)
       const userSubscriptions = subscriptionsByUser.get(userId) || []
       const userWorkspaces = workspacesByUser.get(userId) || []
@@ -264,10 +233,11 @@ export async function getAdminUsers(
       users.push({
         id: userId,
         email: userData.email || '',
-        display_name: profile?.display_name || userMetadata.display_name || (userData.email || '').split('@')[0],
-        avatar_url: profile?.avatar_url || userMetadata.avatar_url || null,
-        created_at: userData.created_at,
-        last_login: userData.last_sign_in_at || null,
+        display_name:
+          profile?.displayName || userMetadata.display_name || (userData.email || '').split('@')[0],
+        avatar_url: profile?.avatarUrl || userMetadata.avatar_url || null,
+        created_at: userData.createdAt.toISOString(),
+        last_login: userData.lastLoginAt ? userData.lastLoginAt.toISOString() : null,
         status: activeSubscription ? 'active' : 'inactive',
         current_plan: currentPlan,
         workspaces_count: userWorkspaces.length,
@@ -280,44 +250,37 @@ export async function getAdminUsers(
 }
 
 export async function getUserDetails(userId: string): Promise<AdminUser | null> {
-  const supabase = createAdminClient()
-
-  const { data: userData } = await supabase.auth.admin.getUserById(userId)
-
-  if (!userData?.user) return null
-  const authUser = userData.user
+  const userData = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true },
+  })
+  if (!userData) return null
 
   const [subscriptions, workspacesRes, profilesRes] = await Promise.all([
-    getSubscriptionsForUsers(supabase, [userId]),
-    supabase
-      .from('workspaces')
-      .select('id, name, owner_id, created_at')
-      .eq('owner_id', userId)
-      .is('deleted_at', null),
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle(),
+    getSubscriptionsForUsers([userId]),
+    prisma.workspace.findMany({
+      where: { ownerId: userId, deletedAt: null },
+      select: { id: true, name: true, ownerId: true, createdAt: true },
+    }),
+    prisma.profile.findUnique({ where: { userId } }),
   ])
 
-  const workspaces = workspacesRes.data as AdminWorkspace[] || []
-  const profile = profilesRes.data as Profile | null
-
-  const userMetadata = authUser.user_metadata || {}
+  const profile = profilesRes
+  const userMetadata = (userData.metadata as { display_name?: string; avatar_url?: string } | null) || {}
   const currentPlan = subscriptions.find((s) => s.status === 'active')?.plans?.name || 'free'
   const activeSubscription = subscriptions.find((s) => s.status === 'active')
 
   return {
-    id: authUser.id,
-    email: authUser.email || '',
-    display_name: profile?.display_name || userMetadata.display_name || (authUser.email || '').split('@')[0],
-    avatar_url: profile?.avatar_url || userMetadata.avatar_url || null,
-    created_at: authUser.created_at,
-    last_login: authUser.last_sign_in_at || null,
+    id: userData.id,
+    email: userData.email || '',
+    display_name:
+      profile?.displayName || userMetadata.display_name || (userData.email || '').split('@')[0],
+    avatar_url: profile?.avatarUrl || userMetadata.avatar_url || null,
+    created_at: userData.createdAt.toISOString(),
+    last_login: userData.lastLoginAt ? userData.lastLoginAt.toISOString() : null,
     status: activeSubscription ? 'active' : 'inactive',
     current_plan: currentPlan,
-    workspaces_count: workspaces.length,
+    workspaces_count: workspacesRes.length,
     subscriptions: subscriptions.map((sub) => ({
       id: sub.id,
       plan_id: sub.plan_id,
@@ -332,103 +295,100 @@ export async function getUserDetails(userId: string): Promise<AdminUser | null> 
 }
 
 export async function getAllPlans(): Promise<Plan[]> {
-  const supabase = createAdminClient()
-
-  const { data } = await supabase
-    .from('plans')
-    .select('*')
-    .eq('is_active', true)
-    .is('deleted_at', null)
-    .order('sort_order', { ascending: true })
-
-  return (data as Plan[]) || []
+  const plans = await prisma.plan.findMany({
+    where: { isActive: true, deletedAt: null },
+    orderBy: { sortOrder: 'asc' },
+  })
+  return plans.map((p) => ({
+    id: p.id,
+    name: p.name,
+    price_egp: p.priceEgp,
+    workspace_limit: p.workspaceLimit,
+    posts_per_month: p.postsPerMonth,
+    ai_generations_per_day: p.aiGenerationsPerDay,
+    storage_mb: p.storageMb,
+    has_publishing: p.hasPublishing,
+    is_active: p.isActive,
+    trial_days: p.trialDays,
+    sort_order: p.sortOrder,
+    created_at: p.createdAt.toISOString(),
+    updated_at: p.updatedAt.toISOString(),
+    deleted_at: p.deletedAt ? p.deletedAt.toISOString() : null,
+    features: (p.features as Record<string, unknown>) ?? undefined,
+  }))
 }
 
 export async function getUserWorkspaces(userId: string): Promise<AdminWorkspace[]> {
-  const supabase = createAdminClient()
-
-  const { data } = await supabase
-    .from('workspaces')
-    .select('id, name, created_at, owner_id')
-    .eq('owner_id', userId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-
-  return (data as AdminWorkspace[]) || []
+  const workspaces = await prisma.workspace.findMany({
+    where: { ownerId: userId, deletedAt: null },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, name: true, ownerId: true, createdAt: true },
+  })
+  return workspaces.map((ws) => ({
+    id: ws.id,
+    name: ws.name,
+    owner_id: ws.ownerId,
+    created_at: ws.createdAt.toISOString(),
+  }))
 }
 
 export async function updateUserPlan(
   userId: string,
   planId: string,
   reason?: string,
-  adminId?: string
+  adminId?: string,
 ): Promise<{ error?: string }> {
-  const supabase = createAdminClient()
+  const currentSubs = await prisma.subscription.findMany({
+    where: { userId, status: 'active', deletedAt: null },
+    orderBy: { startedAt: 'desc' },
+    take: 1,
+    include: { plan: { select: { name: true } } },
+  })
 
-  const { data: currentSubs } = await supabase
-    .from('subscriptions')
-    .select('id, plan_id, plans(name)')
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .is('deleted_at', null)
-    .order('started_at', { ascending: false })
-    .limit(1)
-
-  const currentSub = currentSubs?.[0] || null
-  const fromPlanName = ((currentSub?.plans as unknown) as { name: string } | null)?.name || 'free'
-  const now = new Date().toISOString()
+  const currentSub = currentSubs[0] || null
+  const fromPlanName = currentSub?.plan?.name || 'free'
+  const now = new Date()
 
   if (currentSub) {
-    const { error } = await supabase
-      .from('subscriptions')
-      .update({ plan_id: planId })
-      .eq('id', currentSub.id)
+    await prisma.subscription.update({
+      where: { id: currentSub.id },
+      data: { planId },
+    })
 
-    if (error) return { error: error.message }
+    await prisma.subscription.updateMany({
+      where: { userId, status: 'active', deletedAt: null, id: { not: currentSub.id } },
+      data: { deletedAt: now },
+    })
 
-    const { error: retireError } = await supabase
-      .from('subscriptions')
-      .update({ deleted_at: now })
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .is('deleted_at', null)
-      .neq('id', currentSub.id)
-
-    if (retireError) return { error: retireError.message }
-
-    await supabase.from('subscription_events').insert({
-      subscription_id: currentSub.id,
-      event_type: 'plan_changed',
-      from_plan_id: currentSub.plan_id,
-      to_plan_id: planId,
-      metadata: { reason: reason ?? null, changed_by: adminId ?? null },
-      created_by: adminId || userId,
-      created_at: now,
+    await prisma.subscriptionEvent.create({
+      data: {
+        subscriptionId: currentSub.id,
+        eventType: 'plan_changed',
+        fromPlanId: currentSub.planId,
+        toPlanId: planId,
+        metadata: { reason: reason ?? null, changed_by: adminId ?? null },
+        createdBy: adminId || userId,
+      },
     })
   } else {
-    const { data: inserted, error } = await supabase
-      .from('subscriptions')
-      .insert({
-        user_id: userId,
-        plan_id: planId,
+    const newSub = await prisma.subscription.create({
+      data: {
+        userId,
+        planId,
         status: 'active',
-        started_at: now,
-      })
-      .select('id')
-      .single()
+        startedAt: now,
+      },
+    })
 
-    if (error) return { error: error.message }
-
-    if (inserted?.id) {
-      await supabase.from('subscription_events').insert({
-        subscription_id: inserted.id,
-        event_type: 'created',
-        to_plan_id: planId,
+    await prisma.subscriptionEvent.create({
+      data: {
+        subscriptionId: newSub.id,
+        eventType: 'created',
+        toPlanId: planId,
         metadata: { reason: reason ?? null, changed_by: adminId ?? null },
-        created_by: adminId || userId,
-        created_at: now,
-      })
-    }
+        createdBy: adminId || userId,
+      },
+    })
   }
 
   await logAudit({
@@ -457,16 +417,17 @@ interface AuditEntryInput {
 
 async function logAudit(input: AuditEntryInput): Promise<void> {
   try {
-    const supabase = createAdminClient()
-    await supabase.from('admin_audit_log').insert({
-      admin_id: input.adminId || null,
-      action: input.action,
-      target_type: input.targetType,
-      target_id: input.targetId || null,
-      target_user_id: input.targetUserId || null,
-      reason: input.reason ?? null,
-      metadata: (input.metadata as never) || {},
-      created_at: new Date().toISOString(),
+    await prisma.adminAuditLog.create({
+      data: {
+        adminId: input.adminId || null,
+        action: input.action,
+        targetType: input.targetType,
+        targetId: input.targetId || null,
+        targetUserId: input.targetUserId || null,
+        reason: input.reason ?? null,
+        metadata: (input.metadata ?? {}) as Prisma.InputJsonValue,
+        createdAt: new Date(),
+      },
     })
   } catch (error) {
     console.error('[admin] failed to write audit log:', error)
@@ -490,21 +451,23 @@ export async function getAdminAuditLog(opts?: {
   limit?: number
 }): Promise<AdminAuditEntry[]> {
   try {
-    const supabase = createAdminClient()
-    let query = supabase
-      .from('admin_audit_log')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(opts?.limit || 50)
-
-    if (opts?.targetUserId) query = query.eq('target_user_id', opts.targetUserId)
-    if (opts?.action) query = query.eq('action', opts.action)
-
-    const { data, error } = await query
-    if (error || !data) return []
-    return (data as unknown as AdminAuditEntry[]).map((row) => ({
-      ...row,
+    const logs = await prisma.adminAuditLog.findMany({
+      where: {
+        ...(opts?.targetUserId ? { targetUserId: opts.targetUserId } : {}),
+        ...(opts?.action ? { action: opts.action } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: opts?.limit || 50,
+    })
+    return logs.map((row) => ({
+      id: row.id,
+      admin_id: row.adminId,
+      action: row.action,
+      target_type: row.targetType,
+      target_user_id: row.targetUserId,
+      reason: row.reason,
       metadata: (row.metadata as Record<string, unknown>) || {},
+      created_at: row.createdAt.toISOString(),
     }))
   } catch (error) {
     console.error('[admin] failed to load audit log:', error)
@@ -522,16 +485,18 @@ export interface AdminUserNote {
 
 export async function getUserNotes(userId: string): Promise<AdminUserNote[]> {
   try {
-    const supabase = createAdminClient()
-    const { data, error } = await supabase
-      .from('admin_user_notes')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(100)
-
-    if (error || !data) return []
-    return data as unknown as AdminUserNote[]
+    const notes = await prisma.adminUserNote.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    })
+    return notes.map((n) => ({
+      id: n.id,
+      user_id: n.userId,
+      admin_id: n.adminId,
+      note: n.note,
+      created_at: n.createdAt.toISOString(),
+    }))
   } catch (error) {
     console.error('[admin] failed to load user notes:', error)
     return []
@@ -541,19 +506,14 @@ export async function getUserNotes(userId: string): Promise<AdminUserNote[]> {
 export async function addUserNote(
   userId: string,
   note: string,
-  adminId?: string
+  adminId?: string,
 ): Promise<{ error?: string }> {
   const trimmed = (note || '').trim()
   if (!trimmed) return { error: 'Note cannot be empty' }
 
-  const supabase = createAdminClient()
-  const { error } = await supabase.from('admin_user_notes').insert({
-    user_id: userId,
-    admin_id: adminId || null,
-    note: trimmed,
-    created_at: new Date().toISOString(),
+  await prisma.adminUserNote.create({
+    data: { userId, adminId: adminId || null, note: trimmed, createdAt: new Date() },
   })
-  if (error) return { error: error.message }
 
   await logAudit({
     adminId,
@@ -570,135 +530,66 @@ export async function addUserNote(
 export async function updateUserInfo(
   userId: string,
   displayName: string,
-  email: string
+  email: string,
 ): Promise<{ error?: string }> {
-  const supabase = createAdminClient()
-
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (!email || !emailRegex.test(email)) {
     return { error: 'Invalid email address' }
   }
 
-  const { error: profileError } = await supabase
-    .from('profiles')
-    .upsert({
-      id: userId,
-      display_name: displayName,
-    })
-    .eq('id', userId)
-
-  if (profileError) return { error: profileError.message }
-
-  // Keep auth user_metadata.display_name in sync so consumers that read
-  // user_metadata (instead of the profiles table) stay consistent.
-  const { error: authError } = await supabase.auth.admin.updateUserById(userId, {
-    email,
-    user_metadata: { display_name: displayName },
+  await prisma.profile.upsert({
+    where: { userId },
+    create: { userId, displayName, isAdmin: false },
+    update: { displayName },
   })
 
-  if (authError) return { error: authError.message }
+  await prisma.user.update({
+    where: { id: userId },
+    data: { email, displayName },
+  })
 
   revalidatePath('/admin')
   return {}
 }
 
 export async function deleteUser(userId: string): Promise<{ error?: string }> {
-  const supabase = createAdminClient()
-
-  // Most app FKs are NO ACTION (only `profiles` cascades from auth.users and
-  // `swot_cards.owner_id` sets null), so we must remove child rows explicitly in
-  // dependency order BEFORE deleting the auth user, otherwise the delete fails or
-  // leaves orphaned records.
-
-  // 1) Owned workspaces and their child data.
-  const { data: ownedWorkspaces } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', userId)
-    .is('deleted_at', null)
-  const workspaceIds = ((ownedWorkspaces as { id: string }[]) || []).map((w) => w.id)
-
-  const deleteIn = async (table: string, column: string, values: string[]) => {
-    if (values.length === 0) return
-    try {
-      const { error } = await (supabase.from(table as never) as unknown as {
-        delete: () => { in: (c: string, v: string[]) => Promise<{ error: unknown }> }
-      }).delete().in(column, values)
-      if (error) console.error(`[admin] delete ${table}.${column} failed:`, error)
-    } catch (e) {
-      console.error(`[admin] delete ${table}.${column} threw:`, e)
-    }
-  }
-
-  const deleteBy = async (table: string, column: string, value: string) => {
-    try {
-      const { error } = await (supabase.from(table as never) as unknown as {
-        delete: () => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
-      }).delete().eq(column, value)
-      if (error) console.error(`[admin] delete ${table}.${column} failed:`, error)
-    } catch (e) {
-      console.error(`[admin] delete ${table}.${column} threw:`, e)
-    }
-  }
-
-  if (workspaceIds.length > 0) {
-    const workspaceChildTables = [
-      'content',
-      'content_shares',
-      'planning_items',
-      'planning_documents',
-      'planning_shares',
-      'strategy',
-      'strategy_comments',
-      'strategy_shares',
-      'strategy_versions',
-      'strategy_templates',
-      'swot_cards',
-      'calendar_events',
-      'media',
-      'shared_links',
-      'publish_logs',
-      'tasks',
-      'campaigns',
-      'leads',
-      'referrals',
-      'workspace_members',
-    ]
-    for (const table of workspaceChildTables) {
-      await deleteIn(table, 'workspace_id', workspaceIds)
-    }
-  }
-
-  // 2) Owned workspaces.
-  await deleteBy('workspaces', 'owner_id', userId)
-
-  // 3) Clear the user's references inside OTHER workspaces' content so the auth
-  //    user delete (NO ACTION FK) does not fail.
   try {
-    await (supabase.from('content' as never) as unknown as {
-      update: (v: Record<string, unknown>) => {
-        eq: (c: string, v: string) => Promise<{ error: unknown }>
-      }
+    const ownedWorkspaces = await prisma.workspace.findMany({
+      where: { ownerId: userId, deletedAt: null },
+      select: { id: true },
     })
-      .update({ assigned_to: null, reviewer_id: null })
-      .eq('assigned_to', userId)
-  } catch (e) {
-    console.error('[admin] clear content.assigned_to threw:', e)
+    const workspaceIds = ownedWorkspaces.map((w) => w.id)
+
+    if (workspaceIds.length > 0) {
+      await prisma.workspace.deleteMany({ where: { id: { in: workspaceIds } } })
+    }
+
+    await prisma.workspaceMember.deleteMany({ where: { userId } })
+
+    await prisma.content.updateMany({ where: { assignedTo: userId }, data: { assignedTo: null } })
+    await prisma.content.updateMany({ where: { reviewerId: userId }, data: { reviewerId: null } })
+
+    await prisma.connectedAccount.deleteMany({ where: { userId } })
+    await prisma.subscription.deleteMany({ where: { userId } })
+    await prisma.payment.deleteMany({ where: { userId } })
+    await prisma.aiUsageLog.deleteMany({ where: { userId } })
+    await prisma.fcmToken.deleteMany({ where: { userId } })
+    await prisma.referral.deleteMany({ where: { OR: [{ userId }, { referredBy: userId }] } })
+    await prisma.adminUserNote.deleteMany({ where: { userId } })
+    await prisma.adminAuditLog.deleteMany({
+      where: { OR: [{ adminId: userId }, { targetUserId: userId }] },
+    })
+
+    await prisma.profile.deleteMany({ where: { userId } })
+    await prisma.session.deleteMany({ where: { userId } })
+    await prisma.user.delete({ where: { id: userId } })
+
+    revalidatePath('/admin')
+    return {}
+  } catch (err) {
+    console.error('[admin] deleteUser failed:', err)
+    return { error: (err as Error).message }
   }
-
-  // 4) User-scoped rows (auth.users FKs are NO ACTION).
-  await deleteBy('workspace_members', 'user_id', userId)
-  await deleteBy('subscriptions', 'user_id', userId)
-  await deleteBy('payments', 'user_id', userId)
-  await deleteBy('notifications', 'user_id', userId)
-  await deleteBy('ai_usage_logs', 'user_id', userId)
-
-  // 5) Finally remove the auth user (profiles cascades via on-delete cascade).
-  const { error } = await supabase.auth.admin.deleteUser(userId)
-  if (error) return { error: error.message }
-
-  revalidatePath('/admin')
-  return {}
 }
 
 export interface AnalyticsSeriesPoint {
@@ -730,14 +621,12 @@ export interface AdminAnalytics {
 
 const ANALYTICS_PAGE_CAP = 200
 
-async function collectAll<T>(
-  fetcher: (offset: number) => Promise<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
+async function collectAll<T>(fetcher: (offset: number) => Promise<T[]>): Promise<T[]> {
   const all: T[] = []
   for (let page = 0; page < ANALYTICS_PAGE_CAP; page++) {
     const offset = page * 1000
-    const { data, error } = await fetcher(offset)
-    if (error || !data) break
+    const data = await fetcher(offset)
+    if (!data || data.length === 0) break
     all.push(...data)
     if (data.length < 1000) break
   }
@@ -745,7 +634,6 @@ async function collectAll<T>(
 }
 
 export async function getAdminAnalytics(): Promise<AdminAnalytics> {
-  const supabase = createAdminClient()
   const now = new Date()
   const dayBucket = (iso: string) => iso.slice(0, 10)
 
@@ -757,13 +645,20 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
   const activeMonthCutoff = activeDayCutoff - 29 * dayMs
   const rangeStart = activeMonthCutoff
 
-  // All auth users (capped) -> new-user + active-user metrics.
-  const users = await collectAll<{ id: string; email: string | null; created_at: string; last_sign_in_at: string | null; user_metadata: { display_name?: string } | null }>(
-    async (offset) => {
-      const res = await supabase.auth.admin.listUsers({ page: offset / 1000 + 1, perPage: 1000 })
-      return { data: (res.data?.users as never) || null, error: res.error }
-    }
-  )
+  const users = await collectAll<{
+    id: string
+    email: string | null
+    createdAt: Date
+    lastLoginAt: Date | null
+    metadata: unknown
+  }>(async (offset) => {
+    return prisma.user.findMany({
+      skip: offset,
+      take: 1000,
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true },
+    })
+  })
 
   const newUsersMap = new Map<string, number>()
   let activeToday = 0
@@ -771,11 +666,11 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
   let activeMonth = 0
 
   for (const u of users) {
-    const created = dayBucket(u.created_at)
-    if (new Date(u.created_at).getTime() >= rangeStart) {
+    const created = dayBucket(u.createdAt.toISOString())
+    if (u.createdAt.getTime() >= rangeStart) {
       newUsersMap.set(created, (newUsersMap.get(created) || 0) + 1)
     }
-    const last = u.last_sign_in_at ? new Date(u.last_sign_in_at).getTime() : 0
+    const last = u.lastLoginAt ? u.lastLoginAt.getTime() : 0
     if (last >= activeDayCutoff) activeToday++
     if (last >= activeWeekCutoff) activeWeek++
     if (last >= activeMonthCutoff) activeMonth++
@@ -788,25 +683,24 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
     newUsersSeries.push({ date: key, count: newUsersMap.get(key) || 0 })
   }
 
-  // Revenue: completed payments bucketed by day.
-  const payments = await collectAll<{ amount_egp: number; created_at: string; status: string }>(
+  const payments = await collectAll<{ amountEgp: number | null; createdAt: Date; status: string }>(
     async (offset) => {
-      const { data, error } = await supabase
-        .from('payments')
-        .select('amount_egp, created_at, status')
-        .order('created_at', { ascending: true })
-        .range(offset, offset + 999)
-      return { data: (data as never) || null, error }
-    }
+      return prisma.payment.findMany({
+        skip: offset,
+        take: 1000,
+        orderBy: { createdAt: 'asc' },
+        select: { amountEgp: true, createdAt: true, status: true },
+      })
+    },
   )
   const revenueMap = new Map<string, number>()
   let totalRevenue = 0
   for (const p of payments) {
     if (p.status !== 'completed') continue
-    totalRevenue += p.amount_egp || 0
-    const key = dayBucket(p.created_at)
-    if (new Date(p.created_at).getTime() >= rangeStart) {
-      revenueMap.set(key, (revenueMap.get(key) || 0) + (p.amount_egp || 0))
+    totalRevenue += p.amountEgp || 0
+    const key = dayBucket(p.createdAt.toISOString())
+    if (p.createdAt.getTime() >= rangeStart) {
+      revenueMap.set(key, (revenueMap.get(key) || 0) + (p.amountEgp || 0))
     }
   }
   const revenueSeries: AnalyticsSeriesPoint[] = newUsersSeries.map((pt) => ({
@@ -814,8 +708,7 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
     count: revenueMap.get(pt.date) || 0,
   }))
 
-  // Plan distribution + conversion + churn.
-  const currentPlans = await getCurrentPlansByUser(supabase)
+  const currentPlans = await getCurrentPlansByUser()
   const planDistribution = new Map<string, number>()
   let currentPaid = 0
   for (const plan of currentPlans.values()) {
@@ -823,39 +716,36 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
     if (plan !== 'free') currentPaid++
   }
 
-  const subs = await collectAll<{ user_id: string; plans: { name: string } | null; status: string }>(
+  const subs = await collectAll<{ userId: string; plan: { name: string } | null; status: string }>(
     async (offset) => {
-      const { data, error } = await supabase
-        .from('subscriptions')
-        .select('user_id, status, plans(name)')
-        .is('deleted_at', null)
-        .range(offset, offset + 999)
-      return { data: (data as never) || null, error }
-    }
+      return prisma.subscription.findMany({
+        skip: offset,
+        take: 1000,
+        where: { deletedAt: null },
+        select: { userId: true, status: true, plan: { select: { name: true } } },
+      })
+    },
   )
   const everPaid = new Set<string>()
   for (const s of subs) {
-    const name = s.plans?.name
-    if (name && name !== 'free') everPaid.add(s.user_id)
+    const name = s.plan?.name
+    if (name && name !== 'free') everPaid.add(s.userId)
   }
   const churnRate = everPaid.size === 0 ? 0 : ((everPaid.size - currentPaid) / everPaid.size) * 100
   const conversionRate = users.length === 0 ? 0 : (currentPaid / users.length) * 100
 
-  // Top users by workspace count.
-  const workspaceRows = await collectAll<{ owner_id: string }>(
-    async (offset) => {
-      const { data, error } = await supabase
-        .from('workspaces')
-        .select('owner_id')
-        .is('deleted_at', null)
-        .range(offset, offset + 999)
-      return { data: (data as never) || null, error }
-    }
-  )
+  const workspaceRows = await collectAll<{ ownerId: string }>(async (offset) => {
+    return prisma.workspace.findMany({
+      skip: offset,
+      take: 1000,
+      where: { deletedAt: null },
+      select: { ownerId: true },
+    })
+  })
   const wsCount = new Map<string, number>()
   for (const w of workspaceRows) {
-    if (!w.owner_id) continue
-    wsCount.set(w.owner_id, (wsCount.get(w.owner_id) || 0) + 1)
+    if (!w.ownerId) continue
+    wsCount.set(w.ownerId, (wsCount.get(w.ownerId) || 0) + 1)
   }
   const userMeta = new Map(users.map((u) => [u.id, u]))
   const topUsers: AnalyticsTopUser[] = [...wsCount.entries()]
@@ -863,9 +753,10 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
     .slice(0, 10)
     .map(([uid, count]) => {
       const u = userMeta.get(uid)
+      const meta = (u?.metadata as { display_name?: string } | null) || {}
       return {
         user_id: uid,
-        display_name: u?.user_metadata?.display_name || null,
+        display_name: meta.display_name || null,
         email: u?.email || '',
         workspaces: count,
         plan: currentPlans.get(uid) || 'free',
@@ -888,19 +779,11 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
 }
 
 export async function isAdminUser(userId: string): Promise<boolean> {
-  const supabase = createAdminClient()
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', userId)
-    .maybeSingle()
-
-  if (profile?.is_admin) return true
-
-  const { data: user } = await supabase.auth.admin.getUserById(userId)
-  
-  if (user?.user?.user_metadata?.is_admin) return true
-  
-  return false
+  const profile = await prisma.profile.findUnique({
+    where: { userId },
+    select: { isAdmin: true },
+  })
+  if (profile?.isAdmin) return true
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } })
+  return user?.isAdmin === true
 }

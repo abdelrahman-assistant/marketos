@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: marketos-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/marketos?schema=public
+      - DIRECT_URL=postgresql://postgres:postgres@db:5432/marketos?schema=public
+      - JWT_SECRET=dev-secret-key-change-in-production
+      - NEXT_PUBLIC_APP_NAME=MarketOS
+      - HOSTNAME=0.0.0.0
+      - RUN_MIGRATIONS=false
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - marketos-network
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    command: sh -c "npm install && npm run dev"
+
+  prisma-studio:
+    image: node:20-slim
+    container_name: marketos-prisma-studio
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "5555:5555"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/marketos?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - marketos-network
+    command: sh -c "npm install -g prisma && prisma studio"
+    profiles:
+      - tools
+
+  prisma-migrate:
+    image: node:20-slim
+    container_name: marketos-prisma-migrate
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/marketos?schema=public
+      - DIRECT_URL=postgresql://postgres:postgres@db:5432/marketos?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - marketos-network
+    command: sh -c "npm install && npx prisma generate && npx prisma migrate dev"
+    profiles:
+      - migrate

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Check, ChevronDown, LogOut, Menu, Moon, Sun } from 'lucide-react'
+import { Check, ChevronDown, LogOut, Menu, Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { signout } from '@/lib/actions/auth'
 import { getWorkspaces } from '@/lib/actions/workspace'
@@ -229,14 +229,6 @@ export function WorkspaceHeader({
       </nav>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <button
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-          aria-label={t('Notifications (coming soon)')}
-          title={t('Notifications')}
-        >
-          <Bell className="h-4 w-4" />
-        </button>
-
         <button
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"

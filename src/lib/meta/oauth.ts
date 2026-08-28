@@ -10,7 +10,7 @@ function getAppCredentials() {
   const appSecret = process.env.META_APP_SECRET
   if (!appId || !appSecret) {
     const missing = [appId ? null : 'META_APP_ID', appSecret ? null : 'META_APP_SECRET'].filter(Boolean).join(' and ')
-    throw new Error(`Missing Meta app credentials: ${missing} not set in the server environment. Set them with: wrangler secret put ${missing}`)
+    throw new Error(`Missing Meta app credentials: ${missing} not set in the server environment. Set them in your .env / deployment environment.`)
   }
   return { appId, appSecret }
 }

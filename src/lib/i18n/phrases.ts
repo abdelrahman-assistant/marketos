@@ -574,7 +574,6 @@ export const phrases: Record<string, string> = {
 
   // --- Notifications ---
   'Notifications': 'الإشعارات',
-  'No notifications yet': 'لا توجد إشعارات بعد',
   'Mark all read': 'تعيين الكل كمقروء',
   'Notifications (coming soon)': 'الإشعارات (قريبًا)',
 

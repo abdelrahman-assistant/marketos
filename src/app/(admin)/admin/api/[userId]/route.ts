@@ -1,16 +1,9 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
 import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, isAdminUser } from '@/lib/actions/admin'
+import { getCurrentUser } from '@/lib/auth'
 
 async function requireAdmin() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser()
   if (!user) return null
   if (!(await isAdminUser(user.id))) return null
   return user
@@ -29,7 +22,7 @@ export async function PUT(
   const { displayName, email, planName, reason } = await request.json()
 
   // Guard against an admin locking themselves out: changing your own email
-  // triggers a Supabase confirmation email to the new address.
+  // triggers a confirmation email to the new address.
   if (admin.id === userId && email && email !== admin.email) {
     return NextResponse.json(
       { error: 'You cannot change your own email address.' },
@@ -56,7 +49,7 @@ export async function PUT(
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Failed to update user' }, { status: 500 })
   }
 }
@@ -79,7 +72,7 @@ export async function DELETE(
     }
 
     return NextResponse.json({ success: true })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Failed to delete user' }, { status: 500 })
   }
 }

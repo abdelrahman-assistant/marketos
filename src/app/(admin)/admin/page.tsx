@@ -1,7 +1,6 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
-import { cookies } from 'next/headers'
+import { getCurrentUser } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { AdminPageClient } from './AdminPageClient'
 import { getAdminStats, getAdminUsers, getAllPlans } from '@/lib/actions/admin'
@@ -11,12 +10,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ page?: string; search?: string; plan?: string }>
 }) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
 
   if (!user) {
     redirect('/login')

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,41 +10,41 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabase = createAdminClient()
-    const now = new Date().toISOString()
+    const now = new Date()
     const results: { id: string; action: string }[] = []
 
-    const { data: expiredGraceSubs } = await supabase
-      .from('subscriptions')
-      .select('id, user_id, plan_id')
-      .in('status', ['canceled', 'expired'])
-      .not('grace_period_ends_at', 'is', null)
-      .lt('grace_period_ends_at', now)
+    const expiredGraceSubs = await prisma.subscription.findMany({
+      where: {
+        status: { in: ['canceled', 'expired'] },
+        gracePeriodEndsAt: { not: null, lt: now },
+      },
+      select: { id: true, userId: true, planId: true },
+    })
 
-    if (expiredGraceSubs) {
-      for (const sub of expiredGraceSubs) {
-        const { data: freePlan } = await supabase
-          .from('plans')
-          .select('id')
-          .eq('name', 'free')
-          .eq('is_active', true)
-          .maybeSingle()
+    if (expiredGraceSubs.length > 0) {
+      const freePlan = await prisma.plan.findFirst({
+        where: { name: 'free', isActive: true },
+        select: { id: true },
+      })
 
-        if (freePlan) {
-          await supabase
-            .from('subscriptions')
-            .update({ status: 'expired', plan_id: freePlan.id })
-            .eq('id', sub.id)
+      if (freePlan) {
+        for (const sub of expiredGraceSubs) {
+          await prisma.subscription.update({
+            where: { id: sub.id },
+            data: { status: 'expired', planId: freePlan.id },
+          })
 
-          await supabase.from('subscription_events').insert({
-            subscription_id: sub.id,
-            event_type: 'downgraded',
-            from_status: 'canceled',
-            to_status: 'expired',
-            from_plan_id: sub.plan_id,
-            to_plan_id: freePlan.id,
-            created_by: sub.user_id,
-            metadata: { reason: 'grace_period_ended', auto_downgrade: true },
+          await prisma.subscriptionEvent.create({
+            data: {
+              subscriptionId: sub.id,
+              eventType: 'downgraded',
+              fromStatus: 'canceled',
+              toStatus: 'expired',
+              fromPlanId: sub.planId,
+              toPlanId: freePlan.id,
+              createdBy: sub.userId,
+              metadata: { reason: 'grace_period_ended', auto_downgrade: true },
+            },
           })
 
           results.push({ id: sub.id, action: 'downgraded_to_free' })
@@ -52,28 +52,29 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const { data: expiredActiveSubs } = await supabase
-      .from('subscriptions')
-      .select('id, user_id, plan_id')
-      .eq('status', 'active')
-      .lt('expires_at', now)
+    const expiredActiveSubs = await prisma.subscription.findMany({
+      where: { status: 'active', expiresAt: { lt: now } },
+      select: { id: true, userId: true, planId: true },
+    })
 
-    if (expiredActiveSubs) {
+    if (expiredActiveSubs.length > 0) {
       for (const sub of expiredActiveSubs) {
-        await supabase
-          .from('subscriptions')
-          .update({ status: 'expired' })
-          .eq('id', sub.id)
+        await prisma.subscription.update({
+          where: { id: sub.id },
+          data: { status: 'expired' },
+        })
 
-        await supabase.from('subscription_events').insert({
-          subscription_id: sub.id,
-          event_type: 'expired',
-          from_status: 'active',
-          to_status: 'expired',
-          from_plan_id: sub.plan_id,
-          to_plan_id: null,
-          created_by: sub.user_id,
-          metadata: { reason: 'subscription_expired' },
+        await prisma.subscriptionEvent.create({
+          data: {
+            subscriptionId: sub.id,
+            eventType: 'expired',
+            fromStatus: 'active',
+            toStatus: 'expired',
+            fromPlanId: sub.planId,
+            toPlanId: null,
+            createdBy: sub.userId,
+            metadata: { reason: 'subscription_expired' },
+          },
         })
 
         results.push({ id: sub.id, action: 'expired' })

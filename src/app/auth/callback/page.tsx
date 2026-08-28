@@ -2,7 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { acceptInvite } from '@/lib/actions/members'
 import { useI18n } from '@/components/I18nProvider'
 
 function AuthCallbackInner() {
@@ -13,24 +13,21 @@ function AuthCallbackInner() {
 
   useEffect(() => {
     let cancelled = false
-    const supabase = createClient()
 
     async function confirm() {
       try {
-        let hasSession = false
-        const code = searchParams.get('code')
-
-        if (code) {
-          const { data } = await supabase.auth.exchangeCodeForSession(code)
-          hasSession = data.session != null
-        } else {
-          const { data } = await supabase.auth.getSession()
-          hasSession = data.session != null
+        // realtime disabled: no socket server in Prisma migration
+        const token = searchParams.get('token')
+        if (token) {
+          try {
+            await acceptInvite(token)
+            if (!cancelled) router.replace('/workspace')
+            return
+          } catch {
+            // fall through to default redirect
+          }
         }
-
-        if (!cancelled) {
-          router.replace(hasSession ? '/login?verified=true' : '/login')
-        }
+        if (!cancelled) router.replace('/workspace')
       } catch {
         if (!cancelled) router.replace('/login')
       } finally {

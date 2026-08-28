@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
+import { mapPlan } from '@/lib/mappers'
 import type { Plan, Subscription, Content } from '@/types'
 import type { AiInput, AiOutput } from '@/lib/ai/types'
 import { generateAiSuggestions } from '@/lib/ai/service'
@@ -17,115 +19,188 @@ export interface CurrentPlanInfo {
   }
 }
 
-export async function getCurrentPlanInfo(): Promise<CurrentPlanInfo> {
-  const { supabase, user } = await requireUser()
-
-  const { data: subs } = await supabase
-    .from('subscriptions')
-    .select('*, plans(*)')
-    .eq('user_id', user.id)
-    .eq('status', 'active')
-    .is('deleted_at', null)
-    .order('started_at', { ascending: false })
-    .limit(1)
-
-  let sub = subs?.[0] || null
-
-  if (!sub) {
-    const { data: freePlan } = await supabase
-      .from('plans')
-      .select('*')
-      .eq('name', 'free')
-      .maybeSingle()
-
-    if (!freePlan) throw new Error('No default plan found')
-
-    const { data: newSub } = await supabase
-      .from('subscriptions')
-      .insert({ user_id: user.id, plan_id: freePlan.id, status: 'active' })
-      .select('*, plans(*)')
-      .single()
-
-    if (!newSub) throw new Error('Failed to create subscription')
-    sub = newSub
+function toSubscriptionType(s: {
+  id: string
+  userId: string
+  workspaceId: string | null
+  planId: string
+  status: string
+  startedAt: Date
+  expiresAt: Date | null
+  canceledAt: Date | null
+  trialStartedAt: Date | null
+  trialEndsAt: Date | null
+  gracePeriodEndsAt: Date | null
+  paymentProvider: string | null
+  paymentId: string | null
+  amountEgp: number | null
+  deletedAt: Date | null
+}): Subscription {
+  return {
+    id: s.id,
+    user_id: s.userId,
+    workspace_id: s.workspaceId ?? null,
+    plan_id: s.planId,
+    status: s.status as Subscription['status'],
+    started_at: s.startedAt.toISOString(),
+    expires_at: s.expiresAt ? s.expiresAt.toISOString() : null,
+    canceled_at: s.canceledAt ? s.canceledAt.toISOString() : null,
+    trial_started_at: s.trialStartedAt ? s.trialStartedAt.toISOString() : null,
+    trial_ends_at: s.trialEndsAt ? s.trialEndsAt.toISOString() : null,
+    grace_period_ends_at: s.gracePeriodEndsAt ? s.gracePeriodEndsAt.toISOString() : null,
+    payment_provider: s.paymentProvider ?? null,
+    payment_id: s.paymentId ?? null,
+    amount_egp: s.amountEgp ?? null,
+    deleted_at: s.deletedAt ? s.deletedAt.toISOString() : null,
   }
+}
 
-  const plan = sub.plans as Plan
-  const subscription = {
-    id: sub.id, user_id: sub.user_id, plan_id: sub.plan_id,
-    status: sub.status, started_at: sub.started_at,
-    expires_at: sub.expires_at, canceled_at: sub.canceled_at,
-    payment_provider: sub.payment_provider ?? null,
-    payment_id: sub.payment_id ?? null,
-    amount_egp: sub.amount_egp ?? null,
-  } as Subscription
-
+async function computeUsage(user: { id: string }) {
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
 
-  const { data: userWorkspaces } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .is('deleted_at', null)
+  const userWorkspaces = await prisma.workspace.findMany({
+    where: { ownerId: user.id, deletedAt: null },
+    select: { id: true },
+  })
+  const workspaceIds = userWorkspaces.map((w) => w.id)
 
-  const workspaceIds = (userWorkspaces || []).map((w: { id: string }) => w.id)
-
-  const [{ count: workspaces }] = await Promise.all([
-    supabase.from('workspaces').select('*', { count: 'exact', head: true }).eq('owner_id', user.id).is('deleted_at', null),
-  ])
+  const workspaces = await prisma.workspace.count({
+    where: { ownerId: user.id, deletedAt: null },
+  })
 
   let monthPosts: { id: string }[] = []
   let todayUpdates: { id: string }[] = []
-  let allContent: { media_urls: string[] | null }[] = []
+  let allContent: { mediaUrls: string[] | null }[] = []
 
   if (workspaceIds.length > 0) {
     const [monthRes, todayRes, contentRes] = await Promise.all([
-      supabase.from('content').select('id').in('workspace_id', workspaceIds).gte('created_at', monthStart).lt('created_at', monthEnd).is('deleted_at', null),
-      supabase.from('content').select('id').in('workspace_id', workspaceIds).gte('updated_at', todayStart),
-      supabase.from('content').select('media_urls').in('workspace_id', workspaceIds),
+      prisma.content.findMany({
+        where: {
+          workspaceId: { in: workspaceIds },
+          deletedAt: null,
+          createdAt: { gte: new Date(monthStart), lt: new Date(monthEnd) },
+        },
+        select: { id: true },
+      }),
+      prisma.content.findMany({
+        where: { workspaceId: { in: workspaceIds }, updatedAt: { gte: new Date(todayStart) } },
+        select: { id: true },
+      }),
+      prisma.content.findMany({
+        where: { workspaceId: { in: workspaceIds } },
+        select: { mediaUrls: true },
+      }),
     ])
-    monthPosts = (monthRes.data as { id: string }[]) || []
-    todayUpdates = (todayRes.data as { id: string }[]) || []
-    allContent = (contentRes.data as { media_urls: string[] | null }[]) || []
+    monthPosts = monthRes
+    todayUpdates = todayRes
+    allContent = contentRes
   }
 
-  const totalStorage = allContent.reduce((acc, c) => acc + (c.media_urls?.length || 0) * 2, 0)
+  const totalStorage = allContent.reduce((acc, c) => acc + (c.mediaUrls?.length || 0) * 2, 0)
 
   return {
-    plan,
-    subscription,
-    usage: {
-      workspaces: workspaces || 0,
-      postsThisMonth: (monthPosts as Content[] || []).length,
-      aiToday: todayUpdates.length,
-      storageMb: totalStorage,
-    },
+    workspaces: workspaces || 0,
+    postsThisMonth: (monthPosts as Content[])?.length || 0,
+    aiToday: todayUpdates.length,
+    storageMb: totalStorage,
   }
+}
+
+export async function getCurrentPlanInfo(): Promise<CurrentPlanInfo> {
+  const { user } = await requireUser()
+
+  const sub = await prisma.subscription.findFirst({
+    where: { userId: user.id, status: 'active', deletedAt: null },
+    orderBy: { startedAt: 'desc' },
+    include: { plan: true },
+  })
+
+  if (!sub) {
+    const freePlan = await prisma.plan.findFirst({ where: { name: 'free' } })
+
+    if (!freePlan) {
+      // Self-heal: the `plans` table has no seeded "free" plan (e.g. migrations
+      // haven't been applied/seeded yet). Return a built-in default so plan-gated
+      // flows like workspace creation keep working instead of throwing
+      // "No default plan found". For real billing, run the plans migrations.
+      const defaultFreePlan: Plan = {
+        id: '00000000-0000-0000-0000-000000000000',
+        name: 'free',
+        price_egp: 0,
+        workspace_limit: 1,
+        posts_per_month: 30,
+        ai_generations_per_day: 5,
+        storage_mb: 100,
+        has_publishing: false,
+        is_active: true,
+        trial_days: 0,
+        sort_order: 0,
+        created_at: new Date(0).toISOString(),
+        updated_at: new Date(0).toISOString(),
+        deleted_at: null,
+      }
+      return {
+        plan: defaultFreePlan,
+        subscription: {
+          id: '00000000-0000-0000-0000-000000000000',
+          user_id: user.id,
+          workspace_id: null,
+          plan_id: defaultFreePlan.id,
+          status: 'active',
+          started_at: new Date(0).toISOString(),
+          expires_at: null,
+          canceled_at: null,
+          trial_started_at: null,
+          trial_ends_at: null,
+          grace_period_ends_at: null,
+          payment_provider: null,
+          payment_id: null,
+          amount_egp: 0,
+          deleted_at: null,
+        },
+        usage: { workspaces: 0, postsThisMonth: 0, aiToday: 0, storageMb: 0 },
+      }
+    }
+
+    const newSub = await prisma.subscription.create({
+      data: {
+        userId: user.id,
+        planId: freePlan.id,
+        status: 'active',
+      },
+    })
+    return {
+      plan: mapPlan(freePlan),
+      subscription: toSubscriptionType(newSub),
+      usage: { workspaces: 0, postsThisMonth: 0, aiToday: 0, storageMb: 0 },
+    }
+  }
+
+  const plan = mapPlan(sub.plan)
+  const subscription = toSubscriptionType(sub)
+  const usage = await computeUsage(user)
+
+  return { plan, subscription, usage }
 }
 
 export async function getPlans(): Promise<Plan[]> {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data } = await supabase
-    .from('plans')
-    .select('*')
-    .eq('is_active', true)
-    .order('price_egp', { ascending: true })
+  const plans = await prisma.plan.findMany({
+    where: { isActive: true },
+    orderBy: { priceEgp: 'asc' },
+  })
 
-  return (data as Plan[]) || []
+  return plans.map(mapPlan)
 }
 
 export async function createLead(email: string, planName: string) {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { error } = await supabase
-    .from('leads')
-    .insert({ email, plan_name: planName })
-
-  if (error) throw new Error(error.message)
+  await prisma.lead.create({ data: { email, planName } })
 }
 
 export async function checkAiGenerationLimit(): Promise<{ allowed: boolean; remaining: number; limit: number }> {
@@ -140,32 +215,28 @@ export async function checkWorkspaceCreationLimit(): Promise<{ allowed: boolean;
 }
 
 export async function checkMonthlyPostLimit(workspaceId: string): Promise<{ allowed: boolean; limit: number; used: number }> {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: subs } = await supabase
-    .from('subscriptions')
-    .select('*, plans(*)')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .in('status', ['active', 'trial'])
-    .order('started_at', { ascending: false })
-    .limit(1)
+  const sub = await prisma.subscription.findFirst({
+    where: { workspaceId, deletedAt: null, status: { in: ['active', 'trial'] } },
+    orderBy: { startedAt: 'desc' },
+    include: { plan: true },
+  })
 
-  const plan = (subs?.[0]?.plans as Plan | undefined) || (await getCurrentPlanInfo()).plan
+  const plan = sub?.plan ? mapPlan(sub.plan) : (await getCurrentPlanInfo()).plan
 
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
 
-  const { count } = await supabase
-    .from('content')
-    .select('id', { count: 'exact', head: true })
-    .eq('workspace_id', workspaceId)
-    .gte('created_at', monthStart)
-    .lt('created_at', monthEnd)
-    .is('deleted_at', null)
+  const used = await prisma.content.count({
+    where: {
+      workspaceId,
+      deletedAt: null,
+      createdAt: { gte: new Date(monthStart), lt: new Date(monthEnd) },
+    },
+  })
 
-  const used = count || 0
   const limit = plan.posts_per_month
   const allowed = limit < 0 || used < limit
   return { allowed, limit, used }
@@ -197,85 +268,76 @@ export async function generateAiWithLimit(input: AiInput & { workspaceId?: strin
 }
 
 export async function cancelSubscription() {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: subs } = await supabase
-    .from('subscriptions')
-    .select('id, expires_at, plan_id')
-    .eq('user_id', user.id)
-    .eq('status', 'active')
-    .is('deleted_at', null)
-    .order('started_at', { ascending: false })
-    .limit(1)
-
-  const sub = subs?.[0] || null
+  const sub = await prisma.subscription.findFirst({
+    where: { userId: user.id, status: 'active', deletedAt: null },
+    orderBy: { startedAt: 'desc' },
+    select: { id: true, expiresAt: true, planId: true },
+  })
 
   if (!sub) throw new Error('No active subscription found')
 
-  const expiresAt = sub.expires_at || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+  const expiresAt = sub.expiresAt ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
-  const { error } = await supabase
-    .from('subscriptions')
-    .update({
+  await prisma.subscription.update({
+    where: { id: sub.id },
+    data: {
       status: 'canceled',
-      canceled_at: new Date().toISOString(),
-      expires_at: expiresAt,
-    })
-    .eq('id', sub.id)
+      canceledAt: new Date(),
+      expiresAt,
+    },
+  })
 
-  if (error) throw new Error(error.message)
-
-  await supabase.from('subscription_events').insert({
-    subscription_id: sub.id,
-    event_type: 'canceled',
-    from_status: 'active',
-    to_status: 'canceled',
-    created_by: user.id,
-    metadata: { reason: 'user_canceled' },
+  await prisma.subscriptionEvent.create({
+    data: {
+      subscriptionId: sub.id,
+      eventType: 'canceled',
+      fromStatus: 'active',
+      toStatus: 'canceled',
+      createdBy: user.id,
+      metadata: { reason: 'user_canceled' },
+    },
   })
 
   revalidatePath('/', 'layout')
 }
 
 export async function reactivateSubscription() {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: subs } = await supabase
-    .from('subscriptions')
-    .select('id, plan_id, expires_at')
-    .eq('user_id', user.id)
-    .eq('status', 'canceled')
-    .is('deleted_at', null)
-    .order('started_at', { ascending: false })
-    .limit(1)
-
-  const sub = subs?.[0] || null
+  const sub = await prisma.subscription.findFirst({
+    where: { userId: user.id, status: 'canceled', deletedAt: null },
+    orderBy: { startedAt: 'desc' },
+    select: { id: true, planId: true, expiresAt: true },
+  })
 
   if (!sub) throw new Error('No canceled subscription found')
 
   const now = new Date()
-  const expiresAt = sub.expires_at && new Date(sub.expires_at) > now
-    ? sub.expires_at
-    : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+  const expiresAt =
+    sub.expiresAt && sub.expiresAt > now
+      ? sub.expiresAt
+      : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
 
-  const { error } = await supabase
-    .from('subscriptions')
-    .update({
+  await prisma.subscription.update({
+    where: { id: sub.id },
+    data: {
       status: 'active',
-      expires_at: expiresAt,
-      canceled_at: null,
-    })
-    .eq('id', sub.id)
+      expiresAt,
+      canceledAt: null,
+    },
+  })
 
-  if (error) throw new Error(error.message)
-
-  await supabase.from('subscription_events').insert({
-    subscription_id: sub.id,
-    event_type: 'reactivated',
-    from_status: 'canceled',
-    to_status: 'active',
-    created_by: user.id,
-    metadata: { reason: 'user_reactivated' },
+  await prisma.subscriptionEvent.create({
+    data: {
+      subscriptionId: sub.id,
+      eventType: 'reactivated',
+      fromStatus: 'canceled',
+      toStatus: 'active',
+      createdBy: user.id,
+      metadata: { reason: 'user_reactivated' },
+    },
   })
 
   revalidatePath('/', 'layout')

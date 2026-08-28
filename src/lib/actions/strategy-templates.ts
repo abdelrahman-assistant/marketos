@@ -1,62 +1,60 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import type { Prisma } from '@prisma/client'
 import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
+import { mapStrategyTemplate as toStrategyTemplate } from '@/lib/mappers'
 import { createStrategy } from '@/lib/actions/strategy'
 import type { StrategyTemplate } from '@/types'
 
-const LIST_FIELDS = 'id, name, category, emoji, description, is_favorite, is_system, created_at, updated_at'
-
 export async function listTemplates(workspaceId: string): Promise<StrategyTemplate[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data, error } = await supabase
-    .from('strategy_templates')
-    .select('*')
-    .or(`is_system.eq.true,workspace_id.eq.${workspaceId}`)
-    .is('deleted_at', null)
-    .order('is_system', { ascending: false })
-    .order('updated_at', { ascending: false })
+  const templates = await prisma.strategyTemplate.findMany({
+    where: { OR: [{ isSystem: true }, { workspaceId }] },
+    orderBy: [{ isSystem: 'desc' }, { updatedAt: 'desc' }],
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as StrategyTemplate[]) || []
+  return templates.map(toStrategyTemplate)
 }
 
 export async function listTemplatesSummary(workspaceId: string): Promise<StrategyTemplate[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data, error } = await supabase
-    .from('strategy_templates')
-    .select(LIST_FIELDS)
-    .or(`is_system.eq.true,workspace_id.eq.${workspaceId}`)
-    .is('deleted_at', null)
-    .order('is_system', { ascending: false })
-    .order('updated_at', { ascending: false })
+  const templates = await prisma.strategyTemplate.findMany({
+    where: { OR: [{ isSystem: true }, { workspaceId }] },
+    select: {
+      id: true,
+      workspaceId: true,
+      name: true,
+      category: true,
+      emoji: true,
+      description: true,
+      isFavorite: true,
+      isSystem: true,
+      createdAt: true,
+      updatedAt: true,
+      content: true,
+      metadata: true,
+    },
+    orderBy: [{ isSystem: 'desc' }, { updatedAt: 'desc' }],
+  })
 
-  if (error) throw new Error(error.message)
-  return (data as StrategyTemplate[]) || []
+  return templates.map(toStrategyTemplate)
 }
 
 export async function createStrategyFromTemplate(workspaceId: string, templateId: string) {
   await requireWorkspaceOwner(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data: template, error } = await supabase
-    .from('strategy_templates')
-    .select('id, workspace_id, name, emoji, content')
-    .eq('id', templateId)
-    .is('deleted_at', null)
-    .single()
-
-  if (error || !template) throw new Error('Template not found')
-  if (template.workspace_id && template.workspace_id !== workspaceId) throw new Error('Forbidden')
+  const template = await prisma.strategyTemplate.findUnique({ where: { id: templateId } })
+  if (!template) throw new Error('Template not found')
+  if (template.workspaceId && template.workspaceId !== workspaceId) throw new Error('Forbidden')
 
   return createStrategy(workspaceId, {
     title: template.name,
     emoji: template.emoji,
-    content: template.content,
+    content: template.content as unknown as Record<string, unknown> | null,
   })
 }
 
@@ -72,140 +70,113 @@ export async function createTemplate(
   },
 ) {
   await requireWorkspaceOwner(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data: inserted, error } = await supabase
-    .from('strategy_templates')
-    .insert({
-      workspace_id: workspaceId,
+  const inserted = await prisma.strategyTemplate.create({
+    data: {
+      workspaceId,
       name: data.name,
       category: data.category,
       emoji: data.emoji,
       description: data.description,
-      content: data.content,
-      metadata: data.metadata ?? {},
-      is_system: false,
-    })
-    .select()
-    .single()
+      content: data.content as unknown as Prisma.InputJsonValue,
+      metadata: (data.metadata ?? {}) as unknown as Prisma.InputJsonValue,
+      isSystem: false,
+    } as unknown as Prisma.StrategyTemplateCreateInput,
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy/templates')
-  return inserted as StrategyTemplate
+  return toStrategyTemplate(inserted)
 }
 
 export async function duplicateTemplate(templateId: string) {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: template, error } = await supabase
-    .from('strategy_templates')
-    .select('*')
-    .eq('id', templateId)
-    .single()
+  const template = await prisma.strategyTemplate.findUnique({ where: { id: templateId } })
+  if (!template) throw new Error('Template not found')
 
-  if (error || !template) throw new Error('Template not found')
-
-  const workspaceId = template.workspace_id || (await resolveWorkspaceForSystemTemplate())
+  const workspaceId = template.workspaceId || (await resolveWorkspaceForSystemTemplate(user.id))
   if (!workspaceId) throw new Error('Template not found')
   await requireWorkspaceOwner(workspaceId)
 
-  const { data: inserted, error: insertError } = await supabase
-    .from('strategy_templates')
-    .insert({
-      workspace_id: workspaceId,
+  const inserted = await prisma.strategyTemplate.create({
+    data: {
+      workspaceId,
       name: `${template.name} (نسخة)`,
       category: template.category,
       emoji: template.emoji,
       description: template.description,
-      content: template.content,
-      metadata: template.metadata ?? {},
-      is_favorite: false,
-      is_system: false,
-    })
-    .select()
-    .single()
+      content: template.content as Prisma.InputJsonValue,
+      metadata: (template.metadata ?? {}) as Prisma.InputJsonValue,
+      isFavorite: false,
+      isSystem: false,
+    },
+  })
 
-  if (insertError) throw new Error(insertError.message)
   revalidatePath('/strategy/templates')
-  return inserted as StrategyTemplate
+  return toStrategyTemplate(inserted)
 }
 
-async function resolveWorkspaceForSystemTemplate(): Promise<string | null> {
-  const { supabase, user } = await requireUser()
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('id')
-    .eq('owner_id', user.id)
-    .limit(1)
-    .maybeSingle()
+async function resolveWorkspaceForSystemTemplate(userId: string): Promise<string | null> {
+  const workspace = await prisma.workspace.findFirst({
+    where: { ownerId: userId },
+    select: { id: true },
+  })
   return workspace?.id ?? null
 }
 
 export async function deleteTemplate(templateId: string) {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: template } = await supabase
-    .from('strategy_templates')
-    .select('workspace_id')
-    .eq('id', templateId)
-    .single()
+  const template = await prisma.strategyTemplate.findUnique({
+    where: { id: templateId },
+    select: { workspaceId: true },
+  })
 
-  if (!template || template.workspace_id === null) {
-    if (!template) throw new Error('Template not found')
-    throw new Error('System templates cannot be deleted')
-  }
+  if (!template) throw new Error('Template not found')
+  if (template.workspaceId === null) throw new Error('System templates cannot be deleted')
 
-  await requireWorkspaceOwner(template.workspace_id)
+  await requireWorkspaceOwner(template.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy_templates')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', templateId)
+  // NOTE: the schema has no `deleted_at` column on strategy_templates, so this
+  // is a permanent delete (matching the prior no-op soft delete).
+  await prisma.strategyTemplate.delete({ where: { id: templateId } })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy/templates')
 }
 
 export async function toggleFavoriteTemplate(templateId: string) {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: template } = await supabase
-    .from('strategy_templates')
-    .select('workspace_id, is_favorite')
-    .eq('id', templateId)
-    .single()
+  const template = await prisma.strategyTemplate.findUnique({
+    where: { id: templateId },
+    select: { workspaceId: true, isFavorite: true },
+  })
 
   if (!template) throw new Error('Template not found')
-  if (template.workspace_id) await requireWorkspaceOwner(template.workspace_id)
+  if (template.workspaceId) await requireWorkspaceOwner(template.workspaceId)
 
-  const { error } = await supabase
-    .from('strategy_templates')
-    .update({ is_favorite: !template.is_favorite, updated_at: new Date().toISOString() })
-    .eq('id', templateId)
+  await prisma.strategyTemplate.update({
+    where: { id: templateId },
+    data: { isFavorite: !template.isFavorite, updatedAt: new Date() },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/strategy/templates')
 }
 
 export async function exportTemplate(templateId: string) {
-  const { supabase } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: template } = await supabase
-    .from('strategy_templates')
-    .select('*')
-    .eq('id', templateId)
-    .single()
-
+  const template = await prisma.strategyTemplate.findUnique({ where: { id: templateId } })
   if (!template) throw new Error('Template not found')
-  if (template.workspace_id) await requireWorkspaceOwner(template.workspace_id)
+  if (template.workspaceId) await requireWorkspaceOwner(template.workspaceId)
 
   return {
     name: template.name,
     category: template.category,
     emoji: template.emoji,
     description: template.description,
-    content: template.content,
-    metadata: template.metadata ?? {},
+    content: template.content as Record<string, unknown> | null,
+    metadata: (template.metadata as Record<string, unknown>) ?? {},
   }
 }
 

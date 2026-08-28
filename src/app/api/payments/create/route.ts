@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 import { createPaymentIntent } from '@/lib/payments/paymob'
+import { getCurrentUser } from '@/lib/auth'
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
-    const supabase = createClient(cookieStore)
-
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getCurrentUser()
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -20,11 +17,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
     }
 
-    const { data: planRow } = await supabase
-      .from('plans')
-      .select('id')
-      .eq('name', planName)
-      .maybeSingle()
+    const planRow = await prisma.plan.findFirst({ where: { name: planName } })
 
     if (!planRow) {
       return NextResponse.json({ error: 'Plan not found' }, { status: 400 })
@@ -33,36 +26,33 @@ export async function POST(request: NextRequest) {
     const { checkoutUrl, paymentId } = await createPaymentIntent(
       planName,
       user.email ?? undefined,
-      user.user_metadata?.display_name as string || user.email?.split('@')[0] || 'User',
+      user.displayName ?? user.email?.split('@')[0] ?? 'User',
     )
 
-    const { data: existing } = await supabase
-      .from('subscriptions')
-      .select('id')
-      .eq('user_id', user.id)
-      .in('status', ['active', 'pending'])
-      .maybeSingle()
+    const existing = await prisma.subscription.findFirst({
+      where: { userId: user.id, status: { in: ['active', 'pending'] } },
+    })
 
     if (existing) {
-      await supabase
-        .from('subscriptions')
-        .update({
-          plan_id: planRow.id,
+      await prisma.subscription.update({
+        where: { id: existing.id },
+        data: {
+          planId: planRow.id,
           status: 'pending',
-          payment_provider: 'paymob',
-          payment_id: paymentId,
-        })
-        .eq('id', existing.id)
+          paymentProvider: 'paymob',
+          paymentId,
+        },
+      })
     } else {
-      await supabase
-        .from('subscriptions')
-        .insert({
-          user_id: user.id,
-          plan_id: planRow.id,
+      await prisma.subscription.create({
+        data: {
+          userId: user.id,
+          planId: planRow.id,
           status: 'pending',
-          payment_provider: 'paymob',
-          payment_id: paymentId,
-        })
+          paymentProvider: 'paymob',
+          paymentId,
+        },
+      })
     }
 
     return NextResponse.json({ checkoutUrl })

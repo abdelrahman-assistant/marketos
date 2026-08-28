@@ -167,8 +167,6 @@ const SECTIONS = [
       { name: 'LinkedIn', url: 'https://www.linkedin.com/legal/privacy-policy' },
       { name: 'X (Twitter)', url: 'https://x.com/privacy' },
       { name: 'TikTok', url: 'https://www.tiktok.com/legal/page/row/privacy-policy/en' },
-      { name: 'Cloudflare', url: 'https://www.cloudflare.com/privacypolicy/' },
-      { name: 'Supabase', url: 'https://supabase.com/privacy' },
       { name: 'Resend', url: 'https://resend.com/privacy' },
     ],
   },

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 import { verifyWebhookHmac } from '@/lib/payments/paymob'
 
 export async function POST(request: NextRequest) {
@@ -28,14 +28,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing order ID' }, { status: 400 })
     }
 
-    const supabase = createAdminClient()
-
-    const { data: existingSub } = await supabase
-      .from('subscriptions')
-      .select('id, status, plan_id, user_id')
-      .eq('payment_id', paymentId)
-      .eq('payment_provider', 'paymob')
-      .maybeSingle()
+    const existingSub = await prisma.subscription.findFirst({
+      where: { paymentId, paymentProvider: 'paymob' },
+      select: { id: true, status: true, planId: true, userId: true },
+    })
 
     if (!existingSub) {
       return NextResponse.json({ received: true })
@@ -51,63 +47,68 @@ export async function POST(request: NextRequest) {
 
     if (isApproved) {
       const now = new Date()
-      const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
 
-      await supabase
-        .from('subscriptions')
-        .update({
+      await prisma.subscription.update({
+        where: { id: existingSub.id },
+        data: {
           status: 'active',
-          started_at: now.toISOString(),
-          expires_at: expiresAt,
-          amount_egp: amountEgp,
-        })
-        .eq('id', existingSub.id)
+          startedAt: now,
+          expiresAt,
+          amountEgp,
+        },
+      })
 
-      await supabase.from('subscription_events').insert({
-        subscription_id: existingSub.id,
-        event_type: 'payment_received',
-        from_status: existingSub.status,
-        to_status: 'active',
-        created_by: existingSub.user_id,
-        metadata: {
-          payment_provider: 'paymob',
-          payment_id: paymentId,
-          transaction_id: transactionId,
-          amount_cents: amountCents,
+      await prisma.subscriptionEvent.create({
+        data: {
+          subscriptionId: existingSub.id,
+          eventType: 'payment_received',
+          fromStatus: existingSub.status,
+          toStatus: 'active',
+          createdBy: existingSub.userId,
+          metadata: {
+            payment_provider: 'paymob',
+            payment_id: paymentId,
+            transaction_id: transactionId,
+            amount_cents: amountCents,
+          },
         },
       })
 
       if (amountEgp !== null) {
-        await supabase.from('payments').insert({
-          subscription_id: existingSub.id,
-          user_id: existingSub.user_id,
-          provider: 'paymob',
-          order_id: paymentId,
-          amount_egp: amountEgp,
-          currency: 'EGP',
-          status: 'completed',
-          metadata: { transaction_id: transactionId },
-          completed_at: now.toISOString(),
+        await prisma.payment.create({
+          data: {
+            subscriptionId: existingSub.id,
+            userId: existingSub.userId,
+            provider: 'paymob',
+            orderId: paymentId,
+            amountEgp,
+            currency: 'EGP',
+            status: 'completed',
+            metadata: { transaction_id: transactionId },
+            completedAt: now,
+          },
         })
       }
     } else {
-      await supabase
-        .from('subscriptions')
-        .update({ status: 'expired' })
-        .eq('id', existingSub.id)
-        .eq('status', 'pending')
+      await prisma.subscription.updateMany({
+        where: { id: existingSub.id, status: 'pending' },
+        data: { status: 'expired' },
+      })
 
-      await supabase.from('subscription_events').insert({
-        subscription_id: existingSub.id,
-        event_type: 'payment_failed',
-        from_status: existingSub.status,
-        to_status: 'expired',
-        created_by: existingSub.user_id,
-        metadata: {
-          payment_provider: 'paymob',
-          payment_id: paymentId,
-          transaction_id: transactionId,
-          error: (obj as Record<string, unknown>).error as string || null,
+      await prisma.subscriptionEvent.create({
+        data: {
+          subscriptionId: existingSub.id,
+          eventType: 'payment_failed',
+          fromStatus: existingSub.status,
+          toStatus: 'expired',
+          createdBy: existingSub.userId,
+          metadata: {
+            payment_provider: 'paymob',
+            payment_id: paymentId,
+            transaction_id: transactionId,
+            error: (obj as Record<string, unknown>).error as string || null,
+          },
         },
       })
     }

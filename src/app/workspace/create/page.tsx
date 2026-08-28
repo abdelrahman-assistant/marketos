@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { requireUser } from '@/lib/supabase/guards'
+import { requireUser } from '@/lib/guards'
 import { getWorkspaceManagementData } from '@/lib/actions/workspace'
 import CreateWorkspaceForm from './CreateWorkspaceForm'
 

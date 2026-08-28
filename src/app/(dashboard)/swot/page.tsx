@@ -1,5 +1,5 @@
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
 import { getWorkspace, getUserWorkspaceId } from '@/lib/workspace'
 import { listSwotCards } from '@/lib/actions/swot'
 import { getWorkspaceMembers, getWorkspaceRole } from '@/lib/actions/members'
@@ -10,8 +10,8 @@ import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 export default async function SwotPage() {
   const t = makeServerT(await getServerLang())
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+  const user = await getCurrentUser()
+  if (!user) return null
 
   const workspaceId = await getUserWorkspaceId()
   const workspace = await getWorkspace()
@@ -38,13 +38,11 @@ export default async function SwotPage() {
   try {
     const members = await getWorkspaceMembers(workspaceId)
 
-    const { data: ownerProfile } = await supabase
-      .from('profiles')
-      .select('display_name')
-      .eq('id', workspace.owner_id)
-      .maybeSingle()
-
-    const ownerName = (ownerProfile as { display_name?: string } | null)?.display_name || t('Owner')
+    const ownerProfile = await prisma.profile.findUnique({
+      where: { userId: workspace.owner_id },
+      select: { displayName: true },
+    })
+    const ownerName = ownerProfile?.displayName || t('Owner')
 
     roleOptions = [
       { id: workspace.owner_id, name: ownerName },

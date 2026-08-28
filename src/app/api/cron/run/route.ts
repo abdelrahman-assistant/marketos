@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { processPublishingQueue } from '@/lib/publishing/queue'
-import { createAdminClient } from '@/lib/supabase/server'
+import { prisma } from '@/lib/prisma'
 
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get('authorization')
@@ -11,23 +11,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const admin = createAdminClient()
-  const now = new Date().toISOString()
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  const now = new Date()
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
 
-  const { data, error } = await admin
-    .from('content')
-    .select('workspace_id')
-    .eq('status', 'approved')
-    .is('deleted_at', null)
-    .lte('scheduled_at', now)
-    .gte('scheduled_at', sevenDaysAgo)
+  const rows = await prisma.content.findMany({
+    where: {
+      status: 'approved',
+      deletedAt: null,
+      scheduledAt: { lte: now, gte: sevenDaysAgo },
+    },
+    select: { workspaceId: true },
+  })
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
-
-  const workspaceIds = [...new Set((data || []).map((row) => row.workspace_id))]
+  const workspaceIds = [...new Set(rows.map((row) => row.workspaceId))]
 
   const perWorkspace = []
   let totalProcessed = 0

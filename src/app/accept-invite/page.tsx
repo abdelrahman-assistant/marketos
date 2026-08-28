@@ -1,13 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useState, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { CheckCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { acceptInvite, getInviteContext, type InviteContext } from '@/lib/actions/members'
-import { createClient } from '@/lib/supabase/client'
 import { useI18n } from '@/components/I18nProvider'
 
 type GateState =
@@ -22,39 +21,17 @@ function AcceptInviteGate({ token }: { token: string | null }) {
   const [state, setState] = useState<GateState>({ status: 'loading' })
   const [accepting, setAccepting] = useState(false)
   const { t } = useI18n()
+  const router = useRouter()
 
   useEffect(() => {
     let cancelled = false
 
     async function resolve() {
-      const supabase = createClient()
-      try {
-        await supabase.auth.getSession()
-      } catch {
-        // fall through; login URL will handle it
-      }
-
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      if (!session) {
-        if (token) {
-          setState({ status: 'needs-auth', loginUrl: `/login?redirect=${encodeURIComponent(`/accept-invite?token=${token}`)}` })
-        } else {
-          setState({ status: 'invalid', message: t('This invitation link is invalid or has expired. Sign in first, then open the link from the email again.') })
-        }
-        return
-      }
-
-      try {
-        const context = await getInviteContext(token)
-        if (!cancelled) {
-          if (context) setState({ status: 'ready', context })
-          else setState({ status: 'invalid', message: t('Invite not found, already accepted, or sent to a different account.') })
-        }
-      } catch (err) {
-        if (!cancelled) setState({ status: 'error', message: err instanceof Error ? err.message : t('Failed to load invitation') })
+      // realtime disabled: no socket server in Prisma migration
+      const context = await getInviteContext(token)
+      if (!cancelled) {
+        if (context) setState({ status: 'ready', context })
+        else setState({ status: 'invalid', message: t('Invite not found, already accepted, or sent to a different account.') })
       }
     }
 
@@ -69,11 +46,20 @@ function AcceptInviteGate({ token }: { token: string | null }) {
     try {
       await acceptInvite(token)
       setState({ status: 'accepted' })
+      router.replace('/workspace')
     } catch (err) {
-      setState({ status: 'error', message: err instanceof Error ? err.message : t('Failed to accept invite') })
+      const message = err instanceof Error ? err.message : t('Failed to accept invite')
+      if (message.includes('Unauthorized')) {
+        setState({
+          status: 'needs-auth',
+          loginUrl: `/login?redirect=${encodeURIComponent(`/accept-invite?token=${token ?? ''}`)}`,
+        })
+      } else {
+        setState({ status: 'error', message })
+      }
       setAccepting(false)
     }
-  }, [token])
+  }, [token, router])
 
   if (state.status === 'accepted') {
     return (

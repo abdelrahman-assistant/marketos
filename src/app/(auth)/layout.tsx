@@ -1,4 +1,4 @@
-import { redirectIfAuthenticated } from '@/lib/supabase/guards'
+import { redirectIfAuthenticated } from '@/lib/guards'
 import { Navbar } from '@/components/marketing/Navbar'
 import { Footer } from '@/components/marketing/Footer'
 

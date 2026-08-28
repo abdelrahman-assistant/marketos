@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
 import { exchangeCodeForToken } from '@/lib/x/oauth'
 import { getUserProfile } from '@/lib/x/client'
-import { storeConnectedAccount } from '@/lib/actions/publishing'
+import { prisma } from '@/lib/prisma'
+import { encryptToken } from '@/lib/crypto'
+import { getCurrentUser } from '@/lib/auth'
 
 const STATE_REGEX = /^[a-f0-9]{32}$/i
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -46,20 +46,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL('/settings?x=error', request.url))
   }
 
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) {
     return NextResponse.redirect(new URL('/settings?x=error', request.url))
   }
 
-  const { data: workspace } = await supabase
-    .from('workspaces')
-    .select('owner_id')
-    .eq('id', workspaceId)
-    .single()
+  const workspace = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { ownerId: true },
+  })
 
-  if (!workspace || workspace.owner_id !== user.id) {
+  if (!workspace || workspace.ownerId !== user.id) {
     return NextResponse.redirect(new URL('/settings?x=error', request.url))
   }
 
@@ -75,14 +72,26 @@ export async function GET(request: NextRequest) {
 
     const expiresAt = expires_in ? new Date(Date.now() + expires_in * 1000).toISOString() : null
 
-    await storeConnectedAccount({
-      workspace_id: workspaceId,
-      platform: 'x',
-      account_name: profile.name || `@${profile.username}`,
-      account_id: profile.id,
-      access_token,
-      token_expires_at: expiresAt,
-      refresh_token: refresh_token || null,
+    await prisma.connectedAccount.upsert({
+      where: { platform_accountId: { platform: 'x', accountId: profile.id } },
+      create: {
+        workspaceId,
+        userId: user.id,
+        platform: 'x',
+        accountName: profile.name || `@${profile.username}`,
+        accountId: profile.id,
+        accessToken: encryptToken(access_token),
+        refreshToken: refresh_token ? encryptToken(refresh_token) : null,
+        tokenExpiresAt: expiresAt ? new Date(expiresAt) : null,
+        status: 'connected',
+      },
+      update: {
+        accessToken: encryptToken(access_token),
+        refreshToken: refresh_token ? encryptToken(refresh_token) : null,
+        tokenExpiresAt: expiresAt ? new Date(expiresAt) : null,
+        status: 'connected',
+        updatedAt: new Date(),
+      },
     })
 
     const response = NextResponse.redirect(new URL('/settings?x=connected', request.url))

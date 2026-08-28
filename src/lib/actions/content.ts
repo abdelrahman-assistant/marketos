@@ -2,76 +2,59 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceOwner, requireContentOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
+import { mapContent as toContent } from '@/lib/mappers'
 import { checkMonthlyPostLimit } from '@/lib/actions/billing'
 import { assertNotPast } from '@/lib/calendar/validation'
 import type { Content } from '@/types'
 
-async function enrichApproverNames<T extends { approved_by: string | null }>(
-  supabase: Awaited<ReturnType<typeof requireUser>>['supabase'],
-  rows: T[],
-): Promise<(T & { approver_name: string | null })[]> {
+type ContentRow = Content & { approver_name: string | null }
+
+async function enrichApproverNames(rows: Content[]): Promise<ContentRow[]> {
   const ids = [...new Set(rows.map((r) => r.approved_by).filter((id): id is string => !!id))]
   if (ids.length === 0) return rows.map((r) => ({ ...r, approver_name: null }))
 
-  const { data: profiles, error } = await supabase
-    .from('profiles')
-    .select('id, display_name')
-    .in('id', ids)
+  const profiles = await prisma.profile.findMany({
+    where: { userId: { in: ids } },
+    select: { userId: true, displayName: true },
+  })
+  const nameMap = new Map(profiles.map((p) => [p.userId, p.displayName]))
 
-  if (error) throw new Error(error.message)
-
-  const nameMap = new Map((profiles || []).map((p) => [p.id, p.display_name]))
   return rows.map((r) => ({ ...r, approver_name: r.approved_by ? nameMap.get(r.approved_by) ?? null : null }))
 }
 
 export async function getPlannedContent(workspaceId: string, monthStart: string, monthEnd: string) {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data, error } = await supabase
-    .from('content')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .gte('planned_at', monthStart)
-    .lt('planned_at', monthEnd)
-    .order('planned_at', { ascending: true })
+  const contents = await prisma.content.findMany({
+    where: {
+      workspaceId,
+      deletedAt: null,
+      plannedAt: { gte: new Date(monthStart), lt: new Date(monthEnd) },
+    },
+    orderBy: { plannedAt: 'asc' },
+  })
 
-  if (error) throw new Error(error.message)
-  return data as Content[]
+  return contents.map(toContent)
 }
 
 export async function getContents(workspaceId: string) {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
 
-  const { data, error } = await supabase
-    .from('content')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
+  const contents = await prisma.content.findMany({
+    where: { workspaceId, deletedAt: null },
+    orderBy: { updatedAt: 'desc' },
+  })
 
-  if (error) throw new Error(error.message)
-  return enrichApproverNames(supabase, data as Content[])
+  return enrichApproverNames(contents.map(toContent))
 }
 
 export async function getContent(id: string) {
-  const { supabase } = await requireUser()
+  const content = await prisma.content.findUnique({ where: { id } })
+  if (!content) throw new Error('Content not found')
+  await requireWorkspaceAccess(content.workspaceId)
 
-  const { data, error } = await supabase
-    .from('content')
-    .select('*, workspaces(owner_id)')
-    .eq('id', id)
-    .single()
-
-  if (error) throw new Error(error.message)
-  if (!data) throw new Error('Content not found')
-
-  const content = data as Content & { workspaces: { owner_id: string } }
-  await requireWorkspaceAccess(content.workspace_id)
-
-  const [enriched] = await enrichApproverNames(supabase, [content])
+  const [enriched] = await enrichApproverNames([toContent(content)])
   return enriched
 }
 
@@ -89,7 +72,6 @@ export interface CreateContentData {
 
 export async function createContent(workspaceId: string, data: CreateContentData = {}) {
   await requireWorkspaceOwner(workspaceId)
-  const { supabase } = await requireUser()
 
   const limitCheck = await checkMonthlyPostLimit(workspaceId)
   if (!limitCheck.allowed) {
@@ -107,91 +89,109 @@ export async function createContent(workspaceId: string, data: CreateContentData
       ? [data.platform]
       : []
 
-  const { data: inserted, error } = await supabase
-    .from('content')
-    .insert({
-      workspace_id: workspaceId,
+  const inserted = await prisma.content.create({
+    data: {
+      workspaceId,
       title: data.title ?? '',
       caption: data.caption ?? '',
       platform: platforms[0] ?? 'instagram',
       platforms,
       status: data.status ?? 'draft',
-      assigned_to: data.assigned_to ?? null,
-      campaign_id: data.campaign_id ?? null,
-      media_urls: data.media_urls ?? [],
-      planned_at: data.planned_at ?? null,
-    })
-    .select()
-    .single()
+      assignedTo: data.assigned_to ?? null,
+      campaignId: data.campaign_id ?? null,
+      mediaUrls: data.media_urls ?? [],
+      plannedAt: data.planned_at ?? null,
+    },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/content')
   revalidatePath('/calendar')
-  return inserted as Content
+  return toContent(inserted)
 }
 
 export async function duplicateContent(id: string) {
-  const { supabase } = await requireUser()
-
-  const { data: original } = await supabase
-    .from('content')
-    .select('*, workspaces(owner_id)')
-    .eq('id', id)
-    .single()
-
+  const original = await prisma.content.findUnique({ where: { id } })
   if (!original) throw new Error('Content not found')
-  await requireWorkspaceAccess(original.workspace_id, 'manager')
+  await requireWorkspaceAccess(original.workspaceId, 'manager')
 
-  const limitCheck = await checkMonthlyPostLimit(original.workspace_id)
+  const limitCheck = await checkMonthlyPostLimit(original.workspaceId)
   if (!limitCheck.allowed) {
     throw new Error(
       `You've reached the monthly limit of ${limitCheck.limit} posts on the Free plan. Upgrade to Pro for unlimited posts.`,
     )
   }
 
-  const { data: copy, error } = await supabase
-    .from('content')
-    .insert({
-      workspace_id: original.workspace_id,
+  const copy = await prisma.content.create({
+    data: {
+      workspaceId: original.workspaceId,
       title: original.title ? `${original.title} (copy)` : '',
       caption: original.caption ?? '',
       platform: original.platform ?? 'instagram',
-      platforms: original.platforms?.length ? original.platforms : [original.platform ?? 'instagram'],
+      platforms: (original.platforms as string[] | null)?.length
+        ? (original.platforms as string[])
+        : [original.platform ?? 'instagram'],
       status: 'draft',
-      assigned_to: null,
-      reviewer_id: null,
-      review_notes: null,
-      submitted_for_review_at: null,
-      approved_by: null,
-      approved_at: null,
-      planned_at: null,
-      campaign_id: original.campaign_id ?? null,
-      media_urls: original.media_urls ?? [],
-    })
-    .select()
-    .single()
+      assignedTo: null,
+      reviewerId: null,
+      reviewNotes: null,
+      submittedForReviewAt: null,
+      approvedBy: null,
+      approvedAt: null,
+      plannedAt: null,
+      campaignId: original.campaignId ?? null,
+      mediaUrls: original.mediaUrls ?? [],
+    },
+  })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/content')
   revalidatePath('/calendar')
-  return copy as Content
+  return toContent(copy)
 }
 
+const CONTENT_FIELD_MAP: Record<string, string> = {
+  workspace_id: 'workspaceId',
+  title: 'title',
+  caption: 'caption',
+  platform: 'platform',
+  platforms: 'platforms',
+  status: 'status',
+  campaign_id: 'campaignId',
+  media_urls: 'mediaUrls',
+  scheduled_at: 'scheduledAt',
+  planned_at: 'plannedAt',
+  published_at: 'publishedAt',
+  assigned_to: 'assignedTo',
+  reviewer_id: 'reviewerId',
+  review_notes: 'reviewNotes',
+  submitted_for_review_at: 'submittedForReviewAt',
+  approved_by: 'approvedBy',
+  approved_at: 'approvedAt',
+  created_at: 'createdAt',
+  updated_at: 'updatedAt',
+  deleted_at: 'deletedAt',
+}
+
+const CONTENT_DATE_FIELDS = new Set([
+  'scheduled_at',
+  'planned_at',
+  'published_at',
+  'submitted_for_review_at',
+  'approved_at',
+])
+
 export async function updateContent(id: string, updates: Partial<Content>) {
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
-  const { data: content } = await supabase
-    .from('content')
-    .select('id, workspace_id, status, assigned_to')
-    .eq('id', id)
-    .single()
-
+  const content = await prisma.content.findUnique({
+    where: { id },
+    select: { id: true, workspaceId: true, status: true, assignedTo: true },
+  })
   if (!content) throw new Error('Content not found')
 
-  const { role } = await requireWorkspaceAccess(content.workspace_id)
+  const { role } = await requireWorkspaceAccess(content.workspaceId)
 
   const isManager = role === 'manager' || role === 'admin'
-  const isAssigned = content.assigned_to === user.id
+  const isAssigned = content.assignedTo === user.id
 
   if (!isManager) {
     if (!isAssigned) throw new Error('Forbidden')
@@ -201,30 +201,33 @@ export async function updateContent(id: string, updates: Partial<Content>) {
   }
 
   if (updates.assigned_to !== undefined && updates.assigned_to !== null && isManager) {
-    await assertAssigneeIsMember(content.workspace_id, updates.assigned_to)
+    await assertAssigneeIsMember(content.workspaceId, updates.assigned_to)
   }
 
-  // Past-date protection: planned_at drives the Marketing Calendar, so it can
-  // never be moved to a strictly past date (today is allowed).
   if (updates.planned_at !== undefined && updates.planned_at !== null) {
     assertNotPast(updates.planned_at, 'planned date')
   }
 
-  const safe = { ...updates }
-  delete (safe as Record<string, unknown>)['workspace_id']
-  delete (safe as Record<string, unknown>)['id']
-  delete (safe as Record<string, unknown>)['created_at']
-  delete (safe as Record<string, unknown>)['updated_at']
-  delete (safe as Record<string, unknown>)['deleted_at']
+  const safe: Record<string, unknown> = { ...updates }
+  delete safe['workspace_id']
+  delete safe['id']
+  delete safe['created_at']
+  delete safe['updated_at']
+  delete safe['deleted_at']
 
-  const { error } = await supabase
-    .from('content')
-    .update({ ...safe, updated_at: new Date().toISOString() })
-    .eq('id', id)
+  const data: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(safe)) {
+    const camel = CONTENT_FIELD_MAP[key] ?? key
+    if (value !== undefined && CONTENT_DATE_FIELDS.has(key) && value !== null) {
+      data[camel] = new Date(value as string)
+    } else {
+      data[camel] = value
+    }
+  }
+  data.updatedAt = new Date()
 
-  if (error) throw new Error(error.message)
+  await prisma.content.update({ where: { id }, data })
 
-  // Sync status to linked planning item (Planning → Content Studio workflow)
   if (safe.status && safe.status !== content.status) {
     const planningStatusMap: Record<string, string> = {
       draft: 'draft',
@@ -235,11 +238,10 @@ export async function updateContent(id: string, updates: Partial<Content>) {
     }
     const planningStatus = planningStatusMap[safe.status as string]
     if (planningStatus) {
-      await supabase
-        .from('planning_items')
-        .update({ status: planningStatus, updated_at: new Date().toISOString() })
-        .eq('content_id', id)
-        .is('deleted_at', null)
+      await prisma.planningItem.updateMany({
+        where: { contentId: id, deletedAt: null },
+        data: { status: planningStatus, updatedAt: new Date() },
+      })
     }
   }
 
@@ -249,27 +251,18 @@ export async function updateContent(id: string, updates: Partial<Content>) {
 }
 
 async function assertAssigneeIsMember(workspaceId: string, assigneeId: string) {
-  const { supabase } = await requireUser()
-  const { data: member } = await supabase
-    .from('workspace_members')
-    .select('id')
-    .eq('workspace_id', workspaceId)
-    .eq('user_id', assigneeId)
-    .not('accepted_at', 'is', null)
-    .maybeSingle()
+  const member = await prisma.workspaceMember.findFirst({
+    where: { workspaceId, userId: assigneeId, acceptedAt: { not: null } },
+    select: { id: true },
+  })
   if (!member) throw new Error('Assignee must be a member of this workspace')
 }
 
 export async function softDeleteContent(id: string) {
   await requireContentOwner(id)
-  const { supabase } = await requireUser()
 
-  const { error } = await supabase
-    .from('content')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', id)
+  await prisma.content.update({ where: { id }, data: { deletedAt: new Date() } })
 
-  if (error) throw new Error(error.message)
   revalidatePath('/content')
   revalidatePath('/calendar')
   revalidatePath('/planning')
@@ -277,16 +270,11 @@ export async function softDeleteContent(id: string) {
 
 export async function restoreContent(id: string) {
   await requireContentOwner(id)
-  const { supabase } = await requireUser()
 
-  const { data, error } = await supabase
-    .from('content')
-    .update({ deleted_at: null, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single()
-
-  if (error) throw new Error(error.message)
+  const data = await prisma.content.update({
+    where: { id },
+    data: { deletedAt: null, updatedAt: new Date() },
+  })
   revalidatePath('/content')
-  return data as Content
+  return toContent(data)
 }

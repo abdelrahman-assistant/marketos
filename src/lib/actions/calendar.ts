@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
+import { prisma } from '@/lib/prisma'
 import { getHolidays } from '@/lib/calendar/holidays'
 import { assertNotPast } from '@/lib/calendar/validation'
 import { normalizeEvent, type EventSourceInput } from '@/lib/calendar/events'
@@ -38,13 +39,12 @@ export interface TimeSuggestion {
 }
 
 export async function getAiTimeSuggestions(workspaceId: string): Promise<TimeSuggestion[]> {
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const { data: strategy } = await supabase
-    .from('strategy')
-    .select('industry')
-    .eq('workspace_id', workspaceId)
-    .maybeSingle()
+  const strategy = await prisma.strategy.findFirst({
+    where: { workspaceId },
+    select: { industry: true },
+  })
 
   const industry = (strategy?.industry || '').toLowerCase()
   const slots = INDUSTRY_SUGGESTIONS[industry] || DEFAULT_SUGGESTIONS
@@ -82,73 +82,56 @@ export async function getCalendarEvents(
   options: CalendarEventOptions = {},
 ): Promise<CalendarEvent[]> {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase } = await requireUser()
+  await requireUser()
 
-  const [contentRes, taskRes, planningRes, eventRes, campaignRes] = await Promise.all([
-    supabase
-      .from('content')
-      .select('id, title, caption, planned_at, status, assigned_to, platforms, platform')
-      .eq('workspace_id', workspaceId)
-      .is('deleted_at', null)
-      .gte('planned_at', range.start)
-      .lt('planned_at', range.end),
-    supabase
-      .from('tasks')
-      .select('id, title, description, due_date, assignee_id')
-      .eq('workspace_id', workspaceId)
-      .is('deleted_at', null)
-      .gte('due_date', range.start)
-      .lt('due_date', range.end),
-    supabase
-      .from('planning_items')
-      .select('id, topic, notes, planned_date')
-      .eq('workspace_id', workspaceId)
-      .is('deleted_at', null)
-      .gte('planned_date', range.start)
-      .lt('planned_date', range.end),
-    supabase
-      .from('calendar_events')
-      .select('id, event_type, title, description, start_date, end_date, all_day, created_by')
-      .eq('workspace_id', workspaceId)
-      .is('deleted_at', null)
-      .gte('start_date', range.start)
-      .lt('start_date', range.end),
-    supabase
-      .from('campaigns')
-      .select('id, name, start_date, end_date')
-      .eq('workspace_id', workspaceId)
-      .is('deleted_at', null)
-      .not('start_date', 'is', null)
-      .lt('start_date', range.end)
-      .or(`end_date.is.null,end_date.gte.${range.start}`),
+  const rangeStart = new Date(range.start)
+  const rangeEnd = new Date(range.end)
+
+  const [contents, tasks, planningItems, events, campaigns] = await Promise.all([
+    prisma.content.findMany({
+      where: { workspaceId, deletedAt: null, plannedAt: { gte: rangeStart, lt: rangeEnd } },
+      select: { id: true, title: true, caption: true, plannedAt: true, status: true, assignedTo: true, platforms: true, platform: true },
+    }),
+    prisma.task.findMany({
+      where: { workspaceId, deletedAt: null, dueDate: { gte: rangeStart, lt: rangeEnd } },
+      select: { id: true, title: true, description: true, dueDate: true, assignedToId: true },
+    }),
+    prisma.planningItem.findMany({
+      where: { workspaceId, deletedAt: null, plannedDate: { gte: rangeStart, lt: rangeEnd } },
+      select: { id: true, topic: true, notes: true, plannedDate: true },
+    }),
+    prisma.calendarEvent.findMany({
+      where: { workspaceId, deletedAt: null, startAt: { gte: rangeStart, lt: rangeEnd } },
+      select: { id: true, eventType: true, title: true, description: true, startAt: true, endAt: true, allDay: true, createdById: true },
+    }),
+    prisma.campaign.findMany({
+      where: {
+        workspaceId,
+        deletedAt: null,
+        startDate: { not: null, lt: rangeEnd },
+        OR: [{ endDate: null }, { endDate: { gte: rangeStart } }],
+      },
+      select: { id: true, name: true, startDate: true, endDate: true },
+    }),
   ])
-
-  const firstError = [contentRes, taskRes, planningRes, eventRes, campaignRes]
-    .map((r) => r.error)
-    .find(Boolean)
-  if (firstError) throw new Error(firstError.message)
-
-  const contents = contentRes.data || []
-  const tasks = taskRes.data || []
-  const planningItems = planningRes.data || []
-  const events = eventRes.data || []
-  const campaigns = campaignRes.data || []
 
   const profileIds = [
     ...new Set<string>([
-      ...contents.map((c) => c.assigned_to).filter(Boolean),
-      ...tasks.map((t) => t.assignee_id).filter(Boolean),
-      ...events.map((e) => e.created_by).filter(Boolean),
-    ]),
+      ...contents.map((c) => c.assignedTo).filter(Boolean),
+      ...tasks.map((t) => t.assignedToId).filter(Boolean),
+      ...events.map((e) => e.createdById).filter(Boolean),
+    ] as string[]),
   ]
 
   const profileMap = new Map<string, ProfileRef>()
   if (profileIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, display_name, avatar_url')
-      .in('id', profileIds)
-    for (const p of profiles || []) profileMap.set(p.id, p)
+    const profiles = await prisma.profile.findMany({
+      where: { userId: { in: profileIds } },
+      select: { userId: true, displayName: true, avatarUrl: true },
+    })
+    for (const p of profiles) {
+      profileMap.set(p.userId, { id: p.userId, display_name: p.displayName ?? null, avatar_url: p.avatarUrl ?? null })
+    }
   }
 
   const assignee = (id: string | null) => {
@@ -164,54 +147,59 @@ export async function getCalendarEvents(
       id: c.id,
       sourceId: c.id,
       title: c.title || c.caption || 'Untitled',
-      date: c.planned_at,
+      date: c.plannedAt ? c.plannedAt.toISOString() : (null as unknown as string),
       status: c.status,
-      platforms: c.platforms?.length ? c.platforms : c.platform ? [c.platform] : undefined,
-      assignee: assignee(c.assigned_to),
+      platforms: (c.platforms as string[] | undefined)?.length
+        ? (c.platforms as string[])
+        : c.platform
+          ? [c.platform]
+          : undefined,
+      assignee: assignee(c.assignedTo),
     })),
     ...tasks.map((t) => ({
       type: 'task' as const,
       id: t.id,
       sourceId: t.id,
       title: t.title,
-      date: t.due_date,
+      date: t.dueDate ? t.dueDate.toISOString() : (null as unknown as string),
       description: t.description || null,
-      assignee: assignee(t.assignee_id),
+      assignee: assignee(t.assignedToId),
     })),
     ...planningItems.map((p) => ({
       type: 'planning' as const,
       id: p.id,
       sourceId: p.id,
       title: p.topic || 'Planned post',
-      date: p.planned_date,
+      date: p.plannedDate ? p.plannedDate.toISOString() : (null as unknown as string),
       description: p.notes || null,
     })),
     ...events.map((e) => ({
-      type: e.event_type as CalendarEventType,
+      type: e.eventType as CalendarEventType,
       id: e.id,
       sourceId: e.id,
       title: e.title,
-      date: e.start_date,
-      endDate: e.end_date,
-      allDay: e.all_day,
+      date: e.startAt.toISOString(),
+      endDate: e.endAt ? e.endAt.toISOString() : null,
+      allDay: e.allDay,
       description: e.description || null,
-      assignee: assignee(e.created_by),
+      assignee: assignee(e.createdById),
     })),
     ...campaigns.flatMap((c) => {
+      if (!c.startDate) return []
       const out: EventSourceInput[] = [{
         type: 'campaign' as const,
         id: `campaign-start:${c.id}`,
         sourceId: c.id,
         title: c.name,
-        date: c.start_date,
+        date: c.startDate.toISOString(),
       }]
-      if (c.end_date) {
+      if (c.endDate) {
         out.push({
           type: 'campaign' as const,
           id: `campaign-end:${c.id}`,
           sourceId: c.id,
           title: `${c.name} ends`,
-          date: c.end_date,
+          date: c.endDate.toISOString(),
         })
       }
       return out
@@ -249,14 +237,11 @@ export interface CalendarEventInput {
 export type CalendarEventKind = 'meeting' | 'custom'
 
 async function getEventRow(id: string) {
-  const { supabase } = await requireUser()
-  const { data: row } = await supabase
-    .from('calendar_events')
-    .select('*')
-    .eq('id', id)
-    .is('deleted_at', null)
-    .single()
-  return { supabase, row }
+  const row = await prisma.calendarEvent.findUnique({
+    where: { id },
+    select: { id: true, workspaceId: true, createdById: true },
+  })
+  return { row }
 }
 
 function canManageEvent(role: string, createdBy: string | null, userId: string): boolean {
@@ -269,76 +254,63 @@ export async function createCalendarEvent(
   input: CalendarEventInput,
 ) {
   await requireWorkspaceAccess(workspaceId)
-  const { supabase, user } = await requireUser()
+  const { user } = await requireUser()
 
   const title = input.title.trim()
   if (!title) throw new Error('Title is required')
   assertNotPast(input.startDate, 'date')
 
-  const { data, error } = await supabase
-    .from('calendar_events')
-    .insert({
-      workspace_id: workspaceId,
-      event_type: kind,
+  const data = await prisma.calendarEvent.create({
+    data: {
+      workspaceId,
+      eventType: kind,
       title,
-      description: input.description?.trim() ?? '',
-      start_date: input.startDate,
-      end_date: input.endDate || null,
-      all_day: input.allDay ?? false,
-      created_by: user.id,
-    })
-    .select()
-    .single()
-
-  if (error || !data) throw new Error(error?.message || 'Failed to create event')
+      description: input.description?.trim() ?? null,
+      startAt: new Date(input.startDate),
+      endAt: input.endDate ? new Date(input.endDate) : null,
+      allDay: input.allDay ?? false,
+      createdById: user.id,
+    },
+  })
   revalidatePath('/calendar')
   return data
 }
 
 export async function updateCalendarEvent(id: string, input: Partial<CalendarEventInput>) {
-  const { supabase, row } = await getEventRow(id)
+  const { row } = await getEventRow(id)
   if (!row) throw new Error('Event not found')
 
-  const { role } = await requireWorkspaceAccess(row.workspace_id)
+  const { role } = await requireWorkspaceAccess(row.workspaceId)
   const { user } = await requireUser()
-  if (!canManageEvent(role, row.created_by, user.id)) throw new Error('Forbidden')
+  if (!canManageEvent(role, row.createdById, user.id)) throw new Error('Forbidden')
 
   if (input.title !== undefined && input.title.trim() === '') throw new Error('Title is required')
   if (input.startDate !== undefined) assertNotPast(input.startDate, 'date')
 
   const updates: Record<string, unknown> = {}
   if (input.title !== undefined) updates.title = input.title.trim()
-  if (input.description !== undefined) updates.description = input.description.trim()
-  if (input.startDate !== undefined) updates.start_date = input.startDate
-  if (input.endDate !== undefined) updates.end_date = input.endDate || null
-  if (input.allDay !== undefined) updates.all_day = input.allDay
+  if (input.description !== undefined) updates.description = input.description?.trim() ?? null
+  if (input.startDate !== undefined) updates.startAt = new Date(input.startDate)
+  if (input.endDate !== undefined) updates.endAt = input.endDate ? new Date(input.endDate) : null
+  if (input.allDay !== undefined) updates.allDay = input.allDay
 
-  const { data, error } = await supabase
-    .from('calendar_events')
-    .update(updates)
-    .eq('id', id)
-    .select()
-    .single()
-
-  if (error || !data) throw new Error(error?.message || 'Failed to update event')
+  const data = await prisma.calendarEvent.update({ where: { id }, data: updates })
   revalidatePath('/calendar')
   return data
 }
 
 export async function deleteCalendarEvent(id: string) {
-  const { supabase, row } = await getEventRow(id)
+  const { row } = await getEventRow(id)
   if (!row) throw new Error('Event not found')
 
-  const { role } = await requireWorkspaceAccess(row.workspace_id)
+  const { role } = await requireWorkspaceAccess(row.workspaceId)
   const { user } = await requireUser()
-  if (!canManageEvent(role, row.created_by, user.id)) throw new Error('Forbidden')
+  if (!canManageEvent(role, row.createdById, user.id)) throw new Error('Forbidden')
 
-  const { error } = await supabase
-    .from('calendar_events')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', id)
-
-  if (error) throw new Error(error.message)
+  await prisma.calendarEvent.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
   revalidatePath('/calendar')
 }
 
