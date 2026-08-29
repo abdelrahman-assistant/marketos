@@ -6,8 +6,6 @@ import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import {
   getOrCreateProfile,
   getProfileByUserId,
-  FREE_PORTFOLIO_ITEM_LIMIT,
-  FREE_CONTACT_LINK_LIMIT,
   PRO_PLAN_NAME,
   type ProfileInput,
 } from '@/lib/portfolio'
@@ -45,7 +43,8 @@ export async function GET() {
 
   const planInfo = await getCurrentPlanInfo().catch(() => null)
   const profile = await getOrCreateProfile(user)
-  return NextResponse.json({ profile, isPro: isProFromPlan(planInfo?.plan?.name) })
+  // All features unlocked for all users as requested
+  return NextResponse.json({ profile, isPro: true })
 }
 
 export async function POST() {
@@ -54,7 +53,7 @@ export async function POST() {
 
   const planInfo = await getCurrentPlanInfo().catch(() => null)
   const profile = await getOrCreateProfile(user)
-  return NextResponse.json({ profile, isPro: isProFromPlan(planInfo?.plan?.name) }, { status: 201 })
+  return NextResponse.json({ profile, isPro: true }, { status: 201 })
 }
 
 export async function PATCH(request: Request) {
@@ -68,11 +67,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
-  const planInfo = await getCurrentPlanInfo().catch(() => null)
-  const isPro = isProFromPlan(planInfo?.plan?.name)
-
   try {
-    // Step 1: upsert the UserProfile scalar fields only (no nested relations).
+    // Step 1: upsert the UserProfile scalar fields
     const data: any = {}
     if (typeof body.displayName === 'string') data.displayName = body.displayName
     if (typeof body.bio === 'string') data.bio = body.bio.slice(0, 2000)
@@ -80,8 +76,7 @@ export async function PATCH(request: Request) {
     if (Array.isArray(body.skills)) data.skills = body.skills.map((s) => String(s)).slice(0, 50)
 
     if (Array.isArray(body.contactLinks)) {
-      const limit = isPro ? body.contactLinks.length : Math.min(body.contactLinks.length, FREE_CONTACT_LINK_LIMIT)
-      data.contactLinks = body.contactLinks.slice(0, limit)
+      data.contactLinks = body.contactLinks
     }
 
     if (typeof body.username === 'string') {
@@ -92,7 +87,7 @@ export async function PATCH(request: Request) {
       }
     }
 
-    if (isPro && body.appearance !== undefined) {
+    if (body.appearance !== undefined) {
       data.appearance = body.appearance ? body.appearance : Prisma.JsonNull
     }
 
@@ -102,11 +97,8 @@ export async function PATCH(request: Request) {
       update: data,
     })
 
-    // Step 2: handle nested relations in a transaction (deleteMany + createMany),
-    // which is valid — unlike deleteMany inside a create block.
-    const portfolioIds = Array.isArray(body.portfolioItemIds)
-      ? body.portfolioItemIds.slice(0, isPro ? body.portfolioItemIds.length : FREE_PORTFOLIO_ITEM_LIMIT)
-      : []
+    // Step 2: handle nested relations in a transaction (deleteMany + createMany)
+    const portfolioIds = Array.isArray(body.portfolioItemIds) ? body.portfolioItemIds : []
 
     const ops: Prisma.PrismaPromise<unknown>[] = [
       prisma.portfolioItem.deleteMany({ where: { profileId: profile.id } }),
@@ -115,7 +107,7 @@ export async function PATCH(request: Request) {
       }),
     ]
 
-    if (isPro && Array.isArray(body.testimonials)) {
+    if (Array.isArray(body.testimonials)) {
       ops.push(
         prisma.testimonial.deleteMany({ where: { profileId: profile.id } }),
         prisma.testimonial.createMany({
@@ -124,7 +116,7 @@ export async function PATCH(request: Request) {
       )
     }
 
-    if (isPro && Array.isArray(body.services)) {
+    if (Array.isArray(body.services)) {
       ops.push(
         prisma.service.deleteMany({ where: { profileId: profile.id } }),
         prisma.service.createMany({
@@ -136,7 +128,7 @@ export async function PATCH(request: Request) {
     await prisma.$transaction(ops)
 
     const updated = await getProfileByUserId(user.id)
-    return NextResponse.json({ profile: updated, isPro })
+    return NextResponse.json({ profile: updated, isPro: true })
   } catch (err) {
     console.error('[api/profile] PATCH failed', err)
     return NextResponse.json({ error: 'Failed to save profile' }, { status: 500 })

@@ -1,133 +1,984 @@
 import { notFound } from 'next/navigation'
-import { getProfileByUsername } from '@/lib/portfolio'
-import { getSiteUrl } from '@/lib/urls'
+import { cookies } from 'next/headers'
+import { prisma } from '@/lib/prisma'
+import { PasswordGate } from './PasswordGate'
 
 export const dynamic = 'force-dynamic'
 
-const THEME_BG: Record<string, string> = {
-  minimal: '#ffffff',
-  dark: '#0b0b0f',
-  warm: '#fbf3ec',
-  bold: '#1a1030',
-  soft: '#f4f6fb',
-  glass: '#0f172a',
+function getInitials(name?: string | null, username?: string): string {
+  const text = (name || username || 'U').trim()
+  const parts = text.split(/\s+/)
+  if (parts.length >= 2) {
+    return `${parts[0].charAt(0)}.${parts[1].charAt(0)}`
+  }
+  return text.charAt(0).toUpperCase()
 }
 
-export default async function PublicProfilePage({ params }: { params: Promise<{ username: string }> }) {
-  const { username } = await params
-  const profile = await getProfileByUsername(username)
-  if (!profile) notFound()
+function getPlatformIconClass(platform?: string): string {
+  const p = (platform || '').toLowerCase()
+  if (p.includes('youtube')) return 'fab fa-youtube'
+  if (p.includes('instagram')) return 'fab fa-instagram'
+  if (p.includes('facebook')) return 'fab fa-facebook'
+  if (p.includes('twitter') || p.includes('x')) return 'fab fa-x-twitter'
+  if (p.includes('linkedin')) return 'fab fa-linkedin'
+  if (p.includes('tiktok')) return 'fab fa-tiktok'
+  if (p.includes('github')) return 'fab fa-github'
+  return 'fas fa-globe'
+}
 
-  const accent = profile.appearance?.accent || '#6d5efc'
-  const theme = profile.appearance?.theme || 'minimal'
-  const bg = THEME_BG[theme] || '#ffffff'
-  const isDark = theme === 'dark' || theme === 'bold' || theme === 'glass'
-  const textColor = isDark ? '#f5f5f7' : '#1a1a1f'
-  const mutedColor = isDark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)'
+function getContactIconClass(label?: string): string {
+  const l = (label || '').toLowerCase()
+  if (l.includes('whatsapp') || l.includes('واتساب')) return 'fab fa-whatsapp'
+  if (l.includes('email') || l.includes('بريد') || l.includes('gmail')) return 'fas fa-envelope'
+  if (l.includes('instagram') || l.includes('انستغرام')) return 'fab fa-instagram'
+  if (l.includes('linkedin') || l.includes('لينكد')) return 'fab fa-linkedin'
+  if (l.includes('facebook') || l.includes('فيسبوك')) return 'fab fa-facebook'
+  if (l.includes('tiktok') || l.includes('تيك')) return 'fab fa-tiktok'
+  if (l.includes('twitter') || l.includes('تويتر') || l.includes('x')) return 'fab fa-x-twitter'
+  if (l.includes('phone') || l.includes('هاتف') || l.includes('جوال')) return 'fas fa-phone'
+  return 'fas fa-link'
+}
+
+export default async function PublicProfilePage({
+  params,
+}: {
+  params: Promise<{ username: string }>
+}) {
+  const { username } = await params
+  const cleanUsername = (username || '').toLowerCase().trim()
+
+  const profileRow = await prisma.userProfile.findUnique({
+    where: { username: cleanUsername },
+    include: {
+      user: {
+        select: {
+          id: true,
+          subscriptions: {
+            where: { status: 'active', deletedAt: null },
+            include: { plan: true },
+            orderBy: { startedAt: 'desc' },
+            take: 1,
+          },
+        },
+      },
+      portfolioItems: {
+        orderBy: { sortOrder: 'asc' },
+        include: {
+          content: {
+            select: {
+              id: true,
+              title: true,
+              caption: true,
+              mediaUrls: true,
+              platform: true,
+            },
+          },
+        },
+      },
+      testimonials: { orderBy: { sortOrder: 'asc' } },
+      services: { orderBy: { sortOrder: 'asc' } },
+    },
+  })
+
+  if (!profileRow) {
+    return notFound()
+  }
+
+  const appearance = (profileRow.appearance as Record<string, any>) || {}
+  const isPublic = appearance.isPublic !== false
+
+  if (!isPublic) {
+    return notFound()
+  }
+
+  // Check Pro plan status
+  const activeSub = profileRow.user?.subscriptions?.[0]
+  const isPro = activeSub?.plan?.name?.toLowerCase() === 'pro'
+
+  // Check password protection
+  const passwordHash = appearance.passwordHash as string | undefined
+  if (passwordHash) {
+    const cookieStore = await cookies()
+    const unlocked = cookieStore.get(`portfolio_unlocked_${cleanUsername}`)?.value === '1'
+    if (!unlocked) {
+      return <PasswordGate username={cleanUsername} accentColor={appearance.accent || '#38bdf8'} />
+    }
+  }
+
+  const accentColor = appearance.accent || '#38bdf8'
+  const hideBadge = appearance.hideBadge === true && isPro
+  const displayName = profileRow.displayName || profileRow.username
+  const initials = getInitials(profileRow.displayName, profileRow.username)
+  const contactLinks = (profileRow.contactLinks as Array<{ label: string; url: string }>) || []
+  const skills = profileRow.skills || []
+  const portfolioItems = profileRow.portfolioItems || []
+  const testimonials = profileRow.testimonials || []
+  const services = profileRow.services || []
+
+  const stats: Array<{ number: string; label: string }> = appearance.stats && appearance.stats.length > 0
+    ? appearance.stats
+    : [
+        { number: '5+', label: 'Years Experience' },
+        { number: '10+', label: 'Clients Managed' },
+        { number: '5+', label: 'Markets Covered' },
+        { number: '100+', label: 'Campaigns Launched' },
+      ]
+
+  const experiences: Array<{ title: string; company: string; period: string; description: string }> = appearance.experiences && appearance.experiences.length > 0
+    ? appearance.experiences
+    : [
+        {
+          title: 'Content Creator & Media Buyer',
+          company: 'Elite Marketing Agency',
+          period: 'Mar 2025 – Present | Remote',
+          description: 'Creating engaging content and managing media buying campaigns.',
+        },
+      ]
 
   return (
-    <main
-      dir="rtl"
-      style={{ background: bg, color: textColor, minHeight: '100vh' }}
-      className="font-sans"
-    >
-      <div className="mx-auto max-w-3xl px-6 py-12">
-        <header className="flex items-center gap-4 border-b pb-6" style={{ borderColor: mutedColor }}>
-          {profile.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={profile.avatarUrl} alt={profile.displayName || profile.username} className="h-20 w-20 rounded-full object-cover" />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full text-2xl font-bold text-white" style={{ background: accent }}>
-              {(profile.displayName || profile.username).charAt(0).toUpperCase()}
-            </div>
-          )}
-          <div>
-            <h1 className="text-2xl font-bold">{profile.displayName || profile.username}</h1>
-            <p className="text-sm" style={{ color: mutedColor }}>@{profile.username}</p>
-          </div>
-        </header>
+    <div dir="rtl" className="min-h-screen bg-[#111827] text-[#e5e7eb] font-sans antialiased">
+      {/* CDN Fonts & Icons */}
+      <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+      <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+      />
 
-        {profile.bio && <p className="mt-6 leading-relaxed">{profile.bio}</p>}
+      {/* Dynamic CSS Variables & Template Styles */}
+      <style>{`
+        :root {
+          --primary-color: #60a5fa;
+          --secondary-color: #93c5fd;
+          --accent-color: ${accentColor};
+          --dark-color: #111827;
+          --light-color: #1f2937;
+          --text-color: #e5e7eb;
+          --card-bg: #374151;
+          --nav-bg: rgba(17, 24, 39, 0.95);
+          --border-color: #4b5563;
+        }
 
-        {profile.skills.length > 0 && (
-          <div className="mt-6 flex flex-wrap gap-2">
-            {profile.skills.map((s) => (
-              <span key={s} className="rounded-full px-3 py-1 text-xs" style={{ background: `${accent}22`, color: accent }}>
-                {s}
-              </span>
-            ))}
-          </div>
-        )}
+        html {
+          scroll-behavior: smooth;
+          font-family: 'Cairo', 'Poppins', sans-serif;
+        }
 
-        {profile.contactLinks.length > 0 && (
-          <div className="mt-6 flex flex-wrap gap-3">
-            {profile.contactLinks.map((c, i) => (
-              <a key={i} href={c.url} target="_blank" rel="noreferrer" className="text-sm underline" style={{ color: accent }}>
-                {c.label}
+        body {
+          line-height: 1.6;
+          color: var(--text-color);
+          background-color: var(--dark-color);
+        }
+
+        .container {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 0 20px;
+        }
+
+        /* Navigation */
+        nav {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          background-color: var(--nav-bg);
+          padding: 1rem 0;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+          z-index: 1000;
+          backdrop-filter: blur(10px);
+        }
+
+        .nav-container {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .logo {
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: var(--accent-color);
+          text-decoration: none;
+        }
+
+        .nav-links {
+          display: flex;
+          gap: 2rem;
+          list-style: none;
+        }
+
+        .nav-links a {
+          text-decoration: none;
+          color: var(--text-color);
+          font-weight: 500;
+          transition: color 0.3s ease;
+          position: relative;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .nav-links a::after {
+          content: '';
+          position: absolute;
+          bottom: -5px;
+          left: 0;
+          width: 0;
+          height: 2px;
+          background-color: var(--primary-color);
+          transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover::after {
+          width: 100%;
+        }
+
+        .nav-links i {
+          font-size: 1.1rem;
+          color: var(--accent-color);
+        }
+
+        .nav-links a:hover i {
+          transform: translateY(-2px);
+          transition: transform 0.3s ease;
+        }
+
+        /* Header Section */
+        header {
+          background: linear-gradient(135deg, ${accentColor}, #60a5fa);
+          color: white;
+          padding: 120px 0 70px;
+          text-align: center;
+          clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
+        }
+
+        .profile-img-container {
+          position: relative;
+          display: inline-block;
+          margin-bottom: 20px;
+        }
+
+        .profile-img {
+          width: 200px;
+          height: 200px;
+          border-radius: 50%;
+          object-fit: cover;
+          object-position: center top;
+          margin-bottom: 20px;
+          border: 5px solid white;
+          box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+          transition: transform 0.3s ease;
+          filter: brightness(1.1) contrast(1.1);
+        }
+
+        .profile-img:hover {
+          transform: scale(1.05);
+        }
+
+        header h1 {
+          font-size: 3rem;
+          margin-bottom: 10px;
+          text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+          font-size: 1.4rem;
+          color: rgba(255, 255, 255, 0.9);
+          margin-bottom: 30px;
+        }
+
+        .cta-buttons {
+          display: flex;
+          gap: 20px;
+          justify-content: center;
+          margin-top: 30px;
+        }
+
+        .cta-btn {
+          padding: 12px 30px;
+          border-radius: 25px;
+          text-decoration: none;
+          font-weight: 500;
+          transition: all 0.3s ease;
+        }
+
+        .primary-btn {
+          background-color: var(--accent-color);
+          color: var(--dark-color);
+        }
+
+        .secondary-btn {
+          border: 2px solid white;
+          color: white;
+        }
+
+        .cta-btn:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .primary-btn:hover {
+          background-color: var(--secondary-color);
+        }
+
+        .secondary-btn:hover {
+          background-color: var(--accent-color);
+          border-color: var(--accent-color);
+        }
+
+        /* Section Rules */
+        .section {
+          padding: 90px 0;
+          background-color: var(--dark-color);
+        }
+
+        .section:nth-child(even) {
+          background-color: var(--light-color);
+        }
+
+        .section-header {
+          text-align: center;
+          margin-bottom: 50px;
+        }
+
+        .section h2 {
+          font-size: 2.5rem;
+          color: var(--text-color);
+          margin-bottom: 20px;
+          position: relative;
+          display: inline-block;
+        }
+
+        .section h2::after {
+          content: '';
+          position: absolute;
+          bottom: -10px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 50px;
+          height: 3px;
+          background-color: var(--accent-color);
+        }
+
+        /* About & Stats Section (Matches Screenshots 2 & 3) */
+        .about-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 40px;
+          align-items: center;
+        }
+
+        .stats-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 20px;
+        }
+
+        .stat-card {
+          background-color: var(--card-bg);
+          padding: 25px 20px;
+          border-radius: 15px;
+          text-align: center;
+          border: 1px solid var(--border-color);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+          transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+          transform: translateY(-5px);
+        }
+
+        .stat-number {
+          font-size: 2.5rem;
+          font-weight: 800;
+          color: var(--accent-color);
+          margin-bottom: 5px;
+        }
+
+        .stat-label {
+          font-size: 0.9rem;
+          color: var(--text-color);
+          font-weight: 500;
+        }
+
+        /* Experience Section (Matches Screenshot 5) */
+        .experience-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+          gap: 24px;
+        }
+
+        .experience-card {
+          background-color: var(--card-bg);
+          border-radius: 15px;
+          padding: 25px;
+          border: 1px solid var(--border-color);
+          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+          transition: transform 0.3s ease;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+
+        .experience-card:hover {
+          transform: translateY(-6px);
+        }
+
+        /* Skills Section */
+        .skills-container {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+          gap: 30px;
+        }
+
+        .skill-category {
+          background-color: var(--card-bg);
+          padding: 30px;
+          border-radius: 15px;
+          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+          border: 1px solid var(--border-color);
+        }
+
+        .skill-category h3 {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 25px;
+          color: var(--accent-color);
+        }
+
+        .skill-item {
+          margin-bottom: 15px;
+        }
+
+        .skill-info {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 5px;
+        }
+
+        .skill-bar {
+          height: 8px;
+          background-color: var(--border-color);
+          border-radius: 4px;
+          overflow: hidden;
+        }
+
+        .skill-progress {
+          height: 100%;
+          background: linear-gradient(90deg, var(--accent-color), var(--secondary-color));
+          border-radius: 4px;
+          transition: width 1s ease;
+        }
+
+        /* Projects / Portfolio Section */
+        .projects-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+          gap: 30px;
+          padding: 20px 0;
+        }
+
+        .project-card {
+          background-color: var(--card-bg);
+          border-radius: 15px;
+          overflow: hidden;
+          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+          transition: transform 0.3s ease;
+          border: 1px solid var(--border-color);
+        }
+
+        .project-card:hover {
+          transform: translateY(-10px);
+          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .project-image-container {
+          height: 200px;
+          overflow: hidden;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          background-color: #000;
+        }
+
+        .project-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.3s ease;
+        }
+
+        .project-card:hover .project-image {
+          transform: scale(1.05);
+        }
+
+        .project-content {
+          padding: 20px;
+        }
+
+        .project-title {
+          font-size: 1.4rem;
+          color: var(--text-color);
+          margin-bottom: 15px;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .project-title i {
+          color: var(--accent-color);
+        }
+
+        .project-description {
+          color: var(--text-color);
+          margin-bottom: 20px;
+          line-height: 1.6;
+        }
+
+        .project-tag {
+          background-color: var(--accent-color);
+          color: var(--dark-color);
+          padding: 6px 12px;
+          border-radius: 20px;
+          font-size: 0.85rem;
+          transition: all 0.3s ease;
+          display: inline-block;
+        }
+
+        /* Footer & Social Links */
+        footer {
+          background-color: var(--light-color);
+          color: white;
+          padding: 50px 0 20px;
+          border-top: 1px solid var(--border-color);
+        }
+
+        .social-links {
+          display: flex;
+          gap: 15px;
+          justify-content: center;
+          margin-bottom: 30px;
+        }
+
+        .social-link {
+          width: 44px;
+          height: 44px;
+          background-color: var(--card-bg);
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--text-color);
+          text-decoration: none;
+          transition: all 0.3s ease;
+          font-size: 1.2rem;
+        }
+
+        .social-link:hover {
+          background-color: var(--accent-color);
+          color: var(--dark-color);
+          transform: translateY(-3px);
+        }
+
+        .footer-bottom {
+          text-align: center;
+          padding-top: 20px;
+          border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 768px) {
+          .nav-links {
+            display: none;
+          }
+          header h1 {
+            font-size: 2rem;
+          }
+          .profile-img {
+            width: 150px;
+            height: 150px;
+          }
+          .about-grid {
+            grid-template-columns: 1fr;
+          }
+          .projects-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
+      {/* Navigation */}
+      <nav>
+        <div className="container nav-container">
+          <a href="#about" className="logo">
+            {initials}
+          </a>
+          <ul className="nav-links">
+            <li>
+              <a href="#about">
+                <i className="fas fa-user"></i>
+                نبذة
               </a>
-            ))}
+            </li>
+            {experiences.length > 0 && (
+              <li>
+                <a href="#experience">
+                  <i className="fas fa-briefcase"></i>
+                  الخبرة
+                </a>
+              </li>
+            )}
+            {skills.length > 0 && (
+              <li>
+                <a href="#skills">
+                  <i className="fas fa-code"></i>
+                  المهارات
+                </a>
+              </li>
+            )}
+            <li>
+              <a href="#projects">
+                <i className="fas fa-folder-open"></i>
+                الأعمال
+              </a>
+            </li>
+            {testimonials.length > 0 && (
+              <li>
+                <a href="#testimonials">
+                  <i className="fas fa-quote-left"></i>
+                  التوصيات
+                </a>
+              </li>
+            )}
+            {services.length > 0 && (
+              <li>
+                <a href="#services">
+                  <i className="fas fa-concierge-bell"></i>
+                  الخدمات
+                </a>
+              </li>
+            )}
+            <li>
+              <a href="#footer">
+                <i className="fas fa-envelope"></i>
+                التواصل
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      {/* Header / Hero */}
+      <header id="about">
+        <div className="container">
+          <div className="profile-img-container">
+            {profileRow.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profileRow.avatarUrl}
+                alt={displayName}
+                className="profile-img"
+              />
+            ) : (
+              <div
+                className="profile-img flex items-center justify-center text-5xl font-bold text-white mx-auto"
+                style={{ backgroundColor: accentColor }}
+              >
+                {initials}
+              </div>
+            )}
           </div>
-        )}
+          <h1>{displayName}</h1>
+          {profileRow.bio && <p>{profileRow.bio}</p>}
 
-        {profile.portfolioItems.length > 0 && (
-          <section className="mt-10">
-            <h2 className="mb-4 text-lg font-semibold">نماذج الأعمال</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {profile.portfolioItems.map((item) => (
-                <div key={item.id} className="overflow-hidden rounded-xl border" style={{ borderColor: mutedColor }}>
-                  {item.mediaUrls[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.mediaUrls[0]} alt={item.title} className="h-40 w-full object-cover" />
-                  ) : null}
-                  <div className="p-3">
-                    <p className="text-xs" style={{ color: mutedColor }}>{item.platform}</p>
-                    <h3 className="font-medium">{item.title}</h3>
-                    <p className="mt-1 text-sm" style={{ color: mutedColor }}>{item.caption}</p>
-                  </div>
+          <div className="cta-buttons">
+            <a href="#projects" className="cta-btn primary-btn">
+              شوف أعمالي
+            </a>
+            <a href="#footer" className="cta-btn secondary-btn">
+              تواصل معي
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {/* About Me & Stats Section (Matches Screenshots 2 & 3) */}
+      <section className="section">
+        <div className="container">
+          <div className="section-header">
+            <h2>About Me / أرقام وإنجازات</h2>
+          </div>
+          <div className="about-grid">
+            <div>
+              <p className="text-lg text-gray-200 leading-relaxed mb-4">
+                {profileRow.bio || 'متخصص في بناء وتسويق وتنمية العلامات التجارية عبر الاستراتيجيات الحديثة والتسويق الرقمي وإدارة الحملات الإعلانية بنجاح.'}
+              </p>
+            </div>
+            <div className="stats-grid">
+              {stats.map((st, idx) => (
+                <div key={idx} className="stat-card">
+                  <div className="stat-number">{st.number}</div>
+                  <div className="stat-label">{st.label}</div>
                 </div>
               ))}
             </div>
-          </section>
-        )}
+          </div>
+        </div>
+      </section>
 
-        {profile.testimonials.length > 0 && (
-          <section className="mt-10">
-            <h2 className="mb-4 text-lg font-semibold">التوصيات</h2>
-            <div className="space-y-3">
-              {profile.testimonials.map((t) => (
-                <div key={t.id} className="rounded-xl border p-4" style={{ borderColor: mutedColor }}>
-                  <p className="italic">"{t.body}"</p>
-                  <p className="mt-2 text-sm font-medium">{t.author}</p>
-                  {t.role && <p className="text-xs" style={{ color: mutedColor }}>{t.role}</p>}
-                </div>
-              ))}
+      {/* Professional Experience Section (Matches Screenshot 5) */}
+      {experiences.length > 0 && (
+        <section id="experience" className="section">
+          <div className="container">
+            <div className="section-header">
+              <h2>الخبرة المهنية (Professional Experience)</h2>
             </div>
-          </section>
-        )}
-
-        {profile.services.length > 0 && (
-          <section className="mt-10">
-            <h2 className="mb-4 text-lg font-semibold">الخدمات</h2>
-            <div className="space-y-3">
-              {profile.services.map((s) => (
-                <div key={s.id} className="flex items-center justify-between rounded-xl border p-4" style={{ borderColor: mutedColor }}>
+            <div className="experience-grid">
+              {experiences.map((exp, idx) => (
+                <div key={idx} className="experience-card">
                   <div>
-                    <h3 className="font-medium">{s.title}</h3>
-                    {s.description && <p className="text-sm" style={{ color: mutedColor }}>{s.description}</p>}
+                    <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                      <i className="fas fa-briefcase text-xs" style={{ color: accentColor }}></i>
+                      {exp.title}
+                    </h3>
+                    <p className="text-sm font-semibold mb-2" style={{ color: accentColor }}>
+                      {exp.company}
+                    </p>
+                    <p className="text-xs text-gray-400 mb-3">{exp.period}</p>
+                    {exp.description && (
+                      <p className="text-sm text-gray-300 leading-relaxed">{exp.description}</p>
+                    )}
                   </div>
-                  {s.price && <span className="font-semibold" style={{ color: accent }}>{s.price}</span>}
                 </div>
               ))}
             </div>
-          </section>
-        )}
+          </div>
+        </section>
+      )}
 
-        <footer className="mt-12 text-center text-xs" style={{ color: mutedColor }}>
-          {profile.appearance?.hideBadge ? null : (
-            <a href={getSiteUrl()} className="underline" style={{ color: accent }}>صُنع بـ PortfolioHub</a>
+      {/* Skills Section */}
+      {skills.length > 0 && (
+        <section id="skills" className="section">
+          <div className="container">
+            <div className="section-header">
+              <h2>المهارات والتخصصات</h2>
+            </div>
+            <div className="skills-container">
+              <div className="skill-category" style={{ gridColumn: '1 / -1' }}>
+                <h3>
+                  <i className="fas fa-bullhorn"></i>
+                  المهارات والخبرات الأساسية
+                </h3>
+                {skills.map((skill: string, index: number) => (
+                  <div key={index} className="skill-item">
+                    <div className="skill-info">
+                      <span>{skill}</span>
+                      <span>—</span>
+                    </div>
+                    <div className="skill-bar">
+                      <div className="skill-progress" style={{ width: '100%' }}></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Portfolio / Projects Section */}
+      <section id="projects" className="section">
+        <div className="container">
+          <div className="section-header">
+            <h2>معرض الأعمال</h2>
+          </div>
+
+          {portfolioItems.length === 0 ? (
+            <div className="py-12 text-center text-lg text-gray-400">
+              لا توجد نماذج أعمال بعد
+            </div>
+          ) : (
+            <div className="projects-grid">
+              {portfolioItems.map((item: any) => {
+                const content = item.content
+                const mediaUrl = content?.mediaUrls?.[0]
+                const platformIcon = getPlatformIconClass(content?.platform)
+
+                return (
+                  <div key={item.id} className="project-card">
+                    <div className="project-image-container">
+                      {mediaUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={mediaUrl}
+                          alt={content?.title || 'عمل'}
+                          className="project-image"
+                        />
+                      ) : (
+                        <div
+                          className="flex h-full w-full items-center justify-center text-4xl text-white/80"
+                          style={{ backgroundColor: accentColor }}
+                        >
+                          <i className={platformIcon}></i>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="project-content">
+                      <h3 className="project-title">
+                        <i className={platformIcon}></i>
+                        {content?.title}
+                      </h3>
+
+                      {content?.caption && (
+                        <p className="project-description text-sm line-clamp-2">
+                          {content.caption}
+                        </p>
+                      )}
+
+                      {content?.platform && (
+                        <span className="project-tag">
+                          {content.platform}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           )}
-        </footer>
-      </div>
-    </main>
+        </div>
+      </section>
+
+      {/* Testimonials Section */}
+      {testimonials.length > 0 && (
+        <section id="testimonials" className="section">
+          <div className="container">
+            <div className="section-header">
+              <h2>آراء العملاء والتوصيات</h2>
+            </div>
+            <div className="projects-grid">
+              {testimonials.map((t: any) => (
+                <div key={t.id} className="project-card p-6">
+                  <i
+                    className="fas fa-quote-left mb-4 text-2xl"
+                    style={{ color: accentColor }}
+                  ></i>
+                  <p className="mb-4 text-sm text-gray-200 leading-relaxed italic">
+                    "{t.body}"
+                  </p>
+                  <div>
+                    <h4 className="font-bold text-gray-100">{t.author}</h4>
+                    {t.role && (
+                      <p className="text-xs text-gray-400">{t.role}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Services Section */}
+      {services.length > 0 && (
+        <section id="services" className="section">
+          <div className="container">
+            <div className="section-header">
+              <h2>الخدمات المُقدمة</h2>
+            </div>
+            <div className="projects-grid">
+              {services.map((s: any) => (
+                <div key={s.id} className="project-card p-6 flex flex-col justify-between">
+                  <div>
+                    <h3 className="mb-3 text-xl font-bold" style={{ color: accentColor }}>
+                      {s.title}
+                    </h3>
+                    {s.description && (
+                      <p className="mb-6 text-sm text-gray-300 leading-relaxed">
+                        {s.description}
+                      </p>
+                    )}
+                  </div>
+
+                  {s.price && (
+                    <div>
+                      <span className="project-tag font-bold">
+                        {s.price}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Footer / Contact */}
+      <footer id="footer">
+        <div className="container">
+          <div className="section-header" style={{ marginBottom: '40px' }}>
+            <h2>تواصل معي</h2>
+          </div>
+
+          {contactLinks.length > 0 && (
+            <div className="social-links">
+              {contactLinks.map((link: { label: string; url: string }, idx: number) => {
+                const iconClass = getContactIconClass(link.label)
+                return (
+                  <a
+                    key={idx}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={link.label}
+                    className="social-link"
+                  >
+                    <i className={iconClass}></i>
+                  </a>
+                )
+              })}
+            </div>
+          )}
+
+          <div className="footer-bottom">
+            <p className="mb-2">
+              © {new Date().getFullYear()} {displayName}. All Rights Reserved.
+            </p>
+
+            {!hideBadge && (
+              <a
+                href="/"
+                className="text-xs transition-colors hover:underline"
+                style={{ color: 'var(--border-color)' }}
+              >
+                Made with PortfolioHub
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      {/* Script for Smooth Scroll */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+              anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                  target.scrollIntoView({ behavior: 'smooth' });
+                }
+              });
+            });
+          `,
+        }}
+      />
+    </div>
   )
 }

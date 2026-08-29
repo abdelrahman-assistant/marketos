@@ -2,13 +2,25 @@ import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import type { User } from '@prisma/client'
 
-export const FREE_PORTFOLIO_ITEM_LIMIT = 6
-export const FREE_CONTACT_LINK_LIMIT = 3
+export const FREE_PORTFOLIO_ITEM_LIMIT = 999
+export const FREE_CONTACT_LINK_LIMIT = 99
 export const PRO_PLAN_NAME = 'pro'
 
 export interface ContactLink {
   label: string
   url: string
+}
+
+export interface StatItem {
+  number: string
+  label: string
+}
+
+export interface ExperienceItem {
+  title: string
+  company: string
+  period: string
+  description: string
 }
 
 export interface Appearance {
@@ -17,6 +29,8 @@ export interface Appearance {
   font?: 'inter' | 'playfair' | 'mono' | 'satoshi'
   layout?: 'stack' | 'grid' | 'sidebar'
   hideBadge?: boolean
+  stats?: StatItem[]
+  experiences?: ExperienceItem[]
 }
 
 export interface PortfolioItemView {
@@ -205,7 +219,7 @@ export async function listWorkspaceContent(workspaceId: string) {
   return rows
 }
 
-export async function upsertProfileData(userId: string, input: ProfileInput, isPro: boolean): Promise<ProfileView> {
+export async function upsertProfileData(userId: string, input: ProfileInput, _isPro: boolean): Promise<ProfileView> {
   const data: any = {}
   if (typeof input.displayName === 'string') data.displayName = input.displayName
   if (typeof input.bio === 'string') data.bio = input.bio.slice(0, 2000)
@@ -213,8 +227,7 @@ export async function upsertProfileData(userId: string, input: ProfileInput, isP
   if (Array.isArray(input.skills)) data.skills = input.skills.map((s) => String(s)).slice(0, 50)
 
   if (Array.isArray(input.contactLinks)) {
-    const limit = isPro ? input.contactLinks.length : Math.min(input.contactLinks.length, FREE_CONTACT_LINK_LIMIT)
-    data.contactLinks = input.contactLinks.slice(0, limit)
+    data.contactLinks = input.contactLinks
   }
 
   if (typeof input.username === 'string') {
@@ -225,33 +238,26 @@ export async function upsertProfileData(userId: string, input: ProfileInput, isP
     }
   }
 
-  // Pro-only fields: silently ignored for Free users.
-  if (isPro) {
-    if (input.appearance !== undefined) data.appearance = input.appearance ? input.appearance : Prisma.JsonNull
-    if (Array.isArray(input.portfolioItemIds)) {
-      data.portfolioItems = {
-        deleteMany: { profileId: { equals: userId } },
-        create: input.portfolioItemIds.slice(0, 999).map((contentId, i) => ({ contentId, sortOrder: i })),
-      }
-    }
-    if (Array.isArray(input.testimonials)) {
-      data.testimonials = {
-        deleteMany: { profileId: { equals: userId } },
-        create: input.testimonials.map((t, i) => ({ author: t.author, role: t.role ?? null, body: t.body, sortOrder: i })),
-      }
-    }
-    if (Array.isArray(input.services)) {
-      data.services = {
-        deleteMany: { profileId: { equals: userId } },
-        create: input.services.map((s, i) => ({ title: s.title, description: s.description ?? null, price: s.price ?? null, sortOrder: i })),
-      }
-    }
-  } else if (Array.isArray(input.portfolioItemIds)) {
-    // Free users: enforce 6-item cap on portfolio items.
-    const limited = input.portfolioItemIds.slice(0, FREE_PORTFOLIO_ITEM_LIMIT)
+  if (input.appearance !== undefined) data.appearance = input.appearance ? input.appearance : Prisma.JsonNull
+
+  if (Array.isArray(input.portfolioItemIds)) {
     data.portfolioItems = {
       deleteMany: { profileId: { equals: userId } },
-      create: limited.map((contentId, i) => ({ contentId, sortOrder: i })),
+      create: input.portfolioItemIds.map((contentId, i) => ({ contentId, sortOrder: i })),
+    }
+  }
+
+  if (Array.isArray(input.testimonials)) {
+    data.testimonials = {
+      deleteMany: { profileId: { equals: userId } },
+      create: input.testimonials.map((t, i) => ({ author: t.author, role: t.role ?? null, body: t.body, sortOrder: i })),
+    }
+  }
+
+  if (Array.isArray(input.services)) {
+    data.services = {
+      deleteMany: { profileId: { equals: userId } },
+      create: input.services.map((s, i) => ({ title: s.title, description: s.description ?? null, price: s.price ?? null, sortOrder: i })),
     }
   }
 
