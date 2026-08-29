@@ -50,7 +50,7 @@ export function ConfirmDialog({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/30" onClick={onClose} aria-hidden />
+      <div className="fixed inset-0 z-50 bg-black" onClick={onClose} aria-hidden />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
           className="w-full max-w-sm bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)]"

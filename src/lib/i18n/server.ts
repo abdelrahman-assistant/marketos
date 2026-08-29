@@ -8,9 +8,9 @@ const COOKIE_KEY = 'portfoliohub-lang'
 export async function getServerLang(): Promise<Lang> {
   try {
     const store = await cookies()
-    return store.get(COOKIE_KEY)?.value === 'ar' ? 'ar' : 'en'
+    return store.get(COOKIE_KEY)?.value === 'en' ? 'en' : 'ar'
   } catch {
-    return 'en'
+    return 'ar'
   }
 }
 

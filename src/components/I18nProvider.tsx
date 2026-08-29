@@ -6,7 +6,7 @@ import { lookupPhrase } from '@/lib/i18n/phrases'
 
 const STORAGE_KEY = 'portfoliohub-lang'
 
-let currentLang: Lang = 'en'
+let currentLang: Lang = 'ar'
 const listeners = new Set<() => void>()
 
 function subscribe(callback: () => void) {
@@ -19,7 +19,7 @@ function getSnapshot(): Lang {
 }
 
 function getServerSnapshot(): Lang {
-  return 'en'
+  return 'ar'
 }
 
 function applyDocumentLang(lang: Lang) {
@@ -61,8 +61,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     } catch {
       stored = null
     }
-    if (stored === 'ar' || stored === 'en') {
-      setExternalLang(stored)
+    if (stored === 'en') {
+      setExternalLang('en')
+    } else if (stored !== 'ar') {
+      setExternalLang('ar')
     }
   }, [])
 

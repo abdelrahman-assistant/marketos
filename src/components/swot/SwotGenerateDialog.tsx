@@ -49,7 +49,7 @@ export function SwotGenerateDialog({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/30" onClick={onClose} aria-hidden />
+      <div className="fixed inset-0 z-50 bg-black" onClick={onClose} aria-hidden />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
           className="w-full max-w-md rounded-[var(--radius-lg)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"

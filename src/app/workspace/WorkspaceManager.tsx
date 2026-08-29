@@ -521,7 +521,7 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
     .toUpperCase()
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/workspace" className="flex items-center gap-2.5" aria-label="PortfolioHub">
           <img
@@ -1094,7 +1094,7 @@ export function WorkspaceManager({
 
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black"
           onClick={() => setCreateOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -1140,7 +1140,7 @@ export function WorkspaceManager({
 
       {editing && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label={t('Edit workspace')}
@@ -1325,7 +1325,7 @@ export function WorkspaceManager({
 
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black"
           onClick={() => {
             setDeleteTarget(null)
             setDeleteConfirm('')

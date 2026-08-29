@@ -160,7 +160,7 @@ function ControlSection({
 }
 
 export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const calendarRef = useRef<FullCalendar>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const [events, setEvents] = useState<CalendarEvent[]>([])
@@ -886,7 +886,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 scrollTime="08:00:00"
                 fixedWeekCount
                 firstDay={0}
-                locale="en"
+                locale={lang === 'ar' ? 'ar' : 'en'}
                 dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
                       noEventsText={t('Nothing planned')}
               />
@@ -894,7 +894,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               {view === 'week' && showEarlierHint && (
                 <button
                   onClick={scrollEarlier}
-                  className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-3 py-1 text-[11px] font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-md)] backdrop-blur-sm transition-colors hover:text-[var(--color-primary)]"
+                  className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-[11px] font-medium text-[var(--color-text-secondary)] shadow-[var(--shadow-md)] transition-colors hover:text-[var(--color-primary)]"
                 >
                   <ArrowUp className="h-3 w-3" />
                   {t('Earlier')}

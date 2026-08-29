@@ -266,7 +266,7 @@ export function QuickCreatePopover({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden />
+      <div className="absolute inset-0 bg-black" aria-hidden />
       <div
         role="dialog"
         aria-modal="true"

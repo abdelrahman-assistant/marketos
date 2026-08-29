@@ -115,7 +115,7 @@ export function CalendarPostDrawer({
 
   return (
     <div className="fixed inset-0 z-50" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden />
+      <div className="absolute inset-0 bg-black" aria-hidden />
       <div
         onClick={(e) => e.stopPropagation()}
         className="absolute inset-y-0 right-0 w-full max-w-md bg-[var(--color-surface)] shadow-[var(--shadow-xl)] overflow-y-auto animate-in slide-in-from-right-10 duration-300"

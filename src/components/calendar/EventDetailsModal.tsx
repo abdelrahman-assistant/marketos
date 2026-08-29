@@ -111,7 +111,7 @@ export function EventDetailsModal({ event, workspaceId, onClose, onMove }: Event
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-md transition-opacity" aria-hidden />
+      <div className="absolute inset-0 bg-black transition-opacity" aria-hidden />
       <div
         role="dialog"
         aria-modal="true"

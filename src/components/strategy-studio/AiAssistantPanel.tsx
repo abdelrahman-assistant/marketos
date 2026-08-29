@@ -74,7 +74,7 @@ export function AiAssistantPanel({ text, meta, onClose, onInsert }: AiAssistantP
   }
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]/95 shadow-[var(--shadow-xl)] backdrop-blur">
+    <div className="flex h-full flex-col rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xl)]">
       <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-4 py-3">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text-primary)]">
           <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />

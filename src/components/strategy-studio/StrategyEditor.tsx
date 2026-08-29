@@ -445,7 +445,7 @@ export function StrategyEditor({
   return (
     <div className="strategy-editor">
       {!readOnly && (
-        <div className="sticky top-0 z-20 -mx-2 mb-6 flex flex-wrap items-center gap-0.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-2 py-1.5 shadow-[var(--shadow-sm)] backdrop-blur">
+        <div className="sticky top-0 z-20 -mx-2 mb-6 flex flex-wrap items-center gap-0.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 shadow-[var(--shadow-sm)]">
           <ToolbarButton label={t('Undo (Ctrl+Z)')} active={false} onClick={() => editor.chain().focus().undo().run()}>
             <Undo2 className="h-4 w-4" />
           </ToolbarButton>

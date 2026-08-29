@@ -478,7 +478,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
 
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setCreateOpen(false)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden />
+          <div className="absolute inset-0 bg-black" aria-hidden />
           <div
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-2xl rounded-[var(--radius-lg)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]"

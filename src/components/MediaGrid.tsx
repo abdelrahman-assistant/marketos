@@ -162,7 +162,7 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
               <button
                 onClick={(e) => { e.stopPropagation(); handleDelete(media.id) }}
                 disabled={isDeleting}
-                className="absolute top-2 left-2 h-6 w-6 rounded-full bg-black/40 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--color-danger)] cursor-pointer"
+                className="absolute top-2 left-2 h-6 w-6 rounded-full bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--color-danger)] cursor-pointer"
                 title={t('Delete media')}
               >
                 {isDeleting ? (

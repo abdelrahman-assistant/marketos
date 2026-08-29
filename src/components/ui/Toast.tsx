@@ -75,7 +75,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={t.id}
-              className={`flex items-start gap-3 rounded-[var(--radius-md)] border p-4 shadow-[var(--shadow-md)] ${bgMap[t.type]} backdrop-blur-sm`}
+              className={`flex items-start gap-3 rounded-[var(--radius-md)] border p-4 shadow-[var(--shadow-md)] ${bgMap[t.type]}`}
             >
               <Icon className={`h-5 w-5 mt-0.5 shrink-0 ${colorMap[t.type]}`} />
               <div className="flex-1 min-w-0">

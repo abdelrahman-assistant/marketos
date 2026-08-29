@@ -511,7 +511,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
   return (
     <div className="flex h-[calc(100vh-7rem)] flex-col -mx-4 sm:-mx-6 lg:-mx-8">
-      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/80 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-8">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 sm:px-6 lg:px-8">
         <button
           onClick={() => router.push(wsPath(workspaceId, 'strategy'))}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer transition-colors"
@@ -659,7 +659,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
       <div className="flex flex-1 overflow-hidden">
         <main className="relative flex-1 overflow-y-auto scrollbar-thin">
           {versionView && (
-            <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 px-4 py-2.5 backdrop-blur sm:px-6">
+            <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[var(--color-primary)]/30 bg-[var(--color-surface)] px-4 py-2.5 sm:px-6">
               <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-primary)]">
                 <Eye className="h-4 w-4" />
                 {t('You are viewing version')} {versionView.version} — {formatRelativeTime(versionView.created_at)}
@@ -769,7 +769,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
       {mobileSidebar && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileSidebar(false)} />
+          <div className="absolute inset-0 bg-black" onClick={() => setMobileSidebar(false)} />
           <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl border-t border-[var(--color-border)] bg-[var(--color-surface)] p-5 pb-8 scrollbar-thin">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--color-border)]" />
             {sidebar}
@@ -779,7 +779,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
       {compare && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setCompare(null)} />
+          <div className="absolute inset-0 bg-black" onClick={() => setCompare(null)} />
           <div className="relative flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xl)]">
             <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-5 py-3.5">
               <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Compare versions')}</p>
@@ -803,7 +803,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
       {shareUrl !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShareUrl(null)} />
+          <div className="absolute inset-0 bg-black" onClick={() => setShareUrl(null)} />
           <div className="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]">
             <div className="mb-4 flex items-center justify-between">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
@@ -859,7 +859,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
       {templateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setTemplateModal(false)} />
+          <div className="absolute inset-0 bg-black" onClick={() => setTemplateModal(false)} />
           <div className="relative w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]">
             <div className="mb-4 flex items-center justify-between">
               <p className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">

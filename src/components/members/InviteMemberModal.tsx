@@ -76,7 +76,7 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
   }, [inviteUrl])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black" onClick={onClose}>
       <div
         className="w-full max-w-md mx-4 rounded-[var(--radius-lg)] bg-[var(--color-surface)] border border-[var(--color-border)] p-6"
         onClick={(e) => e.stopPropagation()}

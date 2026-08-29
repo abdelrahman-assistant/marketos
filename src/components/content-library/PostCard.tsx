@@ -113,7 +113,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
               e.stopPropagation()
               setMenuOpen((v) => !v)
             }}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-black text-white opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
             aria-label={t('Post actions')}
           >
             <MoreHorizontal className="h-4 w-4" />

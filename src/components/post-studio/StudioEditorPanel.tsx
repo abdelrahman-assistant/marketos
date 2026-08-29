@@ -243,19 +243,19 @@ export function StudioEditorPanel({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={url} alt="" className="h-full w-full object-cover" />
                   )}
-                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black px-1.5 py-0.5 text-[10px] font-medium text-white">
                     {index + 1}
                   </span>
                   {!disabled && (
                     <>
                       <button
                         onClick={() => onRemoveMedia(url)}
-                        className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer hover:bg-black/80"
+                        className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black text-white opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer hover:bg-black"
                         aria-label={`Remove image ${index + 1}`}
                       >
                         <X className="h-3 w-3" />
                       </button>
-                      <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/40 text-white/80 opacity-0 transition-opacity group-hover:opacity-100">
+                      <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black text-white/80 opacity-0 transition-opacity group-hover:opacity-100">
                         <GripVertical className="h-3 w-3" />
                       </span>
                     </>

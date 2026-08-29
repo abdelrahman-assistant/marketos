@@ -116,7 +116,7 @@ export function ShareStrategyClient({
 
   return (
     <div className="min-h-screen pb-24">
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {workspace.logo_url ? (
@@ -284,7 +284,7 @@ export function ShareStrategyClient({
         {tab === 'document' && (
           <div className="flex gap-6">
             {headings.length > 0 && (
-              <nav className="sticky top-24 hidden w-56 shrink-0 self-start rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]/80 p-4 backdrop-blur lg:block">
+              <nav className="sticky top-24 hidden w-56 shrink-0 self-start rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 lg:block">
                 <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Document contents')}</p>
                 <div className="space-y-1">
                   {headings.map((h, i) => (
@@ -375,7 +375,7 @@ export function ShareStrategyClient({
         )}
       </main>
 
-      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)]/85 backdrop-blur">
+      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text-primary)]">

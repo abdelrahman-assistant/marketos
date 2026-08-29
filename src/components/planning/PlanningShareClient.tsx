@@ -204,7 +204,7 @@ export function PlanningShareClient({
   return (
     <div className="min-h-screen pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {workspace.logo_url ? (
@@ -375,7 +375,7 @@ export function PlanningShareClient({
       {sidebarItem && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black"
             onClick={() => setSidebarItem(null)}
           />
           <aside className="fixed right-0 top-0 z-50 h-full w-80 bg-[var(--color-surface)] border-l border-[var(--color-border)] shadow-[var(--shadow-xl)] transform translate-x-0 transition-transform">
@@ -430,7 +430,7 @@ export function PlanningShareClient({
       )}
 
       {/* Footer CTA */}
-      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)]/85 backdrop-blur">
+      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text-primary)]">

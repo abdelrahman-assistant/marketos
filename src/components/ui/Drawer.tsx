@@ -38,7 +38,7 @@ export function Drawer({ open, onClose, title, children, wide }: DrawerProps) {
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-black/30 transition-opacity"
+        className="fixed inset-0 z-50 bg-black transition-opacity"
         onClick={onClose}
         aria-hidden
       />

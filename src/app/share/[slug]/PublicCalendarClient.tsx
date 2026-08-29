@@ -61,7 +61,7 @@ export function PublicCalendarClient({
   brandLogoUrl,
   registerUrl,
 }: PublicCalendarClientProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useMounted()
   const platformName = usePlatformName()
@@ -144,7 +144,7 @@ export function PublicCalendarClient({
 
   return (
     <div className="min-h-screen pb-36">
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex h-16 items-center justify-between gap-3">
             <Link href={registerUrl} className="flex items-center gap-2.5 min-w-0">
@@ -375,7 +375,7 @@ export function PublicCalendarClient({
                 scrollTime="08:00:00"
                 fixedWeekCount={false}
                 firstDay={0}
-                locale="en"
+                locale={lang === 'ar' ? 'ar' : 'en'}
                 dayHeaderFormat={{ weekday: 'short' }}
                 noEventsText={t('Nothing scheduled')}
               />
@@ -384,7 +384,7 @@ export function PublicCalendarClient({
         </div>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-center sm:text-left">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary)]/70 text-white">

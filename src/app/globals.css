@@ -138,13 +138,7 @@ body {
   }
   
   .glass-card {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-  
-  .dark .glass-card {
-    background: rgba(13, 27, 62, 0.7);
+    background: var(--color-surface);
   }
 }
 

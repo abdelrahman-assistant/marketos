@@ -29,7 +29,7 @@ export function UpgradeOverlay({
           <X className="h-4 w-4" />
         </button>
       )}
-      <div className="absolute inset-0 bg-[var(--color-surface)]/80 backdrop-blur-[2px] rounded-[var(--radius-md)] z-10 flex flex-col items-center justify-center p-6">
+      <div className="absolute inset-0 bg-[var(--color-surface)] rounded-[var(--radius-md)] z-10 flex flex-col items-center justify-center p-6">
         <div className="rounded-full bg-[var(--color-primary)]/10 p-3 mb-3">
           <Zap className="h-6 w-6 text-[var(--color-primary)]" />
         </div>

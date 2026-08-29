@@ -178,7 +178,7 @@ export function Sidebar({ workspaceName = 'PortfolioHub', role, isAdmin = false 
 
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-30 bg-black lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}

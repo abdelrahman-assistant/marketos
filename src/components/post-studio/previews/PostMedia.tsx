@@ -37,19 +37,19 @@ export function PostMedia({ urls, aspect }: PostMediaProps) {
 
         {isCarousel && (
           <>
-            <span className="absolute left-2 top-2 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
+            <span className="absolute left-2 top-2 rounded-full bg-black px-1.5 py-0.5 text-[10px] font-medium text-white">
               {index + 1}/{urls.length}
             </span>
             <button
               onClick={() => go(index - 1)}
-              className="absolute left-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white cursor-pointer hover:bg-black/70 transition-colors"
+              className="absolute left-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black text-white cursor-pointer hover:bg-black transition-colors"
               aria-label={t('Previous image')}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               onClick={() => go(index + 1)}
-              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white cursor-pointer hover:bg-black/70 transition-colors"
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-black text-white cursor-pointer hover:bg-black transition-colors"
               aria-label={t('Next image')}
             >
               <ChevronRight className="h-4 w-4" />
