@@ -59,7 +59,7 @@ export function ExperienceStep({
       {experience.map((exp) => (
         <SectionCard key={exp.id}>
           <div className="flex items-start justify-between gap-2">
-            <div className="grid flex-1 gap-3 sm:grid-cols-2">
+            <div className="grid flex-1 gap-3 grid-cols-1">
               <Input label="المسمى الوظيفي" value={exp.jobTitle} onChange={(e) => update(exp.id, { jobTitle: e.target.value })} placeholder="مثال: Content Strategist" />
               <Input label="الشركة" value={exp.company} onChange={(e) => update(exp.id, { company: e.target.value })} placeholder="مثال: ABC Agency" />
               <Input label="الموقع" value={exp.location} onChange={(e) => update(exp.id, { location: e.target.value })} placeholder="مثال: القاهرة، مصر" />

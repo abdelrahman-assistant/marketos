@@ -33,7 +33,7 @@ export function HeroStep({
   return (
     <div className="space-y-4">
       <SectionCard title="الهيرو (الصفحة الرئيسية)">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 grid-cols-1">
           <Input
             label="الاسم الكامل"
             value={state.displayName}
@@ -85,7 +85,7 @@ export function HeroStep({
       </SectionCard>
 
       <SectionCard title="روابط التواصل الاجتماعي">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 grid-cols-1">
           {SOCIAL_FIELDS.map((field) => (
             <Input
               key={field.key}

@@ -135,7 +135,26 @@ export async function PATCH(request: Request) {
     }
 
     if (body.appearance !== undefined) {
-      data.appearance = body.appearance ? body.appearance : Prisma.JsonNull
+      const appearance = (body.appearance ? body.appearance : null) as unknown as Record<string, unknown> | null
+
+      if (appearance && Array.isArray(appearance.sections)) {
+        const VALID_KEYS = ['hero', 'about', 'projects', 'skills', 'experience', 'education', 'contact']
+        const REQUIRED_KEYS = ['hero', 'contact']
+
+        appearance.sections = appearance.sections
+          .filter(
+            (s): s is { key: string; visible: unknown } =>
+              !!s &&
+              typeof s === 'object' &&
+              VALID_KEYS.includes((s as { key: string }).key),
+          )
+          .map((s) => ({
+            key: s.key,
+            visible: REQUIRED_KEYS.includes(s.key) ? true : Boolean((s as { visible?: unknown }).visible),
+          }))
+      }
+
+      data.appearance = appearance ? appearance : Prisma.JsonNull
     }
 
     const profile = await prisma.userProfile.upsert({

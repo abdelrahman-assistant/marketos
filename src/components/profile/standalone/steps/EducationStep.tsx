@@ -59,7 +59,7 @@ export function EducationStep({
       {education.map((edu) => (
         <SectionCard key={edu.id}>
           <div className="flex items-start justify-between gap-2">
-            <div className="grid flex-1 gap-3 sm:grid-cols-2">
+            <div className="grid flex-1 gap-3 grid-cols-1">
               <Input label="الدرجة العلمية" value={edu.degree} onChange={(e) => update(edu.id, { degree: e.target.value })} placeholder="بكالوريوس" />
               <Input label="المؤسسة" value={edu.institution} onChange={(e) => update(edu.id, { institution: e.target.value })} placeholder="جامعة القاهرة" />
               <Input label="التخصص" value={edu.fieldOfStudy} onChange={(e) => update(edu.id, { fieldOfStudy: e.target.value })} placeholder="إدارة الأعمال" />

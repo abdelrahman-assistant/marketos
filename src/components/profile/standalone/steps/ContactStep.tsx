@@ -83,7 +83,7 @@ export function ContactStep({
         {links.map((c, idx) => (
           <SectionCard key={`${idx}-${c.label}`}>
             <div className="flex items-end gap-2">
-              <div className="grid flex-1 gap-3 sm:grid-cols-2">
+              <div className="grid flex-1 gap-3 grid-cols-1">
                 <Input
                   label="الاسم"
                   value={c.label}
