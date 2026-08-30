@@ -124,6 +124,7 @@ model Workspace {
 
   members           WorkspaceMember[]
   content           Content[]
+  contentItems      ContentItem[]
   strategies        Strategy[]
   planningDocuments PlanningDocument[]
   calendarEvents    CalendarEvent[]
@@ -365,6 +366,28 @@ model StrategyVersion {
   @@unique([strategyId, version])
   @@index([strategyId])
   @@map("strategy_versions")
+}
+
+// ============================================================
+// CONTENT LIBRARY
+// ============================================================
+
+model ContentItem {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  title       String
+  type        String
+  description String?
+  status      String    @default("draft")
+  createdById String?   @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([workspaceId, deletedAt])
+  @@index([workspaceId, type])
+  @@map("content_items")
 }
 
 // ============================================================
@@ -807,12 +830,17 @@ model UserProfile {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   username    String   @unique
   displayName String?  @map("display_name")
-  bio         String?
-  avatarUrl   String?  @map("avatar_url")
-  skills      String[] @default([])
-  contactLinks Json?   @map("contact_links")
-  appearance  Json?
-  createdAt   DateTime @default(now()) @map("created_at")
+  bio               String?
+  avatarUrl         String?  @map("avatar_url")
+  professionalTitle String?  @map("professional_title")
+  location          String?  @map("location")
+  skills            String[] @default([])
+  experience        Json?
+  education          Json?
+  projects          Json?    @map("projects")
+  contactLinks      Json?    @map("contact_links")
+  appearance        Json?
+  createdAt         DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   portfolioItems PortfolioItem[]

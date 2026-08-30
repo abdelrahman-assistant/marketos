@@ -1,6 +1,10 @@
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
+import { statFaClass } from '@/lib/statIcons'
+import { normalizeContactUrl } from '@/lib/contact'
+import { ProjectCard } from '@/components/profile/ProjectCard'
+import type { ProjectItem } from '@/lib/portfolio'
 import { PasswordGate } from './PasswordGate'
 
 export const dynamic = 'force-dynamic'
@@ -71,6 +75,7 @@ export default async function PublicProfilePage({
               caption: true,
               mediaUrls: true,
               platform: true,
+              deletedAt: true,
             },
           },
         },
@@ -110,30 +115,76 @@ export default async function PublicProfilePage({
   const displayName = profileRow.displayName || profileRow.username
   const initials = getInitials(profileRow.displayName, profileRow.username)
   const contactLinks = (profileRow.contactLinks as Array<{ label: string; url: string }>) || []
+  const safeContacts = contactLinks
+    .map((c) => ({ ...c, url: normalizeContactUrl(c) }))
+    .filter((c) => c.url)
+  const hasContact = safeContacts.length > 0
+  const contactEmail = (safeContacts.find((c) => (c.label || '').toLowerCase().includes('email'))?.url || '')
+    .replace(/^mailto:/i, '')
+    .trim()
   const skills = profileRow.skills || []
-  const portfolioItems = profileRow.portfolioItems || []
+  // Render only references whose content still exists and is not soft-deleted.
+  const portfolioItems = (profileRow.portfolioItems || []).filter(
+    (item: any) => item.content && item.content.deletedAt == null,
+  )
+
+  const realProjects: ProjectItem[] = ((profileRow.projects as Array<Record<string, unknown>>) || [])
+    .filter((p) => p && typeof p === 'object')
+    .map((p) => ({
+      id: String(p.id ?? ''),
+      title: String(p.title ?? ''),
+      imageUrl: p.imageUrl ? String(p.imageUrl) : null,
+      description: String(p.description ?? ''),
+      projectLink: String(p.projectLink ?? ''),
+      tags: Array.isArray(p.tags) ? (p.tags as unknown[]).map((t) => String(t)) : [],
+    }))
   const testimonials = profileRow.testimonials || []
   const services = profileRow.services || []
 
-  const stats: Array<{ number: string; label: string }> = appearance.stats && appearance.stats.length > 0
-    ? appearance.stats
-    : [
-        { number: '5+', label: 'Years Experience' },
-        { number: '10+', label: 'Clients Managed' },
-        { number: '5+', label: 'Markets Covered' },
-        { number: '100+', label: 'Campaigns Launched' },
-      ]
+  const professionalTitle = profileRow.professionalTitle || null
+  const location = profileRow.location || null
+  const realExperience = (profileRow.experience as Array<{
+    id?: string
+    jobTitle?: string
+    company?: string
+    location?: string
+    startDate?: string
+    endDate?: string
+    current?: boolean
+    description?: string
+  }>) || []
+  const realEducation = (profileRow.education as Array<{
+    id?: string
+    degree?: string
+    institution?: string
+    fieldOfStudy?: string
+    location?: string
+    startDate?: string
+    endDate?: string
+    current?: boolean
+    description?: string
+  }>) || []
 
-  const experiences: Array<{ title: string; company: string; period: string; description: string }> = appearance.experiences && appearance.experiences.length > 0
-    ? appearance.experiences
-    : [
-        {
-          title: 'Content Creator & Media Buyer',
-          company: 'Elite Marketing Agency',
-          period: 'Mar 2025 – Present | Remote',
-          description: 'Creating engaging content and managing media buying campaigns.',
-        },
-      ]
+  const stats: Array<{ number: string; label: string; icon?: string }> =
+  appearance.stats && appearance.stats.length > 0 ? appearance.stats : []
+
+  const hasBio = Boolean(profileRow.bio)
+  const hasStats = stats.length > 0
+  const hasSkills = (profileRow.skills ?? []).some((s: string) => String(s ?? '').trim())
+  const hasProjects = realProjects.length > 0 || portfolioItems.length > 0
+
+  const experiences: Array<{ title: string; company: string; location: string; period: string; description: string }> =
+    realExperience.length > 0
+      ? realExperience.map((e) => ({
+          title: e.jobTitle || '',
+          company: e.company || '',
+          location: e.location || '',
+          period: [e.startDate, e.current ? 'حالياً' : e.endDate].filter(Boolean).join(' - '),
+          description: e.description || '',
+        }))
+      : appearance.experiences && appearance.experiences.length > 0
+        ? appearance.experiences
+        : []
 
   return (
     <div dir="rtl" className="min-h-screen bg-[#111827] text-[#e5e7eb] font-sans antialiased">
@@ -631,7 +682,15 @@ export default async function PublicProfilePage({
                 </a>
               </li>
             )}
-            {skills.length > 0 && (
+            {realEducation.length > 0 && (
+              <li>
+                <a href="#education">
+                  <i className="fas fa-graduation-cap"></i>
+                  التعليم
+                </a>
+              </li>
+            )}
+            {hasSkills && (
               <li>
                 <a href="#skills">
                   <i className="fas fa-code"></i>
@@ -639,12 +698,14 @@ export default async function PublicProfilePage({
                 </a>
               </li>
             )}
-            <li>
-              <a href="#projects">
-                <i className="fas fa-folder-open"></i>
-                الأعمال
-              </a>
-            </li>
+            {hasProjects && (
+              <li>
+                <a href="#projects">
+                  <i className="fas fa-folder-open"></i>
+                  الأعمال
+                </a>
+              </li>
+            )}
             {testimonials.length > 0 && (
               <li>
                 <a href="#testimonials">
@@ -661,12 +722,14 @@ export default async function PublicProfilePage({
                 </a>
               </li>
             )}
-            <li>
-              <a href="#footer">
-                <i className="fas fa-envelope"></i>
-                التواصل
-              </a>
-            </li>
+            {hasContact && (
+              <li>
+                <a href="#footer">
+                  <i className="fas fa-envelope"></i>
+                  التواصل
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </nav>
@@ -691,43 +754,63 @@ export default async function PublicProfilePage({
               </div>
             )}
           </div>
-          <h1>{displayName}</h1>
-          {profileRow.bio && <p>{profileRow.bio}</p>}
+           <h1>{displayName}</h1>
+           {professionalTitle && (
+             <p className="text-xl font-medium" style={{ color: 'rgba(255,255,255,0.95)' }}>
+               {professionalTitle}
+             </p>
+           )}
+           {location && (
+             <p className="mt-1 flex items-center justify-center gap-1.5 text-sm" style={{ color: 'rgba(255,255,255,0.8)' }}>
+               <i className="fas fa-map-marker-alt"></i>
+               {location}
+             </p>
+           )}
+           {profileRow.bio && <p>{profileRow.bio}</p>}
 
           <div className="cta-buttons">
-            <a href="#projects" className="cta-btn primary-btn">
-              شوف أعمالي
-            </a>
-            <a href="#footer" className="cta-btn secondary-btn">
-              تواصل معي
-            </a>
+            {hasProjects && (
+              <a href="#projects" className="cta-btn primary-btn">
+                شوف أعمالي
+              </a>
+            )}
+            {contactEmail && (
+              <a href={`mailto:${contactEmail}`} className="cta-btn secondary-btn">
+                تواصل معي
+              </a>
+            )}
           </div>
         </div>
       </header>
 
       {/* About Me & Stats Section (Matches Screenshots 2 & 3) */}
-      <section className="section">
-        <div className="container">
-          <div className="section-header">
-            <h2>About Me / أرقام وإنجازات</h2>
-          </div>
-          <div className="about-grid">
-            <div>
-              <p className="text-lg text-gray-200 leading-relaxed mb-4">
-                {profileRow.bio || 'متخصص في بناء وتسويق وتنمية العلامات التجارية عبر الاستراتيجيات الحديثة والتسويق الرقمي وإدارة الحملات الإعلانية بنجاح.'}
-              </p>
+      {(hasBio || hasStats) && (
+        <section className="section">
+          <div className="container">
+            <div className="section-header">
+              <h2>About Me / أرقام وإنجازات</h2>
             </div>
-            <div className="stats-grid">
-              {stats.map((st, idx) => (
-                <div key={idx} className="stat-card">
-                  <div className="stat-number">{st.number}</div>
-                  <div className="stat-label">{st.label}</div>
+            <div className="about-grid">
+              {hasBio && (
+                <div>
+                  <p className="text-lg text-gray-200 leading-relaxed mb-4">{profileRow.bio}</p>
                 </div>
-              ))}
+              )}
+              {hasStats && (
+                <div className="stats-grid">
+                  {stats.map((st, idx) => (
+                    <div key={idx} className="stat-card">
+                      <i className={`${statFaClass(st.icon)} mb-2 text-2xl`} style={{ color: accentColor }}></i>
+                      <div className="stat-number">{st.number}</div>
+                      <div className="stat-label">{st.label}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Professional Experience Section (Matches Screenshot 5) */}
       {experiences.length > 0 && (
@@ -747,7 +830,11 @@ export default async function PublicProfilePage({
                     <p className="text-sm font-semibold mb-2" style={{ color: accentColor }}>
                       {exp.company}
                     </p>
-                    <p className="text-xs text-gray-400 mb-3">{exp.period}</p>
+                    {(exp.location || exp.period) && (
+                      <p className="text-xs text-gray-400 mb-3">
+                        {[exp.location, exp.period].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
                     {exp.description && (
                       <p className="text-sm text-gray-300 leading-relaxed">{exp.description}</p>
                     )}
@@ -759,99 +846,131 @@ export default async function PublicProfilePage({
         </section>
       )}
 
-      {/* Skills Section */}
-      {skills.length > 0 && (
-        <section id="skills" className="section">
+      {/* Education Section */}
+      {realEducation.length > 0 && (
+        <section id="education" className="section">
           <div className="container">
             <div className="section-header">
-              <h2>المهارات والتخصصات</h2>
+              <h2>التعليم (Education)</h2>
             </div>
-            <div className="skills-container">
-              <div className="skill-category" style={{ gridColumn: '1 / -1' }}>
-                <h3>
-                  <i className="fas fa-bullhorn"></i>
-                  المهارات والخبرات الأساسية
-                </h3>
-                {skills.map((skill: string, index: number) => (
-                  <div key={index} className="skill-item">
-                    <div className="skill-info">
-                      <span>{skill}</span>
-                      <span>—</span>
-                    </div>
-                    <div className="skill-bar">
-                      <div className="skill-progress" style={{ width: '100%' }}></div>
-                    </div>
+            <div className="experience-grid">
+              {realEducation.map((edu, idx) => (
+                <div key={idx} className="experience-card">
+                  <div>
+                    <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                      <i className="fas fa-graduation-cap text-xs" style={{ color: accentColor }}></i>
+                      {edu.degree}
+                    </h3>
+                    <p className="text-sm font-semibold mb-2" style={{ color: accentColor }}>
+                      {edu.institution}
+                      {edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}
+                    </p>
+                    {edu.location && (
+                      <p className="text-xs text-gray-400 mb-1">{edu.location}</p>
+                    )}
+                    {(edu.startDate || edu.endDate || edu.current) && (
+                      <p className="text-xs text-gray-400 mb-3">
+                        {[edu.startDate, edu.current ? 'حالياً' : edu.endDate].filter(Boolean).join(' - ')}
+                      </p>
+                    )}
+                    {edu.description && (
+                      <p className="text-sm text-gray-300 leading-relaxed">{edu.description}</p>
+                    )}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* Portfolio / Projects Section */}
-      <section id="projects" className="section">
-        <div className="container">
-          <div className="section-header">
-            <h2>معرض الأعمال</h2>
+      {/* Skills Section */}
+      {hasSkills && (
+        <section id="skills" className="section">
+          <div className="container">
+            <div className="section-header">
+              <h2>المهارات والتخصصات</h2>
+            </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {skills
+                  .filter((skill: string) => skill.trim())
+                  .map((skill: string, index: number) => (
+                    <span key={index} className="project-tag" style={{ textAlign: 'center' }}>
+                      {skill}
+                    </span>
+                  ))}
+              </div>
           </div>
+        </section>
+      )}
 
-          {portfolioItems.length === 0 ? (
-            <div className="py-12 text-center text-lg text-gray-400">
-              لا توجد نماذج أعمال بعد
+      {/* Portfolio / Projects Section */}
+      {hasProjects && (
+        <section id="projects" className="section">
+          <div className="container">
+            <div className="section-header">
+              <h2>معرض الأعمال</h2>
             </div>
-          ) : (
-            <div className="projects-grid">
-              {portfolioItems.map((item: any) => {
-                const content = item.content
-                const mediaUrl = content?.mediaUrls?.[0]
-                const platformIcon = getPlatformIconClass(content?.platform)
 
-                return (
-                  <div key={item.id} className="project-card">
-                    <div className="project-image-container">
-                      {mediaUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={mediaUrl}
-                          alt={content?.title || 'عمل'}
-                          className="project-image"
-                        />
-                      ) : (
-                        <div
-                          className="flex h-full w-full items-center justify-center text-4xl text-white/80"
-                          style={{ backgroundColor: accentColor }}
-                        >
+            {realProjects.length > 0 ? (
+              <div className="projects-grid">
+                {realProjects.map((p) => (
+                  <ProjectCard key={p.id} project={p} variant="public" />
+                ))}
+              </div>
+            ) : (
+              <div className="projects-grid">
+                {portfolioItems.map((item: any) => {
+                  const content = item.content
+                  const mediaUrl = content?.mediaUrls?.[0]
+                  const platformIcon = getPlatformIconClass(content?.platform)
+
+                  return (
+                    <div key={item.id} className="project-card">
+                      <div className="project-image-container">
+                        {mediaUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={mediaUrl}
+                            alt={content?.title || 'عمل'}
+                            className="project-image"
+                          />
+                        ) : (
+                          <div
+                            className="flex h-full w-full items-center justify-center text-4xl text-white/80"
+                            style={{ backgroundColor: accentColor }}
+                          >
+                            <i className={platformIcon}></i>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="project-content">
+                        <h3 className="project-title">
                           <i className={platformIcon}></i>
-                        </div>
-                      )}
+                          {content?.title}
+                        </h3>
+
+                        {content?.caption && (
+                          <p className="project-description text-sm line-clamp-2">
+                            {content.caption}
+                          </p>
+                        )}
+
+                        {content?.platform && (
+                          <span className="project-tag">
+                            {content.platform}
+                          </span>
+                        )}
+                      </div>
                     </div>
-
-                    <div className="project-content">
-                      <h3 className="project-title">
-                        <i className={platformIcon}></i>
-                        {content?.title}
-                      </h3>
-
-                      {content?.caption && (
-                        <p className="project-description text-sm line-clamp-2">
-                          {content.caption}
-                        </p>
-                      )}
-
-                      {content?.platform && (
-                        <span className="project-tag">
-                          {content.platform}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Testimonials Section */}
       {testimonials.length > 0 && (
@@ -925,18 +1044,18 @@ export default async function PublicProfilePage({
             <h2>تواصل معي</h2>
           </div>
 
-          {contactLinks.length > 0 && (
+          {hasContact && (
             <div className="social-links">
-              {contactLinks.map((link: { label: string; url: string }, idx: number) => {
+              {safeContacts.map((link: { label: string; url: string }, idx: number) => {
                 const iconClass = getContactIconClass(link.label)
+                const isMailto = link.url.startsWith('mailto:')
                 return (
                   <a
                     key={idx}
                     href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     title={link.label}
                     className="social-link"
+                    {...(isMailto ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
                   >
                     <i className={iconClass}></i>
                   </a>

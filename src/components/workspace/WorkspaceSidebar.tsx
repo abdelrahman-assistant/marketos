@@ -64,11 +64,15 @@ export function WorkspaceSidebar({
   const showWorkspacesDirectory = canSeeWorkspacesDirectory(role)
 
   const isActive = (href: string) => {
+    if (href.startsWith('/')) return pathname === href
     const full = `/workspace/${workspace.id}/${href}`
     return href === 'dashboard'
       ? pathname === full || pathname === `/workspace/${workspace.id}`
       : pathname === full || pathname.startsWith(`${full}/`)
   }
+
+  const resolveHref = (href: string) =>
+    href.startsWith('/') ? href : `/workspace/${workspace.id}/${href}`
 
   const sidebarContent = (
     <div className="flex h-full flex-col overflow-y-auto overflow-x-hidden">
@@ -111,7 +115,7 @@ export function WorkspaceSidebar({
                 return (
                   <Link
                     key={item.href}
-                    href={`/workspace/${workspace.id}/${item.href}`}
+                    href={resolveHref(item.href)}
                     onClick={onClose}
                     title={collapsed ? t(item.label) : undefined}
                     className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-all duration-150 ${

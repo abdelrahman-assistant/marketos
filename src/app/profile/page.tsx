@@ -1,0 +1,53 @@
+import { redirect } from 'next/navigation'
+import { getCurrentUser } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+import { getUserWorkspaceId } from '@/lib/workspace'
+import { getOrCreateProfile } from '@/lib/portfolio'
+import { WorkspaceHeader, type ShellUser } from '@/components/workspace/WorkspaceHeader'
+import { ProfileBuilder } from '@/components/profile/standalone/ProfileBuilder'
+
+export const dynamic = 'force-dynamic'
+
+export default async function ProfilePage() {
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+
+  const workspaceId = await getUserWorkspaceId()
+  const ws = workspaceId
+    ? await prisma.workspace.findUnique({
+        where: { id: workspaceId },
+        select: { id: true, name: true, logoUrl: true, themeColor: true, archivedAt: true, suspendedAt: true },
+      })
+    : null
+
+  const workspace = ws
+    ? {
+        id: ws.id,
+        name: ws.name,
+        logoUrl: ws.logoUrl,
+        themeColor: ws.themeColor,
+        status: (ws.archivedAt ? 'archived' : ws.suspendedAt ? 'paused' : 'active') as 'active' | 'paused' | 'archived',
+      }
+    : { id: '', name: 'PortfolioHub', logoUrl: null, themeColor: null, status: 'active' as const }
+  const shellUser: ShellUser = {
+    name: user.displayName || user.email || 'User',
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+  }
+
+  const profile = await getOrCreateProfile(user)
+
+  return (
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[var(--color-page)]">
+      <WorkspaceHeader
+        workspace={workspace}
+        user={shellUser}
+        role={null}
+        pageTitleOverride="بروفايلي"
+      />
+      <main className="min-h-0 flex-1 overflow-hidden">
+        <ProfileBuilder profile={profile} workspaceId={workspace.id} />
+      </main>
+    </div>
+  )
+}

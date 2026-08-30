@@ -97,3 +97,56 @@ export async function deleteMediaBatch(ids: string[], workspaceId: string): Prom
     data: { deletedAt: new Date() },
   })
 }
+
+/**
+ * How many live posts in this workspace still reference a media URL.
+ * Posts store media URLs as plain strings, so we scan those references
+ * before ever destroying a Cloudinary asset.
+ */
+export async function countMediaReferences(workspaceId: string, url: string): Promise<number> {
+  await requireWorkspaceAccess(workspaceId)
+  await requireUser()
+  const rows = await prisma.content.findMany({
+    where: { workspaceId, deletedAt: null },
+    select: { mediaUrls: true },
+  })
+  return rows.filter((row) => row.mediaUrls.includes(url)).length
+}
+
+export interface DeleteMediaOutcome {
+  deleted: boolean
+  preserved: boolean
+  references: number
+}
+
+/**
+ * Reference-safe delete for the Files Library.
+ *
+ * - Always removes the file from the library (soft delete, matching the
+ *   existing pattern).
+ * - The Cloudinary asset is destroyed only when nothing in the workspace
+ *   still references its URL. Referenced files are kept alive so existing
+ *   posts / portfolios are never broken.
+ */
+export async function deleteMediaSafe(id: string, workspaceId: string): Promise<DeleteMediaOutcome> {
+  await requireWorkspaceAccess(workspaceId, 'manager')
+  await requireUser()
+
+  const media = await prisma.media.findFirst({ where: { id, workspaceId, deletedAt: null } })
+  if (!media) {
+    return { deleted: false, preserved: false, references: 0 }
+  }
+
+  const references = await countMediaReferences(workspaceId, media.url)
+  const preserved = references > 0
+  if (!preserved) {
+    await destroyCloudinaryAsset(media.cloudinaryId)
+  }
+
+  await prisma.media.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
+
+  return { deleted: true, preserved, references }
+}

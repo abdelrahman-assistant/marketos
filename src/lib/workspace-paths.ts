@@ -13,3 +13,7 @@ export function wsPlanningPath(workspaceId: string | null | undefined, documentI
 export function wsStrategyPath(workspaceId: string | null | undefined, strategyId: string) {
   return wsPath(workspaceId, `strategy/${strategyId}`)
 }
+
+export function wsLibraryPath(workspaceId: string | null | undefined) {
+  return wsPath(workspaceId, 'library')
+}

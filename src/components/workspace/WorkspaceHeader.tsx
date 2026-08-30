@@ -44,12 +44,14 @@ export function WorkspaceHeader({
   workspace,
   user,
   role,
-  onMenuToggle,
+  onMenuToggle = () => {},
+  pageTitleOverride,
 }: {
   workspace: ShellWorkspace
   user: ShellUser
   role?: WorkspaceRole | null
-  onMenuToggle: () => void
+  onMenuToggle?: () => void
+  pageTitleOverride?: string
 }) {
   const { t } = useI18n()
   const pathname = usePathname()
@@ -224,7 +226,9 @@ export function WorkspaceHeader({
             )}
           </>
         ) : (
-          <span className="truncate font-medium text-[var(--color-text-muted)]">{t(pageTitle)}</span>
+          <span className="truncate font-medium text-[var(--color-text-muted)]">
+            {pageTitleOverride ? pageTitleOverride : t(pageTitle)}
+          </span>
         )}
       </nav>
 

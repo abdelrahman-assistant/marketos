@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from 'react'
 import { Upload, X, AlertCircle } from 'lucide-react'
 import { useToast } from '@/components/ui/Toast'
 import { createMedia } from '@/lib/actions/media'
-import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
+import { uploadToCloudinary, validateFile, FILE_ACCEPT } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -14,6 +14,13 @@ interface MediaUploadProps {
   onUploaded: (media: MediaItem) => void
   imagesOnly?: boolean
   compact?: boolean
+  /**
+   * Files-Library mode: also accept PDFs and office documents on top of the
+   * existing images/videos. Kept off for image/video pickers (posts, studio).
+   */
+  allowFiles?: boolean
+  /** Forwards a ref to the dropzone so the Empty-State CTA can trigger it. */
+  dropzoneRef?: React.RefObject<HTMLDivElement | null>
 }
 
 export function MediaUpload({
@@ -21,6 +28,8 @@ export function MediaUpload({
   onUploaded,
   imagesOnly = false,
   compact = false,
+  allowFiles = false,
+  dropzoneRef,
 }: MediaUploadProps) {
   const { t } = useI18n()
   const [uploading, setUploading] = useState(false)
@@ -31,7 +40,7 @@ export function MediaUpload({
   const { toast } = useToast()
 
   const handleFile = useCallback(async (file: File) => {
-    const validationError = validateFile(file, imagesOnly)
+    const validationError = validateFile(file, imagesOnly, allowFiles)
     if (validationError) {
       setError(t(validationError))
       toast('error', t(validationError))
@@ -62,7 +71,7 @@ export function MediaUpload({
     } finally {
       setUploading(false)
     }
-  }, [workspaceId, onUploaded, toast, imagesOnly])
+  }, [workspaceId, onUploaded, toast, imagesOnly, allowFiles])
 
   const handleFiles = useCallback(async (files: FileList | File[]) => {
     const list = Array.from(files)
@@ -98,6 +107,7 @@ export function MediaUpload({
   return (
     <div>
       <div
+        ref={dropzoneRef}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
@@ -114,7 +124,7 @@ export function MediaUpload({
           ref={inputRef}
           type="file"
           multiple
-          accept={imagesOnly ? 'image/jpeg,image/png,image/webp' : 'image/jpeg,image/png,image/webp,video/mp4'}
+          accept={allowFiles ? FILE_ACCEPT : imagesOnly ? 'image/jpeg,image/png,image/webp,image/gif' : 'image/jpeg,image/png,image/webp,video/mp4'}
           className="hidden"
           onChange={handleInputChange}
         />
@@ -139,7 +149,7 @@ export function MediaUpload({
             </p>
             {!compact && (
               <p className="text-xs text-[var(--color-text-muted)]">
-                {imagesOnly ? t('JPG, JPEG, PNG, WebP up to 50MB') : t('JPG, PNG, WebP, MP4 up to 50MB')}
+                {allowFiles ? t('JPG, PNG, WebP, GIF, MP4, PDF and office documents up to 50MB') : imagesOnly ? t('JPG, JPEG, PNG, WebP up to 50MB') : t('JPG, PNG, WebP, MP4 up to 50MB')}
               </p>
             )}
           </div>

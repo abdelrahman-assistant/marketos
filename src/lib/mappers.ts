@@ -1,5 +1,6 @@
 import type {
   Content as PrismaContent,
+  ContentItem as PrismaContentItem,
   Workspace as PrismaWorkspace,
   Campaign as PrismaCampaign,
   ConnectedAccount as PrismaConnectedAccount,
@@ -22,6 +23,7 @@ import type {
 import type {
   Workspace,
   Content,
+  ContentItem,
   Campaign,
   ConnectedAccount,
   PublishLog,
@@ -81,6 +83,23 @@ export function mapContent(c: PrismaContent): Content {
     created_at: c.createdAt.toISOString(),
     updated_at: c.updatedAt.toISOString(),
     deleted_at: c.deletedAt ? c.deletedAt.toISOString() : null,
+  }
+}
+
+export function mapContentItem(c: PrismaContentItem): ContentItem {
+  return {
+    id: c.id,
+    workspace_id: c.workspaceId,
+    title: c.title,
+    type: c.type as ContentItem['type'],
+    description: c.description,
+    status: c.status as ContentItem['status'],
+    created_by_id: c.createdById,
+    created_at: c.createdAt.toISOString(),
+    updated_at: c.updatedAt.toISOString(),
+    deleted_at: c.deletedAt ? c.deletedAt.toISOString() : null,
+    source: 'library',
+    legacy_id: null,
   }
 }
 

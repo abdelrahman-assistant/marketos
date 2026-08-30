@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { getCurrentUser } from '@/lib/auth'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
+import { normalizeContactUrl } from '@/lib/contact'
 import {
   getOrCreateProfile,
   getProfileByUserId,
@@ -73,10 +74,56 @@ export async function PATCH(request: Request) {
     if (typeof body.displayName === 'string') data.displayName = body.displayName
     if (typeof body.bio === 'string') data.bio = body.bio.slice(0, 2000)
     if (typeof body.avatarUrl === 'string') data.avatarUrl = body.avatarUrl
+    if (typeof body.professionalTitle === 'string') data.professionalTitle = body.professionalTitle.slice(0, 120)
+    if (typeof body.location === 'string') data.location = body.location.slice(0, 120)
     if (Array.isArray(body.skills)) data.skills = body.skills.map((s) => String(s)).slice(0, 50)
+
+    if (Array.isArray(body.experience)) {
+      data.experience = body.experience.map((e) => ({
+        id: e.id || '',
+        jobTitle: e.jobTitle,
+        company: e.company,
+        location: e.location ?? '',
+        startDate: e.startDate,
+        endDate: e.endDate,
+        current: e.current,
+        description: e.description,
+      }))
+    }
+
+    if (Array.isArray(body.education)) {
+      data.education = body.education.map((e) => ({
+        id: e.id || '',
+        degree: e.degree,
+        institution: e.institution,
+        fieldOfStudy: e.fieldOfStudy ?? '',
+        location: e.location ?? '',
+        startDate: e.startDate,
+        endDate: e.endDate,
+        current: e.current,
+        description: e.description,
+      }))
+    }
 
     if (Array.isArray(body.contactLinks)) {
       data.contactLinks = body.contactLinks
+        .map((c) => ({
+          label: String(c?.label ?? '').trim(),
+          url: normalizeContactUrl(c),
+        }))
+        .filter((c) => c.url)
+    }
+
+    if (Array.isArray(body.projects)) {
+      data.projects = body.projects.map((p) => ({
+        id: p.id || '',
+        title: p.title,
+        imageUrl: p.imageUrl,
+        description: p.description,
+        projectLink: p.projectLink,
+        tags: Array.isArray(p.tags) ? p.tags.map((t) => String(t)) : [],
+        relatedContent: p.relatedContent,
+      }))
     }
 
     if (typeof body.username === 'string') {
@@ -98,14 +145,35 @@ export async function PATCH(request: Request) {
     })
 
     // Step 2: handle nested relations in a transaction (deleteMany + createMany)
-    const portfolioIds = Array.isArray(body.portfolioItemIds) ? body.portfolioItemIds : []
+    // Only touch portfolio items when the caller explicitly manages them (Content Library).
+    // Profile builder saves never include portfolioItemIds -> must NOT wipe existing items.
+    const ops: Prisma.PrismaPromise<unknown>[] = []
 
-    const ops: Prisma.PrismaPromise<unknown>[] = [
-      prisma.portfolioItem.deleteMany({ where: { profileId: profile.id } }),
-      prisma.portfolioItem.createMany({
-        data: portfolioIds.map((contentId, i) => ({ profileId: profile.id, contentId, sortOrder: i })),
-      }),
-    ]
+    if (Array.isArray(body.portfolioItemIds)) {
+      // Only allow references to non-deleted content the caller can access
+      // (owned workspace or accepted member) — never expose private workspace content.
+      const accessibleRows = await prisma.content.findMany({
+        where: {
+          id: { in: body.portfolioItemIds },
+          deletedAt: null,
+          workspace: {
+            OR: [
+              { ownerId: user.id },
+              { members: { some: { userId: user.id, acceptedAt: { not: null } } } },
+            ],
+          },
+        },
+        select: { id: true },
+      })
+      const accessibleIds = new Set(accessibleRows.map((c) => c.id))
+      const references = body.portfolioItemIds.filter((id) => accessibleIds.has(id))
+      ops.push(
+        prisma.portfolioItem.deleteMany({ where: { profileId: profile.id } }),
+        prisma.portfolioItem.createMany({
+          data: references.map((contentId, i) => ({ profileId: profile.id, contentId, sortOrder: i })),
+        }),
+      )
+    }
 
     if (Array.isArray(body.testimonials)) {
       ops.push(

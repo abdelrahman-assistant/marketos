@@ -46,6 +46,57 @@ export interface Content {
   deleted_at: string | null
 }
 
+// ---------------------------------------------------------------------------
+// Content Library (Phase 09)
+// ---------------------------------------------------------------------------
+
+export type ContentItemType = 'post' | 'strategy' | 'content_plan' | 'calendar' | 'case_study' | 'document'
+
+export const CONTENT_ITEM_TYPES: readonly ContentItemType[] = [
+  'post',
+  'strategy',
+  'content_plan',
+  'calendar',
+  'case_study',
+  'document',
+] as const
+
+export function isContentItemType(value: string | null | undefined): value is ContentItemType {
+  return CONTENT_ITEM_TYPES.includes(value as ContentItemType)
+}
+
+export type ContentItemStatus = 'draft' | 'published' | 'archived'
+
+export const CONTENT_ITEM_STATUSES: readonly ContentItemStatus[] = ['draft', 'published', 'archived'] as const
+
+export function isContentItemStatus(value: string | null | undefined): value is ContentItemStatus {
+  return CONTENT_ITEM_STATUSES.includes(value as ContentItemStatus)
+}
+
+/**
+ * Source of a library row:
+ * - `library` — a generic ContentItem record managed by the Content Library.
+ * - `legacy_post` — an existing social-post `Content` record surfaced read-only
+ *   in the library (never edited/deleted from here).
+ */
+export type ContentItemSource = 'library' | 'legacy_post'
+
+export interface ContentItem {
+  id: string
+  workspace_id: string
+  title: string
+  type: ContentItemType
+  description: string | null
+  status: ContentItemStatus
+  created_by_id: string | null
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+  source: ContentItemSource
+  /** Present when source === 'legacy_post': the underlying Content row id. */
+  legacy_id: string | null
+}
+
 export interface SharedLink {
   id: string
   workspace_id: string
