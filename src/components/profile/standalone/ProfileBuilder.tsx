@@ -21,6 +21,7 @@ import {
   Mail,
   Link2,
   ExternalLink,
+  Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
@@ -35,6 +36,7 @@ import { SkillsStep } from './steps/SkillsStep'
 import { ExperienceStep } from './steps/ExperienceStep'
 import { EducationStep } from './steps/EducationStep'
 import { ContactStep } from './steps/ContactStep'
+import { AppearanceStep } from '@/components/profile/steps/AppearanceStep'
 import { profileToState, type ProfileFormState, type SaveStatus } from './types'
 import type { Appearance, ProfileView } from '@/lib/portfolio'
 
@@ -46,6 +48,7 @@ const ALL_SECTIONS: (StepDef & { required: boolean })[] = [
   { key: 'experience', label: 'الخبرات', icon: <Briefcase className="h-3.5 w-3.5" />, required: false },
   { key: 'education', label: 'التعليم', icon: <GraduationCap className="h-3.5 w-3.5" />, required: false },
   { key: 'contact', label: 'روابط التواصل', icon: <Mail className="h-3.5 w-3.5" />, required: true },
+  { key: 'appearance', label: 'المظهر والقالب', icon: <Sparkles className="h-3.5 w-3.5" />, required: true },
 ]
 
 const STEPS: StepDef[] = ALL_SECTIONS.map((s) => ({ key: s.key, label: s.label, icon: s.icon }))
@@ -61,10 +64,11 @@ function buildStepsFromAppearance(appearance: Appearance | null): StepDef[] {
     .filter((s) => s.key !== 'hero' && s.key !== 'contact')
   const hero = ALL_SECTIONS.find((s) => s.key === 'hero')!
   const contact = ALL_SECTIONS.find((s) => s.key === 'contact')!
-  return [hero, ...withoutRequired, contact]
+  const appearanceStep = ALL_SECTIONS.find((s) => s.key === 'appearance')!
+  return [hero, ...withoutRequired, contact, appearanceStep]
 }
 
-export function ProfileBuilder({ profile, workspaceId }: { profile: ProfileView; workspaceId: string }) {
+export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: ProfileView; workspaceId: string; isPro: boolean }) {
   const [state, setState] = useState<ProfileFormState>(() => profileToState(profile))
   const [steps, setSteps] = useState<StepDef[]>(() => buildStepsFromAppearance(profile.appearance))
   const [current, setCurrent] = useState(0)
@@ -308,6 +312,8 @@ export function ProfileBuilder({ profile, workspaceId }: { profile: ProfileView;
         return <EducationStep state={state} setState={setState} />
       case 'contact':
         return <ContactStep state={state} setState={setState} />
+      case 'appearance':
+        return <AppearanceStep state={state} setState={setState} isPro={isPro} />
       default:
         return null
     }

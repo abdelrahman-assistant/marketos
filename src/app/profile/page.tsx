@@ -5,6 +5,8 @@ import { getUserWorkspaceId } from '@/lib/workspace'
 import { getOrCreateProfile } from '@/lib/portfolio'
 import { WorkspaceHeader, type ShellUser } from '@/components/workspace/WorkspaceHeader'
 import { ProfileBuilder } from '@/components/profile/standalone/ProfileBuilder'
+import { getCurrentPlanInfo } from '@/lib/actions/billing'
+import { PRO_PLAN_NAME } from '@/lib/portfolio'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,6 +39,9 @@ export default async function ProfilePage() {
 
   const profile = await getOrCreateProfile(user)
 
+  const planInfo = await getCurrentPlanInfo().catch(() => null)
+  const isPro = planInfo?.plan?.name?.toLowerCase() === PRO_PLAN_NAME
+
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-[var(--color-page)]">
       <WorkspaceHeader
@@ -46,7 +51,7 @@ export default async function ProfilePage() {
         pageTitleOverride="بروفايلي"
       />
       <main className="min-h-0 flex-1 overflow-hidden">
-        <ProfileBuilder profile={profile} workspaceId={workspace.id} />
+        <ProfileBuilder profile={profile} workspaceId={workspace.id} isPro={isPro} />
       </main>
     </div>
   )

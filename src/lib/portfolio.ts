@@ -60,7 +60,13 @@ export interface ProjectItem {
 
 export interface Appearance {
   theme?: 'minimal' | 'dark' | 'warm' | 'bold' | 'soft' | 'glass'
+  template?: 'classic-dark' | 'minimal-light' | 'arabic-pro'
   accent?: string
+  accentColor?: string
+  colorMode?: 'light' | 'dark'
+  bgColor?: string
+  textColor?: string
+  cardColor?: string
   font?: 'inter' | 'playfair' | 'mono' | 'satoshi'
   layout?: 'stack' | 'grid' | 'sidebar'
   hideBadge?: boolean
