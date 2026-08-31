@@ -4,17 +4,22 @@ import { ChevronUp, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { TextArea, SectionCard, inputClass } from '../controls'
 import { STAT_ICONS } from '../stats'
+import type { Lang } from '../i18n'
 import type { ProfileFormState } from '../types'
 import type { StatItem } from '@/lib/portfolio'
 
 export function AboutStep({
   state,
   setState,
+  lang = 'ar',
 }: {
   state: ProfileFormState
   setState: React.Dispatch<React.SetStateAction<ProfileFormState>>
+  lang?: Lang
 }) {
-  const setBio = (value: string) => setState((s) => ({ ...s, bio: value }))
+  const isEn = lang === 'en'
+
+  const setBio = (value: string) => setState((s) => ({ ...s, bio: { ...s.bio, [lang]: value } }))
 
   const stats = state.appearance?.stats ?? []
 
@@ -38,30 +43,31 @@ export function AboutStep({
 
   return (
     <div className="space-y-4">
-      <SectionCard title="نبذة عني">
+      <SectionCard title={isEn ? 'About Me' : 'نبذة عني'}>
         <TextArea
-          label="وصف عنك"
-          value={state.bio}
+          label={isEn ? 'About you' : 'وصف عنك'}
+          value={state.bio[lang]}
           onChange={(e) => setBio(e.target.value)}
-          placeholder="اكتب نبذة تعريفية مفصّلة تظهر بجانب الإحصائيات..."
+          placeholder={isEn ? 'Write a detailed bio shown next to the stats...' : 'اكتب نبذة تعريفية مفصّلة تظهر بجانب الإحصائيات...'}
+          dir={isEn ? 'ltr' : 'rtl'}
         />
       </SectionCard>
 
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">الإحصائيات (Stats)</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">{isEn ? 'Stats' : 'الإحصائيات (Stats)'}</h4>
         <button
           type="button"
           onClick={add}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
-          إضافة إحصائية
+          {isEn ? 'Add stat' : 'إضافة إحصائية'}
         </button>
       </div>
 
       {stats.length === 0 && (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-          لا توجد إحصائيات بعد. أضف أرقامك وإنجازاتك (مثل 5+ سنوات خبرة).
+          {isEn ? 'No stats yet. Add your numbers and achievements (e.g. 5+ years of experience).' : 'لا توجد إحصائيات بعد. أضف أرقامك وإنجازاتك (مثل 5+ سنوات خبرة).'}
         </p>
       )}
 

@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
   Monitor,
   Smartphone,
+  Tablet,
   Eye,
   X,
   Check,
@@ -73,7 +74,7 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
   const [steps, setSteps] = useState<StepDef[]>(() => buildStepsFromAppearance(profile.appearance))
   const [current, setCurrent] = useState(0)
   const [completedMap, setCompletedMap] = useState<Record<string, boolean>>({})
-  const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
+  const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop')
   const [previewOpen, setPreviewOpen] = useState(false)
   const [status, setStatus] = useState<SaveStatus>('idle')
   const [reloadKey, setReloadKey] = useState(Date.now())
@@ -81,8 +82,15 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
   const [leftWidth, setLeftWidth] = useState(420)
-  const [rightWidth, setRightWidth] = useState(180)
+  const [rightWidth, setRightWidth] = useState(280)
   const [copied, setCopied] = useState(false)
+  const [editorLang, setEditorLang] = useState<'ar' | 'en'>('ar')
+  const [previewLang, setPreviewLang] = useState<'ar' | 'en'>(
+    (profile.appearance as { defaultLanguage?: 'ar' | 'en' } | null)?.defaultLanguage ?? 'ar',
+  )
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>(
+    (profile.appearance as { publicTheme?: 'light' | 'dark' } | null)?.publicTheme ?? 'dark',
+  )
 
   const firstRun = useRef(true)
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -114,6 +122,13 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
           ]
           const patchBody = {
             ...payload,
+            localized: {
+              displayName: payload.displayName,
+              professionalTitle: payload.professionalTitle,
+              bio: payload.bio,
+              location: payload.location,
+              skills: payload.skills,
+            },
             appearance: {
               ...(payload.appearance ?? {}),
               sections: sectionsPayload,
@@ -159,9 +174,9 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
       if (!r) return
       const dx = e.clientX - r.startX
       if (r.which === 'left') {
-        setLeftWidth(Math.min(520, Math.max(280, r.startW + dx)))
+        setLeftWidth(Math.min(520, Math.max(340, r.startW + dx)))
       } else {
-        setRightWidth(Math.min(300, Math.max(160, r.startW - dx)))
+        setRightWidth(Math.min(300, Math.max(220, r.startW - dx)))
       }
     }
     const onUp = () => {
@@ -238,10 +253,10 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
   const handleCVImport = (data: ExtractedCV) => {
     setState((prev) => ({
       ...prev,
-      ...(data.displayName ? { displayName: data.displayName } : {}),
-      ...(data.jobTitle ? { professionalTitle: data.jobTitle } : {}),
-      ...(data.bio ? { bio: data.bio } : {}),
-      ...(data.skills.length > 0 ? { skills: data.skills } : {}),
+      ...(data.displayName ? { displayName: { ...prev.displayName, ar: data.displayName } } : {}),
+      ...(data.jobTitle ? { professionalTitle: { ...prev.professionalTitle, ar: data.jobTitle } } : {}),
+      ...(data.bio ? { bio: { ...prev.bio, ar: data.bio } } : {}),
+      ...(data.skills.length > 0 ? { skills: { ...prev.skills, ar: data.skills } } : {}),
       ...(data.contactLinks.length > 0 ? { contactLinks: data.contactLinks } : {}),
     }))
   }
@@ -299,27 +314,42 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
   const renderActiveStep = () => {
     switch (steps[current]?.key) {
       case 'hero':
-        return <HeroStep state={state} setState={setState} />
+        return <HeroStep state={state} setState={setState} lang={editorLang} />
       case 'about':
-        return <AboutStep state={state} setState={setState} />
+        return <AboutStep state={state} setState={setState} lang={editorLang} />
       case 'projects':
-        return <ProjectsStep state={state} setState={setState} />
+        return <ProjectsStep state={state} setState={setState} lang={editorLang} />
       case 'skills':
-        return <SkillsStep state={state} setState={setState} />
+        return <SkillsStep state={state} setState={setState} lang={editorLang} />
       case 'experience':
-        return <ExperienceStep state={state} setState={setState} />
+        return <ExperienceStep state={state} setState={setState} lang={editorLang} />
       case 'education':
-        return <EducationStep state={state} setState={setState} />
+        return <EducationStep state={state} setState={setState} lang={editorLang} />
       case 'contact':
-        return <ContactStep state={state} setState={setState} />
+        return <ContactStep state={state} setState={setState} lang={editorLang} />
       case 'appearance':
-        return <AppearanceStep state={state} setState={setState} isPro={isPro} />
+        return <AppearanceStep state={state} setState={setState} isPro={isPro} lang={editorLang} />
       default:
         return null
     }
   }
 
   const availableSections = ALL_SECTIONS.filter((s) => !steps.some((x) => x.key === s.key))
+
+  const translationProgress = useMemo(() => {
+    const texts: string[] = [state.displayName.en, state.professionalTitle.en, state.bio.en, state.location.en, ...state.skills.en]
+    for (const e of state.experience) {
+      texts.push((e.jobTitle?.en ?? ''), (e.company?.en ?? ''), (e.location?.en ?? ''), (e.description?.en ?? ''))
+    }
+    for (const e of state.education) {
+      texts.push((e.degree?.en ?? ''), (e.institution?.en ?? ''), (e.fieldOfStudy?.en ?? ''), (e.location?.en ?? ''), (e.description?.en ?? ''))
+    }
+    for (const p of state.projects) {
+      texts.push((p.title?.en ?? ''), (p.description?.en ?? ''))
+    }
+    const filled = texts.filter((t) => t.trim()).length
+    return texts.length === 0 ? 0 : Math.round((filled / texts.length) * 100)
+  }, [state])
 
   const saveFooter = (
     <div className="flex items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
@@ -330,6 +360,56 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
       </Button>
     </div>
   )
+
+  const contentSteps = steps.filter((s) => s.key !== 'appearance')
+  const designSteps = steps.filter((s) => s.key === 'appearance')
+
+  const renderSectionItem = (step: StepDef, i: number, isDesign: boolean) => {
+    const active = i === current
+    const dragOver = i === dragOverIndex && dragIndex !== null && dragIndex !== i
+    const done = isCompleted(step.key)
+    const required = isRequired(step.key)
+    return (
+      <li
+        key={step.key}
+        draggable={!isDesign}
+        onDragStart={!isDesign ? () => onDragStart(i) : undefined}
+        onDragOver={!isDesign ? (e) => onDragOver(e, i) : undefined}
+        onDrop={!isDesign ? onDrop : undefined}
+        onDragEnd={!isDesign ? onDragEnd : undefined}
+        onClick={() => goTo(i)}
+        className={`group flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-[13px] font-medium transition-colors ${
+          active
+            ? 'border-l-2 border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+            : dragOver
+              ? 'bg-[var(--color-surface-hover)] text-[var(--color-text-muted)] opacity-70'
+              : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
+        }`}
+      >
+        {isDesign ? (
+          <span className="shrink-0 text-[var(--color-primary)]">{step.icon}</span>
+        ) : (
+          <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-[var(--color-text-muted)] opacity-40 transition-opacity group-hover:opacity-100 active:cursor-grabbing" />
+        )}
+        <span className="min-w-0 flex-1 truncate">{step.label}</span>
+        {done && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--color-success)]" />}
+        {!isDesign && !required && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              removeSection(i)
+            }}
+            className="rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)]"
+            aria-label={'حذف ' + step.label}
+            title={'حذف ' + step.label}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </li>
+    )
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -342,6 +422,19 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
           <ArrowRight className="h-4 w-4" />
           العودة إلى لوحة التحكم
         </Link>
+
+        <div
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-1 text-[11px] font-medium text-[var(--color-text-secondary)]"
+          title="نسبة اكتمال الترجمة إلى الإنجليزية"
+        >
+          <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
+            <span
+              className="absolute inset-y-0 left-0 bg-[var(--color-primary)] transition-all"
+              style={{ width: `${translationProgress}%` }}
+            />
+          </span>
+          EN {translationProgress}%
+        </div>
 
         <div className="flex items-center gap-2">
           <CVImportButton onImport={handleCVImport} />
@@ -383,13 +476,47 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
           <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
             <button
               type="button"
+              onClick={() => setEditorLang('ar')}
+              className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
+                editorLang === 'ar' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
+              }`}
+              title="تحرير بالعربية"
+            >
+              AR
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditorLang('en')}
+              className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
+                editorLang === 'en' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
+              }`}
+              title="تحرير بالإنجليزية"
+            >
+              EN
+            </button>
+          </div>
+          <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+            <button
+              type="button"
               onClick={() => setDevice('desktop')}
               className={`flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
                 device === 'desktop' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
               }`}
               aria-label="معاينة سطح المكتب"
+              title="سطح المكتب"
             >
               <Monitor className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDevice('tablet')}
+              className={`flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
+                device === 'tablet' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
+              }`}
+              aria-label="معاينة الجهاز اللوحي"
+              title="الجهاز اللوحي"
+            >
+              <Tablet className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -398,6 +525,7 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
                 device === 'mobile' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
               }`}
               aria-label="معاينة الجوال"
+              title="الجوال"
             >
               <Smartphone className="h-3.5 w-3.5" />
             </button>
@@ -463,50 +591,33 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
             </div>
           </div>
 
-          <ul className="min-h-0 flex-1 overflow-y-auto p-2">
-            {steps.map((step, i) => {
-              const active = i === current
-              const dragOver = i === dragOverIndex && dragIndex !== null && dragIndex !== i
-              const done = isCompleted(step.key)
-              const required = isRequired(step.key)
-              return (
-                <li
-                  key={step.key}
-                  draggable
-                  onDragStart={() => onDragStart(i)}
-                  onDragOver={(e) => onDragOver(e, i)}
-                  onDrop={onDrop}
-                  onDragEnd={onDragEnd}
-                  onClick={() => goTo(i)}
-                  className={`group flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-[13px] font-medium transition-colors ${
-                    active
-                      ? 'border-l-2 border-[var(--color-primary)] bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-                      : dragOver
-                        ? 'bg-[var(--color-surface-hover)] text-[var(--color-text-muted)] opacity-70'
-                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
-                  }`}
-                >
-                  <GripVertical className="h-4 w-4 shrink-0 text-[var(--color-text-muted)] opacity-40 transition-opacity group-hover:opacity-100" />
-                  {step.icon}
-                  <span className="min-w-0 flex-1 truncate">{step.label}</span>
-                  {done && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--color-success)]" />}
-                  {!required && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        removeSection(i)
-                      }}
-                      className="rounded-[var(--radius-sm)] p-1 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-danger)]/10 hover:text-[var(--color-danger)]"
-                      aria-label={'حذف ' + step.label}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+            {contentSteps.length > 0 && (
+              <>
+                <p className="px-2.5 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  محتوى البروفايل
+                </p>
+                <ul className="space-y-0.5">
+                  {contentSteps.map((step) => renderSectionItem(step, steps.findIndex((s) => s.key === step.key), false))}
+                </ul>
+              </>
+            )}
+
+            {designSteps.length > 0 && (
+              <>
+                <div className="my-3 flex items-center gap-2 px-2.5">
+                  <span className="h-px flex-1 bg-[var(--color-border)]" />
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    التصميم
+                  </span>
+                  <span className="h-px flex-1 bg-[var(--color-border)]" />
+                </div>
+                <ul className="space-y-0.5">
+                  {designSteps.map((step) => renderSectionItem(step, steps.findIndex((s) => s.key === step.key), true))}
+                </ul>
+              </>
+            )}
+          </div>
         </aside>
 
         {/* Resize handle: sections sidebar / center */}
@@ -518,12 +629,77 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
         />
 
         {/* Center: preview */}
-        <section className="min-h-0 overflow-y-auto bg-[var(--color-page)] p-4">
-          {canIframe ? (
-            <PublicPreview username={state.username} device={device} reloadKey={reloadKey} />
-          ) : (
-            <ProfilePreview state={state} device={device} />
-          )}
+        <section className="flex min-h-0 flex-col overflow-hidden bg-[var(--color-page)]">
+          {/* Preview toolbar */}
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
+              <Monitor className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+              المعاينة الحية
+            </span>
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewLang('ar')}
+                  className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
+                    previewLang === 'ar' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
+                  }`}
+                  title="معاينة بالعربية"
+                >
+                  AR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewLang('en')}
+                  className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
+                    previewLang === 'en' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
+                  }`}
+                  title="معاينة بالإنجليزية"
+                >
+                  EN
+                </button>
+              </div>
+              <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewTheme('light')}
+                  className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
+                    previewTheme === 'light' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
+                  }`}
+                  title="معاينة فاتحة"
+                >
+                  ☀
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewTheme('dark')}
+                  className={`rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium transition-colors ${
+                    previewTheme === 'dark' ? 'bg-[var(--color-surface)] text-[var(--color-primary)] shadow-sm' : 'text-[var(--color-text-muted)]'
+                  }`}
+                  title="معاينة داكنة"
+                >
+                  ☾
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => state.username?.trim() && window.open(`/u/${state.username}`, '_blank', 'noopener')}
+                disabled={!state.username?.trim()}
+                className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                title="فتح البروفايل في نافذة جديدة"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                فتح في نافذة
+              </button>
+            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden bg-[var(--color-page)] p-4">
+            {canIframe ? (
+              <PublicPreview username={state.username} device={device} reloadKey={reloadKey} lang={previewLang} theme={previewTheme} />
+            ) : (
+              <ProfilePreview state={state} device={device} lang={previewLang} />
+            )}
+          </div>
         </section>
 
         {/* Resize handle: center / form panel */}
@@ -561,11 +737,11 @@ export function ProfileBuilder({ profile, workspaceId, isPro }: { profile: Profi
               <X className="h-5 w-5" />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto bg-[var(--color-page)] p-4" onClick={(e) => e.stopPropagation()}>
+          <div className="min-h-0 flex-1 overflow-hidden bg-[var(--color-page)] p-4" onClick={(e) => e.stopPropagation()}>
             {canIframe ? (
-              <PublicPreview username={state.username} device={device} reloadKey={reloadKey} />
+              <PublicPreview username={state.username} device={device} reloadKey={reloadKey} lang={previewLang} theme={previewTheme} />
             ) : (
-              <ProfilePreview state={state} device={device} />
+              <ProfilePreview state={state} device={device} lang={previewLang} />
             )}
           </div>
         </div>
@@ -578,18 +754,29 @@ function SaveBadge({ status }: { status: SaveStatus }) {
   if (status === 'saving')
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-muted)]">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />
         جارٍ الحفظ...
       </span>
     )
   if (status === 'saved')
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-success)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" />
         <Check className="h-3.5 w-3.5" />
-        تم حفظ التغييرات تلقائياً
+        تم الحفظ ✓
       </span>
     )
   if (status === 'error')
-    return <span className="text-xs font-medium text-[var(--color-danger)]">تعذر الحفظ، حاول مرة أخرى</span>
-  return <span className="text-xs text-[var(--color-text-muted)]">يتم الحفظ تلقائياً</span>
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-danger)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-danger)]" />
+        فشل الحفظ، حاول مرة أخرى
+      </span>
+    )
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-text-muted)]/60" />
+      يتم الحفظ تلقائياً
+    </span>
+  )
 }

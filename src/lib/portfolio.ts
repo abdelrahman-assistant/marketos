@@ -7,6 +7,54 @@ export const FREE_PORTFOLIO_ITEM_LIMIT = 999
 export const FREE_CONTACT_LINK_LIMIT = 99
 export const PRO_PLAN_NAME = 'pro'
 
+export type Lang = 'ar' | 'en'
+
+export const LANGS: Lang[] = ['ar', 'en']
+
+export interface LString {
+  ar: string
+  en: string
+}
+
+/** Migrate a legacy string (or a localized pair) into an LString. */
+export function toLString(value?: string | null | Partial<LString>): LString {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return { ar: String(value.ar ?? ''), en: String(value.en ?? '') }
+  }
+  return { ar: String(value ?? ''), en: '' }
+}
+
+/** Migrate a legacy string[] (or a localized pair) into a localized array. */
+export function toLStringArray(value?: string[] | { ar?: string[]; en?: string[] }): { ar: string[]; en: string[] } {
+  if (value && !Array.isArray(value) && typeof value === 'object') {
+    return { ar: (value.ar ?? []).map(String), en: (value.en ?? []).map(String) }
+  }
+  return { ar: Array.isArray(value) ? value.map(String) : [], en: [] }
+}
+
+/** Fallback picker: prefer `lang`, else Arabic, else whatever is present. */
+export function pickLString(lang: Lang, value?: Partial<LString> | null): string {
+  if (!value || typeof value !== 'object') return String(value ?? '')
+  const en = String(value.en ?? '')
+  const ar = String(value.ar ?? '')
+  if (lang === 'en' && en) return en
+  if (ar) return ar
+  return en
+}
+
+/** Fallback picker for localized arrays (skills/tags). */
+export function pickLStringArray(lang: Lang, value?: { ar?: string[]; en?: string[] } | string[] | null): string[] {
+  if (!value) return []
+  if (Array.isArray(value)) return value.map(String)
+  if (typeof value === 'object') {
+    const en = (value.en ?? []).map(String).filter(Boolean)
+    const ar = (value.ar ?? []).map(String).filter(Boolean)
+    if (lang === 'en' && en.length) return en
+    return ar.length ? ar : en
+  }
+  return []
+}
+
 export interface ContactLink {
   label: string
   url: string
@@ -27,32 +75,32 @@ export interface ExperienceItem {
 
 export interface ProfileExperience {
   id: string
-  jobTitle: string
-  company: string
-  location: string
+  jobTitle: Partial<LString>
+  company: Partial<LString>
+  location: Partial<LString>
   startDate: string
   endDate: string
   current: boolean
-  description: string
+  description: Partial<LString>
 }
 
 export interface ProfileEducation {
   id: string
-  degree: string
-  institution: string
-  fieldOfStudy: string
-  location: string
+  degree: Partial<LString>
+  institution: Partial<LString>
+  fieldOfStudy: Partial<LString>
+  location: Partial<LString>
   startDate: string
   endDate: string
   current: boolean
-  description: string
+  description: Partial<LString>
 }
 
 export interface ProjectItem {
   id: string
-  title: string
+  title: Partial<LString>
   imageUrl: string | null
-  description: string
+  description: Partial<LString>
   projectLink: string
   tags: string[]
   relatedContent?: string[]
@@ -64,6 +112,8 @@ export interface Appearance {
   accent?: string
   accentColor?: string
   colorMode?: 'light' | 'dark'
+  defaultLanguage?: Lang
+  publicTheme?: 'light' | 'dark'
   bgColor?: string
   textColor?: string
   cardColor?: string
@@ -100,6 +150,14 @@ export interface ServiceView {
   sortOrder: number
 }
 
+export interface LocalizedProfile {
+  displayName: Partial<LString>
+  professionalTitle: Partial<LString>
+  bio: Partial<LString>
+  location: Partial<LString>
+  skills: { ar: string[]; en: string[] }
+}
+
 export interface ProfileView {
   id: string
   username: string
@@ -114,6 +172,7 @@ export interface ProfileView {
   projects: ProjectItem[]
   contactLinks: ContactLink[]
   appearance: Appearance | null
+  localized: LocalizedProfile
   portfolioItems: PortfolioItemView[]
   testimonials: TestimonialView[]
   services: ServiceView[]
@@ -132,6 +191,7 @@ export interface ProfileInput {
   projects?: ProjectItem[]
   contactLinks?: ContactLink[]
   appearance?: Appearance | null
+  localized?: Partial<Record<keyof LocalizedProfile, Partial<LString> | { ar: string[]; en: string[] }>>
   portfolioItemIds?: string[]
   testimonials?: Omit<TestimonialView, 'id' | 'sortOrder'>[]
   services?: Omit<ServiceView, 'id' | 'sortOrder'>[]
@@ -185,13 +245,13 @@ function parseProfileExperience(value: unknown): ProfileExperience[] {
       const item = e as Record<string, unknown>
       return {
         id: String(item.id ?? crypto.randomUUID()),
-        jobTitle: String(item.jobTitle ?? ''),
-        company: String(item.company ?? ''),
-        location: String(item.location ?? ''),
+        jobTitle: toLString(item.jobTitle as string | null),
+        company: toLString(item.company as string | null),
+        location: toLString(item.location as string | null),
         startDate: String(item.startDate ?? ''),
         endDate: String(item.endDate ?? ''),
         current: Boolean(item.current ?? false),
-        description: String(item.description ?? ''),
+        description: toLString(item.description as string | null),
       }
     })
 }
@@ -204,14 +264,14 @@ function parseProfileEducation(value: unknown): ProfileEducation[] {
       const item = e as Record<string, unknown>
       return {
         id: String(item.id ?? crypto.randomUUID()),
-        degree: String(item.degree ?? ''),
-        institution: String(item.institution ?? ''),
-        fieldOfStudy: String(item.fieldOfStudy ?? ''),
-        location: String(item.location ?? ''),
+        degree: toLString(item.degree as string | null),
+        institution: toLString(item.institution as string | null),
+        fieldOfStudy: toLString(item.fieldOfStudy as string | null),
+        location: toLString(item.location as string | null),
         startDate: String(item.startDate ?? ''),
         endDate: String(item.endDate ?? ''),
         current: Boolean(item.current ?? false),
-        description: String(item.description ?? ''),
+        description: toLString(item.description as string | null),
       }
     })
 }
@@ -228,14 +288,25 @@ function parseProjects(value: unknown): ProjectItem[] {
         : undefined
       return {
         id: String(item.id ?? crypto.randomUUID()),
-        title: String(item.title ?? ''),
+        title: toLString(item.title as string | null),
         imageUrl: item.imageUrl ? String(item.imageUrl) : null,
-        description: String(item.description ?? ''),
+        description: toLString(item.description as string | null),
         projectLink: String(item.projectLink ?? ''),
         tags,
         relatedContent,
       }
     })
+}
+
+function parseLocalized(row: any): LocalizedProfile {
+  const raw = (row.localized ?? {}) as Record<string, unknown>
+  return {
+    displayName: toLString(raw.displayName as string | null) || toLString(row.displayName),
+    professionalTitle: toLString(raw.professionalTitle as string | null) || toLString(row.professionalTitle),
+    bio: toLString(raw.bio as string | null) || toLString(row.bio),
+    location: toLString(raw.location as string | null) || toLString(row.location),
+    skills: toLStringArray((raw.skills as { ar: string[]; en: string[] } | undefined) ?? row.skills),
+  }
 }
 
 function mapProfile(row: any): ProfileView {
@@ -253,6 +324,7 @@ function mapProfile(row: any): ProfileView {
     projects: parseProjects(row.projects),
     contactLinks: parseContactLinks(row.contactLinks),
     appearance: parseAppearance(row.appearance),
+    localized: parseLocalized(row),
     portfolioItems: (row.portfolioItems ?? [])
       .slice()
       .sort((a: any, b: any) => a.sortOrder - b.sortOrder)
@@ -316,12 +388,35 @@ export async function getProfileByUserId(userId: string): Promise<ProfileView | 
 
 export async function upsertProfileData(userId: string, input: ProfileInput, _isPro: boolean): Promise<ProfileView> {
   const data: any = {}
+
+  // Sync the legacy scalar Arabic columns (kept for backward compatibility / external consumers)
+  // whenever localized values are provided.
+  if (input.localized) {
+    const loc = input.localized as any
+    if (loc && typeof loc === 'object') {
+      const ar = (field: string) => {
+        const v = (loc as any)[field]
+        if (v && typeof v === 'object') return String(v.ar ?? '')
+        return String(v ?? '')
+      }
+      if (loc.displayName !== undefined) data.displayName = ar('displayName')
+      if (loc.bio !== undefined) data.bio = ar('bio').slice(0, 2000)
+      if (loc.professionalTitle !== undefined) data.professionalTitle = ar('professionalTitle').slice(0, 120)
+      if (loc.location !== undefined) data.location = ar('location').slice(0, 120)
+      if (loc.skills !== undefined && typeof loc.skills === 'object') {
+        data.skills = (loc.skills.ar ?? []).map(String).slice(0, 50)
+      }
+      data.localized = loc
+    }
+  }
+
   if (typeof input.displayName === 'string') data.displayName = input.displayName
   if (typeof input.bio === 'string') data.bio = input.bio.slice(0, 2000)
   if (typeof input.avatarUrl === 'string') data.avatarUrl = input.avatarUrl
   if (typeof input.professionalTitle === 'string') data.professionalTitle = input.professionalTitle.slice(0, 120)
   if (typeof input.location === 'string') data.location = input.location.slice(0, 120)
   if (Array.isArray(input.skills)) data.skills = input.skills.map((s) => String(s)).slice(0, 50)
+
 
   if (Array.isArray(input.experience)) {
     data.experience = input.experience.map((e) => ({

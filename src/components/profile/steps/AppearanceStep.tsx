@@ -105,11 +105,14 @@ export function AppearanceStep({
   state,
   setState,
   isPro,
+  lang = 'ar',
 }: {
   state: ProfileFormState
   setState: React.Dispatch<React.SetStateAction<ProfileFormState>>
   isPro: boolean
+  lang?: 'ar' | 'en'
 }) {
+  const isEn = lang === 'en'
   const appearance = state.appearance as
     | {
         template?: string
@@ -119,11 +122,15 @@ export function AppearanceStep({
         bgColor?: string
         textColor?: string
         cardColor?: string
+        defaultLanguage?: 'ar' | 'en'
+        publicTheme?: 'light' | 'dark'
       }
     | null
   const currentTemplate = appearance?.template ?? 'classic-dark'
   const accentColor = appearance?.accentColor ?? appearance?.accent ?? '#6366f1'
   const colorMode = appearance?.colorMode ?? 'dark'
+  const defaultLanguage = appearance?.defaultLanguage ?? 'ar'
+  const publicTheme = appearance?.publicTheme ?? 'dark'
 
   const select = (id: TemplateId) => {
     setState((prev) => ({
@@ -134,9 +141,11 @@ export function AppearanceStep({
 
   return (
     <div className="space-y-4">
-      <SectionCard title="القالب">
+      <SectionCard title={isEn ? 'Template' : 'القالب'}>
         <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
-          اختر قالب البروفايل الذي يعرض بياناتك بشكل مختلف عن الآخرين.
+          {isEn
+            ? 'Choose the profile template that presents your data differently from others.'
+            : 'اختر قالب البروفايل الذي يعرض بياناتك بشكل مختلف عن الآخرين.'}
         </p>
         <div>
           {TEMPLATES.map((t) => {
@@ -339,8 +348,70 @@ export function AppearanceStep({
               marginTop: '8px',
             }}
           >
-            ↺ إعادة تعيين الألوان
+            {isEn ? '↺ Reset colors' : '↺ إعادة تعيين الألوان'}
           </button>
+        </div>
+      </SectionCard>
+
+      <SectionCard title={isEn ? 'Default Language & Theme' : 'اللغة الافتراضية والوضع'}>
+        <div style={{ marginBottom: '16px' }}>
+          <label style={{ color: '#9ca3af', fontSize: '0.85rem', display: 'block', marginBottom: '8px' }}>
+            {isEn ? 'Default language (public profile)' : 'اللغة الافتراضية (الصفحة العامة)'}
+          </label>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {(['ar', 'en'] as const).map((l) => (
+              <button
+                key={l}
+                onClick={() =>
+                  setState((prev) => ({
+                    ...prev,
+                    appearance: { ...(prev.appearance ?? {}), defaultLanguage: l },
+                  }))
+                }
+                style={{
+                  padding: '6px 20px',
+                  borderRadius: '8px',
+                  border: `2px solid ${defaultLanguage === l ? accentColor : '#374151'}`,
+                  background: defaultLanguage === l ? 'rgba(99,102,241,0.15)' : 'transparent',
+                  color: '#f9fafb',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem',
+                }}
+              >
+                {l === 'ar' ? (isEn ? 'Arabic (عربي)' : 'العربية') : 'English'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label style={{ color: '#9ca3af', fontSize: '0.85rem', display: 'block', marginBottom: '8px' }}>
+            {isEn ? 'Public theme' : 'وضع العرض العام'}
+          </label>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {(['light', 'dark'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() =>
+                  setState((prev) => ({
+                    ...prev,
+                    appearance: { ...(prev.appearance ?? {}), publicTheme: t },
+                  }))
+                }
+                style={{
+                  padding: '6px 20px',
+                  borderRadius: '8px',
+                  border: `2px solid ${publicTheme === t ? accentColor : '#374151'}`,
+                  background: publicTheme === t ? 'rgba(99,102,241,0.15)' : 'transparent',
+                  color: '#f9fafb',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem',
+                }}
+              >
+                {t === 'light' ? `${isEn ? 'Light' : 'فاتح'} ☀️` : `${isEn ? 'Dark' : 'داكن'} 🌙`}
+              </button>
+            ))}
+          </div>
         </div>
       </SectionCard>
     </div>

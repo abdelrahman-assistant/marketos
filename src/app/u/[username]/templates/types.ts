@@ -13,6 +13,7 @@ export interface TemplateProfile {
   portfolioItems: unknown[]
   testimonials: unknown[]
   services: unknown[]
+  localized?: unknown
 }
 
 export interface TemplateAppearance {
@@ -26,6 +27,8 @@ export interface TemplateAppearance {
   lightBg?: string
   lightCard?: string
   lightText?: string
+  defaultLanguage?: 'ar' | 'en'
+  publicTheme?: 'light' | 'dark'
 }
 
 export interface TemplateProps {
@@ -33,6 +36,8 @@ export interface TemplateProps {
   appearance: TemplateAppearance
   isPro: boolean
   visibleSections: string[]
+  lang: 'ar' | 'en'
+  theme: 'light' | 'dark'
 }
 
 export const DEMO_PROFILE: TemplateProfile = {

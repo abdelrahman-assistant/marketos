@@ -840,6 +840,7 @@ model UserProfile {
   projects          Json?    @map("projects")
   contactLinks      Json?    @map("contact_links")
   appearance        Json?
+  localized         Json?
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

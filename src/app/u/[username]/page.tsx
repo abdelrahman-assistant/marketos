@@ -14,10 +14,13 @@ type TemplateKey = 'classic-dark' | 'minimal-light' | 'arabic-pro'
 
 export default async function PublicProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ username: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const { username } = await params
+  const sp = await searchParams
   const cleanUsername = (username || '').toLowerCase().trim()
 
   const profileRow = await prisma.userProfile.findUnique({
@@ -127,6 +130,13 @@ export default async function PublicProfilePage({
 
   const template: TemplateKey = (appearance.template as TemplateKey) || 'classic-dark'
 
+  const rawLang = typeof sp?.lang === 'string' ? sp.lang : undefined
+  const rawTheme = typeof sp?.theme === 'string' ? sp.theme : undefined
+  const defaultLanguage: 'ar' | 'en' =
+    rawLang === 'en' || rawLang === 'ar' ? rawLang : (appearance.defaultLanguage as 'ar' | 'en') || 'ar'
+  const defaultTheme: 'light' | 'dark' =
+    rawTheme === 'light' || rawTheme === 'dark' ? rawTheme : (appearance.publicTheme as 'light' | 'dark') || 'dark'
+
   const templateProps: TemplateProps = {
     profile: {
       displayName: profileRow.displayName,
@@ -143,15 +153,20 @@ export default async function PublicProfilePage({
       portfolioItems,
       testimonials,
       services,
+      localized: profileRow.localized,
     },
     appearance: {
       accentColor: accentValue,
       hideBadge: appearance.hideBadge === true,
       sections: Array.isArray(appearance.sections) ? appearance.sections : [],
       font: appearance.font,
+      defaultLanguage,
+      publicTheme: defaultTheme,
     },
     isPro,
     visibleSections,
+    lang: defaultLanguage,
+    theme: defaultTheme,
   }
 
   switch (template) {

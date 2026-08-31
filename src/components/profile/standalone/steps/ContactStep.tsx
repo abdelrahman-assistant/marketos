@@ -3,16 +3,20 @@
 import { ChevronUp, ChevronDown, Plus, Trash2, Link2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { SectionCard } from '../controls'
+import type { Lang } from '../i18n'
 import type { ProfileFormState, ContactLink } from '../types'
 import { CONTACT_TYPES, contactPlaceholder, normalizeContactUrl } from '@/lib/contact'
 
 export function ContactStep({
   state,
   setState,
+  lang = 'ar',
 }: {
   state: ProfileFormState
   setState: React.Dispatch<React.SetStateAction<ProfileFormState>>
+  lang?: Lang
 }) {
+  const isEn = lang === 'en'
   const links = state.contactLinks ?? []
 
   const setLinks = (next: ContactLink[]) => setState((s) => ({ ...s, contactLinks: next }))
@@ -44,14 +48,14 @@ export function ContactStep({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">روابط التواصل</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">{isEn ? 'Contact links' : 'روابط التواصل'}</h4>
         <button
           type="button"
           onClick={() => addLink('')}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
-          إضافة وسيلة تواصل
+          {isEn ? 'Add contact link' : 'إضافة وسيلة تواصل'}
         </button>
       </div>
 
@@ -75,7 +79,7 @@ export function ContactStep({
 
       {links.length === 0 && (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-          لا توجد روابط تواصل بعد. أضف الإيميل وحساباتك على السوشيال ميديا.
+          {isEn ? 'No contact links yet. Add your email and social media accounts.' : 'لا توجد روابط تواصل بعد. أضف الإيميل وحساباتك على السوشيال ميديا.'}
         </p>
       )}
 
@@ -85,14 +89,14 @@ export function ContactStep({
             <div className="flex items-end gap-2">
               <div className="grid flex-1 gap-3 grid-cols-1">
                 <Input
-                  label="الاسم"
+                  label={isEn ? 'Name' : 'الاسم'}
                   value={c.label}
                   onChange={(e) => update(idx, { label: e.target.value })}
                   onBlur={() => normalizeRow(idx)}
                   placeholder="LinkedIn / Facebook / Instagram / Website / Email"
                 />
                 <Input
-                  label="الرابط أو الإيميل"
+                  label={isEn ? 'Link or email' : 'الرابط أو الإيميل'}
                   value={c.url}
                   onChange={(e) => update(idx, { url: e.target.value })}
                   onBlur={() => normalizeRow(idx)}
@@ -136,7 +140,7 @@ export function ContactStep({
       {links.length > 0 && (
         <p className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
           <Link2 className="h-3.5 w-3.5" />
-          الترتيب هنا يظهر كما هو في المعاينة والصفحة العامة.
+          {isEn ? 'Order here is shown as in the preview and public page.' : 'الترتيب هنا يظهر كما هو في المعاينة والصفحة العامة.'}
         </p>
       )}
     </div>

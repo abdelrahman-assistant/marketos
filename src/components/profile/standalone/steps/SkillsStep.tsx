@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
 import { ChevronUp, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { SectionCard } from '../controls'
+import type { Lang } from '../i18n'
 import type { ProfileFormState } from '../types'
 
-const SUGGESTED = [
+const SUGGESTED_AR = [
   'تصميم UI',
   'تصميم UX',
   'Figma',
@@ -19,16 +19,33 @@ const SUGGESTED = [
   'كتابة',
 ]
 
+const SUGGESTED_EN = [
+  'UI Design',
+  'UX Design',
+  'Figma',
+  'React',
+  'Next.js',
+  'Content Strategy',
+  'Digital Marketing',
+  'Photography',
+  'Video Editing',
+  'Copywriting',
+]
+
 export function SkillsStep({
   state,
   setState,
+  lang = 'ar',
 }: {
   state: ProfileFormState
   setState: React.Dispatch<React.SetStateAction<ProfileFormState>>
+  lang?: Lang
 }) {
-  const skills = state.skills ?? []
+  const isEn = lang === 'en'
+  const skills = state.skills[lang] ?? []
 
-  const setSkills = (next: string[]) => setState((s) => ({ ...s, skills: next }))
+  const setSkills = (next: string[]) =>
+    setState((s) => ({ ...s, skills: { ...s.skills, [lang]: next } }))
 
   const update = (idx: number, value: string) =>
     setSkills(skills.map((sk, i) => (i === idx ? value : sk)))
@@ -52,23 +69,25 @@ export function SkillsStep({
     setSkills(next)
   }
 
+  const SUGGESTED = lang === 'en' ? SUGGESTED_EN : SUGGESTED_AR
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">المهارات (Skills)</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">{isEn ? 'Skills' : 'المهارات (Skills)'}</h4>
         <button
           type="button"
           onClick={addEmpty}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
-          إضافة مهارة
+          {isEn ? 'Add skill' : 'إضافة مهارة'}
         </button>
       </div>
 
       {skills.length === 0 && (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-          لا توجد مهارات بعد. أضف مهاراتك ليعرضها البروفايل.
+          {isEn ? 'No skills yet. Add your skills to show them on the profile.' : 'لا توجد مهارات بعد. أضف مهاراتك ليعرضها البروفايل.'}
         </p>
       )}
 
@@ -82,7 +101,7 @@ export function SkillsStep({
                 onBlur={() => {
                   if (!skill.trim()) remove(idx)
                 }}
-                placeholder="اسم المهارة"
+                placeholder={isEn ? 'Skill name' : 'اسم المهارة'}
                 className="flex-1"
               />
               <div className="flex shrink-0 flex-col gap-1">
@@ -120,7 +139,7 @@ export function SkillsStep({
 
       {SUGGESTED.filter((s) => !skills.includes(s)).length > 0 && (
         <div>
-          <p className="text-xs text-[var(--color-text-muted)]">اقتراحات:</p>
+          <p className="text-xs text-[var(--color-text-muted)]">{isEn ? 'Suggestions:' : 'اقتراحات:'}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {SUGGESTED.filter((s) => !skills.includes(s)).map((s) => (
               <button

@@ -1,32 +1,37 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronUp, ChevronDown, Plus, Trash2, Pencil } from 'lucide-react'
+import { ChevronUp, ChevronDown, Plus, Trash2, Pencil, ImageOff } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { Drawer } from '@/components/ui/Drawer'
 import { TextArea, SectionCard, inputClass, TagInput } from '../controls'
+import { SafeImage } from '../SafeImage'
+import type { Lang } from '../i18n'
 import type { ProfileFormState, ProjectItem } from '../types'
 
 interface ProjectForm {
   id: string
-  title: string
+  title: { ar: string; en: string }
   imageUrl: string
-  description: string
+  description: { ar: string; en: string }
   projectLink: string
   tags: string[]
 }
 
 function emptyForm(): ProjectForm {
-  return { id: crypto.randomUUID(), title: '', imageUrl: '', description: '', projectLink: '', tags: [] }
+  return { id: crypto.randomUUID(), title: { ar: '', en: '' }, imageUrl: '', description: { ar: '', en: '' }, projectLink: '', tags: [] }
 }
 
 export function ProjectsStep({
   state,
   setState,
+  lang = 'ar',
 }: {
   state: ProfileFormState
   setState: React.Dispatch<React.SetStateAction<ProfileFormState>>
+  lang?: Lang
 }) {
+  const isEn = lang === 'en'
   const projects = state.projects ?? []
 
   const setProjects = (next: ProjectItem[]) => setState((s) => ({ ...s, projects: next }))
@@ -46,9 +51,9 @@ export function ProjectsStep({
     setEditingIdx(idx)
     setForm({
       id: p.id,
-      title: p.title,
+      title: { ar: p.title?.ar ?? '', en: p.title?.en ?? '' },
       imageUrl: p.imageUrl ?? '',
-      description: p.description,
+      description: { ar: p.description?.ar ?? '', en: p.description?.en ?? '' },
       projectLink: p.projectLink,
       tags: p.tags,
     })
@@ -58,9 +63,9 @@ export function ProjectsStep({
   function save() {
     const payload: ProjectItem = {
       id: form.id,
-      title: form.title.trim(),
+      title: { ar: form.title.ar.trim(), en: form.title.en.trim() },
       imageUrl: form.imageUrl.trim() || null,
-      description: form.description.trim(),
+      description: { ar: form.description.ar.trim(), en: form.description.en.trim() },
       projectLink: form.projectLink.trim(),
       tags: form.tags.map((t) => t.trim()).filter(Boolean),
     }
@@ -85,20 +90,20 @@ export function ProjectsStep({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">المشاريع (Projects)</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">{isEn ? 'Projects' : 'المشاريع (Projects)'}</h4>
         <button
           type="button"
           onClick={openAdd}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
-          إضافة مشروع
+          {isEn ? 'Add project' : 'إضافة مشروع'}
         </button>
       </div>
 
       {projects.length === 0 && (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-          لا توجد مشاريع بعد. أضف مشروعك الأول ليعرض في معرض الأعمال.
+          {isEn ? 'No projects yet. Add your first project to show in the portfolio.' : 'لا توجد مشاريع بعد. أضف مشروعك الأول ليعرض في معرض الأعمال.'}
         </p>
       )}
 
@@ -107,17 +112,19 @@ export function ProjectsStep({
           <SectionCard key={p.id}>
             <div className="flex items-start gap-3">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)]">
-                {p.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.imageUrl} alt={p.title} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[var(--color-text-muted)]">
-                    <Plus className="h-4 w-4" />
-                  </div>
-                )}
+                <SafeImage
+                  src={p.imageUrl}
+                  alt={p.title?.[lang] ?? ''}
+                  className="h-full w-full object-cover"
+                  fallback={
+                    <div className="flex h-full w-full items-center justify-center text-[var(--color-text-muted)]">
+                      <ImageOff className="h-5 w-5" />
+                    </div>
+                  }
+                />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[var(--color-text-primary)]">{p.title || 'مشروع بدون عنوان'}</p>
+                <p className="truncate text-sm font-semibold text-[var(--color-text-primary)]">{p.title?.[lang] || (isEn ? 'Untitled project' : 'مشروع بدون عنوان')}</p>
                 {p.tags.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">
                     {p.tags.slice(0, 4).map((t) => (
@@ -175,19 +182,19 @@ export function ProjectsStep({
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={editingIdx === null ? 'مشروع جديد' : 'تعديل المشروع'}
+        title={editingIdx === null ? (isEn ? 'New project' : 'مشروع جديد') : (isEn ? 'Edit project' : 'تعديل المشروع')}
         wide
       >
         <div className="flex flex-col gap-4 p-6">
           <Input
-            label="عنوان المشروع"
-            value={form.title}
-            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-            placeholder="مثال: حملة إطلاق منتج"
+            label={isEn ? 'Project title' : 'عنوان المشروع'}
+            value={form.title[lang]}
+            onChange={(e) => setForm((f) => ({ ...f, title: { ...f.title, [lang]: e.target.value } }))}
+            placeholder={isEn ? 'e.g. Product Launch Campaign' : 'مثال: حملة إطلاق منتج'}
           />
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[var(--color-text-secondary)]">صورة المشروع (رابط URL)</label>
+            <label className="text-sm font-medium text-[var(--color-text-secondary)]">{isEn ? 'Project image (URL)' : 'صورة المشروع (رابط URL)'}</label>
             <input
               value={form.imageUrl}
               onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
@@ -195,32 +202,36 @@ export function ProjectsStep({
               className={inputClass}
             />
             {form.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <SafeImage
                 src={form.imageUrl}
-                alt="معاينة"
+                alt={isEn ? 'Preview' : 'معاينة'}
                 className="mt-2 h-32 w-full rounded-[var(--radius-md)] object-cover"
+                fallback={
+                  <div className="mt-2 flex h-32 w-full items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
+                    <ImageOff className="h-6 w-6" />
+                  </div>
+                }
               />
             )}
           </div>
 
           <TextArea
-            label="وصف المشروع"
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            placeholder="نبذة عن المشروع وإنجازاته..."
+            label={isEn ? 'Project description' : 'وصف المشروع'}
+            value={form.description[lang]}
+            onChange={(e) => setForm((f) => ({ ...f, description: { ...f.description, [lang]: e.target.value } }))}
+            placeholder={isEn ? 'A summary of the project and its achievements...' : 'نبذة عن المشروع وإنجازاته...'}
           />
 
           <Input
-            label="رابط المشروع"
+            label={isEn ? 'Project link' : 'رابط المشروع'}
             value={form.projectLink}
             onChange={(e) => setForm((f) => ({ ...f, projectLink: e.target.value }))}
             placeholder="https://..."
           />
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-[var(--color-text-secondary)]">المهارات / الوسوم (Tags)</label>
-            <TagInput value={form.tags} onChange={(tags) => setForm((f) => ({ ...f, tags }))} placeholder="اكتب وسمًا واضغط Enter" />
+            <label className="text-sm font-medium text-[var(--color-text-secondary)]">{isEn ? 'Skills / Tags' : 'المهارات / الوسوم (Tags)'}</label>
+            <TagInput value={form.tags} onChange={(tags) => setForm((f) => ({ ...f, tags }))} placeholder={isEn ? 'Type a tag and press Enter' : 'اكتب وسمًا واضغط Enter'} />
           </div>
 
           <div className="mt-2 flex justify-end gap-2">
@@ -229,14 +240,14 @@ export function ProjectsStep({
               onClick={() => setDrawerOpen(false)}
               className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)]"
             >
-              إلغاء
+              {isEn ? 'Cancel' : 'إلغاء'}
             </button>
             <button
               type="button"
               onClick={save}
               className="rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
             >
-              حفظ
+              {isEn ? 'Save' : 'حفظ'}
             </button>
           </div>
         </div>

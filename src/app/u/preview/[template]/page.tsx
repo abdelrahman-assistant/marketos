@@ -21,6 +21,8 @@ export default async function TemplatePreviewPage({
     appearance: DEMO_APPEARANCE,
     isPro: true,
     visibleSections,
+    lang: 'ar' as const,
+    theme: 'dark' as const,
   }
 
   switch (template) {

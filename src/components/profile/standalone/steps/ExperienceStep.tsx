@@ -3,15 +3,19 @@
 import { ChevronUp, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { TextArea, SectionCard } from '../controls'
+import type { Lang } from '../i18n'
 import type { ProfileFormState, ProfileExperience } from '../types'
 
 export function ExperienceStep({
   state,
   setState,
+  lang = 'ar',
 }: {
   state: ProfileFormState
   setState: React.Dispatch<React.SetStateAction<ProfileFormState>>
+  lang?: Lang
 }) {
+  const isEn = lang === 'en'
   const experience = state.experience
 
   const setExperience = (next: ProfileExperience[]) => setState((s) => ({ ...s, experience: next }))
@@ -19,10 +23,17 @@ export function ExperienceStep({
   const update = (id: string, patch: Partial<ProfileExperience>) =>
     setExperience(experience.map((e) => (e.id === id ? { ...e, ...patch } : e)))
 
+  const updateLocal = (
+    id: string,
+    field: 'jobTitle' | 'company' | 'location' | 'description',
+    value: string,
+  ) =>
+    setExperience(experience.map((e) => (e.id === id ? { ...e, [field]: { ...e[field], [lang]: value } } : e)))
+
   const add = () =>
     setExperience([
       ...experience,
-      { id: crypto.randomUUID(), jobTitle: '', company: '', location: '', startDate: '', endDate: '', current: false, description: '' },
+      { id: crypto.randomUUID(), jobTitle: { ar: '', en: '' }, company: { ar: '', en: '' }, location: { ar: '', en: '' }, startDate: '', endDate: '', current: false, description: { ar: '', en: '' } },
     ])
 
   const remove = (id: string) => setExperience(experience.filter((e) => e.id !== id))
@@ -39,20 +50,20 @@ export function ExperienceStep({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">الخبرات المهنية</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">{isEn ? 'Professional Experience' : 'الخبرات المهنية'}</h4>
         <button
           type="button"
           onClick={add}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
-          إضافة خبرة
+          {isEn ? 'Add experience' : 'إضافة خبرة'}
         </button>
       </div>
 
       {experience.length === 0 && (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-          لا توجد خبرات مضافة بعد. أضف أول خبرة مهنية لك.
+          {isEn ? 'No experiences added yet. Add your first professional experience.' : 'لا توجد خبرات مضافة بعد. أضف أول خبرة مهنية لك.'}
         </p>
       )}
 
@@ -60,12 +71,12 @@ export function ExperienceStep({
         <SectionCard key={exp.id}>
           <div className="flex items-start justify-between gap-2">
             <div className="grid flex-1 gap-3 grid-cols-1">
-              <Input label="المسمى الوظيفي" value={exp.jobTitle} onChange={(e) => update(exp.id, { jobTitle: e.target.value })} placeholder="مثال: Content Strategist" />
-              <Input label="الشركة" value={exp.company} onChange={(e) => update(exp.id, { company: e.target.value })} placeholder="مثال: ABC Agency" />
-              <Input label="الموقع" value={exp.location} onChange={(e) => update(exp.id, { location: e.target.value })} placeholder="مثال: القاهرة، مصر" />
-              <Input label="من" value={exp.startDate} onChange={(e) => update(exp.id, { startDate: e.target.value })} placeholder="2024-01" />
+              <Input label={isEn ? 'Job title' : 'المسمى الوظيفي'} value={exp.jobTitle?.[lang] ?? ''} onChange={(e) => updateLocal(exp.id, 'jobTitle', e.target.value)} placeholder={isEn ? 'e.g. Content Strategist' : 'مثال: Content Strategist'} />
+              <Input label={isEn ? 'Company' : 'الشركة'} value={exp.company?.[lang] ?? ''} onChange={(e) => updateLocal(exp.id, 'company', e.target.value)} placeholder={isEn ? 'e.g. ABC Agency' : 'مثال: ABC Agency'} />
+              <Input label={isEn ? 'Location' : 'الموقع'} value={exp.location?.[lang] ?? ''} onChange={(e) => updateLocal(exp.id, 'location', e.target.value)} placeholder={isEn ? 'e.g. Cairo, Egypt' : 'مثال: القاهرة، مصر'} />
+              <Input label={isEn ? 'From' : 'من'} value={exp.startDate} onChange={(e) => update(exp.id, { startDate: e.target.value })} placeholder="2024-01" />
               <Input
-                label="إلى"
+                label={isEn ? 'To' : 'إلى'}
                 value={exp.current ? '' : exp.endDate}
                 disabled={exp.current}
                 onChange={(e) => update(exp.id, { endDate: e.target.value })}
@@ -109,15 +120,15 @@ export function ExperienceStep({
               onChange={(e) => update(exp.id, { current: e.target.checked })}
               className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
             />
-            أعمل هنا حالياً
+            {isEn ? 'I currently work here' : 'أعمل هنا حالياً'}
           </label>
 
           <div className="mt-3">
             <TextArea
-              label="الوصف"
-              value={exp.description}
-              onChange={(e) => update(exp.id, { description: e.target.value })}
-              placeholder="نبذة عن إنجازاتك في هذه الوظيفة..."
+              label={isEn ? 'Description' : 'الوصف'}
+              value={exp.description?.[lang] ?? ''}
+              onChange={(e) => updateLocal(exp.id, 'description', e.target.value)}
+              placeholder={isEn ? 'A summary of your achievements in this role...' : 'نبذة عن إنجازاتك في هذه الوظيفة...'}
             />
           </div>
         </SectionCard>

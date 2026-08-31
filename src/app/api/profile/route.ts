@@ -71,6 +71,22 @@ export async function PATCH(request: Request) {
   try {
     // Step 1: upsert the UserProfile scalar fields
     const data: any = {}
+    if (body.localized && typeof body.localized === 'object') {
+      const loc = body.localized as any
+      const ar = (field: string) => {
+        const v = loc[field]
+        if (v && typeof v === 'object') return String(v.ar ?? '')
+        return String(v ?? '')
+      }
+      if (loc.displayName !== undefined) data.displayName = ar('displayName')
+      if (loc.bio !== undefined) data.bio = ar('bio').slice(0, 2000)
+      if (loc.professionalTitle !== undefined) data.professionalTitle = ar('professionalTitle').slice(0, 120)
+      if (loc.location !== undefined) data.location = ar('location').slice(0, 120)
+      if (loc.skills !== undefined && typeof loc.skills === 'object') {
+        data.skills = (loc.skills.ar ?? []).map(String).slice(0, 50)
+      }
+      data.localized = loc
+    }
     if (typeof body.displayName === 'string') data.displayName = body.displayName
     if (typeof body.bio === 'string') data.bio = body.bio.slice(0, 2000)
     if (typeof body.avatarUrl === 'string') data.avatarUrl = body.avatarUrl

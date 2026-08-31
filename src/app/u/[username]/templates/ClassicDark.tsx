@@ -1,59 +1,16 @@
-import { Fragment, type ReactNode } from 'react'
+'use client'
+
+import { Fragment, useState, type ReactNode } from 'react'
 import type { TemplateProps } from './types'
 import { normalizeContactUrl } from '@/lib/contact'
+import { pick, pickArr, type Lang, type Theme, type LStringLike } from './i18n'
 
-interface ProjectLike {
-  id: string
-  title: string
-  imageUrl: string | null
-  description: string
-  projectLink: string
-  tags: string[]
-}
-
-interface ExperienceLike {
-  title: string
-  company: string
-  location: string
-  period: string
-  description: string
-}
-
-interface EducationLike {
-  degree: string
-  institution: string
-  fieldOfStudy?: string
-  location?: string
-  startDate?: string
-  endDate?: string
-  current?: boolean
-  description?: string
-}
-
-type RawExp = Record<string, unknown>
-
-interface PortfolioContentItem {
-  id?: string
-  content?: {
-    title?: string
-    caption?: string
-    mediaUrls?: string[]
-    platform?: string
-  }
-}
-
-interface TestimonialData {
-  id?: string
-  author?: string
-  role?: string
-  body?: string
-}
-
-interface ServiceData {
-  id?: string
-  title?: string
-  description?: string
-  price?: string
+function pickLocalArr(lang: Lang, localized: Record<string, LStringLike | string | null | undefined>, key: string, legacy: unknown): string[] {
+  const v = localized[key] as { ar?: string[]; en?: string[] } | string[] | undefined
+  const arr = pickArr(lang, v)
+  if (arr.length) return arr
+  if (Array.isArray(legacy)) return legacy.map(String)
+  return []
 }
 
 function getInitials(name?: string | null, username?: string): string {
@@ -95,11 +52,22 @@ export default function ClassicDarkTemplate({
   appearance,
   isPro,
   visibleSections,
+  lang: langProp,
+  theme: themeProp,
 }: TemplateProps) {
+  const [lang, setLang] = useState<Lang>(langProp || 'ar')
+  const [theme, setTheme] = useState<Theme>(themeProp || 'dark')
+
   const accentColor = appearance.accentColor || '#38bdf8'
-  const displayName = profile.displayName || profile.username
   const initials = getInitials(profile.displayName, profile.username)
   const hideBadge = appearance.hideBadge === true && isPro
+
+  const loc = (profile.localized && typeof profile.localized === 'object' ? profile.localized : {}) as Record<string, LStringLike | string | null | undefined>
+  const displayName = pick(lang, loc.displayName) || profile.displayName || profile.username
+  const professionalTitle = pick(lang, loc.professionalTitle) || profile.professionalTitle || null
+  const bio = pick(lang, loc.bio) || profile.bio || null
+  const location = pick(lang, loc.location) || profile.location || null
+  const skills = pickLocalArr(lang, loc, 'skills', profile.skills)
 
   const contactLinks = (Array.isArray(profile.contactLinks)
     ? (profile.contactLinks as Array<{ label?: string; url?: string }>)
@@ -113,61 +81,74 @@ export default function ClassicDarkTemplate({
     .replace(/^mailto:/i, '')
     .trim()
 
-  const skills = profile.skills || []
-  const portfolioItems = (Array.isArray(profile.portfolioItems) ? profile.portfolioItems : []) as PortfolioContentItem[]
+  const portfolioItems = (Array.isArray(profile.portfolioItems) ? profile.portfolioItems : []) as Array<{ id?: string; content?: { title?: string; caption?: string; mediaUrls?: string[]; platform?: string } }>
 
-  const realProjects: ProjectLike[] = (Array.isArray(profile.projects) ? profile.projects : [])
+  const realProjects = (Array.isArray(profile.projects) ? profile.projects : [])
     .filter((p) => p && typeof p === 'object')
     .map((p) => {
-      const raw = p as Record<string, unknown>
+      const raw = p as Record<string, LStringLike | string | null | undefined>
       return {
         id: String(raw.id ?? ''),
-        title: String(raw.title ?? ''),
+        title: pick(lang, raw.title),
         imageUrl: raw.imageUrl ? String(raw.imageUrl) : null,
-        description: String(raw.description ?? ''),
+        description: pick(lang, raw.description),
         projectLink: String(raw.projectLink ?? ''),
         tags: Array.isArray(raw.tags) ? (raw.tags as unknown[]).map((t) => String(t)) : [],
       }
     })
 
-  const testimonials = (Array.isArray(profile.testimonials) ? profile.testimonials : []) as TestimonialData[]
-  const services = (Array.isArray(profile.services) ? profile.services : []) as ServiceData[]
+  const testimonials = (Array.isArray(profile.testimonials) ? profile.testimonials : []) as Array<{ id?: string; author?: string; role?: string; body?: string }>
+  const services = (Array.isArray(profile.services) ? profile.services : []) as Array<{ id?: string; title?: string; description?: string; price?: string }>
 
-  const professionalTitle = profile.professionalTitle || null
-  const location = profile.location || null
+  const hasBio = Boolean(bio)
+  const hasSkills = skills.some((s) => s.trim())
+  const hasProjects = realProjects.length > 0 || portfolioItems.length > 0
 
-  const rawExperience: RawExp[] = Array.isArray(profile.experience)
-    ? (profile.experience as unknown[]).filter((e) => e && typeof e === 'object') as RawExp[]
+  const rawExperience = Array.isArray(profile.experience)
+    ? (profile.experience as unknown[]).filter((e) => e && typeof e === 'object') as Record<string, LStringLike | string | null | undefined>[]
     : []
-  const rawEducation: RawExp[] = Array.isArray(profile.education)
-    ? (profile.education as unknown[]).filter((e) => e && typeof e === 'object') as RawExp[]
+  const rawEducation = Array.isArray(profile.education)
+    ? (profile.education as unknown[]).filter((e) => e && typeof e === 'object') as Record<string, LStringLike | string | null | undefined>[]
     : []
 
-  const experiences: ExperienceLike[] =
-    rawExperience.length > 0
-      ? rawExperience.map((e) => ({
-          title: String(e.jobTitle ?? ''),
-          company: String(e.company ?? ''),
-          location: String(e.location ?? ''),
-          period: [e.startDate, e.current ? 'حالياً' : e.endDate].filter(Boolean).join(' - '),
-          description: String(e.description ?? ''),
-        }))
-      : (Array.isArray(profile.experience) ? profile.experience : []) as unknown as ExperienceLike[]
+  const experiences = rawExperience.map((e) => ({
+    title: pick(lang, e.jobTitle) || pick(lang, e.title),
+    company: pick(lang, e.company),
+    location: pick(lang, e.location),
+    period: [e.startDate, e.current ? (lang === 'ar' ? 'حالياً' : 'Present') : e.endDate].filter(Boolean).join(' - '),
+    description: pick(lang, e.description),
+  }))
 
-  const realEducation: EducationLike[] = rawEducation.map((e) => ({
-    degree: String(e.degree ?? ''),
-    institution: String(e.institution ?? ''),
-    fieldOfStudy: String(e.fieldOfStudy ?? ''),
-    location: String(e.location ?? ''),
+  const realEducation = rawEducation.map((e) => ({
+    degree: pick(lang, e.degree),
+    institution: pick(lang, e.institution),
+    fieldOfStudy: pick(lang, e.fieldOfStudy),
+    location: pick(lang, e.location),
     startDate: String(e.startDate ?? ''),
     endDate: String(e.endDate ?? ''),
     current: Boolean(e.current ?? false),
-    description: String(e.description ?? ''),
+    description: pick(lang, e.description),
   }))
 
-  const hasBio = Boolean(profile.bio)
-  const hasSkills = (profile.skills ?? []).some((s: string) => String(s ?? '').trim())
-  const hasProjects = realProjects.length > 0 || portfolioItems.length > 0
+  const pageBg = theme === 'dark' ? '#111827' : '#f9fafb'
+  const pageText = theme === 'dark' ? '#e5e7eb' : '#1f2937'
+  const switcherBg = theme === 'dark' ? 'rgba(31,41,55,0.85)' : 'rgba(255,255,255,0.85)'
+  const switcherBorder = theme === 'dark' ? 'rgba(75,85,99,0.4)' : 'rgba(209,213,219,0.6)'
+  const switcherText = theme === 'dark' ? '#d1d5db' : '#374151'
+
+  const sectionLabel = (key: string): string => {
+    const labels: Record<string, Record<string, string>> = {
+      about: { ar: 'نبذة', en: 'About' },
+      skills: { ar: 'المهارات', en: 'Skills' },
+      experience: { ar: 'الخبرة', en: 'Experience' },
+      education: { ar: 'التعليم', en: 'Education' },
+      projects: { ar: 'الأعمال', en: 'Projects' },
+      services: { ar: 'الخدمات', en: 'Services' },
+      testimonials: { ar: 'التوصيات', en: 'Reviews' },
+      contact: { ar: 'التواصل', en: 'Contact' },
+    }
+    return labels[key]?.[lang] ?? key
+  }
 
   const renderSection = (key: string): ReactNode => {
     switch (key) {
@@ -204,17 +185,17 @@ export default function ClassicDarkTemplate({
                    {location}
                  </p>
                )}
-               {profile.bio && <p>{profile.bio}</p>}
+               {bio && <p>{bio}</p>}
 
               <div className="cta-buttons">
                 {hasProjects && (
                   <a href="#projects" className="cta-btn primary-btn">
-                    شوف أعمالي
+                    {lang === 'ar' ? 'شوف أعمالي' : 'View My Work'}
                   </a>
                 )}
                 {contactEmail && (
                   <a href={`mailto:${contactEmail}`} className="cta-btn secondary-btn">
-                    تواصل معي
+                    {lang === 'ar' ? 'تواصل معي' : 'Contact Me'}
                   </a>
                 )}
               </div>
@@ -227,12 +208,12 @@ export default function ClassicDarkTemplate({
           <section className="section">
             <div className="container">
               <div className="section-header">
-                <h2>About Me / أرقام وإنجازات</h2>
+                <h2>{lang === 'ar' ? 'About Me / أرقام وإنجازات' : 'About Me'}</h2>
               </div>
               <div className="about-grid">
                 {hasBio && (
                   <div>
-                    <p className="text-lg text-gray-200 leading-relaxed mb-4">{profile.bio}</p>
+                    <p className="text-lg text-gray-200 leading-relaxed mb-4" style={{ color: theme === 'light' ? '#374151' : undefined }}>{bio}</p>
                   </div>
                 )}
               </div>
@@ -245,13 +226,13 @@ export default function ClassicDarkTemplate({
           <section id="experience" className="section">
             <div className="container">
               <div className="section-header">
-                <h2>الخبرة المهنية (Professional Experience)</h2>
+                <h2>{lang === 'ar' ? 'الخبرة المهنية (Professional Experience)' : 'Professional Experience'}</h2>
               </div>
               <div className="experience-grid">
                 {experiences.map((exp, idx) => (
                   <div key={idx} className="experience-card">
                     <div>
-                      <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                      <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2" style={{ color: theme === 'light' ? '#111827' : undefined }}>
                         <i className="fas fa-briefcase text-xs" style={{ color: accentColor }}></i>
                         {exp.title}
                       </h3>
@@ -259,12 +240,12 @@ export default function ClassicDarkTemplate({
                         {exp.company}
                       </p>
                       {(exp.location || exp.period) && (
-                        <p className="text-xs text-gray-400 mb-3">
+                        <p className="text-xs text-gray-400 mb-3" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>
                           {[exp.location, exp.period].filter(Boolean).join(' · ')}
                         </p>
                       )}
                       {exp.description && (
-                        <p className="text-sm text-gray-300 leading-relaxed">{exp.description}</p>
+                        <p className="text-sm text-gray-300 leading-relaxed" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>{exp.description}</p>
                       )}
                     </div>
                   </div>
@@ -279,13 +260,13 @@ export default function ClassicDarkTemplate({
           <section id="education" className="section">
             <div className="container">
               <div className="section-header">
-                <h2>التعليم (Education)</h2>
+                <h2>{lang === 'ar' ? 'التعليم (Education)' : 'Education'}</h2>
               </div>
               <div className="experience-grid">
                 {realEducation.map((edu, idx) => (
                   <div key={idx} className="experience-card">
                     <div>
-                      <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+                      <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2" style={{ color: theme === 'light' ? '#111827' : undefined }}>
                         <i className="fas fa-graduation-cap text-xs" style={{ color: accentColor }}></i>
                         {edu.degree}
                       </h3>
@@ -294,15 +275,15 @@ export default function ClassicDarkTemplate({
                         {edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}
                       </p>
                       {edu.location && (
-                        <p className="text-xs text-gray-400 mb-1">{edu.location}</p>
+                        <p className="text-xs text-gray-400 mb-1" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>{edu.location}</p>
                       )}
                       {(edu.startDate || edu.endDate || edu.current) && (
-                        <p className="text-xs text-gray-400 mb-3">
-                          {[edu.startDate, edu.current ? 'حالياً' : edu.endDate].filter(Boolean).join(' - ')}
+                        <p className="text-xs text-gray-400 mb-3" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>
+                          {[edu.startDate, edu.current ? (lang === 'ar' ? 'حالياً' : 'Present') : edu.endDate].filter(Boolean).join(' - ')}
                         </p>
                       )}
                       {edu.description && (
-                        <p className="text-sm text-gray-300 leading-relaxed">{edu.description}</p>
+                        <p className="text-sm text-gray-300 leading-relaxed" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>{edu.description}</p>
                       )}
                     </div>
                   </div>
@@ -317,12 +298,12 @@ export default function ClassicDarkTemplate({
           <section id="skills" className="section">
             <div className="container">
               <div className="section-header">
-                <h2>المهارات والتخصصات</h2>
+                <h2>{lang === 'ar' ? 'المهارات والتخصصات' : 'Skills & Expertise'}</h2>
               </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {skills
-                    .filter((skill: string) => skill.trim())
-                    .map((skill: string, index: number) => (
+                    .filter((skill) => skill.trim())
+                    .map((skill, index) => (
                       <span key={index} className="project-tag" style={{ textAlign: 'center' }}>
                         {skill}
                       </span>
@@ -337,7 +318,7 @@ export default function ClassicDarkTemplate({
           <section id="projects" className="section">
             <div className="container">
               <div className="section-header">
-                <h2>معرض الأعمال</h2>
+                <h2>{lang === 'ar' ? 'معرض الأعمال' : 'Portfolio'}</h2>
               </div>
 
               {realProjects.length > 0 ? (
@@ -349,7 +330,7 @@ export default function ClassicDarkTemplate({
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={p.imageUrl}
-                            alt={p.title || 'عمل'}
+                            alt={p.title}
                             className="project-image"
                           />
                         ) : (
@@ -391,7 +372,7 @@ export default function ClassicDarkTemplate({
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={mediaUrl}
-                              alt={content?.title || 'عمل'}
+                              alt={content?.title || ''}
                               className="project-image"
                             />
                           ) : (
@@ -436,7 +417,7 @@ export default function ClassicDarkTemplate({
           <section id="testimonials" className="section">
             <div className="container">
               <div className="section-header">
-                <h2>آراء العملاء والتوصيات</h2>
+                <h2>{lang === 'ar' ? 'آراء العملاء والتوصيات' : 'Testimonials'}</h2>
               </div>
               <div className="projects-grid">
                 {testimonials.map((t, idx: number) => (
@@ -445,13 +426,13 @@ export default function ClassicDarkTemplate({
                       className="fas fa-quote-left mb-4 text-2xl"
                       style={{ color: accentColor }}
                     ></i>
-                    <p className="mb-4 text-sm text-gray-200 leading-relaxed italic">
+                    <p className="mb-4 text-sm text-gray-200 leading-relaxed italic" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>
                       {'"' + (t?.body ?? '') + '"'}
                     </p>
                     <div>
-                      <h4 className="font-bold text-gray-100">{t?.author}</h4>
+                      <h4 className="font-bold text-gray-100" style={{ color: theme === 'light' ? '#111827' : undefined }}>{t?.author}</h4>
                       {t?.role && (
-                        <p className="text-xs text-gray-400">{t.role}</p>
+                        <p className="text-xs text-gray-400" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>{t.role}</p>
                       )}
                     </div>
                   </div>
@@ -466,7 +447,7 @@ export default function ClassicDarkTemplate({
           <section id="services" className="section">
             <div className="container">
               <div className="section-header">
-                <h2>الخدمات المُقدمة</h2>
+                <h2>{lang === 'ar' ? 'الخدمات المُقدمة' : 'Services'}</h2>
               </div>
               <div className="projects-grid">
                 {services.map((s, idx: number) => (
@@ -476,7 +457,7 @@ export default function ClassicDarkTemplate({
                         {s?.title}
                       </h3>
                       {s?.description && (
-                        <p className="mb-6 text-sm text-gray-300 leading-relaxed">
+                        <p className="mb-6 text-sm text-gray-300 leading-relaxed" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>
                           {s.description}
                         </p>
                       )}
@@ -501,7 +482,7 @@ export default function ClassicDarkTemplate({
           <footer id="footer">
             <div className="container">
               <div className="section-header" style={{ marginBottom: '40px' }}>
-                <h2>تواصل معي</h2>
+                <h2>{lang === 'ar' ? 'تواصل معي' : 'Contact Me'}</h2>
               </div>
 
               {hasContact && (
@@ -526,7 +507,7 @@ export default function ClassicDarkTemplate({
 
               <div className="footer-bottom">
                 <p className="mb-2">
-                  © {new Date().getFullYear()} {displayName}. All Rights Reserved.
+                  © {new Date().getFullYear()} {displayName}. {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All Rights Reserved.'}
                 </p>
 
                 {!hideBadge && (
@@ -549,7 +530,13 @@ export default function ClassicDarkTemplate({
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#111827] text-[#e5e7eb] font-sans antialiased">
+    <div
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      lang={lang === 'ar' ? 'ar' : 'en'}
+      data-theme={theme}
+      className="min-h-screen font-sans antialiased"
+      style={{ backgroundColor: pageBg, color: pageText }}
+    >
       <link
         href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700&display=swap"
         rel="stylesheet"
@@ -566,10 +553,10 @@ export default function ClassicDarkTemplate({
           --accent-color: ${accentColor};
           --dark-color: #111827;
           --light-color: #1f2937;
-          --text-color: #e5e7eb;
-          --card-bg: #374151;
-          --nav-bg: rgba(17, 24, 39, 0.95);
-          --border-color: #4b5563;
+          --text-color: ${theme === 'dark' ? '#e5e7eb' : '#1f2937'};
+          --card-bg: ${theme === 'dark' ? '#374151' : '#ffffff'};
+          --nav-bg: ${theme === 'dark' ? 'rgba(17, 24, 39, 0.95)' : 'rgba(255, 255, 255, 0.95)'};
+          --border-color: ${theme === 'dark' ? '#4b5563' : '#e5e7eb'};
         }
 
         html {
@@ -580,7 +567,7 @@ export default function ClassicDarkTemplate({
         body {
           line-height: 1.6;
           color: var(--text-color);
-          background-color: var(--dark-color);
+          background-color: ${theme === 'dark' ? '#111827' : '#f9fafb'};
         }
 
         .container {
@@ -740,11 +727,11 @@ export default function ClassicDarkTemplate({
 
         .section {
           padding: 90px 0;
-          background-color: var(--dark-color);
+          background-color: ${theme === 'dark' ? '#111827' : '#f9fafb'};
         }
 
         .section:nth-child(even) {
-          background-color: var(--light-color);
+          background-color: ${theme === 'dark' ? '#1f2937' : '#ffffff'};
         }
 
         .section-header {
@@ -954,8 +941,8 @@ export default function ClassicDarkTemplate({
         }
 
         footer {
-          background-color: var(--light-color);
-          color: white;
+          background-color: ${theme === 'dark' ? '#1f2937' : '#ffffff'};
+          color: ${theme === 'dark' ? 'white' : '#1f2937'};
           padding: 50px 0 20px;
           border-top: 1px solid var(--border-color);
         }
@@ -990,7 +977,7 @@ export default function ClassicDarkTemplate({
         .footer-bottom {
           text-align: center;
           padding-top: 20px;
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
+          border-top: 1px solid ${theme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'};
         }
 
         @media (max-width: 768px) {
@@ -1013,6 +1000,89 @@ export default function ClassicDarkTemplate({
         }
       `}</style>
 
+      <div
+        style={{
+          position: 'fixed',
+          top: '16px',
+          right: '16px',
+          zIndex: 9999,
+          display: 'flex',
+          gap: '6px',
+          alignItems: 'center',
+          background: switcherBg,
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          border: `1px solid ${switcherBorder}`,
+          borderRadius: '9999px',
+          padding: '6px 10px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+        }}
+      >
+        <button
+          onClick={() => setLang('ar')}
+          style={{
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: '12px',
+            fontWeight: 600,
+            transition: 'all 0.2s',
+            background: lang === 'ar' ? accentColor : 'transparent',
+            color: lang === 'ar' ? (theme === 'dark' ? '#111827' : '#ffffff') : switcherText,
+          }}
+        >
+          AR
+        </button>
+        <button
+          onClick={() => setLang('en')}
+          style={{
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: '12px',
+            fontWeight: 600,
+            transition: 'all 0.2s',
+            background: lang === 'en' ? accentColor : 'transparent',
+            color: lang === 'en' ? (theme === 'dark' ? '#111827' : '#ffffff') : switcherText,
+          }}
+        >
+          EN
+        </button>
+        <div style={{ width: '1px', height: '20px', background: switcherBorder, margin: '0 2px' }} />
+        <button
+          onClick={() => setTheme('dark')}
+          style={{
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: '12px',
+            transition: 'all 0.2s',
+            background: theme === 'dark' ? accentColor : 'transparent',
+            color: theme === 'dark' ? (theme === 'dark' ? '#111827' : '#ffffff') : switcherText,
+          }}
+        >
+          ☾
+        </button>
+        <button
+          onClick={() => setTheme('light')}
+          style={{
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: '12px',
+            transition: 'all 0.2s',
+            background: theme === 'light' ? accentColor : 'transparent',
+            color: theme === 'light' ? '#ffffff' : switcherText,
+          }}
+        >
+          ☀
+        </button>
+      </div>
+
       <nav>
         <div className="container nav-container">
           <a href="#about" className="logo">
@@ -1022,14 +1092,14 @@ export default function ClassicDarkTemplate({
             <li>
               <a href="#about">
                 <i className="fas fa-user"></i>
-                نبذة
+                {sectionLabel('about')}
               </a>
             </li>
             {experiences.length > 0 && (
               <li>
                 <a href="#experience">
                   <i className="fas fa-briefcase"></i>
-                  الخبرة
+                  {sectionLabel('experience')}
                 </a>
               </li>
             )}
@@ -1037,7 +1107,7 @@ export default function ClassicDarkTemplate({
               <li>
                 <a href="#education">
                   <i className="fas fa-graduation-cap"></i>
-                  التعليم
+                  {sectionLabel('education')}
                 </a>
               </li>
             )}
@@ -1045,7 +1115,7 @@ export default function ClassicDarkTemplate({
               <li>
                 <a href="#skills">
                   <i className="fas fa-code"></i>
-                  المهارات
+                  {sectionLabel('skills')}
                 </a>
               </li>
             )}
@@ -1053,7 +1123,7 @@ export default function ClassicDarkTemplate({
               <li>
                 <a href="#projects">
                   <i className="fas fa-folder-open"></i>
-                  الأعمال
+                  {sectionLabel('projects')}
                 </a>
               </li>
             )}
@@ -1061,7 +1131,7 @@ export default function ClassicDarkTemplate({
               <li>
                 <a href="#testimonials">
                   <i className="fas fa-quote-left"></i>
-                  التوصيات
+                  {sectionLabel('testimonials')}
                 </a>
               </li>
             )}
@@ -1069,7 +1139,7 @@ export default function ClassicDarkTemplate({
               <li>
                 <a href="#services">
                   <i className="fas fa-concierge-bell"></i>
-                  الخدمات
+                  {sectionLabel('services')}
                 </a>
               </li>
             )}
@@ -1077,7 +1147,7 @@ export default function ClassicDarkTemplate({
               <li>
                 <a href="#footer">
                   <i className="fas fa-envelope"></i>
-                  التواصل
+                  {sectionLabel('contact')}
                 </a>
               </li>
             )}

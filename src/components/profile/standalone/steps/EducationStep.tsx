@@ -3,15 +3,19 @@
 import { ChevronUp, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { TextArea, SectionCard } from '../controls'
+import type { Lang } from '../i18n'
 import type { ProfileFormState, ProfileEducation } from '../types'
 
 export function EducationStep({
   state,
   setState,
+  lang = 'ar',
 }: {
   state: ProfileFormState
   setState: React.Dispatch<React.SetStateAction<ProfileFormState>>
+  lang?: Lang
 }) {
+  const isEn = lang === 'en'
   const education = state.education
 
   const setEducation = (next: ProfileEducation[]) => setState((s) => ({ ...s, education: next }))
@@ -19,10 +23,17 @@ export function EducationStep({
   const update = (id: string, patch: Partial<ProfileEducation>) =>
     setEducation(education.map((e) => (e.id === id ? { ...e, ...patch } : e)))
 
+  const updateLocal = (
+    id: string,
+    field: 'degree' | 'institution' | 'fieldOfStudy' | 'location' | 'description',
+    value: string,
+  ) =>
+    setEducation(education.map((e) => (e.id === id ? { ...e, [field]: { ...e[field], [lang]: value } } : e)))
+
   const add = () =>
     setEducation([
       ...education,
-      { id: crypto.randomUUID(), degree: '', institution: '', fieldOfStudy: '', location: '', startDate: '', endDate: '', current: false, description: '' },
+      { id: crypto.randomUUID(), degree: { ar: '', en: '' }, institution: { ar: '', en: '' }, fieldOfStudy: { ar: '', en: '' }, location: { ar: '', en: '' }, startDate: '', endDate: '', current: false, description: { ar: '', en: '' } },
     ])
 
   const remove = (id: string) => setEducation(education.filter((e) => e.id !== id))
@@ -39,20 +50,20 @@ export function EducationStep({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">التعليم</h4>
+        <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">{isEn ? 'Education' : 'التعليم'}</h4>
         <button
           type="button"
           onClick={add}
           className="inline-flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)]"
         >
           <Plus className="h-3.5 w-3.5" />
-          إضافة مؤهل
+          {isEn ? 'Add qualification' : 'إضافة مؤهل'}
         </button>
       </div>
 
       {education.length === 0 && (
         <p className="rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-          لا توجد مؤهلات تعليمية مضافة بعد. أضف أول مؤهل لك.
+          {isEn ? 'No qualifications added yet. Add your first qualification.' : 'لا توجد مؤهلات تعليمية مضافة بعد. أضف أول مؤهل لك.'}
         </p>
       )}
 
@@ -60,13 +71,13 @@ export function EducationStep({
         <SectionCard key={edu.id}>
           <div className="flex items-start justify-between gap-2">
             <div className="grid flex-1 gap-3 grid-cols-1">
-              <Input label="الدرجة العلمية" value={edu.degree} onChange={(e) => update(edu.id, { degree: e.target.value })} placeholder="بكالوريوس" />
-              <Input label="المؤسسة" value={edu.institution} onChange={(e) => update(edu.id, { institution: e.target.value })} placeholder="جامعة القاهرة" />
-              <Input label="التخصص" value={edu.fieldOfStudy} onChange={(e) => update(edu.id, { fieldOfStudy: e.target.value })} placeholder="إدارة الأعمال" />
-              <Input label="الموقع" value={edu.location} onChange={(e) => update(edu.id, { location: e.target.value })} placeholder="مثال: القاهرة، مصر" />
-              <Input label="من" value={edu.startDate} onChange={(e) => update(edu.id, { startDate: e.target.value })} placeholder="2020-09" />
+              <Input label={isEn ? 'Degree' : 'الدرجة العلمية'} value={edu.degree?.[lang] ?? ''} onChange={(e) => updateLocal(edu.id, 'degree', e.target.value)} placeholder={isEn ? 'e.g. Bachelor' : 'بكالوريوس'} />
+              <Input label={isEn ? 'Institution' : 'المؤسسة'} value={edu.institution?.[lang] ?? ''} onChange={(e) => updateLocal(edu.id, 'institution', e.target.value)} placeholder={isEn ? 'e.g. Cairo University' : 'جامعة القاهرة'} />
+              <Input label={isEn ? 'Field of study' : 'التخصص'} value={edu.fieldOfStudy?.[lang] ?? ''} onChange={(e) => updateLocal(edu.id, 'fieldOfStudy', e.target.value)} placeholder={isEn ? 'e.g. Business Administration' : 'إدارة الأعمال'} />
+              <Input label={isEn ? 'Location' : 'الموقع'} value={edu.location?.[lang] ?? ''} onChange={(e) => updateLocal(edu.id, 'location', e.target.value)} placeholder={isEn ? 'e.g. Cairo, Egypt' : 'مثال: القاهرة، مصر'} />
+              <Input label={isEn ? 'From' : 'من'} value={edu.startDate} onChange={(e) => update(edu.id, { startDate: e.target.value })} placeholder="2020-09" />
               <Input
-                label="إلى"
+                label={isEn ? 'To' : 'إلى'}
                 value={edu.current ? '' : edu.endDate}
                 disabled={edu.current}
                 onChange={(e) => update(edu.id, { endDate: e.target.value })}
@@ -110,15 +121,15 @@ export function EducationStep({
               onChange={(e) => update(edu.id, { current: e.target.checked })}
               className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
             />
-            أدرس حالياً
+            {isEn ? 'I currently study here' : 'أدرس حالياً'}
           </label>
 
           <div className="mt-3">
             <TextArea
-              label="الوصف"
-              value={edu.description}
-              onChange={(e) => update(edu.id, { description: e.target.value })}
-              placeholder="تخصص، إنجازات، أو ملاحظات..."
+              label={isEn ? 'Description' : 'الوصف'}
+              value={edu.description?.[lang] ?? ''}
+              onChange={(e) => updateLocal(edu.id, 'description', e.target.value)}
+              placeholder={isEn ? 'Major, achievements, or notes...' : 'تخصص، إنجازات، أو ملاحظات...'}
             />
           </div>
         </SectionCard>
