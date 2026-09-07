@@ -1,7 +1,5 @@
 import { DEMO_PROFILE, DEMO_APPEARANCE } from '../../[username]/templates/types'
 import ClassicDarkTemplate from '../../[username]/templates/ClassicDark'
-import MinimalLightTemplate from '../../[username]/templates/MinimalLight'
-import ArabicProTemplate from '../../[username]/templates/ArabicPro'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,13 +23,5 @@ export default async function TemplatePreviewPage({
     theme: 'dark' as const,
   }
 
-  switch (template) {
-    case 'minimal-light':
-      return <MinimalLightTemplate {...props} />
-    case 'arabic-pro':
-      return <ArabicProTemplate {...props} />
-    case 'classic-dark':
-    default:
-      return <ClassicDarkTemplate {...props} />
-  }
+  return <ClassicDarkTemplate {...props} />
 }

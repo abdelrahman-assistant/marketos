@@ -5,12 +5,8 @@ import { PasswordGate } from './PasswordGate'
 import { normalizeContactUrl } from '@/lib/contact'
 import type { TemplateProps } from './templates/types'
 import ClassicDarkTemplate from './templates/ClassicDark'
-import MinimalLightTemplate from './templates/MinimalLight'
-import ArabicProTemplate from './templates/ArabicPro'
 
 export const dynamic = 'force-dynamic'
-
-type TemplateKey = 'classic-dark' | 'minimal-light' | 'arabic-pro'
 
 export default async function PublicProfilePage({
   params,
@@ -37,21 +33,11 @@ export default async function PublicProfilePage({
           },
         },
       },
-      portfolioItems: {
-        orderBy: { sortOrder: 'asc' },
-        include: {
-          content: {
-            select: {
-              id: true,
-              title: true,
-              caption: true,
-              mediaUrls: true,
-              platform: true,
-              deletedAt: true,
-            },
-          },
-        },
+      pages: {
+        include: { sections: { orderBy: { sectionOrder: 'asc' } } },
+        orderBy: { pageOrder: 'asc' },
       },
+      projectPages: { orderBy: { sortOrder: 'asc' } },
       testimonials: { orderBy: { sortOrder: 'asc' } },
       services: { orderBy: { sortOrder: 'asc' } },
     },
@@ -68,11 +54,9 @@ export default async function PublicProfilePage({
     return notFound()
   }
 
-  // Check Pro plan status
   const activeSub = profileRow.user?.subscriptions?.[0]
   const isPro = activeSub?.plan?.name?.toLowerCase() === 'pro'
 
-  // Check password protection
   const passwordHash = appearance.passwordHash as string | undefined
   if (passwordHash) {
     const cookieStore = await cookies()
@@ -90,52 +74,19 @@ export default async function PublicProfilePage({
     .map((c) => ({ label: c.label ?? '', url: normalizeContactUrl(c) }))
     .filter((c) => c.url)
 
-  const portfolioItems = (profileRow.portfolioItems || []).filter(
-    (item: any) => item.content && item.content.deletedAt == null,
-  )
   const testimonials = profileRow.testimonials || []
   const services = profileRow.services || []
   const skills = profileRow.skills || []
 
-  const DEFAULT_SECTION_ORDER = [
-    'hero',
-    'about',
-    'skills',
-    'projects',
-    'experience',
-    'education',
-    'testimonials',
-    'services',
-    'contact',
-  ]
-
-  const savedSections = Array.isArray(appearance.sections)
-    ? (appearance.sections as Array<{ key?: unknown; visible?: unknown }>)
-        .filter(
-          (s) =>
-            !!s && typeof s === 'object' && typeof s.key === 'string' && s.visible === true,
-        )
-        .map((s) => s.key as string)
-    : null
-
-  const visibleSections: string[] = savedSections
-    ? [
-        'hero',
-        ...savedSections.filter((k) => k !== 'hero' && k !== 'contact'),
-        'contact',
-        ...(testimonials.length > 0 && !savedSections.includes('testimonials') ? ['testimonials'] : []),
-        ...(services.length > 0 && !savedSections.includes('services') ? ['services'] : []),
-      ]
-    : DEFAULT_SECTION_ORDER
-
-  const template: TemplateKey = (appearance.template as TemplateKey) || 'classic-dark'
+  const defaultLanguage: 'ar' | 'en' = (appearance.defaultLanguage as 'ar' | 'en') || 'ar'
+  const defaultTheme: 'light' | 'dark' = (appearance.publicTheme as 'light' | 'dark') || 'dark'
 
   const rawLang = typeof sp?.lang === 'string' ? sp.lang : undefined
   const rawTheme = typeof sp?.theme === 'string' ? sp.theme : undefined
-  const defaultLanguage: 'ar' | 'en' =
-    rawLang === 'en' || rawLang === 'ar' ? rawLang : (appearance.defaultLanguage as 'ar' | 'en') || 'ar'
-  const defaultTheme: 'light' | 'dark' =
-    rawTheme === 'light' || rawTheme === 'dark' ? rawTheme : (appearance.publicTheme as 'light' | 'dark') || 'dark'
+  const lang = rawLang === 'en' || rawLang === 'ar' ? rawLang : defaultLanguage
+  const theme = rawTheme === 'light' || rawTheme === 'dark' ? rawTheme : defaultTheme
+
+  const pages = (profileRow as any).pages || []
 
   const templateProps: TemplateProps = {
     profile: {
@@ -150,7 +101,7 @@ export default async function PublicProfilePage({
       education: profileRow.education,
       projects: profileRow.projects,
       contactLinks: profileRow.contactLinks,
-      portfolioItems,
+      portfolioItems: [],
       testimonials,
       services,
       localized: profileRow.localized,
@@ -161,21 +112,25 @@ export default async function PublicProfilePage({
       sections: Array.isArray(appearance.sections) ? appearance.sections : [],
       font: appearance.font,
       defaultLanguage,
-      publicTheme: defaultTheme,
+      publicTheme: theme,
+      lightPrimary: appearance.lightPrimary,
+      lightBg: appearance.lightBg,
+      lightSurface: appearance.lightSurface,
+      lightCard: appearance.lightCard,
+      lightText: appearance.lightText,
+      lightMuted: appearance.lightMuted,
+      darkPrimary: appearance.darkPrimary,
+      darkBg: appearance.darkBg,
+      darkSurface: appearance.darkSurface,
+      darkCard: appearance.darkCard,
+      darkText: appearance.darkText,
+      darkMuted: appearance.darkMuted,
     },
     isPro,
-    visibleSections,
-    lang: defaultLanguage,
-    theme: defaultTheme,
+    visibleSections: [],
+    lang,
+    theme,
   }
 
-  switch (template) {
-    case 'minimal-light':
-      return <MinimalLightTemplate {...templateProps} />
-    case 'arabic-pro':
-      return <ArabicProTemplate {...templateProps} />
-    case 'classic-dark':
-    default:
-      return <ClassicDarkTemplate {...templateProps} />
-  }
+  return <ClassicDarkTemplate {...templateProps} pages={pages} currentPage={pages[0] ?? null} />
 }

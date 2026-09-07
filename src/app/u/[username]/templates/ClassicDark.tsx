@@ -1,9 +1,10 @@
 'use client'
 
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode, type CSSProperties } from 'react'
 import type { TemplateProps } from './types'
 import { normalizeContactUrl } from '@/lib/contact'
 import { pick, pickArr, type Lang, type Theme, type LStringLike } from './i18n'
+import { resolvePalette, paletteCss } from './theme'
 
 function pickLocalArr(lang: Lang, localized: Record<string, LStringLike | string | null | undefined>, key: string, legacy: unknown): string[] {
   const v = localized[key] as { ar?: string[]; en?: string[] } | string[] | undefined
@@ -47,6 +48,28 @@ function getContactIconClass(label?: string): string {
   return 'fas fa-link'
 }
 
+interface PageSectionData {
+  id: string
+  sectionType: string
+  sectionOrder: number
+  content: Record<string, unknown>
+  settings: Record<string, unknown> | null
+}
+
+interface PageData {
+  id: string
+  title: string
+  slug: string
+  pageOrder: number
+  isPublished: boolean
+  sections: PageSectionData[]
+}
+
+interface ClassicDarkExtraProps {
+  pages?: PageData[]
+  currentPage?: PageData | null
+}
+
 export default function ClassicDarkTemplate({
   profile,
   appearance,
@@ -54,11 +77,15 @@ export default function ClassicDarkTemplate({
   visibleSections,
   lang: langProp,
   theme: themeProp,
-}: TemplateProps) {
+  pages: pagesProp,
+  currentPage: currentPageProp,
+}: TemplateProps & ClassicDarkExtraProps) {
   const [lang, setLang] = useState<Lang>(langProp || 'ar')
   const [theme, setTheme] = useState<Theme>(themeProp || 'dark')
 
-  const accentColor = appearance.accentColor || '#38bdf8'
+  const palette = resolvePalette(appearance, theme)
+  const accentFg = palette.primaryForeground
+  const dark = theme === 'dark'
   const initials = getInitials(profile.displayName, profile.username)
   const hideBadge = appearance.hideBadge === true && isPro
 
@@ -130,11 +157,9 @@ export default function ClassicDarkTemplate({
     description: pick(lang, e.description),
   }))
 
-  const pageBg = theme === 'dark' ? '#111827' : '#f9fafb'
-  const pageText = theme === 'dark' ? '#e5e7eb' : '#1f2937'
-  const switcherBg = theme === 'dark' ? 'rgba(31,41,55,0.85)' : 'rgba(255,255,255,0.85)'
-  const switcherBorder = theme === 'dark' ? 'rgba(75,85,99,0.4)' : 'rgba(209,213,219,0.6)'
-  const switcherText = theme === 'dark' ? '#d1d5db' : '#374151'
+  const switcherBg = dark ? 'rgba(18,21,28,0.85)' : 'rgba(255,255,255,0.85)'
+  const switcherBorder = dark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.1)'
+  const switcherText = dark ? '#d1d5db' : '#374151'
 
   const sectionLabel = (key: string): string => {
     const labels: Record<string, Record<string, string>> = {
@@ -150,51 +175,126 @@ export default function ClassicDarkTemplate({
     return labels[key]?.[lang] ?? key
   }
 
+  const sectionHeader = (title: string) => (
+    <div style={{ textAlign: 'center', marginBottom: '48px' }}>
+      <h2 style={{ fontSize: 'clamp(1.7rem, 4vw, 2.3rem)', color: 'var(--portfolio-text)', marginBottom: '14px', fontWeight: 700, letterSpacing: '-0.02em' }}>
+        {title}
+      </h2>
+      <div style={{ width: '54px', height: '4px', background: 'var(--portfolio-primary)', margin: '0 auto', borderRadius: '999px' }} />
+    </div>
+  )
+
+  const cardStyle = {
+    background: 'var(--portfolio-card)',
+    border: `1px solid var(--portfolio-border)`,
+    borderRadius: '20px',
+    boxShadow: dark ? '0 1px 0 rgba(255,255,255,0.03), 0 18px 44px rgba(0,0,0,0.35)' : '0 1px 2px rgba(15,23,42,0.04), 0 16px 40px rgba(15,23,42,0.06)',
+  } as const
+
   const renderSection = (key: string): ReactNode => {
     switch (key) {
       case 'hero':
         return (
-          <header id="about">
-            <div className="container">
-              <div className="profile-img-container">
-                {profile.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={profile.avatarUrl}
-                    alt={displayName}
-                    className="profile-img"
-                  />
-                ) : (
-                  <div
-                    className="profile-img flex items-center justify-center text-5xl font-bold text-white mx-auto"
-                    style={{ backgroundColor: accentColor }}
-                  >
-                    {initials}
-                  </div>
-                )}
+          <header id="about" style={{ position: 'relative', overflow: 'hidden' }}>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: dark
+                  ? `radial-gradient(900px 480px at 50% -12%, var(--portfolio-primary-glow), transparent 65%), linear-gradient(180deg, var(--portfolio-surface), var(--portfolio-background))`
+                  : `radial-gradient(900px 480px at 50% -12%, var(--portfolio-primary-glow), transparent 65%), linear-gradient(180deg, var(--portfolio-surface), var(--portfolio-background))`,
+              }}
+            />
+            <div className="container" style={{ position: 'relative', padding: '150px 20px 96px', textAlign: 'center' }}>
+              <div
+                style={{
+                  width: 150,
+                  height: 150,
+                  borderRadius: '50%',
+                  margin: '0 auto 30px',
+                  padding: '5px',
+                  display: 'inline-block',
+                  background: `conic-gradient(from 180deg, var(--portfolio-primary), transparent 45%, var(--portfolio-primary))`,
+                  boxShadow: `0 0 0 1px var(--portfolio-border), 0 24px 60px -14px var(--portfolio-primary-glow)`,
+                }}
+              >
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    borderRadius: '50%',
+                    overflow: 'hidden',
+                    border: `4px solid var(--portfolio-background)`,
+                    background: 'var(--portfolio-primary)',
+                    color: accentFg,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '3rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  {profile.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.avatarUrl} alt={displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    initials
+                  )}
+                </div>
               </div>
-               <h1>{displayName}</h1>
-               {professionalTitle && (
-                 <p className="text-xl font-medium" style={{ color: 'rgba(255,255,255,0.95)' }}>
-                   {professionalTitle}
-                 </p>
-               )}
-               {location && (
-                 <p className="mt-1 flex items-center justify-center gap-1.5 text-sm" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                   <i className="fas fa-map-marker-alt"></i>
-                   {location}
-                 </p>
-               )}
-               {bio && <p>{bio}</p>}
-
-              <div className="cta-buttons">
+              <h1 style={{ fontSize: 'clamp(2.2rem, 5.5vw, 3.4rem)', fontWeight: 800, color: 'var(--portfolio-text)', lineHeight: 1.1, letterSpacing: '-0.03em', marginBottom: '14px' }}>
+                {displayName}
+              </h1>
+              {professionalTitle && (
+                <p style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--portfolio-primary)', marginBottom: '16px' }}>
+                  {professionalTitle}
+                </p>
+              )}
+              {location && (
+                <p style={{ margin: '0 0 16px', color: 'var(--portfolio-muted)' }}>
+                  <i className="fas fa-map-marker-alt" style={{ marginInlineEnd: '6px', color: 'var(--portfolio-primary)' }} />
+                  {location}
+                </p>
+              )}
+              {bio && (
+                <p style={{ color: 'var(--portfolio-muted)', maxWidth: 680, margin: '0 auto 34px', lineHeight: 1.9, fontSize: '1.05rem' }}>{bio}</p>
+              )}
+              <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
                 {hasProjects && (
-                  <a href="#projects" className="cta-btn primary-btn">
+                  <a
+                    href="#projects"
+                    style={{
+                      background: 'var(--portfolio-primary)',
+                      color: accentFg,
+                      padding: '13px 30px',
+                      borderRadius: '12px',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                      boxShadow: `0 12px 28px -10px var(--portfolio-primary-glow)`,
+                      transition: 'transform 0.18s, box-shadow 0.18s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                  >
                     {lang === 'ar' ? 'شوف أعمالي' : 'View My Work'}
                   </a>
                 )}
                 {contactEmail && (
-                  <a href={`mailto:${contactEmail}`} className="cta-btn secondary-btn">
+                  <a
+                    href={`mailto:${contactEmail}`}
+                    style={{
+                      background: 'var(--portfolio-card)',
+                      border: `1.5px solid var(--portfolio-border)`,
+                      color: 'var(--portfolio-text)',
+                      padding: '13px 30px',
+                      borderRadius: '12px',
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                      transition: 'border-color 0.18s, color 0.18s',
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--portfolio-primary)'; e.currentTarget.style.color = 'var(--portfolio-primary)' }}
+                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--portfolio-border)'; e.currentTarget.style.color = 'var(--portfolio-text)' }}
+                  >
                     {lang === 'ar' ? 'تواصل معي' : 'Contact Me'}
                   </a>
                 )}
@@ -205,49 +305,51 @@ export default function ClassicDarkTemplate({
 
       case 'about':
         return hasBio && (
-          <section className="section">
+          <section className="section" style={{ background: 'var(--portfolio-background)' }}>
             <div className="container">
-              <div className="section-header">
-                <h2>{lang === 'ar' ? 'About Me / أرقام وإنجازات' : 'About Me'}</h2>
-              </div>
-              <div className="about-grid">
-                {hasBio && (
-                  <div>
-                    <p className="text-lg text-gray-200 leading-relaxed mb-4" style={{ color: theme === 'light' ? '#374151' : undefined }}>{bio}</p>
-                  </div>
-                )}
-              </div>
+              {sectionHeader(lang === 'ar' ? 'نبذة عني' : 'About Me')}
+              <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.9, fontSize: '1.06rem', maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
+                {bio}
+              </p>
             </div>
           </section>
         )
 
       case 'experience':
         return experiences.length > 0 && (
-          <section id="experience" className="section">
+          <section id="experience" className="section" style={{ background: 'var(--portfolio-surface)' }}>
             <div className="container">
-              <div className="section-header">
-                <h2>{lang === 'ar' ? 'الخبرة المهنية (Professional Experience)' : 'Professional Experience'}</h2>
-              </div>
-              <div className="experience-grid">
+              {sectionHeader(lang === 'ar' ? 'الخبرة المهنية' : 'Professional Experience')}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
                 {experiences.map((exp, idx) => (
-                  <div key={idx} className="experience-card">
-                    <div>
-                      <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2" style={{ color: theme === 'light' ? '#111827' : undefined }}>
-                        <i className="fas fa-briefcase text-xs" style={{ color: accentColor }}></i>
-                        {exp.title}
-                      </h3>
-                      <p className="text-sm font-semibold mb-2" style={{ color: accentColor }}>
-                        {exp.company}
-                      </p>
-                      {(exp.location || exp.period) && (
-                        <p className="text-xs text-gray-400 mb-3" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>
-                          {[exp.location, exp.period].filter(Boolean).join(' · ')}
-                        </p>
-                      )}
-                      {exp.description && (
-                        <p className="text-sm text-gray-300 leading-relaxed" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>{exp.description}</p>
-                      )}
+                  <div key={idx} style={cardStyle as CSSProperties}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                      <span
+                        style={{
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: '10px',
+                          background: 'var(--portfolio-primary)',
+                          color: accentFg,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <i className="fas fa-briefcase" style={{ fontSize: '0.9rem' }}></i>
+                      </span>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--portfolio-text)' }}>{exp.title}</h3>
                     </div>
+                    <p style={{ color: 'var(--portfolio-primary)', fontWeight: 700, marginBottom: '4px' }}>{exp.company}</p>
+                    {(exp.location || exp.period) && (
+                      <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem', marginBottom: '12px' }}>
+                        {[exp.location, exp.period].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {exp.description && (
+                      <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontSize: '0.95rem' }}>{exp.description}</p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -257,35 +359,43 @@ export default function ClassicDarkTemplate({
 
       case 'education':
         return realEducation.length > 0 && (
-          <section id="education" className="section">
+          <section id="education" className="section" style={{ background: 'var(--portfolio-background)' }}>
             <div className="container">
-              <div className="section-header">
-                <h2>{lang === 'ar' ? 'التعليم (Education)' : 'Education'}</h2>
-              </div>
-              <div className="experience-grid">
+              {sectionHeader(lang === 'ar' ? 'التعليم' : 'Education')}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
                 {realEducation.map((edu, idx) => (
-                  <div key={idx} className="experience-card">
-                    <div>
-                      <h3 className="text-lg font-bold text-white mb-1 flex items-center gap-2" style={{ color: theme === 'light' ? '#111827' : undefined }}>
-                        <i className="fas fa-graduation-cap text-xs" style={{ color: accentColor }}></i>
-                        {edu.degree}
-                      </h3>
-                      <p className="text-sm font-semibold mb-2" style={{ color: accentColor }}>
-                        {edu.institution}
-                        {edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}
-                      </p>
-                      {edu.location && (
-                        <p className="text-xs text-gray-400 mb-1" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>{edu.location}</p>
-                      )}
-                      {(edu.startDate || edu.endDate || edu.current) && (
-                        <p className="text-xs text-gray-400 mb-3" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>
-                          {[edu.startDate, edu.current ? (lang === 'ar' ? 'حالياً' : 'Present') : edu.endDate].filter(Boolean).join(' - ')}
-                        </p>
-                      )}
-                      {edu.description && (
-                        <p className="text-sm text-gray-300 leading-relaxed" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>{edu.description}</p>
-                      )}
+                  <div key={idx} style={cardStyle as CSSProperties}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                      <span
+                        style={{
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: '10px',
+                          background: 'var(--portfolio-primary)',
+                          color: accentFg,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <i className="fas fa-graduation-cap" style={{ fontSize: '0.9rem' }}></i>
+                      </span>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--portfolio-text)' }}>{edu.degree}</h3>
                     </div>
+                    <p style={{ color: 'var(--portfolio-primary)', fontWeight: 700, marginBottom: '4px' }}>
+                      {edu.institution}
+                      {edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}
+                    </p>
+                    {edu.location && <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem', marginBottom: '4px' }}>{edu.location}</p>}
+                    {(edu.startDate || edu.endDate || edu.current) && (
+                      <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem', marginBottom: '12px' }}>
+                        {[edu.startDate, edu.current ? (lang === 'ar' ? 'حالياً' : 'Present') : edu.endDate].filter(Boolean).join(' - ')}
+                      </p>
+                    )}
+                    {edu.description && (
+                      <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontSize: '0.95rem' }}>{edu.description}</p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -295,110 +405,159 @@ export default function ClassicDarkTemplate({
 
       case 'skills':
         return hasSkills && (
-          <section id="skills" className="section">
+          <section id="skills" className="section" style={{ background: 'var(--portfolio-surface)' }}>
             <div className="container">
-              <div className="section-header">
-                <h2>{lang === 'ar' ? 'المهارات والتخصصات' : 'Skills & Expertise'}</h2>
+              {sectionHeader(lang === 'ar' ? 'المهارات والتخصصات' : 'Skills & Expertise')}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', maxWidth: 900, margin: '0 auto' }}>
+                {skills
+                  .filter((skill) => skill.trim())
+                  .map((skill, index) => (
+                    <span
+                      key={index}
+                      style={{
+                        background: 'var(--portfolio-card)',
+                        border: `1px solid var(--portfolio-border)`,
+                        padding: '10px 20px',
+                        borderRadius: '999px',
+                        color: 'var(--portfolio-text)',
+                        fontWeight: 600,
+                        fontSize: '0.92rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        transition: 'border-color 0.18s, color 0.18s, transform 0.18s',
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--portfolio-primary)'; e.currentTarget.style.color = 'var(--portfolio-primary)' }}
+                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--portfolio-border)'; e.currentTarget.style.color = 'var(--portfolio-text)' }}
+                    >
+                      <i className="fas fa-circle" style={{ fontSize: '0.4rem', color: 'var(--portfolio-primary)' }} />
+                      {skill}
+                    </span>
+                  ))}
               </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {skills
-                    .filter((skill) => skill.trim())
-                    .map((skill, index) => (
-                      <span key={index} className="project-tag" style={{ textAlign: 'center' }}>
-                        {skill}
-                      </span>
-                    ))}
-                </div>
             </div>
           </section>
         )
 
       case 'projects':
         return hasProjects && (
-          <section id="projects" className="section">
+          <section id="projects" className="section" style={{ background: 'var(--portfolio-background)' }}>
             <div className="container">
-              <div className="section-header">
-                <h2>{lang === 'ar' ? 'معرض الأعمال' : 'Portfolio'}</h2>
-              </div>
+              {sectionHeader(lang === 'ar' ? 'معرض الأعمال' : 'Portfolio')}
 
               {realProjects.length > 0 ? (
-                <div className="projects-grid">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '28px' }}>
                   {realProjects.map((p) => (
-                    <a key={p.id} href={p.projectLink || '#'} target="_blank" rel="noopener noreferrer" className="project-card block">
-                      <div className="project-image-container">
+                    <a
+                      key={p.id}
+                      href={p.projectLink || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        ...cardStyle,
+                        overflow: 'hidden',
+                        textDecoration: 'none',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        transition: 'transform 0.2s, box-shadow 0.2s',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-4px)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
+                    >
+                      <div style={{ height: '200px', overflow: 'hidden', background: 'var(--portfolio-surface)' }}>
                         {p.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={p.imageUrl}
-                            alt={p.title}
-                            className="project-image"
-                          />
+                          <img src={p.imageUrl} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         ) : (
                           <div
-                            className="flex h-full w-full items-center justify-center text-4xl text-white/80"
-                            style={{ backgroundColor: accentColor }}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              background: 'var(--portfolio-primary)',
+                              color: accentFg,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '2rem',
+                            }}
                           >
                             <i className="fas fa-folder-open"></i>
                           </div>
                         )}
                       </div>
-                      <div className="project-content">
-                        <h3 className="project-title">{p.title}</h3>
+                      <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                        <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--portfolio-text)' }}>{p.title}</h3>
                         {p.description && (
-                          <p className="project-description text-sm line-clamp-2">{p.description}</p>
+                          <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.92rem', lineHeight: 1.7 }}>{p.description}</p>
                         )}
                         {p.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
                             {p.tags.map((tag) => (
-                              <span key={tag} className="project-tag">{tag}</span>
+                              <span
+                                key={tag}
+                                style={{
+                                  padding: '5px 13px',
+                                  borderRadius: '999px',
+                                  background: 'var(--portfolio-surface)',
+                                  border: `1px solid var(--portfolio-border)`,
+                                  color: 'var(--portfolio-muted)',
+                                  fontSize: '0.78rem',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {tag}
+                              </span>
                             ))}
                           </div>
                         )}
+                        <span style={{ color: 'var(--portfolio-primary)', fontWeight: 700, fontSize: '0.88rem', marginTop: 'auto', paddingTop: '10px' }}>
+                          {lang === 'ar' ? 'عرض المشروع ←' : 'View project →'}
+                        </span>
                       </div>
                     </a>
                   ))}
                 </div>
               ) : (
-                <div className="projects-grid">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '28px' }}>
                   {portfolioItems.map((item, idx: number) => {
                     const content = item?.content
                     const mediaUrl = content?.mediaUrls?.[0]
                     const platformIcon = getPlatformIconClass(content?.platform)
 
                     return (
-                      <div key={item?.id ?? idx} className="project-card">
-                        <div className="project-image-container">
+                      <div key={item?.id ?? idx} style={{ ...cardStyle, overflow: 'hidden' }}>
+                        <div style={{ height: '200px', overflow: 'hidden', background: 'var(--portfolio-surface)' }}>
                           {mediaUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={mediaUrl}
-                              alt={content?.title || ''}
-                              className="project-image"
-                            />
+                            <img src={mediaUrl} alt={content?.title || ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           ) : (
-                            <div
-                              className="flex h-full w-full items-center justify-center text-4xl text-white/80"
-                              style={{ backgroundColor: accentColor }}
-                            >
+                            <div style={{ width: '100%', height: '100%', background: 'var(--portfolio-primary)', color: accentFg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem' }}>
                               <i className={platformIcon}></i>
                             </div>
                           )}
                         </div>
-
-                        <div className="project-content">
-                          <h3 className="project-title">
-                            <i className={platformIcon}></i>
+                        <div style={{ padding: '24px' }}>
+                          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--portfolio-text)', marginBottom: '8px' }}>
+                            <i className={platformIcon} style={{ color: 'var(--portfolio-primary)', marginInlineEnd: '8px' }}></i>
                             {content?.title}
                           </h3>
-
                           {content?.caption && (
-                            <p className="project-description text-sm line-clamp-2">
-                              {content.caption}
-                            </p>
+                            <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.92rem', lineHeight: 1.7 }}>{content.caption}</p>
                           )}
-
                           {content?.platform && (
-                            <span className="project-tag">
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                marginTop: '12px',
+                                padding: '5px 13px',
+                                borderRadius: '999px',
+                                background: 'var(--portfolio-surface)',
+                                border: `1px solid var(--portfolio-border)`,
+                                color: 'var(--portfolio-muted)',
+                                fontSize: '0.78rem',
+                                fontWeight: 600,
+                              }}
+                            >
                               {content.platform}
                             </span>
                           )}
@@ -414,26 +573,19 @@ export default function ClassicDarkTemplate({
 
       case 'testimonials':
         return testimonials.length > 0 && (
-          <section id="testimonials" className="section">
+          <section id="testimonials" className="section" style={{ background: 'var(--portfolio-surface)' }}>
             <div className="container">
-              <div className="section-header">
-                <h2>{lang === 'ar' ? 'آراء العملاء والتوصيات' : 'Testimonials'}</h2>
-              </div>
-              <div className="projects-grid">
+              {sectionHeader(lang === 'ar' ? 'آراء العملاء والتوصيات' : 'Testimonials')}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
                 {testimonials.map((t, idx: number) => (
-                  <div key={t?.id ?? idx} className="project-card p-6">
-                    <i
-                      className="fas fa-quote-left mb-4 text-2xl"
-                      style={{ color: accentColor }}
-                    ></i>
-                    <p className="mb-4 text-sm text-gray-200 leading-relaxed italic" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>
+                  <div key={t?.id ?? idx} style={{ ...cardStyle, padding: '30px' }}>
+                    <i className="fas fa-quote-left" style={{ color: 'var(--portfolio-primary)', fontSize: '1.4rem', marginBottom: '14px' }}></i>
+                    <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontStyle: 'italic', marginBottom: '18px' }}>
                       {'"' + (t?.body ?? '') + '"'}
                     </p>
                     <div>
-                      <h4 className="font-bold text-gray-100" style={{ color: theme === 'light' ? '#111827' : undefined }}>{t?.author}</h4>
-                      {t?.role && (
-                        <p className="text-xs text-gray-400" style={{ color: theme === 'light' ? '#6b7280' : undefined }}>{t.role}</p>
-                      )}
+                      <h4 style={{ fontWeight: 700, color: 'var(--portfolio-text)' }}>{t?.author}</h4>
+                      {t?.role && <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem' }}>{t.role}</p>}
                     </div>
                   </div>
                 ))}
@@ -444,31 +596,37 @@ export default function ClassicDarkTemplate({
 
       case 'services':
         return services.length > 0 && (
-          <section id="services" className="section">
+          <section id="services" className="section" style={{ background: 'var(--portfolio-background)' }}>
             <div className="container">
-              <div className="section-header">
-                <h2>{lang === 'ar' ? 'الخدمات المُقدمة' : 'Services'}</h2>
-              </div>
-              <div className="projects-grid">
+              {sectionHeader(lang === 'ar' ? 'الخدمات المُقدمة' : 'Services')}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
                 {services.map((s, idx: number) => (
-                  <div key={s?.id ?? idx} className="project-card p-6 flex flex-col justify-between">
+                  <div key={s?.id ?? idx} style={{ ...cardStyle, padding: '32px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
                     <div>
-                      <h3 className="mb-3 text-xl font-bold" style={{ color: accentColor }}>
+                      <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--portfolio-text)', marginBottom: '12px' }}>
                         {s?.title}
                       </h3>
                       {s?.description && (
-                        <p className="mb-6 text-sm text-gray-300 leading-relaxed" style={{ color: theme === 'light' ? '#4b5563' : undefined }}>
+                        <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontSize: '0.95rem' }}>
                           {s.description}
                         </p>
                       )}
                     </div>
-
                     {s?.price && (
-                      <div>
-                        <span className="project-tag font-bold">
-                          {s.price}
-                        </span>
-                      </div>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          background: 'var(--portfolio-primary)',
+                          color: accentFg,
+                          padding: '8px 18px',
+                          borderRadius: '999px',
+                          fontWeight: 700,
+                          fontSize: '0.85rem',
+                          alignSelf: 'flex-start',
+                        }}
+                      >
+                        {s.price}
+                      </span>
                     )}
                   </div>
                 ))}
@@ -479,42 +637,75 @@ export default function ClassicDarkTemplate({
 
       case 'contact':
         return (
-          <footer id="footer">
+          <footer id="footer" style={{ borderTop: `1px solid var(--portfolio-border)`, background: 'var(--portfolio-surface)', padding: '80px 0 36px' }}>
             <div className="container">
-              <div className="section-header" style={{ marginBottom: '40px' }}>
-                <h2>{lang === 'ar' ? 'تواصل معي' : 'Contact Me'}</h2>
-              </div>
-
-              {hasContact && (
-                <div className="social-links">
-                  {safeContacts.map((link: { label: string; url: string }, idx: number) => {
-                    const iconClass = getContactIconClass(link.label)
-                    const isMailto = link.url.startsWith('mailto:')
-                    return (
-                      <a
-                        key={idx}
-                        href={link.url}
-                        title={link.label}
-                        className="social-link"
-                        {...(isMailto ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-                      >
-                        <i className={iconClass}></i>
-                      </a>
-                    )
-                  })}
-                </div>
-              )}
-
-              <div className="footer-bottom">
-                <p className="mb-2">
-                  © {new Date().getFullYear()} {displayName}. {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All Rights Reserved.'}
+              <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.14em',
+                    textTransform: 'uppercase',
+                    color: 'var(--portfolio-primary)',
+                    marginBottom: '12px',
+                  }}
+                >
+                  {lang === 'ar' ? 'تواصل' : 'Contact'}
+                </span>
+                <h2 style={{ fontSize: 'clamp(1.7rem, 4vw, 2.2rem)', color: 'var(--portfolio-text)', marginBottom: '12px', fontWeight: 800 }}>
+                  {lang === 'ar' ? 'هل لديك مشروع؟' : 'Have a project?'}
+                </h2>
+                <p style={{ color: 'var(--portfolio-muted)', marginBottom: '34px', lineHeight: 1.8 }}>
+                  {lang === 'ar' ? 'دعنا نعمل معاً على فكرتك القادمة.' : "Let's work together on your next idea."}
                 </p>
 
+                {hasContact && (
+                  <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    {safeContacts.map((link: { label: string; url: string }, idx: number) => {
+                      const iconClass = getContactIconClass(link.label)
+                      const isMailto = link.url.startsWith('mailto:')
+                      return (
+                        <a
+                          key={idx}
+                          href={link.url}
+                          title={link.label}
+                          {...(isMailto ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                          style={{
+                            width: '52px',
+                            height: '52px',
+                            borderRadius: '50%',
+                            border: `1px solid var(--portfolio-border)`,
+                            background: 'var(--portfolio-card)',
+                            color: 'var(--portfolio-text)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            textDecoration: 'none',
+                            fontSize: '1.1rem',
+                            transition: 'all 0.2s',
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--portfolio-primary)'; e.currentTarget.style.color = accentFg; e.currentTarget.style.borderColor = 'var(--portfolio-primary)' }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--portfolio-card)'; e.currentTarget.style.color = 'var(--portfolio-text)'; e.currentTarget.style.borderColor = 'var(--portfolio-border)' }}
+                        >
+                          <i className={iconClass}></i>
+                        </a>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ textAlign: 'center', borderTop: `1px solid var(--portfolio-border)`, paddingTop: '26px', marginTop: '48px' }}>
+                <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem', marginBottom: '6px' }}>
+                  © {new Date().getFullYear()} {displayName}. {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All Rights Reserved.'}
+                </p>
                 {!hideBadge && (
                   <a
-                    href="/"
-                    className="text-xs transition-colors hover:underline"
-                    style={{ color: 'var(--border-color)' }}
+                    href="https://portholiohub.pages.dev/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: 'var(--portfolio-muted)', fontSize: '0.8rem', textDecoration: 'none', opacity: 0.8 }}
                   >
                     Made with PortfolioHub
                   </a>
@@ -529,13 +720,288 @@ export default function ClassicDarkTemplate({
     }
   }
 
+  const navKeys = visibleSections.filter((k) => k !== 'hero' && k !== 'contact')
+
+  // Multi-page support: if pages are provided, render page sections
+  const pages = pagesProp ?? []
+  const currentPage = currentPageProp ?? null
+  const hasNewPages = pages.length > 0 && currentPage && currentPage.sections.length > 0
+
+  const renderPageSection = (section: PageSectionData): ReactNode => {
+    const c = (section.content ?? {}) as Record<string, unknown>
+    switch (section.sectionType) {
+      case 'hero':
+        return (
+          <header id="about" style={{ position: 'relative', overflow: 'hidden' }}>
+            <div style={{ position: 'absolute', inset: 0, background: dark ? `radial-gradient(900px 480px at 50% -12%, var(--portfolio-primary-glow), transparent 65%), linear-gradient(180deg, var(--portfolio-surface), var(--portfolio-background))` : `radial-gradient(900px 480px at 50% -12%, var(--portfolio-primary-glow), transparent 65%), linear-gradient(180deg, var(--portfolio-surface), var(--portfolio-background))` }} />
+            <div className="container" style={{ position: 'relative', padding: '150px 20px 96px', textAlign: 'center' }}>
+              <div style={{ width: 150, height: 150, borderRadius: '50%', margin: '0 auto 30px', padding: '5px', display: 'inline-block', background: `conic-gradient(from 180deg, var(--portfolio-primary), transparent 45%, var(--portfolio-primary))`, boxShadow: `0 0 0 1px var(--portfolio-border), 0 24px 60px -14px var(--portfolio-primary-glow)` }}>
+                <div style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', border: `4px solid var(--portfolio-background)`, background: 'var(--portfolio-primary)', color: accentFg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '3rem', fontWeight: 700 }}>
+                  {profile.avatarUrl ? <img src={profile.avatarUrl} alt={displayName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initials}
+                </div>
+              </div>
+              <h1 style={{ fontSize: 'clamp(2.2rem, 5.5vw, 3.4rem)', fontWeight: 800, color: 'var(--portfolio-text)', lineHeight: 1.1, letterSpacing: '-0.03em', marginBottom: '14px' }}>
+                {String(c.displayName) || displayName}
+              </h1>
+              {String(c.professionalTitle || professionalTitle || '') && (
+                <p style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--portfolio-primary)', marginBottom: '16px' }}>
+                  {String(c.professionalTitle || professionalTitle)}
+                </p>
+              )}
+              {location && (
+                <p style={{ margin: '0 0 16px', color: 'var(--portfolio-muted)' }}>
+                  <i className="fas fa-map-marker-alt" style={{ marginInlineEnd: '6px', color: 'var(--portfolio-primary)' }} />
+                  {location}
+                </p>
+              )}
+              {String(c.bio || bio || '') && (
+                <p style={{ color: 'var(--portfolio-muted)', maxWidth: 680, margin: '0 auto 34px', lineHeight: 1.9, fontSize: '1.05rem' }}>{String(c.bio || bio)}</p>
+              )}
+            </div>
+          </header>
+        )
+      case 'about':
+        return (
+          <section className="section" style={{ background: 'var(--portfolio-background)' }}>
+            <div className="container">
+              {sectionHeader(lang === 'ar' ? 'نبذة عني' : 'About Me')}
+              <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.9, fontSize: '1.06rem', maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
+                {String(c.content || bio || '')}
+              </p>
+            </div>
+          </section>
+        )
+      case 'skills': {
+        const displaySkills = (Array.isArray(c.skills) && c.skills.length > 0 ? (c.skills as string[]) : skills).filter(Boolean)
+        return (
+          <section id="skills" className="section" style={{ background: 'var(--portfolio-surface)' }}>
+            <div className="container">
+              {sectionHeader(String(c.title || (lang === 'ar' ? 'المهارات والتخصصات' : 'Skills & Expertise')))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', maxWidth: 900, margin: '0 auto' }}>
+                {displaySkills.map((skill, index) => (
+                  <span key={index} style={{ background: 'var(--portfolio-card)', border: `1px solid var(--portfolio-border)`, padding: '10px 20px', borderRadius: '999px', color: 'var(--portfolio-text)', fontWeight: 600, fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <i className="fas fa-circle" style={{ fontSize: '0.4rem', color: 'var(--portfolio-primary)' }} />
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
+        )
+      }
+      case 'experience': {
+        const displayExp: Array<any> = Array.isArray(c.items) && c.items.length > 0
+          ? (c.items as any[])
+          : Array.isArray(c.experiences) && c.experiences.length > 0
+          ? (c.experiences as any[])
+          : experiences
+        return displayExp.length > 0 ? (
+          <section id="experience" className="section" style={{ background: 'var(--portfolio-surface)' }}>
+            <div className="container">
+              {sectionHeader(String(c.title || (lang === 'ar' ? 'الخبرة المهنية' : 'Professional Experience')))}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+                {displayExp.map((exp, idx) => (
+                  <div key={idx} style={cardStyle as CSSProperties}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                      <span style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--portfolio-primary)', color: accentFg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <i className="fas fa-briefcase" style={{ fontSize: '0.9rem' }}></i>
+                      </span>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--portfolio-text)' }}>{exp.title}</h3>
+                    </div>
+                    <p style={{ color: 'var(--portfolio-primary)', fontWeight: 700, marginBottom: '4px' }}>{exp.company}</p>
+                    {(exp.location || exp.period) && <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem', marginBottom: '12px' }}>{[exp.location, exp.period].filter(Boolean).join(' · ')}</p>}
+                    {exp.description && <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontSize: '0.95rem' }}>{exp.description}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null
+      }
+      case 'education': {
+        const displayEdu: Array<any> = Array.isArray(c.items) && c.items.length > 0
+          ? (c.items as any[])
+          : Array.isArray(c.education) && c.education.length > 0
+          ? (c.education as any[])
+          : realEducation
+        return displayEdu.length > 0 ? (
+          <section id="education" className="section" style={{ background: 'var(--portfolio-background)' }}>
+            <div className="container">
+              {sectionHeader(String(c.title || (lang === 'ar' ? 'التعليم' : 'Education')))}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+                {displayEdu.map((edu, idx) => (
+                  <div key={idx} style={cardStyle as CSSProperties}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                      <span style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'var(--portfolio-primary)', color: accentFg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <i className="fas fa-graduation-cap" style={{ fontSize: '0.9rem' }}></i>
+                      </span>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--portfolio-text)' }}>{edu.degree}</h3>
+                    </div>
+                    <p style={{ color: 'var(--portfolio-primary)', fontWeight: 700, marginBottom: '4px' }}>{edu.institution}{edu.fieldOfStudy ? ` · ${edu.fieldOfStudy}` : ''}</p>
+                    {edu.description && <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontSize: '0.95rem' }}>{edu.description}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null
+      }
+      case 'projects_grid':
+        return (
+          <section id="projects" className="section" style={{ background: 'var(--portfolio-background)' }}>
+            <div className="container">
+              {sectionHeader(String(c.title) || (lang === 'ar' ? 'معرض الأعمال' : 'Portfolio'))}
+              {realProjects.length > 0 ? (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '28px' }}>
+                  {realProjects.map((p) => (
+                    <a key={p.id} href={p.projectLink || '#'} target="_blank" rel="noopener noreferrer" style={{ ...cardStyle, overflow: 'hidden', textDecoration: 'none', display: 'flex', flexDirection: 'column' }}>
+                      <div style={{ height: '200px', overflow: 'hidden', background: 'var(--portfolio-surface)' }}>
+                        {p.imageUrl ? <img src={p.imageUrl} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', background: 'var(--portfolio-primary)', color: accentFg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem' }}><i className="fas fa-folder-open"></i></div>}
+                      </div>
+                      <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                        <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--portfolio-text)' }}>{p.title}</h3>
+                        {p.description && <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.92rem', lineHeight: 1.7 }}>{p.description}</p>}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </section>
+        )
+      case 'contact': {
+        const displayContacts: Array<{ label?: string; url?: string }> = Array.isArray(c.contactLinks) && c.contactLinks.length > 0
+          ? (c.contactLinks as any[])
+          : safeContacts
+        return (
+          <footer id="footer" style={{ borderTop: `1px solid var(--portfolio-border)`, background: 'var(--portfolio-surface)', padding: '80px 0 36px' }}>
+            <div className="container">
+              <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+                <span style={{ display: 'inline-block', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--portfolio-primary)', marginBottom: '12px' }}>
+                  {lang === 'ar' ? 'تواصل' : 'Contact'}
+                </span>
+                <h2 style={{ fontSize: 'clamp(1.7rem, 4vw, 2.2rem)', color: 'var(--portfolio-text)', marginBottom: '12px', fontWeight: 800 }}>
+                  {String(c.headline || (lang === 'ar' ? 'هل لديك مشروع؟' : 'Have a project?'))}
+                </h2>
+                {displayContacts.length > 0 && (
+                  <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '34px' }}>
+                    {displayContacts.map((link: any, idx: number) => {
+                      const iconClass = getContactIconClass(link.label)
+                      return (
+                        <a key={idx} href={link.url} title={link.label} {...(link.url?.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })} style={{ width: '52px', height: '52px', borderRadius: '50%', border: `1px solid var(--portfolio-border)`, background: 'var(--portfolio-card)', color: 'var(--portfolio-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', fontSize: '1.1rem' }}>
+                          <i className={iconClass}></i>
+                        </a>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+              <div style={{ textAlign: 'center', borderTop: `1px solid var(--portfolio-border)`, paddingTop: '26px', marginTop: '48px' }}>
+                <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem' }}>© {new Date().getFullYear()} {displayName}. {lang === 'ar' ? 'جميع الحقوق محفوظة.' : 'All Rights Reserved.'}</p>
+                {!hideBadge && <a href="https://portholiohub.pages.dev/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--portfolio-muted)', fontSize: '0.8rem', textDecoration: 'none', opacity: 0.8 }}>Made with PortfolioHub</a>}
+              </div>
+            </div>
+          </footer>
+        )
+      }
+      case 'services':
+        return (Array.isArray(c.services) ? c.services : services).length > 0 ? (
+          <section id="services" className="section" style={{ background: 'var(--portfolio-background)' }}>
+            <div className="container">
+              {sectionHeader(lang === 'ar' ? 'الخدمات المُقدمة' : 'Services')}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+                {(Array.isArray(c.services) ? c.services : services).map((s: any, idx: number) => (
+                  <div key={idx} style={{ ...cardStyle, padding: '32px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--portfolio-text)', marginBottom: '12px' }}>{s.title}</h3>
+                      {s.description && <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontSize: '0.95rem' }}>{s.description}</p>}
+                    </div>
+                    {s.price && <span style={{ display: 'inline-block', background: 'var(--portfolio-primary)', color: accentFg, padding: '8px 18px', borderRadius: '999px', fontWeight: 700, fontSize: '0.85rem', alignSelf: 'flex-start' }}>{s.price}</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null
+      case 'stats':
+        return (
+          <section className="section" style={{ background: 'var(--portfolio-surface)' }}>
+            <div className="container">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '24px', textAlign: 'center' }}>
+                {(Array.isArray(c.stats) ? c.stats : []).map((st: any, idx: number) => (
+                  <div key={idx} style={{ ...cardStyle, padding: '32px 20px' }}>
+                    <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--portfolio-primary)', marginBottom: '8px' }}>{st.number}</div>
+                    <div style={{ color: 'var(--portfolio-muted)', fontSize: '0.9rem' }}>{st.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )
+      case 'testimonials':
+        return testimonials.length > 0 ? (
+          <section id="testimonials" className="section" style={{ background: 'var(--portfolio-surface)' }}>
+            <div className="container">
+              {sectionHeader(lang === 'ar' ? 'آراء العملاء' : 'Testimonials')}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+                {testimonials.map((t, idx) => (
+                  <div key={t?.id ?? idx} style={{ ...cardStyle, padding: '30px' }}>
+                    <i className="fas fa-quote-left" style={{ color: 'var(--portfolio-primary)', fontSize: '1.4rem', marginBottom: '14px' }}></i>
+                    <p style={{ color: 'var(--portfolio-muted)', lineHeight: 1.8, fontStyle: 'italic', marginBottom: '18px' }}>{'"' + (t?.body ?? '') + '"'}</p>
+                    <div>
+                      <h4 style={{ fontWeight: 700, color: 'var(--portfolio-text)' }}>{t?.author}</h4>
+                      {t?.role && <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.85rem' }}>{t.role}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null
+      case 'team':
+        return (
+          <section className="section" style={{ background: 'var(--portfolio-background)' }}>
+            <div className="container">
+              {sectionHeader(lang === 'ar' ? 'الفريق' : 'Team')}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '24px' }}>
+                {(Array.isArray(c.members) ? c.members : []).map((m: any, idx: number) => (
+                  <div key={idx} style={{ ...cardStyle, padding: '32px', textAlign: 'center' }}>
+                    {m.avatarUrl && <img src={m.avatarUrl} alt={m.name} style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover', margin: '0 auto 16px' }} />}
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--portfolio-text)', marginBottom: '4px' }}>{m.name}</h3>
+                    {m.role && <p style={{ color: 'var(--portfolio-primary)', fontSize: '0.9rem', marginBottom: '8px' }}>{m.role}</p>}
+                    {m.bio && <p style={{ color: 'var(--portfolio-muted)', fontSize: '0.88rem', lineHeight: 1.7 }}>{m.bio}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )
+      case 'cta_banner':
+        return (
+          <section className="section" style={{ background: 'var(--portfolio-primary)', color: accentFg, textAlign: 'center' }}>
+            <div className="container">
+              {typeof c.headline === 'string' && c.headline && <h2 style={{ fontSize: 'clamp(1.7rem, 4vw, 2.4rem)', fontWeight: 800, marginBottom: '14px' }}>{c.headline}</h2>}
+              {typeof c.subtext === 'string' && c.subtext && <p style={{ fontSize: '1.1rem', opacity: 0.9, marginBottom: '30px' }}>{c.subtext}</p>}
+              {typeof c.buttonText === 'string' && c.buttonText && typeof c.buttonUrl === 'string' && c.buttonUrl && (
+                <a href={c.buttonUrl} style={{ display: 'inline-block', background: accentFg, color: 'var(--portfolio-primary)', padding: '14px 36px', borderRadius: '12px', fontWeight: 700, textDecoration: 'none', fontSize: '1rem' }}>
+                  {c.buttonText}
+                </a>
+              )}
+            </div>
+          </section>
+        )
+      default:
+        return null
+    }
+  }
+
   return (
     <div
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
       lang={lang === 'ar' ? 'ar' : 'en'}
       data-theme={theme}
       className="min-h-screen font-sans antialiased"
-      style={{ backgroundColor: pageBg, color: pageText }}
+      style={{ backgroundColor: 'var(--portfolio-background)', color: 'var(--portfolio-text)' }}
     >
       <link
         href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700&display=swap"
@@ -547,456 +1013,27 @@ export default function ClassicDarkTemplate({
       />
 
       <style>{`
-        :root {
-          --primary-color: #60a5fa;
-          --secondary-color: #93c5fd;
-          --accent-color: ${accentColor};
-          --dark-color: #111827;
-          --light-color: #1f2937;
-          --text-color: ${theme === 'dark' ? '#e5e7eb' : '#1f2937'};
-          --card-bg: ${theme === 'dark' ? '#374151' : '#ffffff'};
-          --nav-bg: ${theme === 'dark' ? 'rgba(17, 24, 39, 0.95)' : 'rgba(255, 255, 255, 0.95)'};
-          --border-color: ${theme === 'dark' ? '#4b5563' : '#e5e7eb'};
+        :root, [data-theme] {
+          color-scheme: ${theme};
+          ${paletteCss(palette, theme)}
         }
-
         html {
           scroll-behavior: smooth;
           font-family: 'Cairo', 'Poppins', sans-serif;
         }
-
         body {
+          margin: 0;
           line-height: 1.6;
-          color: var(--text-color);
-          background-color: ${theme === 'dark' ? '#111827' : '#f9fafb'};
+          color: var(--portfolio-text);
+          background-color: var(--portfolio-background);
         }
-
-        .container {
-          max-width: 1200px;
-          margin: 0 auto;
-          padding: 0 20px;
-        }
-
-        nav {
-          position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          background-color: var(--nav-bg);
-          padding: 1rem 0;
-          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-          z-index: 1000;
-          backdrop-filter: blur(10px);
-        }
-
-        .nav-container {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-        }
-
-        .logo {
-          font-size: 1.5rem;
-          font-weight: 700;
-          color: var(--accent-color);
-          text-decoration: none;
-        }
-
-        .nav-links {
-          display: flex;
-          gap: 2rem;
-          list-style: none;
-        }
-
-        .nav-links a {
-          text-decoration: none;
-          color: var(--text-color);
-          font-weight: 500;
-          transition: color 0.3s ease;
-          position: relative;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-
-        .nav-links a::after {
-          content: '';
-          position: absolute;
-          bottom: -5px;
-          left: 0;
-          width: 0;
-          height: 2px;
-          background-color: var(--primary-color);
-          transition: width 0.3s ease;
-        }
-
-        .nav-links a:hover::after {
-          width: 100%;
-        }
-
-        .nav-links i {
-          font-size: 1.1rem;
-          color: var(--accent-color);
-        }
-
-        .nav-links a:hover i {
-          transform: translateY(-2px);
-          transition: transform 0.3s ease;
-        }
-
-        header {
-          background: linear-gradient(135deg, ${accentColor}, #60a5fa);
-          color: white;
-          padding: 120px 0 70px;
-          text-align: center;
-          clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
-        }
-
-        .profile-img-container {
-          position: relative;
-          display: inline-block;
-          margin-bottom: 20px;
-        }
-
-        .profile-img {
-          width: 200px;
-          height: 200px;
-          border-radius: 50%;
-          object-fit: cover;
-          object-position: center top;
-          margin-bottom: 20px;
-          border: 5px solid white;
-          box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
-          transition: transform 0.3s ease;
-          filter: brightness(1.1) contrast(1.1);
-        }
-
-        .profile-img:hover {
-          transform: scale(1.05);
-        }
-
-        header h1 {
-          font-size: 3rem;
-          margin-bottom: 10px;
-          text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        header p {
-          font-size: 1.4rem;
-          color: rgba(255, 255, 255, 0.9);
-          margin-bottom: 30px;
-        }
-
-        .cta-buttons {
-          display: flex;
-          gap: 20px;
-          justify-content: center;
-          margin-top: 30px;
-        }
-
-        .cta-btn {
-          padding: 12px 30px;
-          border-radius: 25px;
-          text-decoration: none;
-          font-weight: 500;
-          transition: all 0.3s ease;
-        }
-
-        .primary-btn {
-          background-color: var(--accent-color);
-          color: var(--dark-color);
-        }
-
-        .secondary-btn {
-          border: 2px solid white;
-          color: white;
-        }
-
-        .cta-btn:hover {
-          transform: translateY(-3px);
-          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-        }
-
-        .primary-btn:hover {
-          background-color: var(--secondary-color);
-        }
-
-        .secondary-btn:hover {
-          background-color: var(--accent-color);
-          border-color: var(--accent-color);
-        }
-
-        .section {
-          padding: 90px 0;
-          background-color: ${theme === 'dark' ? '#111827' : '#f9fafb'};
-        }
-
-        .section:nth-child(even) {
-          background-color: ${theme === 'dark' ? '#1f2937' : '#ffffff'};
-        }
-
-        .section-header {
-          text-align: center;
-          margin-bottom: 50px;
-        }
-
-        .section h2 {
-          font-size: 2.5rem;
-          color: var(--text-color);
-          margin-bottom: 20px;
-          position: relative;
-          display: inline-block;
-        }
-
-        .section h2::after {
-          content: '';
-          position: absolute;
-          bottom: -10px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 50px;
-          height: 3px;
-          background-color: var(--accent-color);
-        }
-
-        .about-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 40px;
-          align-items: center;
-        }
-
-        .stats-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 20px;
-        }
-
-        .stat-card {
-          background-color: var(--card-bg);
-          padding: 25px 20px;
-          border-radius: 15px;
-          text-align: center;
-          border: 1px solid var(--border-color);
-          box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-          transition: transform 0.3s ease;
-        }
-
-        .stat-card:hover {
-          transform: translateY(-5px);
-        }
-
-        .stat-number {
-          font-size: 2.5rem;
-          font-weight: 800;
-          color: var(--accent-color);
-          margin-bottom: 5px;
-        }
-
-        .stat-label {
-          font-size: 0.9rem;
-          color: var(--text-color);
-          font-weight: 500;
-        }
-
-        .experience-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-          gap: 24px;
-        }
-
-        .experience-card {
-          background-color: var(--card-bg);
-          border-radius: 15px;
-          padding: 25px;
-          border: 1px solid var(--border-color);
-          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
-          transition: transform 0.3s ease;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-        }
-
-        .experience-card:hover {
-          transform: translateY(-6px);
-        }
-
-        .skills-container {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 30px;
-        }
-
-        .skill-category {
-          background-color: var(--card-bg);
-          padding: 30px;
-          border-radius: 15px;
-          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-          border: 1px solid var(--border-color);
-        }
-
-        .skill-category h3 {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-bottom: 25px;
-          color: var(--accent-color);
-        }
-
-        .skill-item {
-          margin-bottom: 15px;
-        }
-
-        .skill-info {
-          display: flex;
-          justify-content: space-between;
-          margin-bottom: 5px;
-        }
-
-        .skill-bar {
-          height: 8px;
-          background-color: var(--border-color);
-          border-radius: 4px;
-          overflow: hidden;
-        }
-
-        .skill-progress {
-          height: 100%;
-          background: linear-gradient(90deg, var(--accent-color), var(--secondary-color));
-          border-radius: 4px;
-          transition: width 1s ease;
-        }
-
-        .projects-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-          gap: 30px;
-          padding: 20px 0;
-        }
-
-        .project-card {
-          background-color: var(--card-bg);
-          border-radius: 15px;
-          overflow: hidden;
-          box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-          transition: transform 0.3s ease;
-          border: 1px solid var(--border-color);
-        }
-
-        .project-card:hover {
-          transform: translateY(-10px);
-          box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-        }
-
-        .project-image-container {
-          height: 200px;
-          overflow: hidden;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          background-color: #000;
-        }
-
-        .project-image {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          transition: transform 0.3s ease;
-        }
-
-        .project-card:hover .project-image {
-          transform: scale(1.05);
-        }
-
-        .project-content {
-          padding: 20px;
-        }
-
-        .project-title {
-          font-size: 1.4rem;
-          color: var(--text-color);
-          margin-bottom: 15px;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .project-title i {
-          color: var(--accent-color);
-        }
-
-        .project-description {
-          color: var(--text-color);
-          margin-bottom: 20px;
-          line-height: 1.6;
-        }
-
-        .project-tag {
-          background-color: var(--accent-color);
-          color: var(--dark-color);
-          padding: 6px 12px;
-          border-radius: 20px;
-          font-size: 0.85rem;
-          transition: all 0.3s ease;
-          display: inline-block;
-        }
-
-        footer {
-          background-color: ${theme === 'dark' ? '#1f2937' : '#ffffff'};
-          color: ${theme === 'dark' ? 'white' : '#1f2937'};
-          padding: 50px 0 20px;
-          border-top: 1px solid var(--border-color);
-        }
-
-        .social-links {
-          display: flex;
-          gap: 15px;
-          justify-content: center;
-          margin-bottom: 30px;
-        }
-
-        .social-link {
-          width: 44px;
-          height: 44px;
-          background-color: var(--card-bg);
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: var(--text-color);
-          text-decoration: none;
-          transition: all 0.3s ease;
-          font-size: 1.2rem;
-        }
-
-        .social-link:hover {
-          background-color: var(--accent-color);
-          color: var(--dark-color);
-          transform: translateY(-3px);
-        }
-
-        .footer-bottom {
-          text-align: center;
-          padding-top: 20px;
-          border-top: 1px solid ${theme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'};
-        }
-
+        * { box-sizing: border-box; }
+        ::selection { background: var(--portfolio-primary); color: var(--portfolio-primary-foreground); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .section { padding: 90px 0; }
         @media (max-width: 768px) {
-          .nav-links {
-            display: none;
-          }
-          header h1 {
-            font-size: 2rem;
-          }
-          .profile-img {
-            width: 150px;
-            height: 150px;
-          }
-          .about-grid {
-            grid-template-columns: 1fr;
-          }
-          .projects-grid {
-            grid-template-columns: 1fr;
-          }
+          .section { padding: 60px 0; }
+          .nav-links { display: none; }
         }
       `}</style>
 
@@ -1004,7 +1041,7 @@ export default function ClassicDarkTemplate({
         style={{
           position: 'fixed',
           top: '16px',
-          right: '16px',
+          insetInlineEnd: '16px',
           zIndex: 9999,
           display: 'flex',
           gap: '6px',
@@ -1014,148 +1051,116 @@ export default function ClassicDarkTemplate({
           WebkitBackdropFilter: 'blur(12px)',
           border: `1px solid ${switcherBorder}`,
           borderRadius: '9999px',
-          padding: '6px 10px',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          padding: '6px 8px',
+          boxShadow: dark ? '0 8px 24px rgba(0,0,0,0.4)' : '0 8px 24px rgba(15,23,42,0.12)',
         }}
       >
-        <button
-          onClick={() => setLang('ar')}
-          style={{
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '12px',
-            fontWeight: 600,
-            transition: 'all 0.2s',
-            background: lang === 'ar' ? accentColor : 'transparent',
-            color: lang === 'ar' ? (theme === 'dark' ? '#111827' : '#ffffff') : switcherText,
-          }}
-        >
-          AR
-        </button>
-        <button
-          onClick={() => setLang('en')}
-          style={{
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '12px',
-            fontWeight: 600,
-            transition: 'all 0.2s',
-            background: lang === 'en' ? accentColor : 'transparent',
-            color: lang === 'en' ? (theme === 'dark' ? '#111827' : '#ffffff') : switcherText,
-          }}
-        >
-          EN
-        </button>
+        {(['ar', 'en'] as const).map((l) => (
+          <button
+            key={l}
+            onClick={() => setLang(l)}
+            style={{
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: '12px',
+              fontWeight: 700,
+              transition: 'all 0.2s',
+              background: lang === l ? 'var(--portfolio-primary)' : 'transparent',
+              color: lang === l ? accentFg : switcherText,
+            }}
+          >
+            {l.toUpperCase()}
+          </button>
+        ))}
         <div style={{ width: '1px', height: '20px', background: switcherBorder, margin: '0 2px' }} />
-        <button
-          onClick={() => setTheme('dark')}
-          style={{
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '12px',
-            transition: 'all 0.2s',
-            background: theme === 'dark' ? accentColor : 'transparent',
-            color: theme === 'dark' ? (theme === 'dark' ? '#111827' : '#ffffff') : switcherText,
-          }}
-        >
-          ☾
-        </button>
-        <button
-          onClick={() => setTheme('light')}
-          style={{
-            padding: '4px 10px',
-            borderRadius: '9999px',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: '12px',
-            transition: 'all 0.2s',
-            background: theme === 'light' ? accentColor : 'transparent',
-            color: theme === 'light' ? '#ffffff' : switcherText,
-          }}
-        >
-          ☀
-        </button>
+        {(['dark', 'light'] as const).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTheme(t)}
+            style={{
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              border: 'none',
+              cursor: 'pointer',
+              fontSize: '12px',
+              transition: 'all 0.2s',
+              background: theme === t ? 'var(--portfolio-primary)' : 'transparent',
+              color: theme === t ? accentFg : switcherText,
+            }}
+          >
+            {t === 'dark' ? '☾' : '☀'}
+          </button>
+        ))}
       </div>
 
-      <nav>
-        <div className="container nav-container">
-          <a href="#about" className="logo">
-            {initials}
+      <nav
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          background: dark ? 'rgba(11,13,18,0.82)' : 'rgba(255,255,255,0.82)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderBottom: `1px solid var(--portfolio-border)`,
+          zIndex: 1000,
+          padding: '0.95rem 0',
+        }}
+      >
+        <div className="container nav-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <a href="#about" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--portfolio-text)', textDecoration: 'none', letterSpacing: '-0.02em' }}>
+            <span style={{ color: 'var(--portfolio-primary)' }}>{initials.slice(0, 1)}</span>
+            {initials.slice(1)}
           </a>
-          <ul className="nav-links">
-            <li>
-              <a href="#about">
-                <i className="fas fa-user"></i>
-                {sectionLabel('about')}
-              </a>
-            </li>
-            {experiences.length > 0 && (
-              <li>
-                <a href="#experience">
-                  <i className="fas fa-briefcase"></i>
-                  {sectionLabel('experience')}
-                </a>
-              </li>
-            )}
-            {realEducation.length > 0 && (
-              <li>
-                <a href="#education">
-                  <i className="fas fa-graduation-cap"></i>
-                  {sectionLabel('education')}
-                </a>
-              </li>
-            )}
-            {hasSkills && (
-              <li>
-                <a href="#skills">
-                  <i className="fas fa-code"></i>
-                  {sectionLabel('skills')}
-                </a>
-              </li>
-            )}
-            {hasProjects && (
-              <li>
-                <a href="#projects">
-                  <i className="fas fa-folder-open"></i>
-                  {sectionLabel('projects')}
-                </a>
-              </li>
-            )}
-            {testimonials.length > 0 && (
-              <li>
-                <a href="#testimonials">
-                  <i className="fas fa-quote-left"></i>
-                  {sectionLabel('testimonials')}
-                </a>
-              </li>
-            )}
-            {services.length > 0 && (
-              <li>
-                <a href="#services">
-                  <i className="fas fa-concierge-bell"></i>
-                  {sectionLabel('services')}
-                </a>
-              </li>
-            )}
-            {hasContact && (
-              <li>
-                <a href="#footer">
-                  <i className="fas fa-envelope"></i>
-                  {sectionLabel('contact')}
-                </a>
-              </li>
-            )}
+          <ul className="nav-links" style={{ display: 'flex', gap: '1.75rem', listStyle: 'none', margin: 0 }}>
+            {hasNewPages && pages.length > 1
+              ? pages.filter((p) => p.isPublished && p.slug !== 'home').map((p) => (
+                  <li key={p.id}>
+                    <a
+                      href={`/u/${profile.username}/${p.slug}`}
+                      style={{
+                        color: currentPage?.slug === p.slug ? 'var(--portfolio-primary)' : 'var(--portfolio-muted)',
+                        textDecoration: 'none',
+                        fontWeight: 600,
+                        fontSize: '0.9rem',
+                        transition: 'color 0.2s',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--portfolio-primary)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.color = currentPage?.slug === p.slug ? 'var(--portfolio-primary)' : 'var(--portfolio-muted)')}
+                    >
+                      {p.title}
+                    </a>
+                  </li>
+                ))
+              : navKeys.map((k) => (
+                  <li key={k}>
+                    <a
+                      href={`#${k === 'hero' ? 'about' : k}`}
+                      style={{
+                        color: 'var(--portfolio-muted)',
+                        textDecoration: 'none',
+                        fontWeight: 600,
+                        fontSize: '0.9rem',
+                        transition: 'color 0.2s',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--portfolio-primary)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--portfolio-muted)')}
+                    >
+                      {sectionLabel(k)}
+                    </a>
+                  </li>
+                ))
+            }
           </ul>
         </div>
       </nav>
 
-      {visibleSections.map((key) => <Fragment key={key}>{renderSection(key)}</Fragment>)}
+      {hasNewPages
+        ? currentPage!.sections.map((section) => <Fragment key={section.id}>{renderPageSection(section)}</Fragment>)
+        : visibleSections.map((key) => <Fragment key={key}>{renderSection(key)}</Fragment>)
+      }
 
       <script
         dangerouslySetInnerHTML={{

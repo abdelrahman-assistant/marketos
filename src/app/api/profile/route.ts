@@ -184,32 +184,6 @@ export async function PATCH(request: Request) {
     // Profile builder saves never include portfolioItemIds -> must NOT wipe existing items.
     const ops: Prisma.PrismaPromise<unknown>[] = []
 
-    if (Array.isArray(body.portfolioItemIds)) {
-      // Only allow references to non-deleted content the caller can access
-      // (owned workspace or accepted member) — never expose private workspace content.
-      const accessibleRows = await prisma.content.findMany({
-        where: {
-          id: { in: body.portfolioItemIds },
-          deletedAt: null,
-          workspace: {
-            OR: [
-              { ownerId: user.id },
-              { members: { some: { userId: user.id, acceptedAt: { not: null } } } },
-            ],
-          },
-        },
-        select: { id: true },
-      })
-      const accessibleIds = new Set(accessibleRows.map((c) => c.id))
-      const references = body.portfolioItemIds.filter((id) => accessibleIds.has(id))
-      ops.push(
-        prisma.portfolioItem.deleteMany({ where: { profileId: profile.id } }),
-        prisma.portfolioItem.createMany({
-          data: references.map((contentId, i) => ({ profileId: profile.id, contentId, sortOrder: i })),
-        }),
-      )
-    }
-
     if (Array.isArray(body.testimonials)) {
       ops.push(
         prisma.testimonial.deleteMany({ where: { profileId: profile.id } }),

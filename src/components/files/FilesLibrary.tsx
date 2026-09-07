@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { FolderOpen, Search, Upload } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FolderOpen, Search } from 'lucide-react'
 import { FileCard } from '@/components/files/FileCard'
 import { FilePreviewDrawer } from '@/components/files/FilePreviewDrawer'
 import { MediaUpload } from '@/components/MediaUpload'
@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { deleteMediaSafe, getMedia } from '@/lib/actions/media'
+import { getMediaFiles, type MediaFileItem } from '@/lib/actions/mediaFile'
 import { getFileCategory, type FileCategory } from '@/lib/cloudinary'
 import { useI18n } from '@/components/I18nProvider'
 import type { MediaItem } from '@/types'
@@ -26,82 +27,176 @@ const FILTERS: { key: FileFilter; label: string }[] = [
   { key: 'video', label: 'Videos' },
 ]
 
+/** Unified view-model over Cloudinary (Media) and local (MediaFile) items. */
+export interface UnifiedFileItem {
+  id: string
+  filename: string
+  url: string
+  mimeType: string
+  size: number
+  createdAt: string
+  source: 'cloudinary' | 'local'
+  shareToken?: string
+}
+
+function toCloudinaryItem(m: MediaItem): UnifiedFileItem {
+  return {
+    id: m.id,
+    filename: m.filename,
+    url: m.url,
+    mimeType: m.mime_type,
+    size: m.size_bytes,
+    createdAt: m.created_at,
+    source: 'cloudinary',
+  }
+}
+
+function toLocalItem(f: MediaFileItem): UnifiedFileItem {
+  return {
+    id: f.id,
+    filename: f.filename,
+    url: f.publicUrl,
+    mimeType: f.mimeType,
+    size: f.size,
+    createdAt: f.createdAt.toISOString(),
+    source: 'local',
+    shareToken: f.shareToken,
+  }
+}
+
 interface FilesLibraryProps {
   workspaceId: string
   canManage: boolean
+  userId: string
 }
 
-export function FilesLibrary({ workspaceId, canManage }: FilesLibraryProps) {
+export function FilesLibrary({ workspaceId, canManage, userId }: FilesLibraryProps) {
   const { t } = useI18n()
   const { toast } = useToast()
 
-  const [items, setItems] = useState<MediaItem[]>([])
+  const [cloudinaryItems, setCloudinaryItems] = useState<MediaItem[]>([])
+  const [localItems, setLocalItems] = useState<MediaFileItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FileFilter>('all')
   const [preview, setPreview] = useState<MediaItem | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<MediaItem | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<UnifiedFileItem | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const dropzoneRef = useRef<HTMLDivElement | null>(null)
+
+  const items = useMemo<UnifiedFileItem[]>(
+    () =>
+      [...cloudinaryItems.map(toCloudinaryItem), ...localItems.map(toLocalItem)].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      ),
+    [cloudinaryItems, localItems],
+  )
 
   const fetchFiles = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      setItems(await getMedia(workspaceId))
+      const [cloudinary, local] = await Promise.all([getMedia(workspaceId), getMediaFiles(userId)])
+      setCloudinaryItems(cloudinary)
+      setLocalItems(local)
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Failed to load media'))
     } finally {
       setLoading(false)
     }
-  }, [workspaceId, t])
+  }, [workspaceId, userId, t])
 
   useEffect(() => {
     fetchFiles()
   }, [fetchFiles])
 
   const handleUploaded = useCallback((media: MediaItem) => {
-    setItems((prev) => [media, ...prev])
+    setCloudinaryItems((prev) => [media, ...prev])
   }, [])
 
-  const handleCopy = useCallback(async (item: MediaItem) => {
-    try {
-      await navigator.clipboard.writeText(item.url)
-      setCopied(true)
-      toast('success', t('URL copied'))
-      setTimeout(() => setCopied(false), 1600)
-    } catch {
-      toast('error', t('Failed to copy URL'))
+  const shareUrlFor = useCallback((item: UnifiedFileItem): string => {
+    if (item.source === 'local') {
+      return `${window.location.origin}/share/file/${item.shareToken}`
     }
-  }, [toast, t])
+    return item.url
+  }, [])
 
-  const handleDelete = useCallback(async (item: MediaItem) => {
-    setDeleting(item.id)
-    try {
-      const outcome = await deleteMediaSafe(item.id, workspaceId)
-      if (!outcome.deleted) {
-        toast('error', t('Failed to delete file'))
-      } else {
-        setItems((prev) => prev.filter((m) => m.id !== item.id))
-        setPreview((cur) => (cur?.id === item.id ? null : cur))
-        if (outcome.preserved) {
-          toast('info', t('File removed from library. It stays in storage because posts still reference it.'))
-        } else {
-          toast('success', t('File deleted'))
-        }
+  const handleCopy = useCallback(
+    async (item: UnifiedFileItem) => {
+      try {
+        await navigator.clipboard.writeText(item.url)
+        setCopied(true)
+        toast('success', t('URL copied'))
+        setTimeout(() => setCopied(false), 1600)
+      } catch {
+        toast('error', t('Failed to copy URL'))
       }
-    } catch {
-      toast('error', t('Failed to delete file'))
-    } finally {
-      setDeleting(null)
-      setConfirmDelete(null)
+    },
+    [toast, t],
+  )
+
+  const handleShare = useCallback(
+    async (_item: UnifiedFileItem, url: string) => {
+      try {
+        await navigator.clipboard.writeText(url)
+        toast('success', t('تم نسخ رابط المشاركة'))
+      } catch {
+        toast('error', t('Failed to copy URL'))
+      }
+    },
+    [toast, t],
+  )
+
+  const handleOpen = useCallback((item: UnifiedFileItem) => {
+    if (item.source === 'cloudinary') {
+      const raw = cloudinaryItems.find((m) => m.id === item.id)
+      if (raw) setPreview(raw)
+    } else {
+      window.open(item.url, '_blank', 'noopener,noreferrer')
     }
-  }, [workspaceId, toast, t])
+  }, [cloudinaryItems])
+
+  const handleDelete = useCallback(
+    async (item: UnifiedFileItem) => {
+      setDeleting(item.id)
+      try {
+        if (item.source === 'local') {
+          const res = await fetch(`/api/upload?id=${item.id}`, { method: 'DELETE' })
+          if (!res.ok) {
+            toast('error', t('Failed to delete file'))
+          } else {
+            setLocalItems((prev) => prev.filter((f) => f.id !== item.id))
+            toast('success', t('File deleted'))
+          }
+          return
+        }
+
+        const outcome = await deleteMediaSafe(item.id, workspaceId)
+        if (!outcome.deleted) {
+          toast('error', t('Failed to delete file'))
+        } else {
+          setCloudinaryItems((prev) => prev.filter((m) => m.id !== item.id))
+          setPreview((cur) => (cur?.id === item.id ? null : cur))
+          if (outcome.preserved) {
+            toast('info', t('File removed from library. It stays in storage because posts still reference it.'))
+          } else {
+            toast('success', t('File deleted'))
+          }
+        }
+      } catch {
+        toast('error', t('Failed to delete file'))
+      } finally {
+        setDeleting(null)
+        setConfirmDelete(null)
+      }
+    },
+    [workspaceId, toast, t],
+  )
 
   const visible = items.filter((item) => {
-    if (filter !== 'all' && getFileCategory(item.mime_type) !== filter) return false
+    if (filter !== 'all' && getFileCategory(item.mimeType) !== filter) return false
     if (query.trim() && !item.filename.toLowerCase().includes(query.trim().toLowerCase())) return false
     return true
   })
@@ -165,26 +260,30 @@ export function FilesLibrary({ workspaceId, canManage }: FilesLibraryProps) {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {visible.map((item) => (
             <FileCard
-              key={item.id}
+              key={`${item.source}-${item.id}`}
               item={item}
               canManage={canManage}
               deleting={deleting === item.id}
-              onOpen={setPreview}
+              shareUrl={shareUrlFor(item)}
+              onOpen={handleOpen}
               onCopy={handleCopy}
+              onShare={handleShare}
               onDelete={setConfirmDelete}
             />
           ))}
         </div>
       )}
 
-      <FilePreviewDrawer
-        item={preview}
-        canManage={canManage}
-        copied={copied}
-        onClose={() => setPreview(null)}
-        onCopy={handleCopy}
-        onDelete={setConfirmDelete}
-      />
+      {preview && (
+        <FilePreviewDrawer
+          item={preview}
+          canManage={canManage}
+          copied={copied}
+          onClose={() => setPreview(null)}
+          onCopy={(media) => handleCopy(toCloudinaryItem(media))}
+          onDelete={(media) => setConfirmDelete(toCloudinaryItem(media))}
+        />
+      )}
 
       <ConfirmDialog
         open={!!confirmDelete}

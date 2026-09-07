@@ -117,6 +117,18 @@ export interface Appearance {
   bgColor?: string
   textColor?: string
   cardColor?: string
+  lightPrimary?: string
+  lightBg?: string
+  lightSurface?: string
+  lightCard?: string
+  lightText?: string
+  lightMuted?: string
+  darkPrimary?: string
+  darkBg?: string
+  darkSurface?: string
+  darkCard?: string
+  darkText?: string
+  darkMuted?: string
   font?: 'inter' | 'playfair' | 'mono' | 'satoshi'
   layout?: 'stack' | 'grid' | 'sidebar'
   hideBadge?: boolean
@@ -325,18 +337,7 @@ function mapProfile(row: any): ProfileView {
     contactLinks: parseContactLinks(row.contactLinks),
     appearance: parseAppearance(row.appearance),
     localized: parseLocalized(row),
-    portfolioItems: (row.portfolioItems ?? [])
-      .slice()
-      .sort((a: any, b: any) => a.sortOrder - b.sortOrder)
-      .map((pi: any) => ({
-        id: pi.id,
-        contentId: pi.contentId,
-        sortOrder: pi.sortOrder,
-        title: pi.content?.title ?? '',
-        caption: pi.content?.caption ?? '',
-        mediaUrls: pi.content?.mediaUrls ?? [],
-        platform: pi.content?.platform ?? '',
-      })),
+    portfolioItems: [],
     testimonials: (row.testimonials ?? [])
       .slice()
       .sort((a: any, b: any) => a.sortOrder - b.sortOrder)
@@ -352,7 +353,6 @@ async function getProfileRow(userId: string) {
   return prisma.userProfile.findUnique({
     where: { userId },
     include: {
-      portfolioItems: { include: { content: { select: { id: true, title: true, caption: true, mediaUrls: true, platform: true } } } },
       testimonials: true,
       services: true,
     },
@@ -372,7 +372,6 @@ export async function getOrCreateProfile(user: User): Promise<ProfileView> {
       avatarUrl: user.avatarUrl ?? null,
     },
     include: {
-      portfolioItems: { include: { content: { select: { id: true, title: true, caption: true, mediaUrls: true, platform: true } } } },
       testimonials: true,
       services: true,
     },
@@ -476,13 +475,6 @@ export async function upsertProfileData(userId: string, input: ProfileInput, _is
 
   if (input.appearance !== undefined) data.appearance = input.appearance ? input.appearance : Prisma.JsonNull
 
-  if (Array.isArray(input.portfolioItemIds)) {
-    data.portfolioItems = {
-      deleteMany: { profileId: { equals: userId } },
-      create: input.portfolioItemIds.map((contentId, i) => ({ contentId, sortOrder: i })),
-    }
-  }
-
   if (Array.isArray(input.testimonials)) {
     data.testimonials = {
       deleteMany: { profileId: { equals: userId } },
@@ -506,7 +498,6 @@ export async function upsertProfileData(userId: string, input: ProfileInput, _is
     },
     update: data,
     include: {
-      portfolioItems: { include: { content: { select: { id: true, title: true, caption: true, mediaUrls: true, platform: true } } } },
       testimonials: true,
       services: true,
     },

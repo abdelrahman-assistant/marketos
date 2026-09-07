@@ -1,29 +1,32 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Copy, FileText, ExternalLink, MoreVertical, Trash2, Video } from 'lucide-react'
-import type { MediaItem } from '@/types'
+import { Copy, FileText, ExternalLink, MoreVertical, Share2, Trash2, Video } from 'lucide-react'
+import type { UnifiedFileItem } from '@/components/files/FilesLibrary'
 import { getFileCategory, getFileCategoryLabel } from '@/lib/cloudinary'
 import { formatFileDate, formatFileSize } from '@/lib/files'
 import { useI18n } from '@/components/I18nProvider'
 
 interface FileCardProps {
-  item: MediaItem
+  item: UnifiedFileItem
   canManage: boolean
   deleting?: boolean
-  onOpen: (item: MediaItem) => void
-  onCopy: (item: MediaItem) => void
-  onDelete: (item: MediaItem) => void
+  shareUrl: string
+  onOpen: (item: UnifiedFileItem) => void
+  onCopy: (item: UnifiedFileItem) => void
+  onShare: (item: UnifiedFileItem, url: string) => void
+  onDelete: (item: UnifiedFileItem) => void
 }
 
-function FileThumb({ item }: { item: MediaItem }) {
-  const category = getFileCategory(item.mime_type)
+function FileThumb({ item }: { item: UnifiedFileItem }) {
+  const category = getFileCategory(item.mimeType)
 
   if (category === 'image') {
     return (
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={item.url}
-        alt={item.alt_text || item.filename}
+        alt={item.filename}
         className="h-full w-full object-cover"
         loading="lazy"
         draggable={false}
@@ -49,11 +52,11 @@ function FileThumb({ item }: { item: MediaItem }) {
   )
 }
 
-export function FileCard({ item, canManage, deleting, onOpen, onCopy, onDelete }: FileCardProps) {
+export function FileCard({ item, canManage, deleting, shareUrl, onOpen, onCopy, onShare, onDelete }: FileCardProps) {
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
-  const category = getFileCategory(item.mime_type)
+  const category = getFileCategory(item.mimeType)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -83,7 +86,7 @@ export function FileCard({ item, canManage, deleting, onOpen, onCopy, onDelete }
           {item.filename}
         </p>
         <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-          {t(getFileCategoryLabel(category))} · {formatFileSize(item.size_bytes)} · {formatFileDate(item.created_at)}
+          {t(getFileCategoryLabel(category))} · {formatFileSize(item.size)} · {formatFileDate(item.createdAt)}
         </p>
       </div>
 
@@ -116,7 +119,12 @@ export function FileCard({ item, canManage, deleting, onOpen, onCopy, onDelete }
             >
               <Copy className="h-4 w-4" /> {t('Copy URL')}
             </button>
-            {canManage && (
+            <button
+              onClick={() => { onShare(item, shareUrl); setMenuOpen(false) }}
+              className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-right text-sm text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)]"
+            >
+              <Share2 className="h-4 w-4" /> {t('مشاركة الملف')}
+            </button>            {canManage && (
               <button
                 onClick={() => { onDelete(item); setMenuOpen(false) }}
                 disabled={deleting}

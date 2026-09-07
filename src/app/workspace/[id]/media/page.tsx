@@ -1,5 +1,6 @@
 import { FilesLibrary } from '@/components/files/FilesLibrary'
 import { requireWorkspaceAccess } from '@/lib/actions/members'
+import { getCurrentUser } from '@/lib/auth'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 
@@ -13,13 +14,14 @@ export default async function WorkspaceFilesPage({ params }: PageProps) {
 
   const { role } = await requireWorkspaceAccess(id)
   const canManage = role === 'admin' || role === 'manager'
+  const user = await getCurrentUser()
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Files')}</h1>
       </div>
-      <FilesLibrary workspaceId={id} canManage={canManage} />
+      <FilesLibrary workspaceId={id} canManage={canManage} userId={user ? user.id : ''} />
     </div>
   )
 }

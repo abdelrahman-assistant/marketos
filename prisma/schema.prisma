@@ -49,6 +49,7 @@ model User {
   referralReferrer          Referral[]           @relation("ReferralReferrer")
   strategyComments          StrategyComment[]
   contentComments           ContentComment[]
+  mediaFiles                MediaFile[]
 
   @@map("users")
 }
@@ -195,7 +196,6 @@ model Content {
   comments    ContentComment[]
   versions    ContentVersion[]
   publishLogs PublishLog[]
-  portfolioItems PortfolioItem[]
 
   @@index([workspaceId])
   @@map("content")
@@ -635,6 +635,28 @@ model Media {
   @@map("media")
 }
 
+// Uploads log — records both locally-stored documents and Cloudinary-hosted images.
+// Each row belongs to a single user (e.g. profile avatar uploads have no workspace scope).
+model MediaFile {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileType     String   @map("file_type") // image | pdf | docx | sheet
+  mimeType     String   @map("mime_type")
+  filename     String
+  storedName   String?  @map("stored_name") // sanitized filename used on disk
+  path         String? // local filesystem path (documents); null for Cloudinary images
+  publicUrl    String   @map("public_url")
+  cloudinaryId String?  @map("cloudinary_id") // Cloudinary public_id (images)
+  size         Int      @default(0)
+  purpose      String?  @default("document") // avatar | document | portfolio
+  shareToken   String   @unique @default(cuid()) @map("share_token")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("media_files")
+}
+
 // ============================================================
 // SUBSCRIPTIONS & BILLING
 // ============================================================
@@ -844,26 +866,63 @@ model UserProfile {
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  portfolioItems PortfolioItem[]
+  pages          ProfilePage[]
+  projectPages   ProjectPage[]
   testimonials   Testimonial[]
   services       Service[]
 
   @@map("user_profiles")
 }
 
-model PortfolioItem {
-  id        String   @id @default(uuid())
-  profileId String   @map("profile_id")
-  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  contentId String   @map("content_id")
-  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@unique([profileId, contentId])
+model ProfilePage {
+  id          String        @id @default(uuid())
+  profileId   String        @map("profile_id")
+  profile     UserProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title       String
+  slug        String
+  pageOrder   Int           @default(0) @map("page_order")
+  isPublished Boolean       @default(true) @map("is_published")
+  sections    PageSection[]
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  @@unique([profileId, slug])
   @@index([profileId])
-  @@index([contentId])
-  @@map("portfolio_items")
+  @@map("profile_pages")
+}
+
+model PageSection {
+  id            String      @id @default(uuid())
+  pageId        String      @map("page_id")
+  page          ProfilePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  sectionType   String      @map("section_type")
+  sectionOrder  Int         @default(0) @map("section_order")
+  content       Json
+  settings      Json?
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  @@index([pageId])
+  @@map("page_sections")
+}
+
+model ProjectPage {
+  id          String      @id @default(uuid())
+  profileId   String      @map("profile_id")
+  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title       String
+  slug        String
+  description String?
+  coverImage  String?     @map("cover_image")
+  projectUrl  String?     @map("project_url")
+  tags        String[]    @default([])
+  gallery     String[]    @default([])
+  content     Json?
+  isPublished Boolean     @default(true) @map("is_published")
+  sortOrder   Int         @default(0) @map("sort_order")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  @@unique([profileId, slug])
+  @@index([profileId])
+  @@map("project_pages")
 }
 
 model Testimonial {

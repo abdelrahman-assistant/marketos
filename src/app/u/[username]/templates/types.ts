@@ -29,6 +29,28 @@ export interface TemplateAppearance {
   lightText?: string
   defaultLanguage?: 'ar' | 'en'
   publicTheme?: 'light' | 'dark'
+  lightPrimary?: string
+  lightSurface?: string
+  lightMuted?: string
+  darkPrimary?: string
+  darkSurface?: string
+  darkMuted?: string
+}
+
+// Optional palette override from the live preview (unsaved builder state).
+export interface PaletteOverride {
+  lightPrimary?: string
+  lightBg?: string
+  lightSurface?: string
+  lightCard?: string
+  lightText?: string
+  lightMuted?: string
+  darkPrimary?: string
+  darkBg?: string
+  darkSurface?: string
+  darkCard?: string
+  darkText?: string
+  darkMuted?: string
 }
 
 export interface TemplateProps {
@@ -71,14 +93,24 @@ export const DEMO_PROFILE: TemplateProfile = {
 }
 
 export const DEMO_APPEARANCE: TemplateAppearance = {
-  accentColor: '#6366f1',
+  accentColor: '#522f95',
   hideBadge: false,
+  lightPrimary: '#6366f1',
+  lightBg: '#ffffff',
+  lightSurface: '#f8fafc',
+  lightCard: '#ffffff',
+  lightText: '#111827',
+  lightMuted: '#6b7280',
+  darkPrimary: '#818cf8',
+  darkBg: '#0b0f1a',
+  darkSurface: '#111827',
+  darkCard: '#1f2937',
+  darkText: '#f9fafb',
+  darkMuted: '#9ca3af',
   sections: [
-    { key: 'hero', visible: true },
-    { key: 'about', visible: true },
-    { key: 'skills', visible: true },
     { key: 'experience', visible: true },
     { key: 'education', visible: true },
+    { key: 'skills', visible: true },
     { key: 'projects', visible: true },
     { key: 'services', visible: true },
     { key: 'contact', visible: true },
