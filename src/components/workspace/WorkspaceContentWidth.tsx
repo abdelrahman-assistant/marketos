@@ -33,6 +33,10 @@ export function WorkspaceContentWidth({ children }: { children: React.ReactNode 
     return <div className="w-full">{children}</div>
   }
 
+  if (rest.startsWith('strategy/')) {
+    return <div className="h-full w-full">{children}</div>
+  }
+
   if (rest === 'calendar') {
     return <div className="mx-auto flex h-full w-full flex-col px-4 py-3 sm:px-5">{children}</div>
   }

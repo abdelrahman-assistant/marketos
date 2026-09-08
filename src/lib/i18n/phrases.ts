@@ -148,6 +148,15 @@ export const phrases: Record<string, string> = {
   'Move to Trash': 'النقل إلى المهملات',
   'Deleted workspaces can be restored for 15 days before they are permanently removed.': 'يمكن استعادة مساحات العمل المحذوفة خلال 15 يومًا قبل حذفها نهائيًا.',
   'e.g. Acme Marketing': 'مثال: وكالة النجاح',
+  'New space': 'مساحة جديدة',
+  'Start workspace': 'بدء مساحة العمل',
+  'Brand identity': 'هوية العلامة',
+  'Team access': 'صلاحيات الفريق',
+  'Set up a new space for your brand, team, or clients.': 'جهّز مساحة جديدة لعلامتك التجارية أو فريقك أو عملائك.',
+  'Add a dedicated space for your brand, team, and marketing campaigns.': 'أضف مساحة مخصصة لعلامتك التجارية وفريقك وحملاتك التسويقية.',
+  'Pick brand color': 'اختر لون الهوية',
+  'Choose accent color': 'اختر لون التمييز',
+  'Quick start': 'بداية سريعة',
 
   // --- Dashboard / overview ---
   'Dashboard': 'لوحة التحكم',

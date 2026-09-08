@@ -8,5 +8,5 @@ interface PageProps {
 export default async function DashboardPage({ params }: PageProps) {
   const { id } = await params
   const data = await getWorkspaceDashboardData(id)
-  return <Dashboard data={data} />
+  return <Dashboard data={data} workspaceId={id} />
 }

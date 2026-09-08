@@ -42,6 +42,9 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
   }
 
   const name = formData.get('name') as string
+  const description = formData.get('description') as string | null
+  const logo_url = formData.get('logo_url') as string | null
+  const theme_color = formData.get('theme_color') as string | null
 
   if (!name || name.trim().length === 0) {
     return { error: pick(await getServerLang(), 'Workspace name is required', 'اسم مساحة العمل مطلوب') }
@@ -53,7 +56,14 @@ export async function createWorkspace(_prevState: WorkspaceState, formData: Form
   }
 
   const workspace = await prisma.workspace.create({
-    data: { name: name.trim(), ownerId: user.id, settings: {} },
+    data: { 
+      name: name.trim(), 
+      description: description?.trim() || null,
+      logoUrl: logo_url || null,
+      themeColor: theme_color || null,
+      ownerId: user.id, 
+      settings: {} 
+    },
   })
 
   await prisma.workspaceMember.create({

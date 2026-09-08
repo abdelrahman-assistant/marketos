@@ -443,9 +443,9 @@ export function StrategyEditor({
   const currentDir = (editor.state.selection.$from.node().attrs as { dir?: string | null }).dir
 
   return (
-    <div className="strategy-editor">
+    <div className="strategy-editor flex flex-col h-full min-h-full">
       {!readOnly && (
-        <div className="sticky top-0 z-20 -mx-2 mb-6 flex flex-wrap items-center gap-0.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 shadow-[var(--shadow-sm)]">
+        <div className="sticky top-0 z-20 w-full flex flex-wrap items-center gap-0.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 shadow-sm">
           <ToolbarButton label={t('Undo (Ctrl+Z)')} active={false} onClick={() => editor.chain().focus().undo().run()}>
             <Undo2 className="h-4 w-4" />
           </ToolbarButton>
@@ -670,14 +670,16 @@ export function StrategyEditor({
         </div>
       )}
 
-      <EditorContent editor={editor} />
-
-      {uploading && (
-        <div className="mt-4 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          {t('Uploading image…')}
-        </div>
-      )}
+      <div className="flex-1 w-full bg-[var(--color-surface)] px-6 py-10 sm:px-10 lg:px-14">
+        <EditorContent editor={editor} className="w-full [&_.ProseMirror]:w-full [&_.ProseMirror]:max-w-none" />
+        
+        {uploading && (
+          <div className="mt-4 flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            {t('Uploading image…')}
+          </div>
+        )}
+      </div>
 
       {slash && filteredCommands.length > 0 && (
         <div

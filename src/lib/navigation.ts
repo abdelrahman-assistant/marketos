@@ -97,7 +97,6 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   {
     label: 'Settings',
     items: [
-      { href: '/profile', label: 'بروفايلي', icon: SquareUser },
       { href: 'settings', label: 'Workspace Settings', icon: Settings, requiredCapability: 'workspace:settings' },
       { href: 'settings/billing', label: 'Billing', icon: CreditCard, requiredCapability: 'workspace:manage' },
     ],

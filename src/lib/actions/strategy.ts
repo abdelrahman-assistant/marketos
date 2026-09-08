@@ -126,12 +126,47 @@ export async function createStrategy(
     user.email?.split('@')[0] ||
     'Owner'
 
+  const convertedData = convertStrategyInput(data as Record<string, unknown>)
+  
   const created = await prisma.strategy.create({
     data: {
       workspaceId,
       createdBy: user.id,
       createdByName: displayName,
-      ...convertStrategyInput(data as Record<string, unknown>),
+      title: convertedData.title as string || 'Untitled strategy',
+      brandName: convertedData.brandName as string || '',
+      industry: convertedData.industry as string || '',
+      description: convertedData.description as string || '',
+      website: convertedData.website as string || '',
+      logoUrl: convertedData.logoUrl as string | null || null,
+      goals: convertedData.goals || [],
+      audience: convertedData.audience || [],
+      brandVoice: convertedData.brandVoice || [],
+      contentPillars: convertedData.contentPillars || [],
+      content: convertedData.content || null,
+      status: convertedData.status as string || 'draft',
+      tags: Array.isArray(convertedData.tags) ? convertedData.tags : [],
+      emoji: convertedData.emoji as string || '📄',
+      coverUrl: convertedData.coverUrl as string | null || null,
+      isComplete: typeof convertedData.isComplete === 'boolean' ? convertedData.isComplete : false,
+      campaign: convertedData.campaign as string || '',
+      objective: convertedData.objective as string || '',
+      targetAudience: convertedData.targetAudience as string || '',
+      primaryPersona: convertedData.primaryPersona as string || '',
+      painPoints: convertedData.painPoints as string || '',
+      goalsText: convertedData.goalsText as string || '',
+      kpis: convertedData.kpis as string || '',
+      duration: convertedData.duration as string || '',
+      competitors: Array.isArray(convertedData.competitors) ? convertedData.competitors : [],
+      channels: Array.isArray(convertedData.channels) ? convertedData.channels : [],
+      publishingFrequency: convertedData.publishingFrequency as string || '',
+      toneOfVoice: convertedData.toneOfVoice as string || '',
+      brandPersonality: convertedData.brandPersonality as string || '',
+      writingStyle: convertedData.writingStyle as string || '',
+      ctaStyle: convertedData.ctaStyle as string || '',
+      language: convertedData.language as string || '',
+      collaborators: Array.isArray(convertedData.collaborators) ? convertedData.collaborators : [],
+      ...convertedData,
     } as unknown as Prisma.StrategyCreateInput,
   })
 

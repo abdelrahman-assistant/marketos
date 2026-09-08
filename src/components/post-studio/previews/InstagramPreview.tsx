@@ -1,72 +1,154 @@
 'use client'
 
+import { useState } from 'react'
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal } from 'lucide-react'
 import { PostMedia } from './PostMedia'
 import { VerifiedBadge } from './VerifiedBadge'
 import { useI18n } from '@/components/I18nProvider'
 
-
 interface PreviewData {
-  title: string
+  title?: string
   caption: string
   mediaUrls: string[]
+  theme?: 'light' | 'dark'
+  brandName?: string
+  brandHandle?: string
 }
 
-export function InstagramPreview({ title, caption, mediaUrls }: PreviewData) {
+export function InstagramPreview({
+  title = '',
+  caption,
+  mediaUrls,
+  theme = 'dark',
+  brandName = 'yourbrand',
+  brandHandle = 'yourbrand',
+}: PreviewData) {
   const { t } = useI18n()
+  const [liked, setLiked] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const isDark = theme === 'dark'
   const captionText = caption || t('Your caption will appear here…')
+
+  const handle = brandHandle.toLowerCase().replace(/[^a-z0-9_.]/g, '')
+
   return (
-    <div className="mx-auto w-full max-w-[260px] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] lg:max-w-[300px]">
-      <div className="flex items-center gap-2.5 px-3 py-2">
+    <div
+      className={`mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border transition-colors shadow-sm ${
+        isDark
+          ? 'border-zinc-800 bg-[#000000] text-white'
+          : 'border-zinc-200 bg-[#FFFFFF] text-[#262626]'
+      }`}
+    >
+      {/* Post Header */}
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5">
         <div className="rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] p-[1.5px]">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-surface)] text-[10px] font-bold text-[var(--color-text-primary)]">
-            A
+          <div
+            className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${
+              isDark ? 'bg-black text-white' : 'bg-white text-black'
+            }`}
+          >
+            {brandName.charAt(0).toUpperCase()}
           </div>
         </div>
         <div className="min-w-0 leading-tight">
-          <p className="flex items-center gap-1 text-[12px] font-semibold text-[var(--color-text-primary)]">
-            {t('yourbrand')}
-            <VerifiedBadge className="h-3 w-3" />
+          <p className="flex items-center gap-1 text-[12.5px] font-semibold">
+            <span className="truncate">{handle}</span>
+            <VerifiedBadge className="h-3 w-3 shrink-0" />
           </p>
-          <p className="text-[10px] text-[var(--color-text-muted)]">{t('Sponsored · Acme Marketing')}</p>
+          <p className={`text-[10px] ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+            {t('Original audio')}
+          </p>
         </div>
-        <MoreHorizontal className="ml-auto h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
+        <button
+          type="button"
+          className="ml-auto text-zinc-400 hover:text-zinc-200"
+          aria-label={t('More options')}
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
       </div>
 
-      <div className="relative bg-gradient-to-br from-[#F58529]/25 via-[#DD2A7B]/25 to-[#8134AF]/25">
+      {/* Media Box */}
+      <div className="relative w-full bg-zinc-900/10">
         {mediaUrls.length > 0 ? (
           <PostMedia urls={mediaUrls} aspect="square" />
         ) : (
-          <div className="flex aspect-square w-full items-center justify-center text-[11px] text-[var(--color-text-muted)]">
-            {t('Media preview')}
+          <div
+            className={`flex aspect-square w-full flex-col items-center justify-center gap-2 text-xs ${
+              isDark ? 'bg-zinc-900 text-zinc-500' : 'bg-zinc-100 text-zinc-400'
+            }`}
+          >
+            <div className="rounded-full bg-zinc-800/20 p-3">
+              <MessageCircle className="h-6 w-6 opacity-40" />
+            </div>
+            <span>{t('Media preview (1:1)')}</span>
           </div>
         )}
       </div>
 
-      <div className="flex items-center gap-3.5 px-3 pt-2.5">
-        <Heart className="h-[18px] w-[18px] text-[var(--color-text-primary)]" />
-        <MessageCircle className="h-[18px] w-[18px] text-[var(--color-text-primary)]" />
-        <Send className="h-[18px] w-[18px] text-[var(--color-text-primary)]" />
-        <Bookmark className="ml-auto h-[18px] w-[18px] text-[var(--color-text-primary)]" />
+      {/* Action Bar */}
+      <div className="flex items-center gap-3.5 px-3.5 pt-3">
+        <button
+          type="button"
+          onClick={() => setLiked(!liked)}
+          className="cursor-pointer transition-transform active:scale-125"
+          aria-label={t('Like')}
+        >
+          <Heart
+            className={`h-[20px] w-[20px] transition-colors ${
+              liked ? 'fill-[#ED4956] text-[#ED4956]' : isDark ? 'text-white' : 'text-black'
+            }`}
+          />
+        </button>
+        <button type="button" className="cursor-pointer" aria-label={t('Comment')}>
+          <MessageCircle className={`h-[20px] w-[20px] ${isDark ? 'text-white' : 'text-black'}`} />
+        </button>
+        <button type="button" className="cursor-pointer" aria-label={t('Share')}>
+          <Send className={`h-[20px] w-[20px] ${isDark ? 'text-white' : 'text-black'}`} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setSaved(!saved)}
+          className="ml-auto cursor-pointer transition-transform active:scale-125"
+          aria-label={t('Save')}
+        >
+          <Bookmark
+            className={`h-[20px] w-[20px] ${
+              saved ? 'fill-current' : ''
+            } ${isDark ? 'text-white' : 'text-black'}`}
+          />
+        </button>
       </div>
-      <p className="px-3 pt-1.5 text-[11.5px] font-semibold text-[var(--color-text-primary)]">{t('1,248 likes')}</p>
-      <p className="line-clamp-3 px-3 pt-1 text-[11.5px] leading-relaxed text-[var(--color-text-primary)]">
-        <span className="font-semibold">{t('yourbrand')}</span>{' '}
-        {title && (
-          <>
-            <span className="font-semibold">{title}</span>{' '}
-          </>
-        )}
-        <span className="text-[var(--color-text-secondary)]">{captionText}</span>
+
+      {/* Likes */}
+      <p className="px-3.5 pt-2 text-[12px] font-semibold">
+        {liked ? '1,249 likes' : '1,248 likes'}
       </p>
-      <button className="cursor-pointer px-3 pt-0.5 text-left text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]">
-        {t('View all 38 comments')}
+
+      {/* Caption Content */}
+      <div className="px-3.5 pt-1 text-[12px] leading-relaxed">
+        <p className="line-clamp-4">
+          <span className="font-semibold mr-1">{handle}</span>
+          {title && <span className="font-semibold block mb-0.5">{title}</span>}
+          <span className={isDark ? 'text-zinc-200' : 'text-zinc-800'}>{captionText}</span>
+        </p>
+      </div>
+
+      {/* Comments & Timestamp */}
+      <button
+        type="button"
+        className={`px-3.5 pt-1 text-left text-[11px] cursor-pointer ${
+          isDark ? 'text-zinc-400 hover:text-zinc-300' : 'text-zinc-500 hover:text-zinc-600'
+        }`}
+      >
+        {t('View all 42 comments')}
       </button>
-      <p className="line-clamp-1 px-3 pt-1 text-[11.5px] leading-relaxed text-[var(--color-text-primary)]">
-        <span className="font-semibold">{t('maya.creative')}</span>{' '}
-        <span className="text-[var(--color-text-secondary)]">{t('Love this! When does it go live?')}</span>
-      </p>
-      <p className="px-3 pb-2.5 pt-1.5 text-[9.5px] uppercase tracking-wide text-[var(--color-text-muted)]">
+
+      <p
+        className={`px-3.5 pb-3 pt-1 text-[9.5px] uppercase tracking-wider ${
+          isDark ? 'text-zinc-500' : 'text-zinc-400'
+        }`}
+      >
         {t('2 hours ago')}
       </p>
     </div>

@@ -35,6 +35,7 @@ export interface DashboardActivityItem {
 }
 
 export interface DashboardData {
+  workspaceName?: string
   metrics: DashboardMetricsData
   progress: DashboardProgressData
   upcoming: DashboardUpcomingItem[]
@@ -61,7 +62,11 @@ interface TaskCountRow {
 export async function getWorkspaceDashboardData(workspaceId: string): Promise<DashboardData> {
   await requireWorkspaceAccess(workspaceId, 'viewer')
 
-  const [contentRows, memberCount, taskRows] = await Promise.all([
+  const [workspace, contentRows, memberCount, taskRows] = await Promise.all([
+    prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: { name: true },
+    }),
     prisma.content.findMany({
       where: { workspaceId, deletedAt: null },
       select: { id: true, title: true, status: true, campaignId: true, scheduledAt: true, updatedAt: true, createdAt: true },
@@ -156,5 +161,5 @@ export async function getWorkspaceDashboardData(workspaceId: string): Promise<Da
     campaigns: { total: campaignIds.size, completed: 0, percentage: 0 },
   }
 
-  return { metrics, progress, upcoming: [...upcomingTasks, ...upcoming], activity }
+  return { workspaceName: workspace?.name, metrics, progress, upcoming: [...upcomingTasks, ...upcoming], activity }
 }

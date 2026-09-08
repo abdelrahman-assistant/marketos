@@ -510,7 +510,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
   )
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] flex-col -mx-4 sm:-mx-6 lg:-mx-8">
+    <div className="flex h-full min-h-[calc(100vh-3.5rem)] w-full flex-col">
       <header className="relative z-30 flex shrink-0 flex-wrap items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 sm:px-6 lg:px-8">
         <button
           onClick={() => router.push(wsPath(workspaceId, 'strategy'))}
@@ -657,7 +657,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <main className="relative flex-1 overflow-y-auto scrollbar-thin">
+        <main className="relative flex-1 overflow-y-auto scrollbar-thin bg-[var(--color-surface)]">
           {versionView && (
             <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[var(--color-primary)]/30 bg-[var(--color-surface)] px-4 py-2.5 sm:px-6">
               <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-primary)]">
@@ -685,7 +685,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             </div>
           )}
 
-          <div className="mx-auto w-full max-w-[860px] px-6 py-10 sm:px-10">
+          <div className="w-full flex-1 pb-16">
             <StrategyEditor
               key={versionView ? `v-${versionView.id}` : `live-${strategyId}`}
               workspaceId={workspaceId}

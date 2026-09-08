@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { StudioHeader } from './StudioHeader'
 import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
@@ -11,14 +12,14 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
 import type { WorkspaceRole } from '@/types/roles'
-import { updateContent, softDeleteContent } from '@/lib/actions/content'
-import { submitContentForReview, approveContent } from '@/lib/actions/content-workflow'
-import { wsPath } from '@/lib/workspace-paths'
+import { updateContent, softDeleteContent, duplicateContent } from '@/lib/actions/content'
+import { submitContentForReview, approveContent, requestContentChanges } from '@/lib/actions/content-workflow'
+import { wsContentPath, wsPath } from '@/lib/workspace-paths'
 import { MAX_IMAGES } from './StudioEditorPanel'
 import type { Content } from '@/types'
 import type { MemberWithProfile } from '@/lib/actions/members'
 import { useI18n } from '@/components/I18nProvider'
-
+import { X } from 'lucide-react'
 
 function wsContentListPath(workspaceId: string | null | undefined) {
   return wsPath(workspaceId, 'content')
@@ -49,6 +50,7 @@ export function PostStudio({
   const isAssigned = !!content && !!currentUserId && content.assigned_to === currentUserId
   const readOnly = !isManager && !isAssigned
 
+  // Main post states
   const [title, setTitle] = useState(content?.title ?? '')
   const [caption, setCaption] = useState(content?.caption ?? '')
   const [platforms, setPlatforms] = useState<Content['platforms']>(
@@ -56,7 +58,7 @@ export function PostStudio({
       ? content.platforms
       : content?.platform
         ? [content.platform]
-        : [],
+        : ['instagram'],
   )
   const [activePlatform, setActivePlatform] = useState<string>(
     content?.platforms?.[0] ?? content?.platform ?? 'instagram',
@@ -67,6 +69,15 @@ export function PostStudio({
   const [reviewerId, setReviewerId] = useState<string | null>(content?.reviewer_id ?? null)
   const [plannedAt, setPlannedAt] = useState<string | null>(content?.planned_at ?? null)
 
+  // View mode: 'editor' | 'preview' | 'split'
+  const [viewMode, setViewMode] = useState<'editor' | 'preview' | 'split'>('split')
+  // Preview theme: 'light' | 'dark'
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('dark')
+
+  // Lightbox Modal state
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
+
+  // Media management ref
   const mediaUrlsRef = useRef(mediaUrls)
   useEffect(() => {
     mediaUrlsRef.current = mediaUrls
@@ -86,7 +97,7 @@ export function PostStudio({
         merged.push(url)
       }
       if (capped) {
-        toast('error', `You can add up to ${MAX_IMAGES} images to a post`)
+        toast('error', `You can add up to ${MAX_IMAGES} media items to a post`)
       }
       if (merged.length !== current.length) setMediaUrls(merged)
     },
@@ -107,23 +118,28 @@ export function PostStudio({
     })
   }, [])
 
-  const handlePlatformsChange = useCallback((next: Content['platforms']) => {
-    setPlatforms(next)
-    if (!next.includes(activePlatform as Content['platform'])) {
-      setActivePlatform(next[0] ?? 'instagram')
-    }
-  }, [activePlatform])
+  const handlePlatformsChange = useCallback(
+    (next: Content['platforms']) => {
+      setPlatforms(next)
+      if (!next.includes(activePlatform as Content['platform'])) {
+        setActivePlatform(next[0] ?? 'instagram')
+      }
+    },
+    [activePlatform],
+  )
 
   const handleActivePlatform = useCallback((value: string) => {
     setActivePlatform(value)
   }, [])
 
+  // Modals & UI flags
   const [showMediaBrowser, setShowMediaBrowser] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [approving, setApproving] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
   const [approvalState, setApprovalState] = useState<{ name: string | null; at: string | null } | null>(null)
 
   const currentData = useMemo(
@@ -131,6 +147,7 @@ export function PostStudio({
     [title, caption, platforms, mediaUrls],
   )
 
+  // Cloud Autosave
   const handleSave = useCallback(
     async (data: typeof currentData) => {
       if (!content) return
@@ -157,12 +174,12 @@ export function PostStudio({
     try {
       await handleSave(currentData)
     } catch {
-      toast('error', 'Failed to save')
+      toast('error', t('Failed to save'))
       setBusy(false)
       return false
     }
     return true
-  }, [content, currentData, handleSave, toast])
+  }, [content, currentData, handleSave, t, toast])
 
   const handleSaveDraft = useCallback(async () => {
     if (!content) return
@@ -173,13 +190,27 @@ export function PostStudio({
         await updateContent(content.id, { status: 'draft' })
         setStatus('draft')
       }
-      toast('success', 'Draft saved successfully')
+      toast('success', t('Draft saved successfully'))
       router.push(wsContentListPath(workspaceId))
     } catch {
-      toast('error', 'Failed to save')
+      toast('error', t('Failed to save'))
       setBusy(false)
     }
-  }, [content, currentData, handleSave, isManager, router, toast, workspaceId])
+  }, [content, currentData, handleSave, isManager, router, t, toast, workspaceId])
+
+  // Keyboard shortcut: Ctrl+S / Cmd+S to save draft
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault()
+        saveFields().then((ok) => {
+          if (ok) toast('success', t('Changes saved'))
+        })
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [saveFields, t, toast])
 
   const handleSubmitForReview = useCallback(async () => {
     if (!content) return
@@ -189,13 +220,13 @@ export function PostStudio({
     try {
       await submitContentForReview(content.id)
       setStatus('in_review')
-      toast('success', 'Submitted for review')
+      toast('success', t('Submitted for review'))
       router.push(wsContentListPath(workspaceId))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to submit for review')
+      toast('error', err instanceof Error ? err.message : t('Failed to submit for review'))
       setSubmitting(false)
     }
-  }, [content, saveFields, router, toast, workspaceId])
+  }, [content, saveFields, router, t, toast, workspaceId])
 
   const handleApprove = useCallback(async () => {
     if (!content) return
@@ -205,12 +236,40 @@ export function PostStudio({
       setStatus('approved')
       const me = members.find((m) => m.user_id === currentUserId)
       setApprovalState({ name: me?.display_name ?? null, at: new Date().toISOString() })
-      toast('success', 'Content approved')
+      toast('success', t('Content approved'))
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to approve content')
+      toast('error', err instanceof Error ? err.message : t('Failed to approve content'))
       setApproving(false)
     }
-  }, [content, currentUserId, members, toast])
+  }, [content, currentUserId, members, t, toast])
+
+  const handleRequestChanges = useCallback(
+    async (notes: string) => {
+      if (!content) return
+      try {
+        await requestContentChanges(content.id, notes)
+        setStatus('changes_requested')
+        toast('success', t('Changes requested'))
+        router.push(wsContentListPath(workspaceId))
+      } catch (err) {
+        toast('error', err instanceof Error ? err.message : t('Failed to request changes'))
+      }
+    },
+    [content, router, t, toast, workspaceId],
+  )
+
+  const handleDuplicate = useCallback(async () => {
+    if (!content || !workspaceId) return
+    setDuplicating(true)
+    try {
+      const copy = await duplicateContent(content.id)
+      toast('success', t('Post duplicated'))
+      router.push(wsContentPath(workspaceId, copy.id))
+    } catch (err) {
+      toast('error', err instanceof Error ? err.message : t('Failed to duplicate post'))
+      setDuplicating(false)
+    }
+  }, [content, router, t, toast, workspaceId])
 
   const handleAssignmentChange = useCallback(
     async (userId: string | null) => {
@@ -218,13 +277,13 @@ export function PostStudio({
       setAssignedTo(userId)
       try {
         await updateContent(content.id, { assigned_to: userId })
-        toast('success', userId ? 'Post assigned' : 'Post unassigned')
+        toast('success', userId ? t('Post assigned') : t('Post unassigned'))
       } catch (err) {
         setAssignedTo(content.assigned_to)
-        toast('error', err instanceof Error ? err.message : 'Failed to update assignment')
+        toast('error', err instanceof Error ? err.message : t('Failed to update assignment'))
       }
     },
-    [content, toast],
+    [content, t, toast],
   )
 
   const handleReviewerChange = useCallback(
@@ -233,13 +292,13 @@ export function PostStudio({
       setReviewerId(userId)
       try {
         await updateContent(content.id, { reviewer_id: userId })
-        toast('success', userId ? 'Reviewer assigned' : 'Reviewer removed')
+        toast('success', userId ? t('Reviewer assigned') : t('Reviewer removed'))
       } catch (err) {
         setReviewerId(content.reviewer_id)
-        toast('error', err instanceof Error ? err.message : 'Failed to update reviewer')
+        toast('error', err instanceof Error ? err.message : t('Failed to update reviewer'))
       }
     },
-    [content, toast],
+    [content, t, toast],
   )
 
   const handlePlannedAtChange = useCallback(
@@ -249,13 +308,13 @@ export function PostStudio({
       setPlannedAt(iso)
       try {
         await updateContent(content.id, { planned_at: iso })
-        toast('success', iso ? 'Planned date saved' : 'Planned date removed')
+        toast('success', iso ? t('Planned date saved') : t('Planned date removed'))
       } catch (err) {
         setPlannedAt(previous)
-        toast('error', err instanceof Error ? err.message : 'Failed to save planned date')
+        toast('error', err instanceof Error ? err.message : t('Failed to save planned date'))
       }
     },
-    [content, plannedAt, toast],
+    [content, plannedAt, t, toast],
   )
 
   const handleDelete = useCallback(async () => {
@@ -263,20 +322,20 @@ export function PostStudio({
     try {
       setDeleting(true)
       await softDeleteContent(content.id)
-      toast('success', 'Post deleted', {
-        label: 'Undo',
+      toast('success', t('Post deleted'), {
+        label: t('Undo'),
         onClick: () => router.push(wsContentListPath(workspaceId)),
       })
       router.push(wsContentListPath(workspaceId))
     } catch {
-      toast('error', 'Failed to delete post')
+      toast('error', t('Failed to delete post'))
       setDeleting(false)
     }
-  }, [content, router, toast, workspaceId])
+  }, [content, router, t, toast, workspaceId])
 
   if (!workspaceId) {
     return (
-      <div className="flex items-center justify-center py-16">
+      <div className="flex items-center justify-center py-24">
         <p className="text-sm text-[var(--color-text-muted)]">{t('Create a workspace to get started.')}</p>
       </div>
     )
@@ -284,7 +343,7 @@ export function PostStudio({
 
   if (!content) {
     return (
-      <div className="flex items-center justify-center py-16">
+      <div className="flex items-center justify-center py-24">
         <p className="text-sm text-[var(--color-text-muted)]">{t('Post not found.')}</p>
       </div>
     )
@@ -299,12 +358,41 @@ export function PostStudio({
   const approverName = approvalState?.name ?? content.approver_name ?? null
   const approvedAt = approvalState?.at ?? content.approved_at ?? null
 
+  // Brand name from user / workspace
+  const me = members.find((m) => m.user_id === currentUserId)
+  const brandName = me?.display_name || 'MarketOS'
+  const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9_]/g, '')
+
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
-      <div className="flex min-h-0 flex-1">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col bg-[var(--color-page)]">
+      {/* Studio Header */}
+      <StudioHeader
+        title={title}
+        status={status}
+        saveStatus={saveStatus}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        previewTheme={previewTheme}
+        onTogglePreviewTheme={() => setPreviewTheme(previewTheme === 'dark' ? 'light' : 'dark')}
+        onBack={() => router.push(wsContentListPath(workspaceId))}
+        onDuplicate={handleDuplicate}
+        onDelete={() => setConfirmDelete(true)}
+        canManage={!readOnly}
+        duplicating={duplicating}
+      />
+
+      {/* Studio Body: Split, Editor only, or Preview only */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Editor Column */}
         <div
           data-qa="editor-col"
-          className="min-w-0 flex-1 overflow-y-auto border-r border-[var(--color-border)] bg-[var(--color-surface)] scrollbar-thin"
+          className={`min-w-0 flex-1 overflow-y-auto scrollbar-thin transition-all ${
+            viewMode === 'preview' ? 'hidden' : 'block'
+          } ${
+            viewMode === 'split'
+              ? 'lg:border-r lg:border-[var(--color-border)] lg:w-[58%] xl:w-[60%]'
+              : 'w-full'
+          }`}
         >
           <StudioEditorPanel
             workspaceId={workspaceId}
@@ -314,11 +402,15 @@ export function PostStudio({
             onCaptionChange={setCaption}
             platforms={platforms}
             onPlatformsChange={handlePlatformsChange}
+            activePreviewPlatform={activePlatform}
+            onActivePreviewPlatformChange={handleActivePlatform}
             mediaUrls={mediaUrls}
             onAppendMedia={appendMedia}
             onRemoveMedia={removeMedia}
             onReorderMedia={reorderMedia}
             onOpenMediaBrowser={() => setShowMediaBrowser(true)}
+            onPreviewMedia={(url) => setLightboxUrl(url)}
+            reviewNotes={content.status === 'changes_requested' ? content.review_notes : null}
             disabled={readOnly}
             assignmentSlot={
               <StudioAssignmentPanel
@@ -336,15 +428,32 @@ export function PostStudio({
           />
         </div>
 
-        <StudioPreviewPanel
-          platform={activePlatform}
-          onPlatformChange={handleActivePlatform}
-          title={title}
-          caption={caption}
-          mediaUrls={mediaUrls}
-        />
+        {/* Live Simulation Preview Column */}
+        <div
+          className={`min-w-0 flex-1 overflow-hidden transition-all ${
+            viewMode === 'editor' ? 'hidden' : 'block'
+          } ${
+            viewMode === 'split'
+              ? 'hidden lg:block lg:w-[42%] xl:w-[40%]'
+              : 'w-full'
+          }`}
+        >
+          <StudioPreviewPanel
+            platform={activePlatform}
+            onPlatformChange={handleActivePlatform}
+            title={title}
+            caption={caption}
+            mediaUrls={mediaUrls}
+            selectedPlatforms={platforms}
+            previewTheme={previewTheme}
+            onToggleTheme={() => setPreviewTheme(previewTheme === 'dark' ? 'light' : 'dark')}
+            brandName={brandName}
+            brandHandle={brandHandle}
+          />
+        </div>
       </div>
 
+      {/* Docked Action Bar */}
       <StudioActionBar
         saveStatus={saveStatus}
         busy={busy}
@@ -359,9 +468,11 @@ export function PostStudio({
         onSaveDraft={handleSaveDraft}
         onSubmitForReview={handleSubmitForReview}
         onApprove={handleApprove}
+        onRequestChanges={handleRequestChanges}
         onDelete={() => setConfirmDelete(true)}
       />
 
+      {/* Media Browser Modal */}
       {showMediaBrowser && (
         <MediaBrowser
           workspaceId={workspaceId}
@@ -371,6 +482,31 @@ export function PostStudio({
         />
       )}
 
+      {/* Lightbox Modal */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxUrl(null)}
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
+            aria-label={t('Close')}
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <div
+            className="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={lightboxUrl} alt="" className="max-h-[85vh] max-w-[85vw] object-contain" />
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Deletion Dialog */}
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

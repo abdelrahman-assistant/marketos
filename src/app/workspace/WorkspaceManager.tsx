@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
-  Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X,
+  Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X, User
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -486,7 +486,7 @@ function WorkspaceListRow({
 }
 
 function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
-  const { t } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const mounted = useMounted()
@@ -542,12 +542,12 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
           >
             {mounted && (resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />)}
           </button>
-          {/* FUTURE FEATURE: i18n — wire this button to the locale switcher once translations are added */}
           <button
-            className="hidden h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] md:flex"
-            aria-label={t('Switch to Arabic (coming soon)')}
+            onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
+            className="flex h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+            aria-label={t('Switch language')}
           >
-            {t('Arabic')}
+            {lang === 'en' ? 'العربية' : 'English'}
           </button>
 
         <div ref={ref} className="relative">
@@ -596,6 +596,14 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
                   </p>
                 )}
               </div>
+              <button
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] cursor-pointer"
+              >
+                <User className="h-4 w-4" />
+                {t('Profile')}
+              </button>
               <Link
                 href="/settings"
                 role="menuitem"
@@ -779,7 +787,10 @@ export function WorkspaceManager({
   const greeting = mounted ? getGreeting() : ''
   const [createOpen, setCreateOpen] = useState(false)
   const [createName, setCreateName] = useState('')
+  const [createLogoFile, setCreateLogoFile] = useState<File | null>(null)
+  const [createLogoPreview, setCreateLogoPreview] = useState('')
   const [creating, setCreating] = useState(false)
+  const createLogoInputRef = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState<WorkspaceManagementData | null>(null)
   const [editForm, setEditForm] = useState({
     name: '',
@@ -838,8 +849,15 @@ export function WorkspaceManager({
     }
     setCreating(true)
     try {
+      let logo_url = null
+      if (createLogoFile) {
+        logo_url = (await uploadToCloudinary(createLogoFile)).url
+      }
+      
       const formData = new FormData()
       formData.set('name', createName)
+      if (logo_url) formData.set('logo_url', logo_url)
+      
       const res = await createWorkspace(undefined, formData)
       if (res?.code === 'workspace_limit') {
         setCreateOpen(false)
@@ -848,6 +866,8 @@ export function WorkspaceManager({
         toast('error', res.error)
       } else if (res?.success) {
         setCreateName('')
+        setCreateLogoFile(null)
+        setCreateLogoPreview('')
         setCreateOpen(false)
         await refreshWorkspaces()
         toast('success', t('Workspace created'))
@@ -857,6 +877,17 @@ export function WorkspaceManager({
     } finally {
       setCreating(false)
     }
+  }
+
+  const handleCreateLogoChange = (file: File | null) => {
+    if (!file) return
+    const error = validateFile(file, true)
+    if (error) {
+      toast('error', error)
+      return
+    }
+    setCreateLogoFile(file)
+    setCreateLogoPreview(URL.createObjectURL(file))
   }
 
   const openEdit = (workspace: WorkspaceManagementData) => {
@@ -1051,14 +1082,25 @@ export function WorkspaceManager({
               ))}
               <button
                 onClick={() => setCreateOpen(true)}
-                className="flex min-h-[240px] flex-col items-center justify-center gap-2.5 rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] cursor-pointer"
+                className="group relative flex flex-col items-center justify-center gap-4 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/50 p-6 text-center transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface)] hover:shadow-[0_12px_32px_-8px_var(--color-primary)] hover:shadow-[var(--color-primary)]/10 cursor-pointer overflow-hidden min-h-[220px]"
                 aria-label={t('Create a new workspace')}
               >
-                <Plus className="h-6 w-6" />
-                <span className="text-sm font-semibold text-[var(--color-text-secondary)]">
-                  {t('+ Create a new workspace')}
-                </span>
-                <span className="px-6 text-xs">{t('Get started by creating your first workspace.')}</span>
+                <div className="absolute inset-0 bg-gradient-to-b from-[var(--color-primary)]/0 to-[var(--color-primary)]/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+                
+                <div className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-110 group-active:scale-95">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]">
+                    <Plus className="h-5 w-5 text-[var(--color-text-secondary)] transition-colors duration-300 group-hover:text-[var(--color-primary)]" />
+                  </div>
+                </div>
+
+                <div className="relative z-10 space-y-1.5">
+                  <span className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                    {t('New space')}
+                  </span>
+                  <span className="block max-w-[200px] text-xs text-[var(--color-text-muted)] leading-relaxed">
+                    {t('Add a dedicated space for your brand, team, and marketing campaigns.')}
+                  </span>
+                </div>
               </button>
             </div>
           ) : (
@@ -1079,13 +1121,28 @@ export function WorkspaceManager({
               ))}
               <button
                 onClick={() => setCreateOpen(true)}
-                className="flex min-h-[72px] items-center justify-center gap-2.5 rounded-[var(--radius-lg)] border-2 border-dashed border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors duration-200 hover:border-[var(--color-primary)]/50 hover:text-[var(--color-primary)] cursor-pointer"
+                className="group flex flex-col gap-4 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/50 p-4 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface)] hover:shadow-[0_8px_24px_-8px_var(--color-primary)] hover:shadow-[var(--color-primary)]/10 cursor-pointer sm:flex-row sm:items-center min-h-[80px] relative overflow-hidden"
                 aria-label={t('Create a new workspace')}
               >
-                <Plus className="h-5 w-5" />
-                <span className="text-sm font-semibold text-[var(--color-text-secondary)]">
-                  {t('+ Create a new workspace')}
-                </span>
+                <div className="absolute inset-0 bg-gradient-to-r from-[var(--color-primary)]/0 to-[var(--color-primary)]/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+
+                <div className="relative z-10 flex items-center gap-4 flex-1">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105 group-active:scale-95">
+                    <Plus className="h-5 w-5 text-[var(--color-text-secondary)] transition-colors duration-300 group-hover:text-[var(--color-primary)]" />
+                  </div>
+                  <div className="flex flex-col items-start text-left rtl:text-right">
+                    <span className="block text-sm font-semibold text-[var(--color-text-primary)]">
+                      {t('Create a new workspace')}
+                    </span>
+                    <span className="block text-xs text-[var(--color-text-muted)] mt-0.5">
+                      {t('Set up a new space for your brand, team, or clients.')}
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="relative z-10 hidden sm:flex shrink-0 items-center justify-center w-8 h-8 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] opacity-0 rtl:translate-x-4 ltr:-translate-x-4 transition-all duration-500 group-hover:opacity-100 group-hover:translate-x-0">
+                  <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+                </div>
               </button>
             </div>
           )}
@@ -1094,21 +1151,32 @@ export function WorkspaceManager({
 
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black"
-          onClick={() => setCreateOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/40 backdrop-blur-md animate-in fade-in duration-300"
+          onClick={() => {
+            setCreateOpen(false)
+            setCreateLogoFile(null)
+            setCreateLogoPreview('')
+          }}
           role="dialog"
           aria-modal="true"
           aria-label={t('Create workspace')}
         >
-          <div onClick={(e) => e.stopPropagation()}>
-            <Card className="w-full max-w-md p-6">
-              <h2 className="text-lg font-bold text-[var(--color-text-primary)] mb-1">
-                {t('Create a new workspace')}
-              </h2>
-              <p className="text-sm text-[var(--color-text-muted)] mb-5">
-                {t('This is where your marketing work lives.')}
-              </p>
-              <div className="space-y-4">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+            <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-[var(--color-surface)] p-8 shadow-2xl shadow-black/20 ring-1 ring-black/5 dark:ring-white/5">
+              
+              <div className="mb-6 flex flex-col items-center text-center">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
+                  <LayoutGrid className="h-6 w-6" />
+                </div>
+                <h2 className="text-xl font-bold text-[var(--color-text-primary)] mb-1.5">
+                  {t('Create a new workspace')}
+                </h2>
+                <p className="text-sm text-[var(--color-text-muted)]">
+                  {t('This is where your marketing work lives.')}
+                </p>
+              </div>
+
+              <div className="space-y-6">
                 <Input
                   label={t('Workspace name')}
                   name="name"
@@ -1124,16 +1192,84 @@ export function WorkspaceManager({
                     }
                   }}
                 />
-                <div className="flex items-center gap-3">
-                  <Button variant="secondary" className="flex-1" onClick={() => setCreateOpen(false)}>
-                    {t('Cancel')}
-                  </Button>
-                  <Button className="flex-1" onClick={handleCreate} loading={creating}>
+                
+                <div className="rounded-[1.25rem] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 p-4 transition-colors hover:bg-[var(--color-surface-secondary)]">
+                  <span className="mb-3 flex items-center justify-between text-sm font-medium text-[var(--color-text-primary)]">
+                    {t('Workspace logo')}
+                    <span className="rounded-full bg-[var(--color-border)]/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                      {t('Optional')}
+                    </span>
+                  </span>
+                  <div className="flex items-center gap-4">
+                    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[1rem] border-2 border-dashed border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
+                      {createLogoPreview ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={createLogoPreview}
+                          alt={t('Workspace logo preview')}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-xl font-bold text-[var(--color-primary)]">
+                          {createName.charAt(0).toUpperCase() || 'M'}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      ref={createLogoInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      aria-label={t('Upload workspace logo')}
+                      onChange={(e) => handleCreateLogoChange(e.target.files?.[0] || null)}
+                    />
+                    <div className="flex flex-col gap-2">
+                      <Button
+                        variant="secondary"
+                        className="h-9 px-4 text-xs font-medium rounded-full shadow-sm"
+                        onClick={() => createLogoInputRef.current?.click()}
+                      >
+                        <Upload className="h-3.5 w-3.5 mr-1.5 rtl:ml-1.5 rtl:mr-0" />
+                        {createLogoPreview ? t('Change logo') : t('Upload logo')}
+                      </Button>
+                      {createLogoPreview && (
+                        <button
+                          onClick={() => {
+                            setCreateLogoFile(null)
+                            setCreateLogoPreview('')
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2 text-xs font-medium text-[var(--color-danger)] opacity-80 transition-opacity hover:opacity-100 cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          {t('Remove logo')}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 pt-4 sm:flex-row-reverse sm:items-center">
+                  <Button 
+                    className="w-full sm:w-auto sm:flex-1 rounded-full whitespace-nowrap" 
+                    onClick={handleCreate} 
+                    loading={creating}
+                  >
                     {t('Create workspace')}
+                  </Button>
+                  <Button 
+                    variant="secondary" 
+                    className="w-full sm:w-auto sm:flex-1 rounded-full whitespace-nowrap bg-transparent shadow-none border-transparent hover:bg-[var(--color-surface-secondary)]" 
+                    onClick={() => {
+                      setCreateOpen(false)
+                      setCreateLogoFile(null)
+                      setCreateLogoPreview('')
+                    }}
+                  >
+                    {t('Cancel')}
                   </Button>
                 </div>
               </div>
-            </Card>
+            </div>
           </div>
         </div>
       )}

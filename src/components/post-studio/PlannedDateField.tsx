@@ -1,12 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { CalendarDays, X } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { CalendarDays, Clock, Sparkles, X, Check } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { formatPlannedDate } from '@/lib/calendar-utils'
 import { useI18n } from '@/components/I18nProvider'
-
 
 interface PlannedDateFieldProps {
   value: string | null
@@ -30,18 +29,33 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
   const [open, setOpen] = useState(false)
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
+  const popoverRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
+    const clickOutside = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
     window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    document.addEventListener('mousedown', clickOutside)
+    return () => {
+      window.removeEventListener('keydown', handler)
+      document.removeEventListener('mousedown', clickOutside)
+    }
   }, [open])
 
   const openPopover = () => {
+    if (disabled) return
     const seed = value ? new Date(value) : new Date()
+    // Default to next hour if empty
+    if (!value) {
+      seed.setHours(seed.getHours() + 1, 0, 0, 0)
+    }
     setDate(toDateInput(seed))
     setTime(toTimeInput(seed))
     setOpen(true)
@@ -60,60 +74,153 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
     setOpen(false)
   }
 
+  const applyPreset = (daysFromNow: number, hours: number, minutes: number = 0) => {
+    const target = new Date()
+    target.setDate(target.getDate() + daysFromNow)
+    target.setHours(hours, minutes, 0, 0)
+    onChange(target.toISOString())
+    setOpen(false)
+  }
+
+  const getNextMonday = () => {
+    const d = new Date()
+    const day = d.getDay()
+    const diff = d.getDate() + ((7 - day + 1) % 7 || 7)
+    d.setDate(diff)
+    d.setHours(10, 0, 0, 0)
+    onChange(d.toISOString())
+    setOpen(false)
+  }
+
   return (
-    <div className="min-w-0">
-      <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
-        <CalendarDays className="hidden h-3.5 w-3.5 xl:block" />
-        {t('Planned date')}
-      </label>
+    <div className="relative min-w-0">
+      <div className="flex items-center justify-between">
+        <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+          <CalendarDays className="h-3.5 w-3.5" />
+          {t('Schedule Date')}
+        </label>
+        {value && !disabled && (
+          <button
+            type="button"
+            onClick={clear}
+            className="text-[11px] font-medium text-[var(--color-text-muted)] hover:text-red-500 cursor-pointer"
+          >
+            {t('Clear')}
+          </button>
+        )}
+      </div>
+
       <div className="relative mt-1.5">
         <button
           type="button"
           onClick={openPopover}
           disabled={disabled}
-          className="h-[38px] w-full truncate rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-left text-[13px] text-[var(--color-text-primary)] disabled:opacity-60 disabled:cursor-default hover:border-[var(--color-border)]/80 hover:bg-[var(--color-surface-secondary)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] transition-colors cursor-pointer disabled:hover:bg-[var(--color-surface)]"
+          className={`flex h-10 w-full items-center justify-between rounded-[10px] border px-3 text-left text-xs transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+            value
+              ? 'border-[var(--color-primary)]/40 bg-[var(--color-primary-light)]/20 text-[var(--color-text-primary)] font-medium ring-1 ring-[var(--color-primary)]/20'
+              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-border)]/80 hover:bg-[var(--color-surface-secondary)]'
+          }`}
           aria-label={t('Set planned date')}
         >
-          {value ? formatPlannedDate(value) : disabled ? t('No planned date') : t('Set planned date')}
+          <div className="flex items-center gap-2 truncate">
+            <Clock className={`h-3.5 w-3.5 shrink-0 ${value ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`} />
+            <span className="truncate">
+              {value ? formatPlannedDate(value) : t('Pick date & time…')}
+            </span>
+          </div>
+          {value && (
+            <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+              {t('Scheduled')}
+            </span>
+          )}
         </button>
 
         {open && (
-          <>
-            <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-            <div className="absolute right-0 z-40 mt-1.5 w-64 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-xl)]">
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  label={t('Date')}
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="[color-scheme:dark]"
-                />
-                <Input
-                  label={t('Time')}
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  className="[color-scheme:dark]"
-                />
-              </div>
-              <div className="mt-4 flex items-center gap-2">
-                {value ? (
-                  <Button variant="ghost" className="h-9 flex-1 text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10" onClick={clear}>
-                    <X className="h-3.5 w-3.5" />
-                    {t('Clear')}
-                  </Button>
-                ) : (
-                  <Button variant="ghost" className="h-9 flex-1" onClick={() => setOpen(false)}>
-                    {t('Cancel')}
-                  </Button>
-                )}
-                <Button variant="secondary" className="h-9 flex-1" onClick={apply}>
-                  {t('Save')}
-                </Button>
+          <div
+            ref={popoverRef}
+            className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl backdrop-blur-md"
+          >
+            {/* Quick Smart Presets */}
+            <div className="mb-3.5">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                <Sparkles className="h-3 w-3 text-amber-500" />
+                {t('Smart Presets')}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => applyPreset(0, 18, 0)}
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 px-2 py-1.5 text-left text-[11.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+                >
+                  ⚡ {t('Today 6:00 PM')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset(1, 9, 0)}
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 px-2 py-1.5 text-left text-[11.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+                >
+                  ☀️ {t('Tomorrow 9:00 AM')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset(1, 17, 30)}
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 px-2 py-1.5 text-left text-[11.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+                >
+                  🌆 {t('Tomorrow 5:30 PM')}
+                </button>
+                <button
+                  type="button"
+                  onClick={getNextMonday}
+                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 px-2 py-1.5 text-left text-[11.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+                >
+                  📅 {t('Next Monday')}
+                </button>
               </div>
             </div>
-          </>
+
+            <div className="h-px bg-[var(--color-border)] mb-3" />
+
+            {/* Custom Date & Time Picker */}
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
+              {t('Custom Schedule')}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Input
+                label={t('Date')}
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="[color-scheme:dark] text-xs h-9"
+              />
+              <Input
+                label={t('Time')}
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="[color-scheme:dark] text-xs h-9"
+              />
+            </div>
+
+            <div className="mt-4 flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 flex-1 text-xs"
+                onClick={() => setOpen(false)}
+              >
+                {t('Cancel')}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                className="h-8 flex-1 text-xs"
+                onClick={apply}
+              >
+                <Check className="h-3.5 w-3.5" />
+                {t('Confirm')}
+              </Button>
+            </div>
+          </div>
         )}
       </div>
     </div>

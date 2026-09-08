@@ -13,6 +13,11 @@ export function ContentWidth({ children }: { children: React.ReactNode }) {
     return <div className="w-full">{children}</div>
   }
 
+  // Strategy editor: workspace-style, edge-to-edge, full-width.
+  if (pathname.startsWith('/strategy/')) {
+    return <div className="h-full w-full">{children}</div>
+  }
+
   // Content Studio (new + detail): workspace-style, edge-to-edge.
   if (pathname.startsWith('/content/')) {
     return <div className="w-full">{children}</div>
