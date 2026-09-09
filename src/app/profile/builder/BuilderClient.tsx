@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
 import { updatePortfolio } from '@/lib/actions/portfolio'
+import { uploadToCloudinary } from '@/lib/cloudinary'
 import { LivePreview } from './LivePreview'
 import { ThemeSettings } from './ThemeSettings'
 import { ProjectManager } from './ProjectManager'
@@ -84,6 +85,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const [leftDrawerOpen, setLeftDrawerOpen] = useState(false)
   const [rightSheetOpen, setRightSheetOpen] = useState(false)
   const [builderDarkMode, setBuilderDarkMode] = useState(false)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
 
   // Auto-save logic
   const handleSave = useCallback(async (data: any) => {
@@ -292,6 +294,46 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         return (
           <div className="space-y-4">
             <div className="space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Profile Photo
+              </label>
+              <div className="flex gap-2 mt-1">
+                <Input
+                  value={profile.avatarUrl || ''}
+                  onChange={e => updateProfile((p: any) => ({ ...p, avatarUrl: e.target.value }))}
+                  placeholder="Image URL"
+                  className="flex-1"
+                />
+                <div className="relative overflow-hidden shrink-0">
+                  <Button variant="secondary" className="h-9 px-3" disabled={uploadingAvatar}>
+                    {uploadingAvatar ? '...' : 'Upload'}
+                  </Button>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      setUploadingAvatar(true)
+                      try {
+                        const result = await uploadToCloudinary(file)
+                        updateProfile((p: any) => ({ ...p, avatarUrl: result.url }))
+                      } catch (err) {
+                        console.error(err)
+                      } finally {
+                        setUploadingAvatar(false)
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+              {profile.avatarUrl && (
+                <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-12 h-12 rounded-full object-cover border border-[var(--color-border)]" />
+              )}
+            </div>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
               <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Section Icon
               </label>

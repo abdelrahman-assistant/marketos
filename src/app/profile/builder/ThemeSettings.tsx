@@ -10,8 +10,7 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
   const appearance = profile.appearance || {}
   const localized = profile.localized || {}
   const contactLinks = profile.contactLinks || []
-  
-  const [uploading, setUploading] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
 
   const handleAppearanceChange = (key: string, value: string) => {
     updateProfile((p: any) => ({
@@ -44,20 +43,6 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
     const newLinks = [...contactLinks]
     newLinks.splice(index, 1)
     updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
-  }
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setUploading(true)
-    try {
-      const result = await uploadToCloudinary(file)
-      updateProfile((p: any) => ({ ...p, avatarUrl: result.url }))
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setUploading(false)
-    }
   }
 
   const handleResetDefaults = () => {
@@ -102,32 +87,6 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
               placeholder="e.g. john" 
             />
             <p className="text-[10px] text-[var(--color-text-muted)] mt-1">portfoliohub.com/u/{profile.username}</p>
-          </div>
-          
-          <div>
-            <label className="text-xs text-[var(--color-text-secondary)]">Profile Photo</label>
-            <div className="flex gap-2 mt-1">
-              <Input 
-                value={profile.avatarUrl || ''} 
-                onChange={e => updateProfile((p:any) => ({...p, avatarUrl: e.target.value}))} 
-                placeholder="Image URL" 
-                className="flex-1"
-              />
-              <div className="relative overflow-hidden shrink-0">
-                <Button variant="secondary" className="h-9 px-3" disabled={uploading}>
-                  {uploading ? '...' : 'Upload'}
-                </Button>
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  className="absolute inset-0 opacity-0 cursor-pointer" 
-                  onChange={handleFileUpload} 
-                />
-              </div>
-            </div>
-            {profile.avatarUrl && (
-              <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-12 h-12 rounded-full object-cover border border-[var(--color-border)]" />
-            )}
           </div>
 
           <div>
@@ -212,9 +171,17 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
               className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             >
               <option value="Inter">Inter</option>
-              <option value="Cairo">Cairo (Arabic)</option>
               <option value="Poppins">Poppins</option>
+              <option value="Raleway">Raleway</option>
+              <option value="Nunito">Nunito</option>
+              <option value="Lato">Lato</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Playfair Display">Playfair Display</option>
               <option value="Merriweather">Merriweather</option>
+              <option value="Cairo">Cairo (Arabic)</option>
+              <option value="Tajawal">Tajawal (Arabic)</option>
+              <option value="Almarai">Almarai (Arabic)</option>
+              <option value="Rubik">Rubik</option>
             </select>
           </div>
           <div>
@@ -228,6 +195,50 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
               <option value="ar">Arabic Only</option>
               <option value="both">Both (AR + EN)</option>
             </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-[var(--color-border)] pt-6">
+        <h3 className="text-sm font-semibold mb-3">Branding</h3>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Logo Image</label>
+            <div className="flex gap-2 mt-1">
+              <Input
+                value={appearance.logoUrl || ''}
+                onChange={e => handleAppearanceChange('logoUrl', e.target.value)}
+                placeholder="Image URL"
+                className="flex-1"
+              />
+              <div className="relative overflow-hidden shrink-0">
+                <Button variant="secondary" className="h-9 px-3" disabled={uploadingLogo}>
+                  {uploadingLogo ? '...' : 'Upload'}
+                </Button>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    setUploadingLogo(true)
+                    try {
+                      const result = await uploadToCloudinary(file)
+                      handleAppearanceChange('logoUrl', result.url)
+                    } catch (err) {
+                      console.error(err)
+                    } finally {
+                      setUploadingLogo(false)
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            {appearance.logoUrl && (
+              <img src={appearance.logoUrl} alt="Logo Preview" className="mt-2 h-9 w-auto object-contain border border-[var(--color-border)] rounded" />
+            )}
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">Shown in the navbar. Leave empty to show initials.</p>
           </div>
         </div>
       </div>
@@ -311,6 +322,58 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
           </div>
         </div>
       ) : null}
+
+      <div className="border-t border-[var(--color-border)] pt-6">
+        <h3 className="text-sm font-semibold mb-3">Footer</h3>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Footer Background</label>
+            <div className="flex gap-2 mt-1 items-center">
+              <div
+                className="h-9 w-9 shrink-0 rounded-md border border-[var(--color-border)] shadow-sm relative overflow-hidden"
+                style={{ backgroundColor: appearance.footerBg || '#0f172a' }}
+              >
+                <input
+                  type="color"
+                  value={appearance.footerBg || '#0f172a'}
+                  onChange={e => handleAppearanceChange('footerBg', e.target.value)}
+                  className="absolute inset-[-10px] w-[50px] h-[50px] cursor-pointer opacity-0"
+                />
+              </div>
+              <Input
+                value={appearance.footerBg || ''}
+                onChange={e => handleAppearanceChange('footerBg', e.target.value)}
+                placeholder="#0f172a"
+                className="flex-1 uppercase"
+              />
+            </div>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">Leave empty to blend with page background.</p>
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Footer Text Color</label>
+            <div className="flex gap-2 mt-1 items-center">
+              <div
+                className="h-9 w-9 shrink-0 rounded-md border border-[var(--color-border)] shadow-sm relative overflow-hidden"
+                style={{ backgroundColor: appearance.footerText || '#94a3b8' }}
+              >
+                <input
+                  type="color"
+                  value={appearance.footerText || '#94a3b8'}
+                  onChange={e => handleAppearanceChange('footerText', e.target.value)}
+                  className="absolute inset-[-10px] w-[50px] h-[50px] cursor-pointer opacity-0"
+                />
+              </div>
+              <Input
+                value={appearance.footerText || ''}
+                onChange={e => handleAppearanceChange('footerText', e.target.value)}
+                placeholder="#94a3b8"
+                className="flex-1 uppercase"
+              />
+            </div>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">Leave empty for default text color.</p>
+          </div>
+        </div>
+      </div>
 
       <div className="border-t border-[var(--color-border)] pt-6">
         <div className="flex items-center justify-between mb-3">
