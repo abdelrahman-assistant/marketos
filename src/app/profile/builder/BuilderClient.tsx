@@ -54,7 +54,7 @@ function IconPicker({ value, onChange }: { value?: string; onChange: (key: strin
           className={`p-1.5 rounded-md border transition-all cursor-pointer flex items-center justify-center ${
             value === key
               ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
-              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/50 hover:text-[var(--color-text-primary)]'
+              : 'border-[var(--color-border)] bg-transparent text-[var(--color-text-muted)] hover:border-[var(--color-primary)]/50 hover:text-[var(--color-text-primary)]'
           }`}
           title={key}
         >
@@ -257,6 +257,67 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
 
 function adjustColor(color: string, amount: number) {
   return '#' + color.replace(/^#/, '').replace(/../g, color => ('0'+Math.min(255, Math.max(0, parseInt(color, 16) + amount)).toString(16)).substr(-2))
+}
+
+
+function FormCard({ children, title, subtitle, action }: { children: React.ReactNode, title?: string, subtitle?: string, action?: React.ReactNode }) {
+  return (
+    <div className="bg-white dark:bg-[#1f2937] border border-[var(--color-border)] rounded-xl p-5 shadow-sm space-y-4">
+      {(title || action) && (
+        <div className="flex items-center justify-between mb-1">
+          <div>
+            {title && <h3 className="text-[13px] font-bold text-[var(--color-text-primary)]">{title}</h3>}
+            {subtitle && <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{subtitle}</p>}
+          </div>
+          {action && <div>{action}</div>}
+        </div>
+      )}
+      <div className="space-y-4">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function AddActionCard({ onClick, label, icon: Icon = Plus }: { onClick: () => void, label: string, icon?: any }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full py-3 px-4 flex items-center justify-center gap-2 border-2 border-dashed border-[var(--color-border)] rounded-xl text-[var(--color-text-muted)] hover:text-[var(--color-primary)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-primary)]/5 transition-all cursor-pointer font-medium text-[13px]"
+      type="button"
+    >
+      <Icon className="w-4 h-4" />
+      {label}
+    </button>
+  )
+}
+
+function ItemCard({ children, title, subtitle, onRemove, onEdit }: { children: React.ReactNode, title?: string, subtitle?: string, onRemove?: () => void, onEdit?: () => void }) {
+  return (
+    <div className="p-4 rounded-xl border border-[var(--color-border)] bg-gray-50/50 dark:bg-gray-800/30 space-y-3 relative group">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          {title && <h4 className="text-[13px] font-semibold text-[var(--color-text-primary)] truncate">{title}</h4>}
+          {subtitle && <p className="text-[11px] text-[var(--color-text-muted)] truncate mt-0.5">{subtitle}</p>}
+        </div>
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          {onEdit && (
+            <button onClick={onEdit} className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-primary)] bg-white dark:bg-gray-700 rounded-md border border-[var(--color-border)] shadow-sm">
+              <PenTool className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {onRemove && (
+            <button onClick={onRemove} className="p-1.5 text-[var(--color-text-muted)] hover:text-red-500 bg-white dark:bg-gray-700 rounded-md border border-[var(--color-border)] shadow-sm">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="space-y-3">
+        {children}
+      </div>
+    </div>
+  )
 }
 
 export function BuilderClient({ initialProfile }: { initialProfile: any }) {
@@ -560,104 +621,232 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
     if (activePage !== 'home' && editingProjectPage && !selectedSection) {
       const pp = editingProjectPage
       return (
-        <div className="space-y-4">
-          {/* Page Settings */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Page Settings</h3>
-            <div>
-              <label className="text-xs text-[var(--color-text-secondary)]">Page Title</label>
-              <Input
-                value={pp.title || ''}
-                onChange={(e) => {
-                  const newTitle = e.target.value
-                  const newSlug = newTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-                  updateProjectPageField(pp.id, 'title', newTitle)
-                  updateProjectPageField(pp.id, 'slug', newSlug)
-                }}
-                className="mt-1 h-9 text-xs"
-                placeholder="My Project Page"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-[var(--color-text-secondary)]">Slug</label>
-              <Input
-                value={pp.slug || ''}
-                onChange={(e) => updateProjectPageField(pp.id, 'slug', e.target.value.replace(/[^a-z0-9-]/g, '').replace(/(^-|-$)/g, ''))}
-                className="mt-1 h-9 text-xs font-mono"
-                placeholder="my-project-page"
-              />
-              <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
-                /u/{profile.username}/projects/{pp.slug || '...'}
-              </p>
-            </div>
-            <div>
-              <label className="text-xs text-[var(--color-text-secondary)]">Back Button Label</label>
-              <Input
-                value={pp.backButtonLabel || 'Back to Portfolio'}
-                onChange={(e) => updateProjectPageField(pp.id, 'backButtonLabel', e.target.value)}
-                className="mt-1 h-9 text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-[var(--color-text-secondary)]">Display Mode</label>
-              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5 mt-1">
-                <button
-                  type="button"
-                  onClick={() => updateProjectPageField(pp.id, 'displayMode', 'grid')}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    (pp.displayMode || 'grid') === 'grid'
-                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Grid
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateProjectPageField(pp.id, 'displayMode', 'list')}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    (pp.displayMode || 'grid') === 'list'
-                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  List
-                </button>
+        <div className="space-y-6">
+          <FormCard title="Page Configuration">
+            <div className="space-y-4">
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Page Title</label>
+                <Input
+                  value={pp.title || ''}
+                  onChange={(e) => {
+                    updateProjectPageField(pp.id, 'title', e.target.value)
+                    if (!pp.slug || pp.slug === 'untitled') {
+                      updateProjectPageField(pp.id, 'slug', e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''))
+                    }
+                  }}
+                  className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                />
+              </div>
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">URL Slug</label>
+                <div className="flex">
+                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-[var(--color-border)] bg-gray-50 dark:bg-gray-800 text-[var(--color-text-muted)] text-xs">
+                    /u/{profile.username}/projects/
+                  </span>
+                  <Input
+                    value={pp.slug || ''}
+                    onChange={(e) => updateProjectPageField(pp.id, 'slug', e.target.value.replace(/[^a-z0-9-]/g, '').replace(/(^-|-$)/g, ''))}
+                    className="h-[44px] min-h-[44px] text-[15px] px-[12px] py-[10px] rounded-l-none flex-1"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Back Button Label</label>
+                <Input
+                  value={pp.backButtonLabel || 'Back to Portfolio'}
+                  onChange={(e) => updateProjectPageField(pp.id, 'backButtonLabel', e.target.value)}
+                  className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                />
               </div>
             </div>
-            <div className="flex items-center justify-between">
-              <label className="text-xs text-[var(--color-text-secondary)]">Show Back Button</label>
-              <button
-                type="button"
-                onClick={() => updateProjectPageField(pp.id, 'showBackButton', !pp.showBackButton)}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  pp.showBackButton !== false ? 'bg-[var(--color-primary)]' : 'bg-gray-300 dark:bg-gray-600'
-                }`}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    pp.showBackButton !== false ? 'translate-x-4' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
+          </FormCard>
 
-          {/* Projects on this page */}
-          <div className="border-t border-[var(--color-border)] pt-4">
-            <ProjectManager
-              profile={{ ...profile, projectPages: [pp] }}
-              updateProfile={(updater: any) => {
-                const updated = updater({ projectPages: [pp] })
-                updateProjectPageField(pp.id, 'title', updated.projectPages[0].title)
-                updateProjectPageField(pp.id, 'description', updated.projectPages[0].description)
-                updateProjectPageField(pp.id, 'coverImage', updated.projectPages[0].coverImage)
-                updateProjectPageField(pp.id, 'tags', updated.projectPages[0].tags)
-                updateProjectPageField(pp.id, 'items', updated.projectPages[0].items)
-              }}
-              isCardMode={false}
-            />
-          </div>
+          <FormCard title="Page Header" subtitle="Cover image and description">
+            <div className="space-y-4">
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Cover Image URL</label>
+                <div className="flex gap-2">
+                  <Input
+                    value={pp.coverImage || ''}
+                    onChange={(e) => updateProjectPageField(pp.id, 'coverImage', e.target.value)}
+                    className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                    placeholder="https://..."
+                  />
+                  <div className="relative overflow-hidden shrink-0">
+                    <Button variant="secondary" className="h-[44px] min-h-[44px] px-4 text-sm">
+                      Upload
+                    </Button>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0]
+                        if (!file) return
+                        try {
+                          const result = await uploadToCloudinary(file)
+                          updateProjectPageField(pp.id, 'coverImage', result.url)
+                        } catch (err) {
+                          console.error(err)
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+                {pp.coverImage && (
+                  <img src={pp.coverImage} alt="Cover Preview" className="mt-2 w-full h-28 rounded-lg object-cover border border-[var(--color-border)]" />
+                )}
+              </div>
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Description</label>
+                <textarea
+                  value={pp.description || ''}
+                  onChange={(e) => updateProjectPageField(pp.id, 'description', e.target.value)}
+                  className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                />
+              </div>
+            </div>
+          </FormCard>
+
+          <FormCard title="Project Items" subtitle="Manage layout and items">
+            <div className="space-y-4">
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Display Mode</label>
+                <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => updateProjectPageField(pp.id, 'displayMode', 'grid')}
+                    className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all cursor-pointer ${
+                      (pp.displayMode || 'grid') === 'grid'
+                        ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    Grid
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateProjectPageField(pp.id, 'displayMode', 'list')}
+                    className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all cursor-pointer ${
+                      pp.displayMode === 'list'
+                        ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    List
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {(pp.items || []).map((item: any, idx: number) => (
+                  <ItemCard
+                    key={item.id}
+                    title={item.title || 'New Item'}
+                    onRemove={() => {
+                      const newItems = [...(pp.items || [])]
+                      newItems.splice(idx, 1)
+                      updateProjectPageField(pp.id, 'items', newItems)
+                    }}
+                  >
+                    <div className="flex flex-col gap-4 mt-2">
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Title</label>
+                        <Input
+                          value={item.title || ''}
+                          onChange={(e) => {
+                            const newItems = [...(pp.items || [])]
+                            newItems[idx].title = e.target.value
+                            updateProjectPageField(pp.id, 'items', newItems)
+                          }}
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Description</label>
+                        <textarea
+                          value={item.textContent || ''}
+                          onChange={(e) => {
+                            const newItems = [...(pp.items || [])]
+                            newItems[idx].textContent = e.target.value
+                            updateProjectPageField(pp.id, 'items', newItems)
+                          }}
+                          className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Image URL</label>
+                        <div className="flex gap-2">
+                          <Input
+                            value={item.imageUrl || ''}
+                            onChange={(e) => {
+                              const newItems = [...(pp.items || [])]
+                              newItems[idx].imageUrl = e.target.value
+                              updateProjectPageField(pp.id, 'items', newItems)
+                            }}
+                            className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                          />
+                          <div className="relative overflow-hidden shrink-0">
+                            <Button variant="secondary" className="h-[44px] min-h-[44px] px-3 text-xs">
+                              Upload
+                            </Button>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="absolute inset-0 opacity-0 cursor-pointer"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0]
+                                if (!file) return
+                                try {
+                                  const result = await uploadToCloudinary(file)
+                                  const newItems = [...(pp.items || [])]
+                                  newItems[idx].imageUrl = result.url
+                                  updateProjectPageField(pp.id, 'items', newItems)
+                                } catch (err) {
+                                  console.error(err)
+                                }
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">External Link</label>
+                        <Input
+                          value={item.externalUrl || ''}
+                          onChange={(e) => {
+                            const newItems = [...(pp.items || [])]
+                            newItems[idx].externalUrl = e.target.value
+                            updateProjectPageField(pp.id, 'items', newItems)
+                          }}
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                          placeholder="https://..."
+                        />
+                      </div>
+                    </div>
+                  </ItemCard>
+                ))}
+                
+                {(pp.items || []).length === 0 && (
+                  <div className="text-center py-6 border border-dashed border-[var(--color-border)] rounded-xl bg-gray-50 dark:bg-gray-800/50">
+                    <p className="text-xs text-[var(--color-text-muted)] font-medium">No items in this project page.</p>
+                  </div>
+                )}
+                
+                <AddActionCard 
+                  onClick={() => {
+                    const newItems = [...(pp.items || []), {
+                      id: Math.random().toString(36).substr(2, 9),
+                      title: 'New Item'
+                    }]
+                    updateProjectPageField(pp.id, 'items', newItems)
+                  }}
+                  label="Add Project Item"
+                  icon={Palette}
+                />
+              </div>
+            </div>
+          </FormCard>
         </div>
       )
     }
@@ -672,20 +861,17 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
     switch (selectedSectionType) {
       case 'hero':
         return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Profile Photo
-              </label>
-              <div className="flex gap-2 mt-1">
+          <div className="space-y-6">
+            <FormCard title="Profile Photo">
+              <div className="flex gap-2">
                 <Input
                   value={profile.avatarUrl || ''}
                   onChange={e => updateProfile((p: any) => ({ ...p, avatarUrl: e.target.value }))}
                   placeholder="Image URL"
-                  className="flex-1"
+                  className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
                 />
                 <div className="relative overflow-hidden shrink-0">
-                  <Button variant="secondary" className="h-9 px-3" disabled={uploadingAvatar}>
+                  <Button variant="secondary" className="h-[44px] min-h-[44px] px-4 text-sm" disabled={uploadingAvatar}>
                     {uploadingAvatar ? '...' : 'Upload'}
                   </Button>
                   <input
@@ -709,231 +895,199 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 </div>
               </div>
               {profile.avatarUrl && (
-                <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-12 h-12 rounded-full object-cover border border-[var(--color-border)]" />
+                <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-14 h-14 rounded-full object-cover border border-[var(--color-border)]" />
               )}
-            </div>
+            </FormCard>
 
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Icon
-              </label>
-              <IconPicker
-                value={c.icon}
-                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-              />
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Display Name
-              </label>
-              {showEn && (
+            <FormCard title="Section Content" subtitle="Icon, Heading, and Subtitle">
+              <div className="space-y-4">
                 <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <Input
-                    value={loc.displayName?.en || profile.displayName || ''}
-                    onChange={(e) => handleLocalizedChange('displayName', 'en', e.target.value)}
-                    className="mt-1 h-9 text-xs"
-                    placeholder="e.g. John Doe"
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Icon</label>
+                  <IconPicker
+                    value={c.icon}
+                    onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
                   />
                 </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <Input
-                    value={loc.displayName?.ar || ''}
-                    onChange={(e) => handleLocalizedChange('displayName', 'ar', e.target.value)}
-                    className="mt-1 h-9 text-xs text-right"
-                    placeholder="مثال: محمد أحمد"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Tagline / Title
-              </label>
-              {showEn && (
+                
                 <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <Input
-                    value={loc.professionalTitle?.en || ''}
-                    onChange={(e) => handleLocalizedChange('professionalTitle', 'en', e.target.value)}
-                    className="mt-1 h-9 text-xs"
-                    placeholder="e.g. Creative Content Strategist"
-                  />
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <Input
+                        value={c.title?.en || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <Input
+                        value={c.title?.ar || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <Input
-                    value={loc.professionalTitle?.ar || ''}
-                    onChange={(e) => handleLocalizedChange('professionalTitle', 'ar', e.target.value)}
-                    className="mt-1 h-9 text-xs text-right"
-                    placeholder="مثال: استشاري استراتيجيات المحتوى"
-                  />
-                </div>
-              )}
-            </div>
 
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Subtitle
-              </label>
-              {showEn && (
                 <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <Input
-                    value={c.subtitle?.en || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'subtitle', 'en', e.target.value)}
-                    className="mt-1 h-9 text-xs"
-                    placeholder="e.g. Helping brands scale through powerful storytelling."
-                  />
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Subtitle</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <textarea
+                        value={c.subtitle?.en || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'subtitle', 'en', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <textarea
+                        value={c.subtitle?.ar || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'subtitle', 'ar', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <Input
-                    value={c.subtitle?.ar || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'subtitle', 'ar', e.target.value)}
-                    className="mt-1 h-9 text-xs text-right"
-                    placeholder="مثال: أساعد العلامات التجارية على النمو عبر صناعة المحتوى المؤثر."
-                  />
-                </div>
-              )}
-            </div>
+              </div>
+            </FormCard>
 
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Bio Description
-              </label>
-              {showEn && (
-                <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <textarea
-                    value={loc.bio?.en || ''}
-                    onChange={(e) => handleLocalizedChange('bio', 'en', e.target.value)}
-                    rows={3}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="A brief intro about who you are..."
-                  />
+            <FormCard title="Action Buttons">
+              <div className="space-y-4">
+                <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-[var(--color-border)] space-y-3">
+                  <h4 className="text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Primary Button</h4>
+                  <div className="flex flex-col gap-3">
+                    {showEn && (
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (EN)</label>
+                        <Input value={c.primaryButtonText?.en || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'primaryButtonText', 'en', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
+                      </div>
+                    )}
+                    {showAr && (
+                      <div dir="rtl">
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (AR)</label>
+                        <Input value={c.primaryButtonText?.ar || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'primaryButtonText', 'ar', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right" />
+                      </div>
+                    )}
+                    <div>
+                      <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Link (URL or #id)</label>
+                      <Input value={c.primaryButtonLink || ''} onChange={(e) => updateSectionContentRaw(selectedSection.id, 'primaryButtonLink', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
+                    </div>
+                  </div>
                 </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <textarea
-                    value={loc.bio?.ar || ''}
-                    onChange={(e) => handleLocalizedChange('bio', 'ar', e.target.value)}
-                    rows={3}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-right text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="نبذة مختصرة عن هويتك وخبراتك..."
-                  />
+
+                <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-[var(--color-border)] space-y-3">
+                  <h4 className="text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Secondary Button</h4>
+                  <div className="flex flex-col gap-3">
+                    {showEn && (
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (EN)</label>
+                        <Input value={c.secondaryButtonText?.en || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'secondaryButtonText', 'en', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
+                      </div>
+                    )}
+                    {showAr && (
+                      <div dir="rtl">
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (AR)</label>
+                        <Input value={c.secondaryButtonText?.ar || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'secondaryButtonText', 'ar', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right" />
+                      </div>
+                    )}
+                    <div>
+                      <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Link (URL or #id)</label>
+                      <Input value={c.secondaryButtonLink || ''} onChange={(e) => updateSectionContentRaw(selectedSection.id, 'secondaryButtonLink', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
+                    </div>
+                  </div>
                 </div>
-              )}
-            </div>
+              </div>
+            </FormCard>
           </div>
         )
 
       case 'about':
         const aboutStats = c.stats || []
         return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Icon
-              </label>
-              <IconPicker
-                value={c.icon}
-                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-              />
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Heading
-              </label>
-              {showEn && (
+          <div className="space-y-6">
+            <FormCard title="Section Content" subtitle="Icon, Heading, and Biography">
+              <div className="space-y-4">
                 <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <Input
-                    value={c.title?.en || 'About Me'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
-                    className="mt-1 h-9 text-xs"
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Icon</label>
+                  <IconPicker
+                    value={c.icon}
+                    onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
                   />
                 </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <Input
-                    value={c.title?.ar || 'نبذة عني'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
-                    className="mt-1 h-9 text-xs text-right"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Detailed Biography
-              </label>
-              {showEn && (
+                
                 <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <textarea
-                    value={c.biography?.en || c.text?.en || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'en', e.target.value)}
-                    rows={5}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="Write your comprehensive biography, accomplishments, and career story..."
-                  />
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <Input
+                        value={c.title?.en || 'About Me'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <Input
+                        value={c.title?.ar || 'نبذة عني'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <textarea
-                    value={c.biography?.ar || c.text?.ar || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'ar', e.target.value)}
-                    rows={5}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="اكتب سيرتك المهنية، إنجازاتك وتجاربك بتفصيل..."
-                  />
-                </div>
-              )}
-            </div>
 
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                  Stat Cards
-                </label>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    const newStats = [...aboutStats, { icon: 'trophy', value: '0', label: 'New Stat' }]
-                    updateSectionContentRaw(selectedSection.id, 'stats', newStats)
-                  }}
-                  className="h-7 px-2 text-[11px]"
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Add
-                </Button>
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Detailed Biography</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <textarea
+                        value={c.biography?.en || c.text?.en || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'en', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                        placeholder="Write your comprehensive biography..."
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <textarea
+                        value={c.biography?.ar || c.text?.ar || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'ar', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                        placeholder="اكتب سيرتك المهنية، إنجازاتك وتجاربك بتفصيل..."
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-              <p className="text-[10px] text-[var(--color-text-muted)]">
-                Stat cards shown in the About section grid.
-              </p>
-              <div className="space-y-3">
+            </FormCard>
+
+            <FormCard title="Stat Cards" subtitle="Highlight key metrics in your About section">
+              <div className="space-y-4">
                 {aboutStats.map((stat: any, idx: number) => (
-                  <div key={idx} className="p-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-[var(--color-text-muted)] font-medium w-8 shrink-0">Icon</span>
+                  <ItemCard
+                    key={idx}
+                    onRemove={() => {
+                      const newStats = [...aboutStats]
+                      newStats.splice(idx, 1)
+                      updateSectionContentRaw(selectedSection.id, 'stats', newStats)
+                    }}
+                  >
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="text-xs text-[var(--color-text-muted)] font-medium w-10 shrink-0">Icon</span>
                       <div className="flex-1">
                         <IconPicker
                           value={stat.icon}
@@ -945,690 +1099,835 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                         />
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={stat.value}
-                        onChange={(e) => {
-                          const newStats = [...aboutStats]
-                          newStats[idx] = { ...newStats[idx], value: e.target.value }
-                          updateSectionContentRaw(selectedSection.id, 'stats', newStats)
-                        }}
-                        placeholder="Value"
-                        className="w-20 text-[11px] h-7"
-                      />
-                      <Input
-                        value={stat.label}
-                        onChange={(e) => {
-                          const newStats = [...aboutStats]
-                          newStats[idx] = { ...newStats[idx], label: e.target.value }
-                          updateSectionContentRaw(selectedSection.id, 'stats', newStats)
-                        }}
-                        placeholder="Label"
-                        className="flex-1 text-[11px] h-7"
-                      />
-                      <button
-                        onClick={() => {
-                          const newStats = aboutStats.filter((_: any, i: number) => i !== idx)
-                          updateSectionContentRaw(selectedSection.id, 'stats', newStats)
-                        }}
-                        className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer shrink-0"
-                        title="Remove stat"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <div className="flex flex-col gap-3">
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Value</label>
+                        <Input
+                          value={stat.value}
+                          onChange={(e) => {
+                            const newStats = [...aboutStats]
+                            newStats[idx] = { ...newStats[idx], value: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'stats', newStats)
+                          }}
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                          placeholder="e.g. 50+"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label</label>
+                        <Input
+                          value={stat.label}
+                          onChange={(e) => {
+                            const newStats = [...aboutStats]
+                            newStats[idx] = { ...newStats[idx], label: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'stats', newStats)
+                          }}
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                          placeholder="e.g. Projects"
+                        />
+                      </div>
                     </div>
-                  </div>
+                  </ItemCard>
                 ))}
                 {aboutStats.length === 0 && (
-                  <p className="text-xs text-[var(--color-text-muted)] text-center py-3 border border-dashed rounded-lg border-[var(--color-border)]">
-                    No stat cards yet. Click "Add" to create one.
-                  </p>
+                  <div className="text-center py-6 border border-dashed border-[var(--color-border)] rounded-xl bg-gray-50 dark:bg-gray-800/50">
+                    <p className="text-xs text-[var(--color-text-muted)] font-medium">No stats added yet.</p>
+                  </div>
                 )}
+                <AddActionCard 
+                  onClick={() => {
+                    const newStats = [...aboutStats, { icon: 'trophy', value: '0', label: 'New Stat' }]
+                    updateSectionContentRaw(selectedSection.id, 'stats', newStats)
+                  }}
+                  label="Add Stat Card"
+                />
               </div>
-            </div>
+            </FormCard>
           </div>
         )
-
-      case 'skills':
-        const skillGroups = c.groups || [
-          { name: 'Technical Skills', skills: [{ name: 'HTML', percentage: 98 }, { name: 'CSS', percentage: 74 }] }
-        ]
-        const updateSkillGroups = (newGroups: any[]) => {
-          updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
-        }
+case 'skills':
+        const skillGroups = c.groups || []
+        const fallbackSkills = c.skills || []
         return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Icon
-              </label>
-              <IconPicker
-                value={c.icon}
-                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-              />
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Heading
-              </label>
-              {showEn && (
+          <div className="space-y-6">
+            <FormCard title="Section Content" subtitle="Icon and Heading">
+              <div className="space-y-4">
                 <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <Input
-                    value={c.heading?.en || c.title?.en || 'Skills & Expertise'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
-                    className="mt-1 h-9 text-xs"
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Icon</label>
+                  <IconPicker
+                    value={c.icon}
+                    onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
                   />
                 </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <Input
-                    value={c.heading?.ar || c.title?.ar || 'المهارات والخبرات'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
-                    className="mt-1 h-9 text-xs text-right"
-                  />
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <Input
+                        value={c.heading?.en || 'Skills & Expertise'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <Input
+                        value={c.heading?.ar || 'المهارات'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                      />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </div>
+            </FormCard>
 
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Skill Groups
-              </label>
-              {skillGroups.map((group: any, gIdx: number) => (
-                <div key={gIdx} className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-2.5 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={group.name}
-                      onChange={(e) => {
-                        const newGroups = [...skillGroups]
-                        newGroups[gIdx] = { ...newGroups[gIdx], name: e.target.value }
-                        updateSkillGroups(newGroups)
-                      }}
-                      placeholder="Group name"
-                      className="flex-1 text-[11px] h-7 font-semibold"
-                    />
-                    <button
-                      onClick={() => {
-                        const newGroups = skillGroups.filter((_: any, i: number) => i !== gIdx)
-                        updateSkillGroups(newGroups)
-                      }}
-                      className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
-                      title="Delete group"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <div className="space-y-1.5 pl-2">
-                    {(group.skills || []).map((skill: any, sIdx: number) => (
-                      <div key={sIdx} className="flex items-center gap-1.5">
-                        <Input
-                          value={skill.name}
-                          onChange={(e) => {
-                            const newGroups = [...skillGroups]
-                            const newSkills = [...newGroups[gIdx].skills]
-                            newSkills[sIdx] = { ...newSkills[sIdx], name: e.target.value }
-                            newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
-                            updateSkillGroups(newGroups)
-                          }}
-                          placeholder="Skill name"
-                          className="flex-1 text-[11px] h-7"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          value={skill.percentage}
-                          onChange={(e) => {
-                            const newGroups = [...skillGroups]
-                            const newSkills = [...newGroups[gIdx].skills]
-                            newSkills[sIdx] = { ...newSkills[sIdx], percentage: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) }
-                            newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
-                            updateSkillGroups(newGroups)
-                          }}
-                          className="w-14 text-[11px] h-7 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-center focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                        />
-                        <span className="text-[10px] text-[var(--color-text-muted)]">%</span>
+            <FormCard title="Skill Groups" subtitle="Organize your skills into categories">
+              <div className="space-y-4">
+                {skillGroups.length > 0 ? skillGroups.map((group: any, gIdx: number) => (
+                  <ItemCard
+                    key={gIdx}
+                    onRemove={() => {
+                      const newGroups = [...skillGroups]
+                      newGroups.splice(gIdx, 1)
+                      updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
+                    }}
+                  >
+                    <div>
+                      <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Group Name</label>
+                      <Input
+                        value={group.name}
+                        onChange={(e) => {
+                          const newGroups = [...skillGroups]
+                          newGroups[gIdx] = { ...group, name: e.target.value }
+                          updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
+                        }}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] font-semibold"
+                        placeholder="e.g. Frontend, Backend..."
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-2 mt-4">
+                        <label className="text-xs font-semibold text-[var(--color-text-primary)]">Skills in Group</label>
                         <button
+                          type="button"
                           onClick={() => {
                             const newGroups = [...skillGroups]
-                            const newSkills = newGroups[gIdx].skills.filter((_: any, i: number) => i !== sIdx)
-                            newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
-                            updateSkillGroups(newGroups)
+                            newGroups[gIdx].skills = [...(group.skills || []), { name: 'New Skill', percentage: 80 }]
+                            updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
                           }}
-                          className="text-[var(--color-danger)] hover:opacity-80 p-0.5 cursor-pointer"
-                          title="Remove skill"
+                          className="text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          + Add Skill
                         </button>
                       </div>
-                    ))}
+                      <div className="space-y-3">
+                        {(group.skills || []).map((skill: any, sIdx: number) => (
+                          <div key={sIdx} className="flex items-center gap-2">
+                            <Input
+                              value={skill.name}
+                              onChange={(e) => {
+                                const newGroups = [...skillGroups]
+                                newGroups[gIdx].skills[sIdx].name = e.target.value
+                                updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
+                              }}
+                              placeholder="Skill name"
+                              className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                            />
+                            <div className="relative w-24 shrink-0">
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={skill.percentage}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value, 10)
+                                  const newGroups = [...skillGroups]
+                                  newGroups[gIdx].skills[sIdx].percentage = isNaN(val) ? 0 : val
+                                  updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
+                                }}
+                                className="w-full rounded-lg border border-[var(--color-border)] bg-transparent px-[12px] py-[10px] min-h-[44px] h-[44px] text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] pr-7"
+                              />
+                              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-muted)] pointer-events-none">%</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newGroups = [...skillGroups]
+                                newGroups[gIdx].skills.splice(sIdx, 1)
+                                updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
+                              }}
+                              className="p-2 text-[var(--color-text-muted)] hover:text-red-500 cursor-pointer"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                        {(!group.skills || group.skills.length === 0) && (
+                          <div className="text-center py-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg text-xs text-[var(--color-text-muted)]">No skills in this group</div>
+                        )}
+                      </div>
+                    </div>
+                  </ItemCard>
+                )) : fallbackSkills.length > 0 ? (
+                  <div className="p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/30 rounded-xl text-sm text-amber-800 dark:text-amber-500">
+                    Your profile has legacy skills format. Click "Add Skill Group" to migrate to the new structure.
                   </div>
-                  <button
-                    onClick={() => {
-                      const newGroups = [...skillGroups]
-                      const newSkills = [...(newGroups[gIdx].skills || []), { name: '', percentage: 75 }]
-                      newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
-                      updateSkillGroups(newGroups)
-                    }}
-                    className="w-full flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 rounded-md transition-colors cursor-pointer"
-                  >
-                    <Plus className="h-3 w-3" /> Add Skill
-                  </button>
-                </div>
-              ))}
-              <button
-                onClick={() => {
-                  const newGroups = [...skillGroups, { name: 'New Group', skills: [] }]
-                  updateSkillGroups(newGroups)
-                }}
-                className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-[var(--color-primary)] border border-dashed border-[var(--color-primary)]/40 rounded-lg hover:bg-[var(--color-primary)]/5 transition-colors cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" /> Add Group
-              </button>
-            </div>
+                ) : (
+                  <div className="text-center py-6 border border-dashed border-[var(--color-border)] rounded-xl bg-gray-50 dark:bg-gray-800/50">
+                    <p className="text-xs text-[var(--color-text-muted)] font-medium">No skill groups added yet.</p>
+                  </div>
+                )}
+                
+                <AddActionCard 
+                  onClick={() => {
+                    const newGroups = [...skillGroups, { name: 'New Group', skills: [] }]
+                    updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
+                  }}
+                  label="Add Skill Group"
+                  icon={Layers}
+                />
+              </div>
+            </FormCard>
           </div>
         )
-
       case 'experience':
         const experienceItems = c.items || []
         const expDisplayMode = c.displayMode || 'timeline'
         return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Display Mode
-              </label>
-              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'timeline')}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    expDisplayMode === 'timeline'
-                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Timeline
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'grid')}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    expDisplayMode === 'grid'
-                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Grid
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'list')}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    expDisplayMode === 'list'
-                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  List
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Icon
-              </label>
-              <IconPicker
-                value={c.icon}
-                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-              />
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Heading
-              </label>
-              {showEn && (
+          <div className="space-y-6">
+            <FormCard title="Section Settings" subtitle="Display mode and icon">
+              <div className="space-y-4">
                 <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <Input
-                    value={c.heading?.en || 'Work Experience'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
-                    className="mt-1 h-9 text-xs"
-                  />
-                </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <Input
-                    value={c.heading?.ar || 'الخبرات العملية'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
-                    className="mt-1 h-9 text-xs text-right"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Description
-              </label>
-              {showEn && (
-                <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <textarea
-                    value={c.description?.en || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
-                    rows={2}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="A journey through my professional career"
-                  />
-                </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <textarea
-                    value={c.description?.ar || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
-                    rows={2}
-                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="رحلتي في مسيرتي المهنية"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                  Experience Items
-                </label>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    const newItem = {
-                      id: crypto.randomUUID(),
-                      jobTitle: '',
-                      companyName: '',
-                      companyLogo: '',
-                      icon: '',
-                      employmentType: '',
-                      location: '',
-                      workMode: '',
-                      startDate: '',
-                      endDate: '',
-                      isCurrent: false,
-                      description: '',
-                    }
-                    updateSectionContentRaw(selectedSection.id, 'items', [...experienceItems, newItem])
-                  }}
-                  className="h-7 px-2 text-[11px]"
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Add
-                </Button>
-              </div>
-              <div className="space-y-3">
-                {experienceItems.map((item: any, idx: number) => (
-                  <div key={item.id || idx} className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
-                        {item.jobTitle || `Experience ${idx + 1}`}
-                      </span>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                    Display Mode
+                  </label>
+                  <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+                    {['timeline', 'grid', 'list'].map((mode) => (
                       <button
-                        onClick={() => {
-                          const newItems = experienceItems.filter((_: any, i: number) => i !== idx)
-                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                        }}
-                        className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
-                        title="Remove"
+                        key={mode}
+                        type="button"
+                        onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', mode)}
+                        className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all cursor-pointer ${
+                          expDisplayMode === mode
+                            ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                            : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                        }`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        {mode.charAt(0).toUpperCase() + mode.slice(1)}
                       </button>
-                    </div>
+                    ))}
+                  </div>
+                </div>
 
-                    <div className="space-y-2">
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                    Section Icon
+                  </label>
+                  <IconPicker
+                    value={c.icon}
+                    onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
+                  />
+                </div>
+              </div>
+            </FormCard>
+
+            <FormCard title="Section Content" subtitle="Heading and Description">
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
                       <Input
-                        value={item.jobTitle || ''}
-                        onChange={(e) => {
-                          const newItems = [...experienceItems]
-                          newItems[idx] = { ...newItems[idx], jobTitle: e.target.value }
-                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                        }}
-                        placeholder="Job Title"
-                        className="h-8 text-[11px]"
+                        value={c.heading?.en || 'Work Experience'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
                       />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
                       <Input
-                        value={item.companyName || ''}
-                        onChange={(e) => {
-                          const newItems = [...experienceItems]
-                          newItems[idx] = { ...newItems[idx], companyName: e.target.value }
-                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                        }}
-                        placeholder="Company Name"
-                        className="h-8 text-[11px]"
+                        value={c.heading?.ar || 'الخبرات العملية'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
                       />
-                      <div className="flex gap-2">
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Description (Optional)</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <textarea
+                        value={c.description?.en || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <textarea
+                        value={c.description?.ar || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </FormCard>
+
+            <FormCard title="Experience Items" subtitle="Your work history">
+              <div className="space-y-4">
+                {experienceItems.map((item: any, idx: number) => (
+                  <ItemCard
+                    key={item.id}
+                    title={item.jobTitle || 'New Role'}
+                    subtitle={item.companyName || 'Company'}
+                    onRemove={() => {
+                      const newItems = [...experienceItems]
+                      newItems.splice(idx, 1)
+                      updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                    }}
+                  >
+                    <div className="flex flex-col gap-4 mt-3">
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Job Title</label>
                         <Input
-                          value={item.companyLogo || ''}
+                          value={item.jobTitle || ''}
                           onChange={(e) => {
                             const newItems = [...experienceItems]
-                            newItems[idx] = { ...newItems[idx], companyLogo: e.target.value }
+                            newItems[idx].jobTitle = e.target.value
                             updateSectionContentRaw(selectedSection.id, 'items', newItems)
                           }}
-                          placeholder="Company Logo URL"
-                          className="flex-1 h-8 text-[11px]"
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] font-medium"
                         />
-                        <div className="relative overflow-hidden shrink-0">
-                          <Button variant="secondary" className="h-8 px-2 text-[10px]">
-                            Upload
-                          </Button>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="absolute inset-0 opacity-0 cursor-pointer"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0]
-                              if (!file) return
-                              try {
-                                const result = await uploadToCloudinary(file)
-                                const newItems = [...experienceItems]
-                                newItems[idx] = { ...newItems[idx], companyLogo: result.url }
-                                updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                              } catch (err) {
-                                console.error(err)
-                              }
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Company Name</label>
+                        <Input
+                          value={item.companyName || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx].companyName = e.target.value
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Company Logo URL</label>
+                        <div className="flex gap-2">
+                          <Input
+                            value={item.companyLogo || ''}
+                            onChange={(e) => {
+                              const newItems = [...experienceItems]
+                              newItems[idx].companyLogo = e.target.value
+                              updateSectionContentRaw(selectedSection.id, 'items', newItems)
                             }}
+                            className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                            placeholder="https://..."
                           />
+                          <div className="relative overflow-hidden shrink-0">
+                            <Button variant="secondary" className="h-[44px] min-h-[44px] px-3 text-xs">
+                              Upload
+                            </Button>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="absolute inset-0 opacity-0 cursor-pointer"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0]
+                                if (!file) return
+                                try {
+                                  const result = await uploadToCloudinary(file)
+                                  const newItems = [...experienceItems]
+                                  newItems[idx].companyLogo = result.url
+                                  updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                                } catch (err) {
+                                  console.error(err)
+                                }
+                              }}
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <span className="text-[10px] text-[var(--color-text-muted)] font-medium">Icon</span>
-                      <IconPicker
-                        value={item.icon}
-                        onChange={(val) => {
-                          const newItems = [...experienceItems]
-                          newItems[idx] = { ...newItems[idx], icon: val }
-                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                        }}
-                      />
-                    </div>
-
-                    <div className="flex gap-2">
-                      <div className="flex-1">
-                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Employment Type</label>
-                        <select
-                          value={item.employmentType || ''}
-                          onChange={(e) => {
-                            const newItems = [...experienceItems]
-                            newItems[idx] = { ...newItems[idx], employmentType: e.target.value }
-                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                          }}
-                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                        >
-                          <option value="">Select...</option>
-                          <option value="Full-time">Full-time</option>
-                          <option value="Part-time">Part-time</option>
-                          <option value="Freelance">Freelance</option>
-                          <option value="Internship">Internship</option>
-                          <option value="Contract">Contract</option>
-                        </select>
-                      </div>
-                      <div className="flex-1">
-                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Work Mode</label>
-                        <select
-                          value={item.workMode || ''}
-                          onChange={(e) => {
-                            const newItems = [...experienceItems]
-                            newItems[idx] = { ...newItems[idx], workMode: e.target.value }
-                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                          }}
-                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                        >
-                          <option value="">Select...</option>
-                          <option value="On-site">On-site</option>
-                          <option value="Remote">Remote</option>
-                          <option value="Hybrid">Hybrid</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <Input
-                      value={item.location || ''}
-                      onChange={(e) => {
-                        const newItems = [...experienceItems]
-                        newItems[idx] = { ...newItems[idx], location: e.target.value }
-                        updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                      }}
-                      placeholder="Location"
-                      className="h-8 text-[11px]"
-                    />
-
-                    <div className="flex gap-2">
-                      <div className="flex-1">
-                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Start Date</label>
+                      
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Start Date</label>
                         <input
                           type="month"
                           value={item.startDate || ''}
                           onChange={(e) => {
                             const newItems = [...experienceItems]
-                            newItems[idx] = { ...newItems[idx], startDate: e.target.value }
+                            newItems[idx].startDate = e.target.value
                             updateSectionContentRaw(selectedSection.id, 'items', newItems)
                           }}
-                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] rounded-lg border border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
                         />
                       </div>
-                      <div className="flex-1">
-                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">End Date</label>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">End Date</label>
                         <input
                           type="month"
                           value={item.endDate || ''}
-                          disabled={item.isCurrent}
                           onChange={(e) => {
                             const newItems = [...experienceItems]
-                            newItems[idx] = { ...newItems[idx], endDate: e.target.value }
+                            newItems[idx].endDate = e.target.value
                             updateSectionContentRaw(selectedSection.id, 'items', newItems)
                           }}
-                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] disabled:opacity-50"
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] rounded-lg border border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] disabled:opacity-50"
+                          disabled={item.isCurrent}
+                        />
+                        <div className="flex items-center gap-2 mt-2">
+                          <input
+                            type="checkbox"
+                            checked={item.isCurrent || false}
+                            onChange={(e) => {
+                              const newItems = [...experienceItems]
+                              newItems[idx].isCurrent = e.target.checked
+                              if (e.target.checked) newItems[idx].endDate = ''
+                              updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                            }}
+                            className="w-4 h-4 rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)] bg-[var(--color-surface)]"
+                            id={`current-${item.id}`}
+                          />
+                          <label htmlFor={`current-${item.id}`} className="text-xs font-medium text-[var(--color-text-secondary)] cursor-pointer">
+                            Currently working here
+                          </label>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Location</label>
+                        <Input
+                          value={item.location || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx].location = e.target.value
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                          placeholder="e.g. London, UK"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Work Mode</label>
+                        <select
+                          value={item.workMode || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx].workMode = e.target.value
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="w-full min-h-[44px] h-[44px] rounded-lg border border-[var(--color-border)] bg-transparent px-[12px] py-[10px] text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                        >
+                          <option value="">Select Mode</option>
+                          <option value="Remote">Remote</option>
+                          <option value="Hybrid">Hybrid</option>
+                          <option value="On-site">On-site</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Description (Bullets)</label>
+                        <textarea
+                          value={item.description || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx].description = e.target.value
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                          placeholder="Enter each achievement on a new line..."
                         />
                       </div>
                     </div>
+                  </ItemCard>
+                ))}
+                
+                {experienceItems.length === 0 && (
+                  <div className="text-center py-6 border border-dashed border-[var(--color-border)] rounded-xl bg-gray-50 dark:bg-gray-800/50">
+                    <p className="text-xs text-[var(--color-text-muted)] font-medium">No experience added yet.</p>
+                  </div>
+                )}
+                
+                <AddActionCard 
+                  onClick={() => {
+                    const newItems = [...experienceItems, { 
+                      id: Math.random().toString(36).substr(2, 9), 
+                      jobTitle: 'New Role', 
+                      companyName: '', 
+                      isCurrent: false 
+                    }]
+                    updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                  }}
+                  label="Add Experience"
+                  icon={Briefcase}
+                />
+              </div>
+            </FormCard>
+          </div>
+        )
+      case 'services':
+        const services = c.services || []
+        return (
+          <div className="space-y-6">
+            <FormCard title="Section Content" subtitle="Icon, Heading, and Description">
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                    Section Icon
+                  </label>
+                  <IconPicker
+                    value={c.icon}
+                    onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
+                  />
+                </div>
 
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={item.isCurrent || false}
-                        onChange={(e) => {
-                          const newItems = [...experienceItems]
-                          newItems[idx] = { ...newItems[idx], isCurrent: e.target.checked, endDate: e.target.checked ? '' : newItems[idx].endDate }
-                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                        }}
-                        className="rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
-                      />
-                      <span className="text-[11px] text-[var(--color-text-muted)]">Currently working here</span>
-                    </label>
-
-                    <div>
-                      <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Description (one bullet per line)</label>
-                      <textarea
-                        value={item.description || ''}
-                        onChange={(e) => {
-                          const newItems = [...experienceItems]
-                          newItems[idx] = { ...newItems[idx], description: e.target.value }
-                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
-                        }}
-                        rows={3}
-                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[11px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                        placeholder="Describe your role and achievements..."
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                    Section Heading
+                  </label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <Input
+                        value={c.title?.en || 'Services'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
                       />
                     </div>
-                  </div>
-                ))}
-                {experienceItems.length === 0 && (
-                  <p className="text-xs text-[var(--color-text-muted)] text-center py-4 border border-dashed rounded-lg border-[var(--color-border)]">
-                    No experience items yet. Click "Add" to create one.
-                  </p>
-                )}
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <Input
+                        value={c.title?.ar || 'الخدمات'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                    Section Description
+                  </label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <textarea
+                        value={c.description?.en || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        placeholder="Brief description of your services..."
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <textarea
+                        value={c.description?.ar || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        placeholder="وصف مختصر لخدماتك..."
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            </FormCard>
+
+            <FormCard title="Services List" subtitle="What you offer">
+              <div className="space-y-4">
+                {services.map((service: any, idx: number) => (
+                  <ItemCard
+                    key={idx}
+                    title={service.title || 'New Service'}
+                    onRemove={() => {
+                      const newServices = services.filter((_: any, i: number) => i !== idx)
+                      updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                    }}
+                  >
+                    <div className="flex flex-col gap-4 mt-2">
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Service Icon</label>
+                        <IconPicker
+                          value={service.icon}
+                          onChange={(val) => {
+                            const newServices = [...services]
+                            newServices[idx] = { ...newServices[idx], icon: val }
+                            updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Service Title</label>
+                        <Input
+                          value={service.title}
+                          onChange={(e) => {
+                            const newServices = [...services]
+                            newServices[idx] = { ...newServices[idx], title: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                          }}
+                          placeholder="Service title"
+                          className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Service Description</label>
+                        <textarea
+                          value={service.description}
+                          onChange={(e) => {
+                            const newServices = [...services]
+                            newServices[idx] = { ...newServices[idx], description: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                          }}
+                          placeholder="Short description"
+                          className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="text-xs font-semibold text-[var(--color-text-primary)]">Features</label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newServices = [...services]
+                              const features = [...(newServices[idx].features || []), '']
+                              newServices[idx] = { ...newServices[idx], features }
+                              updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                            }}
+                            className="text-xs text-[var(--color-primary)] hover:underline cursor-pointer font-medium"
+                          >
+                            + Add Feature
+                          </button>
+                        </div>
+                        <div className="space-y-3">
+                          {(service.features || []).map((feature: string, fi: number) => (
+                            <div key={fi} className="flex items-center gap-2">
+                              <Input
+                                value={feature}
+                                onChange={(e) => {
+                                  const newServices = [...services]
+                                  const features = [...(newServices[idx].features || [])]
+                                  features[fi] = e.target.value
+                                  newServices[idx] = { ...newServices[idx], features }
+                                  updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                                }}
+                                placeholder="Feature text"
+                                className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newServices = [...services]
+                                  const features = (newServices[idx].features || []).filter((_: any, i: number) => i !== fi)
+                                  newServices[idx] = { ...newServices[idx], features }
+                                  updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                                }}
+                                className="p-2 text-[var(--color-danger)] hover:opacity-80 cursor-pointer"
+                                title="Remove feature"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </ItemCard>
+                ))}
+                
+                {services.length === 0 && (
+                  <div className="text-center py-6 border border-dashed border-[var(--color-border)] rounded-xl bg-gray-50 dark:bg-gray-800/50">
+                    <p className="text-xs text-[var(--color-text-muted)] font-medium">No services added yet.</p>
+                  </div>
+                )}
+                
+                <AddActionCard 
+                  onClick={() => {
+                    const newServices = [...services, { icon: 'code', title: 'New Service', description: '', features: [] }]
+                    updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                  }}
+                  label="Add Service"
+                  icon={Briefcase}
+                />
+              </div>
+            </FormCard>
           </div>
         )
 
       case 'projects':
         const displayMode = c.displayMode || 'grid'
         return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Display Mode
-              </label>
-              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'grid')}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    displayMode === 'grid'
-                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  Grid
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'list')}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                    displayMode === 'list'
-                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  List
-                </button>
-              </div>
-            </div>
+          <div className="space-y-6">
+            <FormCard title="Section Settings" subtitle="Display mode and icon">
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                    Display Mode
+                  </label>
+                  <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'grid')}
+                      className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all cursor-pointer ${
+                        displayMode === 'grid'
+                          ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                          : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                      }`}
+                    >
+                      Grid
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'list')}
+                      className={`flex-1 py-2.5 text-sm font-semibold rounded-md transition-all cursor-pointer ${
+                        displayMode === 'list'
+                          ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                          : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                      }`}
+                    >
+                      List
+                    </button>
+                  </div>
+                </div>
 
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Icon
-              </label>
-              <IconPicker
-                value={c.icon}
-                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-              />
-            </div>
-            <ProjectManager profile={profile} updateProfile={updateProfile} isCardMode={true} allProjectPages={projectPages} />
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                    Section Icon
+                  </label>
+                  <IconPicker
+                    value={c.icon}
+                    onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
+                  />
+                </div>
+              </div>
+            </FormCard>
+
+            <FormCard title="Section Content" subtitle="Heading">
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Section Heading</label>
+                {showEn && (
+                  <div className="mb-3">
+                    <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                    <Input
+                      value={c.title?.en || 'Featured Projects'}
+                      onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
+                      className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                    />
+                  </div>
+                )}
+                {showAr && (
+                  <div dir="rtl">
+                    <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                    <Input
+                      value={c.title?.ar || 'المشاريع'}
+                      onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
+                      className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                    />
+                  </div>
+                )}
+              </div>
+            </FormCard>
+
+            <FormCard title="Project Cards" subtitle="Manage portfolio projects">
+              <ProjectManager profile={profile} updateProfile={updateProfile} isCardMode={true} allProjectPages={projectPages} />
+            </FormCard>
           </div>
         )
 
       case 'contact':
         return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Icon
-              </label>
-              <IconPicker
-                value={c.icon}
-                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-              />
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Heading
-              </label>
-              {showEn && (
-                <Input
-                  value={c.heading?.en || 'Contact Me'}
-                  onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
-                  className="h-9 text-xs"
-                />
-              )}
-              {showAr && (
-                <div dir="rtl">
-                  <Input
-                    value={c.heading?.ar || 'تواصل معي'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
-                    className="h-9 text-xs text-right"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Description
-              </label>
-              {showEn && (
-                <textarea
-                  value={c.description?.en || ''}
-                  onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
-                  rows={3}
-                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                  placeholder="Interested in working together? Reach out and let's discuss your next project."
-                />
-              )}
-              {showAr && (
-                <div dir="rtl">
-                  <textarea
-                    value={c.description?.ar || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
-                    rows={3}
-                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="مهتم بالعمل معاً؟ تواصل معي لنتحدث عن مشروعك القادم."
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Title (Tab)
-              </label>
-              {showEn && (
-                <Input
-                  value={c.title?.en || 'Get In Touch'}
-                  onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
-                  className="h-9 text-xs"
-                />
-              )}
-              {showAr && (
-                <div dir="rtl">
-                  <Input
-                    value={c.title?.ar || 'تواصل معي'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
-                    className="h-9 text-xs text-right"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                  Contact Channels
+          <div className="space-y-6">
+            <FormCard title="Section Settings" subtitle="Icon">
+              <div>
+                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
+                  Section Icon
                 </label>
-                <Button variant="secondary" size="sm" onClick={handleAddSocial} className="h-7 px-2 text-[11px]">
-                  <Plus className="h-3 w-3 mr-1" /> Add
-                </Button>
+                <IconPicker
+                  value={c.icon}
+                  onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
+                />
               </div>
-              <div className="space-y-2.5">
+            </FormCard>
+
+            <FormCard title="Section Content" subtitle="Heading and Description">
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <Input
+                        value={c.heading?.en || 'Contact Me'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <Input
+                        value={c.heading?.ar || 'تواصل معي'}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Description</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <textarea
+                        value={c.description?.en || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                        placeholder="Interested in working together? Reach out and let's discuss your next project."
+                      />
+                    </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <textarea
+                        value={c.description?.ar || ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
+                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                        placeholder="مهتم بالعمل معاً؟ تواصل معي..."
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </FormCard>
+
+            <FormCard title="Contact Channels" subtitle="Manage your social and contact links">
+              <div className="space-y-3">
                 {(profile.contactLinks || []).map((link: any, idx: number) => (
-                  <div key={idx} className="flex items-center gap-2 p-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
+                  <div key={idx} className="flex items-center gap-2 p-3 rounded-lg border border-[var(--color-border)] bg-gray-50/50 dark:bg-gray-800/30">
                     <select
                       value={link.label}
                       onChange={(e) => handleSocialChange(idx, 'label', e.target.value)}
-                      className="w-28 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] font-medium focus:outline-none"
+                      className="w-32 rounded-lg border border-[var(--color-border)] bg-transparent px-3 h-[44px] min-h-[44px] text-[15px] font-medium focus:outline-none"
                     >
                       <option value="LinkedIn">LinkedIn</option>
                       <option value="Twitter">Twitter / X</option>
@@ -1641,14 +1940,14 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                       value={link.url}
                       onChange={(e) => handleSocialChange(idx, 'url', e.target.value)}
                       placeholder="https://... or email"
-                      className="flex-1 text-[11px] h-7"
+                      className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
                     />
                     <button
                       onClick={() => handleRemoveSocial(idx)}
-                      className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
+                      className="p-2 text-[var(--color-danger)] hover:opacity-80 cursor-pointer"
                       title="Remove"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))}
@@ -1657,264 +1956,9 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                     No contact links added yet.
                   </p>
                 )}
+                <AddActionCard onClick={handleAddSocial} label="Add Contact Channel" />
               </div>
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                  Social Media Icons
-                </label>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    const newSocials = [...(c.socials || []), { platform: 'linkedin', url: '' }]
-                    updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
-                  }}
-                  className="h-7 px-2 text-[11px]"
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Add
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {(c.socials || []).map((social: any, idx: number) => (
-                  <div key={idx} className="flex items-center gap-2 p-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
-                    <select
-                      value={social.platform}
-                      onChange={(e) => {
-                        const newSocials = [...(c.socials || [])]
-                        newSocials[idx] = { ...newSocials[idx], platform: e.target.value }
-                        updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
-                      }}
-                      className="w-28 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] font-medium focus:outline-none"
-                    >
-                      <option value="linkedin">LinkedIn</option>
-                      <option value="facebook">Facebook</option>
-                      <option value="instagram">Instagram</option>
-                      <option value="twitter">Twitter / X</option>
-                      <option value="github">GitHub</option>
-                      <option value="whatsapp">WhatsApp</option>
-                      <option value="tiktok">TikTok</option>
-                      <option value="youtube">YouTube</option>
-                    </select>
-                    <Input
-                      value={social.url}
-                      onChange={(e) => {
-                        const newSocials = [...(c.socials || [])]
-                        newSocials[idx] = { ...newSocials[idx], url: e.target.value }
-                        updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
-                      }}
-                      placeholder="https://..."
-                      className="flex-1 text-[11px] h-7"
-                    />
-                    <button
-                      onClick={() => {
-                        const newSocials = (c.socials || []).filter((_: any, i: number) => i !== idx)
-                        updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
-                      }}
-                      className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
-                      title="Remove"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-                {(!c.socials || c.socials.length === 0) && (
-                  <p className="text-xs text-[var(--color-text-muted)] text-center py-3 border border-dashed rounded-lg border-[var(--color-border)]">
-                    No social icons added yet.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        )
-
-      case 'services':
-        const services = c.services || []
-        return (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Icon
-              </label>
-              <IconPicker
-                value={c.icon}
-                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-              />
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Heading
-              </label>
-              {showEn && (
-                <div>
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
-                  <Input
-                    value={c.title?.en || 'Services'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
-                    className="mt-1 h-9 text-xs"
-                  />
-                </div>
-              )}
-              {showAr && (
-                <div dir="rtl" className="mt-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
-                  <Input
-                    value={c.title?.ar || 'الخدمات'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
-                    className="mt-1 h-9 text-xs text-right"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
-              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Section Description
-              </label>
-              {showEn && (
-                <textarea
-                  value={c.description?.en || ''}
-                  onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
-                  rows={2}
-                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                  placeholder="Brief description of your services..."
-                />
-              )}
-              {showAr && (
-                <div dir="rtl">
-                  <textarea
-                    value={c.description?.ar || ''}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
-                    rows={2}
-                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    placeholder="وصف مختصر لخدماتك..."
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                  Services
-                </label>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    const newServices = [...services, { icon: 'code', title: 'New Service', description: '', features: [] }]
-                    updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                  }}
-                  className="h-7 px-2 text-[11px]"
-                >
-                  <Plus className="h-3 w-3 mr-1" /> Add
-                </Button>
-              </div>
-              <div className="space-y-3">
-                {services.map((service: any, idx: number) => (
-                  <div key={idx} className="p-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] space-y-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-[var(--color-text-muted)] font-medium w-8 shrink-0">Icon</span>
-                      <div className="flex-1">
-                        <IconPicker
-                          value={service.icon}
-                          onChange={(val) => {
-                            const newServices = [...services]
-                            newServices[idx] = { ...newServices[idx], icon: val }
-                            updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        value={service.title}
-                        onChange={(e) => {
-                          const newServices = [...services]
-                          newServices[idx] = { ...newServices[idx], title: e.target.value }
-                          updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                        }}
-                        placeholder="Service title"
-                        className="flex-1 text-[11px] h-7 font-semibold"
-                      />
-                      <button
-                        onClick={() => {
-                          const newServices = services.filter((_: any, i: number) => i !== idx)
-                          updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                        }}
-                        className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
-                        title="Remove service"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <textarea
-                      value={service.description}
-                      onChange={(e) => {
-                        const newServices = [...services]
-                        newServices[idx] = { ...newServices[idx], description: e.target.value }
-                        updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                      }}
-                      rows={2}
-                      placeholder="Short description"
-                      className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[11px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    />
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-[var(--color-text-muted)] font-medium">Features</span>
-                        <button
-                          onClick={() => {
-                            const newServices = [...services]
-                            const features = [...(newServices[idx].features || []), '']
-                            newServices[idx] = { ...newServices[idx], features }
-                            updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                          }}
-                          className="text-[10px] text-[var(--color-primary)] hover:underline cursor-pointer font-medium"
-                        >
-                          + Add Feature
-                        </button>
-                      </div>
-                      {(service.features || []).map((feature: string, fi: number) => (
-                        <div key={fi} className="flex items-center gap-1.5">
-                          <Input
-                            value={feature}
-                            onChange={(e) => {
-                              const newServices = [...services]
-                              const features = [...(newServices[idx].features || [])]
-                              features[fi] = e.target.value
-                              newServices[idx] = { ...newServices[idx], features }
-                              updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                            }}
-                            placeholder="Feature text"
-                            className="flex-1 text-[10px] h-6"
-                          />
-                          <button
-                            onClick={() => {
-                              const newServices = [...services]
-                              const features = (newServices[idx].features || []).filter((_: any, i: number) => i !== fi)
-                              newServices[idx] = { ...newServices[idx], features }
-                              updateSectionContentRaw(selectedSection.id, 'services', newServices)
-                            }}
-                            className="text-[var(--color-danger)] hover:opacity-80 p-0.5 cursor-pointer"
-                            title="Remove feature"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                {services.length === 0 && (
-                  <p className="text-xs text-[var(--color-text-muted)] text-center py-4 border border-dashed rounded-lg border-[var(--color-border)]">
-                    No services added yet.
-                  </p>
-                )}
-              </div>
-            </div>
+            </FormCard>
           </div>
         )
 
@@ -2042,7 +2086,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
             href={profile.username ? `/u/${profile.username}` : '#'}
             target="_blank"
             rel="noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             <span>View Live</span>
@@ -2073,10 +2117,10 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
       ────────────────────────────────────────────────────────────── */}
       <div className="flex flex-1 overflow-hidden relative">
         {/* ─────────────────────────────────────────────────────────────
-            2. LEFT PANEL (~240px, pill tabs: Sections / Pages)
+            2. LEFT PANEL (~200px, pill tabs: Sections / Pages)
         ────────────────────────────────────────────────────────────── */}
         {/* Desktop sidebar */}
-        <aside className="hidden lg:flex w-[240px] shrink-0 flex-col border-r border-[var(--color-border)] bg-[#F8F9FA] dark:bg-[#1a1f2e] overflow-hidden">
+        <aside className="hidden lg:flex w-[200px] shrink-0 flex-col border-r border-[var(--color-border)] bg-[#F8F9FA] dark:bg-[#1a1f2e] overflow-hidden">
           {renderLeftPanelContent()}
         </aside>
 
@@ -2101,12 +2145,12 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         {/* ─────────────────────────────────────────────────────────────
             3. CENTER CANVAS (Canvas area bg #F1F3F5 / #0f1117)
         ────────────────────────────────────────────────────────────── */}
-        <main className="flex-1 bg-[#F1F3F5] dark:bg-[#0f1117] relative overflow-hidden flex items-center justify-center p-3 lg:p-6">
+        <main className="flex-1 bg-[#F1F3F5] dark:bg-[#0f1117] relative overflow-hidden flex items-center justify-center p-3 lg:p-4">
           <div
             className={`transition-all duration-300 ease-in-out bg-white dark:bg-[#121212] overflow-hidden flex flex-col ${
               previewMode === 'mobile'
                 ? 'w-[390px] h-[780px] max-h-full rounded-[36px] shadow-2xl border-[8px] border-[#1e293b] dark:border-[#334155] relative shrink-0'
-                : 'w-full h-full rounded-[12px] shadow-md border border-black/5 dark:border-white/10'
+                : 'w-full h-full max-w-[1080px] rounded-[12px] shadow-md border border-black/5 dark:border-white/10'
             }`}
           >
             {previewMode === 'mobile' && (
@@ -2125,10 +2169,10 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         </main>
 
         {/* ─────────────────────────────────────────────────────────────
-            4. RIGHT PANEL (~280px, Edit | [Section Name], Save button)
+            4. RIGHT PANEL (~470px, Edit | [Section Name], Save button)
         ────────────────────────────────────────────────────────────── */}
         {/* Desktop sidebar */}
-        <aside className="hidden lg:flex w-[280px] shrink-0 flex-col border-l border-[var(--color-border)] bg-white dark:bg-[#1f2937] overflow-hidden">
+        <aside className="hidden lg:flex w-[470px] min-w-[470px] shrink-0 flex-col border-l border-[var(--color-border)] bg-white dark:bg-[#1f2937] overflow-hidden">
           {renderRightPanelWrapper()}
         </aside>
 
@@ -2154,7 +2198,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
       <div className="flex flex-col h-full overflow-hidden">
         {/* Pill Tabs at Top - only show on home page */}
         {activePage === 'home' && (
-          <div className="p-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+          <div className="p-3 border-b border-[var(--color-border)] bg-transparent">
             <div className="flex rounded-full bg-[var(--color-surface-secondary)] p-1 border border-[var(--color-border)]/60">
               <button
                 onClick={() => setLeftTab('sections')}
@@ -2380,7 +2424,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
 
         {/* Bottom Theme & Global Styles shortcut - only on home page */}
         {activePage === 'home' && (
-          <div className="p-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] mt-auto">
+          <div className="p-3 border-t border-[var(--color-border)] bg-transparent mt-auto">
             <button
               onClick={() => {
                 setSelectedSectionId(null)
@@ -2411,9 +2455,9 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         : 'Theme & Bio'
 
     return (
-      <div className="flex flex-col h-full overflow-hidden bg-white dark:bg-[#1f2937]">
+      <div className="flex flex-col h-full overflow-hidden bg-gray-50/50 dark:bg-[#111827]">
         {/* Panel Header: "Edit | [Section Name]" */}
-        <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-[var(--color-border)] px-4 bg-[var(--color-surface)]">
+        <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-[var(--color-border)] px-5 bg-white dark:bg-[#1f2937]">
           <div className="flex items-center gap-2 truncate">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
               Edit
@@ -2451,12 +2495,12 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         </div>
 
         {/* Scrollable Property Fields */}
-        <div className="flex-1 overflow-y-auto p-4 scrollbar-thin">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 scrollbar-thin space-y-6">
           {renderRightPanelContent()}
         </div>
 
         {/* Fixed Bottom Save Button */}
-        <div className="p-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] shrink-0">
+        <div className="p-3 border-t border-[var(--color-border)] bg-transparent shrink-0">
           <Button
             variant="primary"
             className="w-full h-10 gap-2 text-xs font-semibold shadow-sm cursor-pointer"

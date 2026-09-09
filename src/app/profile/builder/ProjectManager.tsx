@@ -213,11 +213,11 @@ export function ProjectManager({ profile, updateProfile, isCardMode = false, all
         </div>
 
         <div>
-          <label className="text-xs text-[var(--color-text-secondary)]">Description</label>
+          <label className="text-xs font-semibold text-[var(--color-text-secondary)] mb-2 block">Description</label>
           <textarea
             value={editingItem.description || ''}
             onChange={e => updateEditingCard('description', e.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm min-h-[120px] resize-y focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             rows={3}
           />
         </div>
@@ -367,11 +367,11 @@ export function ProjectManager({ profile, updateProfile, isCardMode = false, all
         </div>
 
         <div>
-          <label className="text-xs text-[var(--color-text-secondary)]">Description</label>
+          <label className="text-xs font-semibold text-[var(--color-text-secondary)] mb-2 block">Description</label>
           <textarea
             value={editingItem.description || editingItem.textContent || ''}
             onChange={e => updateItemField(editingIndex, 'textContent', e.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm min-h-[120px] resize-y focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             rows={3}
             placeholder="Brief description of this project"
           />

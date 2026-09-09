@@ -287,11 +287,11 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
             <Input value={localized.professionalTitle?.en || ''} onChange={e => handleLocalizedChange('professionalTitle', 'en', e.target.value)} className="mt-1" />
           </div>
           <div>
-            <label className="text-xs text-[var(--color-text-secondary)]">Bio Text</label>
+            <label className="text-xs font-semibold text-[var(--color-text-secondary)] mb-2 block">Bio Text</label>
             <textarea 
               value={localized.bio?.en || ''} 
               onChange={e => handleLocalizedChange('bio', 'en', e.target.value)}
-              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm min-h-[120px] resize-y focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
               rows={4}
             />
           </div>
@@ -311,11 +311,11 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
               <Input value={localized.professionalTitle?.ar || ''} onChange={e => handleLocalizedChange('professionalTitle', 'ar', e.target.value)} className="mt-1 text-right" />
             </div>
             <div>
-              <label className="text-xs text-[var(--color-text-secondary)]">نبذة شخصية</label>
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] mb-2 block">نبذة شخصية</label>
               <textarea 
                 value={localized.bio?.ar || ''} 
                 onChange={e => handleLocalizedChange('bio', 'ar', e.target.value)}
-                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-right focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-right min-h-[120px] resize-y focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                 rows={4}
               />
             </div>
@@ -383,10 +383,10 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
         <div className="space-y-3">
           {contactLinks.map((link: any, idx: number) => (
             <div key={idx} className="flex items-center gap-2">
-              <select 
+              <select
                 value={link.label}
                 onChange={e => handleSocialChange(idx, 'label', e.target.value)}
-                className="w-1/3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-xs focus:outline-none"
+                className="w-32 rounded-lg border border-[var(--color-border)] bg-transparent px-3 h-[44px] min-h-[44px] text-[15px] font-medium focus:outline-none"
               >
                 <option value="Twitter">Twitter/X</option>
                 <option value="LinkedIn">LinkedIn</option>
@@ -399,7 +399,7 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
                 value={link.url}
                 onChange={e => handleSocialChange(idx, 'url', e.target.value)}
                 placeholder="URL"
-                className="flex-1 text-xs h-8"
+                className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
               />
               <button onClick={() => handleRemoveSocial(idx)} className="text-[var(--color-danger)] hover:opacity-80 p-1">
                 &times;
