@@ -555,7 +555,8 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
     setSelectedSectionId(section.id)
     setSelectedSectionType(section.sectionType)
     // Scroll preview to section element
-    const el = document.getElementById(section.sectionType)
+    const targetId = section.sectionType === 'footer' ? 'contact' : section.sectionType
+    const el = document.getElementById(targetId)
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
@@ -651,12 +652,16 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
       const newSections = (newPages[0].sections || []).map((s: any) => {
         if (s.id === sectionId) {
           const content = s.content || {}
+          const newContent = {
+            ...content,
+            [field]: { ...(content[field] || {}), [lang]: value }
+          }
+          if (field === 'biography') {
+            newContent.text = { ...(content.text || {}), [lang]: value }
+          }
           return {
             ...s,
-            content: {
-              ...content,
-              [field]: { ...(content[field] || {}), [lang]: value }
-            }
+            content: newContent
           }
         }
         return s
@@ -1051,7 +1056,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
       case 'hero':
         return (
           <div className="space-y-6">
-            <FormCard title="Profile Photo">
+            <FormCard title="Profile Photo" subtitle="Your avatar or portrait image">
               <div className="flex gap-2">
                 <Input
                   value={profile.avatarUrl || ''}
@@ -1084,114 +1089,161 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 </div>
               </div>
               {profile.avatarUrl && (
-                <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-14 h-14 rounded-full object-cover border border-[var(--color-border)]" />
+                <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-16 h-16 rounded-full object-cover border border-[var(--color-border)]" />
               )}
             </FormCard>
 
-            <FormCard title="Section Content" subtitle="Icon, Heading, and Subtitle">
+            <FormCard title="Background Image" subtitle="Optional backdrop image with dark overlay">
               <div className="space-y-4">
                 <div>
-                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Icon</label>
-                  <IconPicker
-                    value={c.icon}
-                    onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-                  />
-                </div>
-                
-                <div>
-                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={c.title?.en || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Background Image URL</label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={c.backgroundImage || ''}
+                      onChange={(e) => updateSectionContentRaw(selectedSection.id, 'backgroundImage', e.target.value)}
+                      placeholder="https://..."
+                      className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                    />
+                    <div className="relative overflow-hidden shrink-0">
+                      <Button variant="secondary" className="h-[44px] min-h-[44px] px-4 text-sm">
+                        Upload
+                      </Button>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0]
+                          if (!file) return
+                          try {
+                            const result = await uploadToCloudinary(file)
+                            updateSectionContentRaw(selectedSection.id, 'backgroundImage', result.url)
+                          } catch (err) {
+                            console.error(err)
+                          }
+                        }}
                       />
                     </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={c.title?.ar || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                      />
-                    </div>
+                  </div>
+                  {c.backgroundImage && (
+                    <img src={c.backgroundImage} alt="Background Preview" className="mt-2 w-full h-28 rounded-lg object-cover border border-[var(--color-border)]" />
                   )}
                 </div>
 
                 <div>
-                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Subtitle</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <textarea
-                        value={c.subtitle?.en || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'subtitle', 'en', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <textarea
-                        value={c.subtitle?.ar || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'subtitle', 'ar', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                      />
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[13px] font-semibold text-[var(--color-text-primary)]">Overlay Opacity</label>
+                    <span className="text-xs font-mono font-medium text-[var(--color-text-muted)]">
+                      {Math.round((c.overlayOpacity !== undefined ? Number(c.overlayOpacity) : 0.5) * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={c.overlayOpacity !== undefined ? c.overlayOpacity : 0.5}
+                    onChange={(e) => updateSectionContentRaw(selectedSection.id, 'overlayOpacity', parseFloat(e.target.value))}
+                    className="w-full h-2 bg-[var(--color-surface-secondary)] rounded-lg appearance-none cursor-pointer accent-[var(--color-primary)]"
+                  />
+                  <p className="text-[11px] text-[var(--color-text-muted)] mt-1.5">
+                    Darkens the background image to keep hero text readable.
+                  </p>
                 </div>
               </div>
             </FormCard>
 
-            <FormCard title="Action Buttons">
+            <FormCard title="Hero Content" subtitle="Display Name and Job Title">
               <div className="space-y-4">
-                <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-[var(--color-border)] space-y-3">
-                  <h4 className="text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Primary Button</h4>
-                  <div className="flex flex-col gap-3">
-                    {showEn && (
-                      <div>
-                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (EN)</label>
-                        <Input value={c.primaryButtonText?.en || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'primaryButtonText', 'en', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
-                      </div>
-                    )}
-                    {showAr && (
-                      <div dir="rtl">
-                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (AR)</label>
-                        <Input value={c.primaryButtonText?.ar || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'primaryButtonText', 'ar', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right" />
-                      </div>
-                    )}
-                    <div>
-                      <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Link (URL or #id)</label>
-                      <Input value={c.primaryButtonLink || ''} onChange={(e) => updateSectionContentRaw(selectedSection.id, 'primaryButtonLink', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Display Name</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <Input
+                        value={loc.displayName?.en || profile.displayName || ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          updateProfile((p: any) => ({
+                            ...p,
+                            displayName: val,
+                            localized: {
+                              ...(p.localized || {}),
+                              displayName: { ...(p.localized?.displayName || {}), en: val }
+                            }
+                          }))
+                        }}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                        placeholder="e.g. John Doe"
+                      />
                     </div>
-                  </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <Input
+                        value={loc.displayName?.ar || ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          updateProfile((p: any) => ({
+                            ...p,
+                            localized: {
+                              ...(p.localized || {}),
+                              displayName: { ...(p.localized?.displayName || {}), ar: val }
+                            }
+                          }))
+                        }}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                        placeholder="الاسم"
+                      />
+                    </div>
+                  )}
                 </div>
 
-                <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-[var(--color-border)] space-y-3">
-                  <h4 className="text-xs font-bold text-[var(--color-text-primary)] uppercase tracking-wider">Secondary Button</h4>
-                  <div className="flex flex-col gap-3">
-                    {showEn && (
-                      <div>
-                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (EN)</label>
-                        <Input value={c.secondaryButtonText?.en || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'secondaryButtonText', 'en', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
-                      </div>
-                    )}
-                    {showAr && (
-                      <div dir="rtl">
-                        <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Label (AR)</label>
-                        <Input value={c.secondaryButtonText?.ar || ''} onChange={(e) => updateSectionContent(selectedSection.id, 'secondaryButtonText', 'ar', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right" />
-                      </div>
-                    )}
-                    <div>
-                      <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Link (URL or #id)</label>
-                      <Input value={c.secondaryButtonLink || ''} onChange={(e) => updateSectionContentRaw(selectedSection.id, 'secondaryButtonLink', e.target.value)} className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]" />
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Job Title</label>
+                  {showEn && (
+                    <div className="mb-3">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
+                      <Input
+                        value={loc.professionalTitle?.en || c.subtitle?.en || ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          updateProfile((p: any) => ({
+                            ...p,
+                            localized: {
+                              ...(p.localized || {}),
+                              professionalTitle: { ...(p.localized?.professionalTitle || {}), en: val }
+                            }
+                          }))
+                          updateSectionContent(selectedSection.id, 'subtitle', 'en', val)
+                        }}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                        placeholder="e.g. Full Stack Developer"
+                      />
                     </div>
-                  </div>
+                  )}
+                  {showAr && (
+                    <div dir="rtl">
+                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
+                      <Input
+                        value={loc.professionalTitle?.ar || c.subtitle?.ar || ''}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          updateProfile((p: any) => ({
+                            ...p,
+                            localized: {
+                              ...(p.localized || {}),
+                              professionalTitle: { ...(p.localized?.professionalTitle || {}), ar: val }
+                            }
+                          }))
+                          updateSectionContent(selectedSection.id, 'subtitle', 'ar', val)
+                        }}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                        placeholder="المسمى المهني"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </FormCard>
@@ -1242,7 +1294,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                     <div className="mb-3">
                       <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
                       <textarea
-                        value={c.biography?.en || c.text?.en || ''}
+                        value={c.biography?.en !== undefined ? c.biography.en : (c.text?.en || '')}
                         onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'en', e.target.value)}
                         className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
                         placeholder="Write your comprehensive biography..."
@@ -1253,7 +1305,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                     <div dir="rtl">
                       <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
                       <textarea
-                        value={c.biography?.ar || c.text?.ar || ''}
+                        value={c.biography?.ar !== undefined ? c.biography.ar : (c.text?.ar || '')}
                         onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'ar', e.target.value)}
                         className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
                         placeholder="اكتب سيرتك المهنية، إنجازاتك وتجاربك بتفصيل..."

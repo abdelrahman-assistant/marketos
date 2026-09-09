@@ -197,7 +197,8 @@ export function ClassicTemplate({ profile }: { profile: any }) {
     switch (section.sectionType) {
       case 'about':
         const aboutStats = c.stats || []
-        const biography = c.biography?.[lang] || c.text?.[lang] || (lang === 'ar' ? 'لا يوجد نص' : 'No about text provided.')
+        const bioVal = c.biography?.[lang] !== undefined ? c.biography[lang] : c.text?.[lang]
+        const biography = bioVal !== undefined ? bioVal : (lang === 'ar' ? 'لا يوجد نص' : 'No about text provided.')
         return (
           <section id="about" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
@@ -729,7 +730,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         const footerSocialLinks = (c.links && c.links.length > 0) ? c.links : (contactLinks || [])
         return (
           <footer
-            id="footer"
+            id="contact"
             key={section.id}
             className="pt-[80px] pb-[40px] border-t border-[var(--color-border)] transition-colors"
             style={{
@@ -824,10 +825,13 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                 <ul className="hidden md:flex items-center gap-8 font-medium">
                   {visibleSections.map((s: any) => {
                     if (s.sectionType === 'hero') return null
-                    const label = s.content?.title?.[lang] || s.sectionType
+                    const label = s.sectionType === 'footer'
+                      ? (lang === 'ar' ? 'تواصل معي' : 'Contact')
+                      : (s.content?.title?.[lang] || s.sectionType)
+                    const targetId = s.sectionType === 'footer' ? 'contact' : s.sectionType
                     return (
                       <li key={s.id}>
-                        <a href={`#${s.sectionType}`} className="capitalize text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors relative group font-medium">
+                        <a href={`#${targetId}`} className="capitalize text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors relative group font-medium">
                           {label}
                           <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[var(--color-primary)] transition-all duration-300 group-hover:w-full"></span>
                         </a>
@@ -881,46 +885,61 @@ export function ClassicTemplate({ profile }: { profile: any }) {
 
           <main>
             {/* HERO SECTION */}
-            {visibleSections.find((s:any) => s.sectionType === 'hero') && (
-              <section 
-                id="hero" 
-                className="relative flex items-center justify-center min-h-[90vh]"
-                style={{ 
-                  background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-light))',
-                  clipPath: 'polygon(0 0, 100% 0, 100% 85%, 0 100%)',
-                  paddingTop: '120px',
-                  paddingBottom: '60px'
-                }}
-              >
-                <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center z-10 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
-                  {profile.avatarUrl && (
-                    <div className="w-[200px] h-[200px] rounded-full overflow-hidden border-[5px] border-white shadow-2xl mb-8 hover:scale-105 transition-transform duration-500 bg-white">
-                      <img src={profile.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
-                    </div>
+            {visibleSections.find((s:any) => s.sectionType === 'hero') && (() => {
+              const heroSection = visibleSections.find((s:any) => s.sectionType === 'hero')
+              const heroContent = heroSection?.content || {}
+              const bgImage = heroContent.backgroundImage
+              const overlayOpacity = heroContent.overlayOpacity !== undefined ? Number(heroContent.overlayOpacity) : 0.5
+
+              return (
+                <section 
+                  id="hero" 
+                  className="relative flex items-center justify-center min-h-[90vh] overflow-hidden"
+                  style={{ 
+                    background: bgImage
+                      ? `url("${bgImage}") center/cover no-repeat`
+                      : 'linear-gradient(135deg, var(--color-primary), var(--color-primary-light))',
+                    clipPath: 'polygon(0 0, 100% 0, 100% 85%, 0 100%)',
+                    paddingTop: '120px',
+                    paddingBottom: '60px'
+                  }}
+                >
+                  {bgImage && (
+                    <div
+                      className="absolute inset-0 bg-black pointer-events-none transition-opacity"
+                      style={{ opacity: overlayOpacity }}
+                    />
                   )}
-                  <h1 className="text-[3rem] font-bold text-white mb-4" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>
-                    {displayName}
-                  </h1>
-                  <p className="text-[1.4rem] text-white/90 max-w-2xl leading-[1.6] break-words mb-10 font-medium">
-                    {title || visibleSections.find((s:any) => s.sectionType === 'hero')?.content?.subtitle?.[lang]}
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-4">
-                    <a 
-                      href="#projects" 
-                      className="px-8 py-4 rounded-[25px] bg-white text-[var(--color-primary)] font-bold hover:-translate-y-[3px] transition-transform shadow-lg"
-                    >
-                      {lang === 'ar' ? 'شاهد أعمالي' : 'View My Work'}
-                    </a>
-                    <a 
-                      href="#footer" 
-                      className="px-8 py-4 rounded-[25px] border-2 border-white text-white font-bold hover:bg-white/10 hover:-translate-y-[3px] transition-all"
-                    >
-                      {lang === 'ar' ? 'تواصل معي' : 'Contact Me'}
-                    </a>
+                  <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center z-10 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0 relative">
+                    {profile.avatarUrl && (
+                      <div className="w-[200px] h-[200px] rounded-full overflow-hidden border-[5px] border-white shadow-2xl mb-8 hover:scale-105 transition-transform duration-500 bg-white">
+                        <img src={profile.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    <h1 className="text-[3rem] font-bold text-white mb-4" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>
+                      {displayName}
+                    </h1>
+                    <p className="text-[1.4rem] text-white/90 max-w-2xl leading-[1.6] break-words mb-10 font-medium">
+                      {title || heroContent.subtitle?.[lang]}
+                    </p>
+                    <div className="flex flex-wrap justify-center gap-4">
+                      <a 
+                        href="#projects" 
+                        className="px-8 py-4 rounded-[25px] bg-white text-[var(--color-primary)] font-bold hover:-translate-y-[3px] transition-transform shadow-lg"
+                      >
+                        {lang === 'ar' ? 'شاهد أعمالي' : 'View My Work'}
+                      </a>
+                      <a 
+                        href="#contact" 
+                        className="px-8 py-4 rounded-[25px] border-2 border-white text-white font-bold hover:bg-white/10 hover:-translate-y-[3px] transition-all"
+                      >
+                        {lang === 'ar' ? 'تواصل معي' : 'Contact Me'}
+                      </a>
+                    </div>
                   </div>
-                </div>
-              </section>
-            )}
+                </section>
+              )
+            })()}
 
             {/* OTHER SECTIONS */}
             {visibleSections.map((s: any, i: number) => {
