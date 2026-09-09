@@ -114,6 +114,60 @@ export async function getOrCreateProfile() {
         },
       })
     }
+
+    // Ensure footer section exists (migrating old contact section if present)
+    if (profile?.pages?.[0]) {
+      const currentSections = profile.pages[0].sections || []
+      const contactSec = currentSections.find((s: any) => s.sectionType === 'contact')
+      const footerSec = currentSections.find((s: any) => s.sectionType === 'footer')
+
+      if (contactSec && !footerSec) {
+        const existingContent = (contactSec.content as any) || {}
+        await prisma.pageSection.update({
+          where: { id: contactSec.id },
+          data: {
+            sectionType: 'footer',
+            content: {
+              headline: existingContent.heading || existingContent.title || { en: 'Work with me', ar: 'تواصل معي' },
+              subheading: existingContent.description || { en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.' },
+              links: (profile.contactLinks as any) || [],
+            } as Prisma.InputJsonValue,
+          },
+        })
+      } else if (contactSec && footerSec) {
+        await prisma.pageSection.delete({ where: { id: contactSec.id } })
+      } else if (!footerSec && currentSections.length > 0) {
+        const maxOrder = currentSections.reduce((max: number, s: any) => Math.max(max, s.sectionOrder || 0), 0)
+        await prisma.pageSection.create({
+          data: {
+            pageId: profile.pages[0].id,
+            sectionType: 'footer',
+            sectionOrder: maxOrder + 1,
+            content: {
+              headline: { en: 'Work with me', ar: 'تواصل معي' },
+              subheading: { en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.' },
+              links: (profile.contactLinks as any) || [],
+            } as Prisma.InputJsonValue,
+            settings: { isVisible: true } as Prisma.InputJsonValue,
+          },
+        })
+      }
+
+      // Re-fetch profile to reflect section updates
+      profile = await prisma.userProfile.findUnique({
+        where: { userId: user.id },
+        include: {
+          pages: {
+            include: { sections: { orderBy: { sectionOrder: 'asc' } } },
+            orderBy: { pageOrder: 'asc' },
+          },
+          projectPages: {
+            include: { items: { orderBy: { sortOrder: 'asc' } } },
+            orderBy: { sortOrder: 'asc' }
+          }
+        },
+      })
+    }
   }
 
   // Transform items to include linkType/linkedPageSlug from DB fields
@@ -181,7 +235,7 @@ export async function getOrCreateProfile() {
                 { sectionType: 'skills', sectionOrder: 4, content: { skills: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
                 { sectionType: 'services', sectionOrder: 5, content: { items: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
                 { sectionType: 'projects', sectionOrder: 6, content: { title: {en: 'Projects', ar: 'المشاريع'} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
-                { sectionType: 'contact', sectionOrder: 7, content: { title: {en: 'Contact Me', ar: 'تواصل معي'} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'footer', sectionOrder: 7, content: { headline: {en: 'Work with me', ar: 'تواصل معي'}, subheading: {en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.'}, links: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
               ]
             }
           }
@@ -240,12 +294,16 @@ export async function updatePortfolio(data: {
       // Assuming we only update existing sections of the 'home' page for now
       for (const sec of data.sections) {
         if (sec.id) {
+          const secSettings = (sec.settings as any) || {}
+          if (sec.visible !== undefined) {
+            secSettings.isVisible = sec.visible
+          }
           await prisma.pageSection.update({
             where: { id: sec.id },
             data: {
               sectionOrder: sec.sectionOrder,
               content: sec.content,
-              settings: sec.settings,
+              settings: secSettings,
             }
           })
         }

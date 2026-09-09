@@ -83,7 +83,26 @@ export function ClassicTemplate({ profile }: { profile: any }) {
   const displayName = localized.displayName?.[lang] || profile.displayName || profile.username
   const title = localized.professionalTitle?.[lang] || ''
   const bio = localized.bio?.[lang] || ''
-  const sections = [...(profile.pages?.[0]?.sections || [])].sort((a: any, b: any) => (a.sectionOrder ?? 0) - (b.sectionOrder ?? 0))
+  const rawSections = [...(profile.pages?.[0]?.sections || [])]
+  const hasFooterSection = rawSections.some((s: any) => s.sectionType === 'footer')
+  const sections = rawSections
+    .filter((s: any) => s.sectionType !== 'contact')
+    .concat(
+      !hasFooterSection
+        ? [{
+            id: 'footer-default-fallback',
+            sectionType: 'footer',
+            sectionOrder: 999,
+            content: {
+              headline: { en: 'Work with me', ar: 'تواصل معي' },
+              subheading: { en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.' },
+              links: contactLinks,
+            },
+            settings: { isVisible: true },
+          }]
+        : []
+    )
+    .sort((a: any, b: any) => (a.sectionOrder ?? 0) - (b.sectionOrder ?? 0))
 
   // Derived colors
   const primary = appearance.primaryColor || '#60a5fa'
@@ -125,7 +144,12 @@ export function ClassicTemplate({ profile }: { profile: any }) {
     fontFamily: `"${fontFam}", system-ui, sans-serif`,
   } as React.CSSProperties
 
-  const visibleSections = sections.filter((s: any) => s.settings?.isVisible)
+  const isSectionVisible = (s: any) => {
+    if (s.visible !== undefined) return s.visible === true
+    if (s.settings?.isVisible !== undefined) return s.settings.isVisible !== false
+    return true
+  }
+  const visibleSections = sections.filter(isSectionVisible)
 
   const getContactIcon = (label: string) => {
     const l = label.toLowerCase()
@@ -699,56 +723,75 @@ export function ClassicTemplate({ profile }: { profile: any }) {
             </div>
           </section>
         )
-      case 'contact':
-        const socials = c.socials || []
+      case 'footer':
+        const footerHeadline = c.headline?.[lang] || (typeof c.headline === 'string' ? c.headline : (lang === 'ar' ? 'تواصل معي' : 'Work with me'))
+        const footerSubheading = c.subheading?.[lang] || (typeof c.subheading === 'string' ? c.subheading : '')
+        const footerSocialLinks = (c.links && c.links.length > 0) ? c.links : (contactLinks || [])
         return (
-          <section id="contact" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
-            <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0 text-center">
-              <h2 className="text-4xl break-words font-bold tracking-tight mb-6 text-[var(--color-text)]">
-                {c.heading?.[lang] || (lang === 'ar' ? 'تواصل معي' : 'Contact Me')}
-              </h2>
-              <p className="text-[var(--color-text-muted)] leading-relaxed break-words mb-12 max-w-2xl mx-auto text-lg">
-                {c.description?.[lang] || (lang === 'ar' ? 'مهتم بالعمل معاً؟ تواصل معي لنتحدث عن مشروعك القادم ونبني شيئاً رائعاً.' : 'Interested in working together? Reach out and let\'s discuss your next project.')}
-              </p>
-              
-              <div className="flex flex-wrap justify-center gap-6 mb-12">
-                {contactLinks.map((link: any, i: number) => (
-                  <a 
-                    key={i} 
-                    href={link.url} 
-                    target="_blank" 
-                    rel="noreferrer"
-                    className="group flex items-center gap-4 p-4 pr-6 rounded-2xl bg-[var(--color-card)] border border-[var(--color-border)] hover:bg-[var(--color-bg)] hover:-translate-y-1 hover:shadow-md transition-all duration-300"
-                  >
-                    <div className="h-10 w-10 rounded-full flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-light))' }}>
-                      {getContactIcon(link.label)}
-                    </div>
-                    <div className="text-left" dir="ltr">
-                      <div className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-bold">{link.label}</div>
-                      <div className="text-sm font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)] transition-colors">{link.url.replace(/^https?:\/\//, '').replace(/^mailto:/, '')}</div>
-                    </div>
-                  </a>
-                ))}
-              </div>
-
-              {socials.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-4">
-                  {socials.map((social: any, i: number) => (
-                    <a
-                      key={i}
-                      href={social.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="h-12 w-12 rounded-full bg-[var(--color-card)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text)] hover:bg-[var(--color-primary)] hover:text-white hover:-translate-y-1 transition-all duration-300"
-                      title={social.platform}
-                    >
-                      {getSocialIcon(social.platform)}
-                    </a>
-                  ))}
+          <footer
+            id="footer"
+            key={section.id}
+            className="pt-[80px] pb-[40px] border-t border-[var(--color-border)] transition-colors"
+            style={{
+              backgroundColor: appearance.footerBg || 'var(--color-bg)',
+              color: appearance.footerText || 'var(--color-text)',
+            }}
+          >
+            <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center">
+              {footerHeadline && (
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3 break-words text-inherit">
+                  {footerHeadline}
+                </h2>
+              )}
+              {footerSubheading && (
+                <p className="text-base sm:text-lg max-w-xl mx-auto mb-8 opacity-75 break-words text-inherit">
+                  {footerSubheading}
+                </p>
+              )}
+              {footerSocialLinks.length > 0 && (
+                <div className="flex flex-wrap justify-center items-center gap-3 mb-10">
+                  {footerSocialLinks.map((link: any, idx: number) => {
+                    const platform = link.platform || link.label || 'globe'
+                    const rawUrl = link.url || ''
+                    const href = rawUrl.startsWith('http') || rawUrl.startsWith('mailto:') || rawUrl.startsWith('tel:')
+                      ? rawUrl
+                      : rawUrl.includes('@')
+                        ? `mailto:${rawUrl}`
+                        : `https://${rawUrl}`
+                    return (
+                      <a
+                        key={idx}
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="h-11 w-11 rounded-full border border-[var(--color-border)] bg-[var(--color-card)] flex items-center justify-center transition-all duration-200 hover:-translate-y-1 hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] shadow-sm"
+                        title={link.label || link.platform || 'Link'}
+                        style={{ color: 'inherit' }}
+                      >
+                        {getSocialIcon(platform) || getContactIcon(platform)}
+                      </a>
+                    )
+                  })}
                 </div>
               )}
+
+              {/* Thin divider line */}
+              <div className="w-full max-w-2xl mx-auto border-t border-[var(--color-border)] my-6 opacity-40" />
+
+              {/* Hardcoded credit line */}
+              <div className="text-center text-sm opacity-60">
+                © {new Date().getFullYear()} · Developed with{' '}
+                <a
+                  href="https://portholiohub.pages.dev/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:opacity-100 transition-opacity underline"
+                >
+                  PortfolioHub
+                </a>
+              </div>
             </div>
-          </section>
+          </footer>
         )
       default:
         return null
@@ -869,7 +912,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                       {lang === 'ar' ? 'شاهد أعمالي' : 'View My Work'}
                     </a>
                     <a 
-                      href="#contact" 
+                      href="#footer" 
                       className="px-8 py-4 rounded-[25px] border-2 border-white text-white font-bold hover:bg-white/10 hover:-translate-y-[3px] transition-all"
                     >
                       {lang === 'ar' ? 'تواصل معي' : 'Contact Me'}
@@ -885,20 +928,6 @@ export function ClassicTemplate({ profile }: { profile: any }) {
               return renderSection(s, i)
             })}
           </main>
-          
-          <footer
-            className="py-16"
-            style={{
-              backgroundColor: appearance.footerBg || '#0f172a',
-              color: appearance.footerText || '#94a3b8',
-            }}
-          >
-            <div className="max-w-[1200px] mx-auto px-6 sm:px-12">
-              <div className="text-center text-[15px] text-white/70">
-                © 2026 · Developed with <a href="https://portholiohub.pages.dev/" target="_blank" rel="noreferrer" className="hover:opacity-100 transition-opacity underline">PortfolioHub</a>
-              </div>
-            </div>
-          </footer>
         </div>
       </div>
     </>

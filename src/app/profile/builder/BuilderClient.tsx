@@ -12,6 +12,23 @@ import {
   ArrowUp
 } from 'lucide-react'
 import Link from 'next/link'
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
@@ -320,9 +337,135 @@ function ItemCard({ children, title, subtitle, onRemove, onEdit }: { children: R
   )
 }
 
+function SortableSectionItem({
+  sec,
+  isSelected,
+  isVisible,
+  onSelect,
+  onToggleVisibility,
+}: {
+  sec: any
+  isSelected: boolean
+  isVisible: boolean
+  onSelect: () => void
+  onToggleVisibility: (e: React.MouseEvent) => void
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: sec.id })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      onClick={onSelect}
+      className={`group flex items-center justify-between p-2.5 rounded-lg border transition-all cursor-pointer ${
+        isSelected
+          ? 'bg-white dark:bg-[#262f45] border-[var(--color-primary)] shadow-sm text-[var(--color-primary)] font-semibold'
+          : 'border-transparent bg-white/60 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 hover:border-[var(--color-border)] text-[var(--color-text-primary)]'
+      } ${isDragging ? 'z-50 shadow-md' : ''}`}
+    >
+      <div className="flex items-center gap-2 truncate">
+        <div
+          {...attributes}
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+          className="cursor-grab active:cursor-grabbing p-1 -ml-1 rounded hover:bg-black/5 dark:hover:bg-white/10 touch-none flex items-center justify-center shrink-0"
+          title="Drag to reorder"
+        >
+          <GripVertical className="h-3.5 w-3.5 text-[var(--color-text-muted)] opacity-60 group-hover:opacity-100 shrink-0" />
+        </div>
+        <span className="text-xs capitalize truncate">{sec.sectionType}</span>
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0">
+        {/* Eye visibility toggle */}
+        <button
+          onClick={onToggleVisibility}
+          className={`p-1 rounded hover:bg-[var(--color-surface-hover)] transition-colors cursor-pointer ${
+            isVisible ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-text-muted)] opacity-50'
+          }`}
+          title={isVisible ? 'Hide Section' : 'Show Section'}
+        >
+          {isVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+        </button>
+
+        {/* Chevron */}
+        <ChevronRight
+          className={`h-3.5 w-3.5 text-[var(--color-text-muted)] transition-transform ${
+            isSelected ? 'rotate-90 text-[var(--color-primary)]' : ''
+          }`}
+        />
+      </div>
+    </div>
+  )
+}
+
 export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const { toast } = useToast()
-  const [profile, setProfile] = useState(initialProfile)
+  const [profile, setProfile] = useState(() => {
+    if (!initialProfile?.pages?.[0]?.sections) return initialProfile
+    const sections = [...(initialProfile.pages[0].sections || [])]
+    const hasFooter = sections.some((s: any) => s.sectionType === 'footer')
+    const hasContact = sections.some((s: any) => s.sectionType === 'contact')
+
+    if (hasContact || !hasFooter) {
+      let migrated = sections.map((s: any) => {
+        if (s.sectionType === 'contact') {
+          return {
+            ...s,
+            sectionType: 'footer',
+            content: {
+              headline: s.content?.headline || s.content?.heading || s.content?.title || { en: 'Work with me', ar: 'تواصل معي' },
+              subheading: s.content?.subheading || s.content?.description || { en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.' },
+              links: s.content?.links || initialProfile.contactLinks || [],
+            },
+          }
+        }
+        return s
+      })
+
+      if (!hasFooter && !hasContact) {
+        const maxOrder = migrated.reduce((max: number, s: any) => Math.max(max, s.sectionOrder || 0), 0)
+        migrated.push({
+          id: 'footer-default-section',
+          sectionType: 'footer',
+          sectionOrder: maxOrder + 1,
+          content: {
+            headline: { en: 'Work with me', ar: 'تواصل معي' },
+            subheading: { en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.' },
+            links: initialProfile.contactLinks || [],
+          },
+          settings: { isVisible: true },
+        })
+      }
+
+      if (hasContact && hasFooter) {
+        migrated = migrated.filter((s: any) => s.sectionType !== 'contact')
+      }
+
+      return {
+        ...initialProfile,
+        pages: [{
+          ...initialProfile.pages[0],
+          sections: migrated,
+        }, ...initialProfile.pages.slice(1)],
+      }
+    }
+
+    return initialProfile
+  })
   const [leftTab, setLeftTab] = useState<'sections' | 'pages'>('sections')
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null)
   const [selectedSectionType, setSelectedSectionType] = useState<string | null>(null)
@@ -395,9 +538,11 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
     setProfile(updater)
   }, [])
 
-  // Sections from profile
+  // Sections from profile (excluding obsolete contact section)
   const sections = useMemo(() => {
-    return [...(profile.pages?.[0]?.sections || [])].sort((a, b) => a.sectionOrder - b.sectionOrder)
+    return [...(profile.pages?.[0]?.sections || [])]
+      .filter((s: any) => s.sectionType !== 'contact')
+      .sort((a, b) => a.sectionOrder - b.sectionOrder)
   }, [profile.pages])
 
   const selectedSection = useMemo(() => {
@@ -428,12 +573,56 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
       const newPages = [...(p.pages || [])]
       const newSections = (newPages[0]?.sections || []).map((s: any) => {
         if (s.id === sectionId) {
-          const isVisible = s.settings?.isVisible !== false ? false : true
-          return { ...s, settings: { ...s.settings, isVisible } }
+          const currentVisible = s.visible !== undefined 
+            ? s.visible 
+            : s.settings?.isVisible !== false
+          const nextVisible = !currentVisible
+          return { 
+            ...s, 
+            visible: nextVisible,
+            settings: { ...(s.settings || {}), isVisible: nextVisible } 
+          }
         }
         return s
       })
       newPages[0].sections = newSections
+      return { ...p, pages: newPages }
+    })
+  }
+
+  // DND sensors and drag end handler for section reordering
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  )
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    const oldIndex = sections.findIndex((s: any) => s.id === active.id)
+    const newIndex = sections.findIndex((s: any) => s.id === over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+
+    const reordered = arrayMove(sections, oldIndex, newIndex)
+    reordered.forEach((s: any, i: number) => {
+      s.sectionOrder = i + 1
+    })
+
+    updateProfile((p: any) => {
+      const newPages = [...(p.pages || [])]
+      if (newPages[0]) {
+        newPages[0] = {
+          ...newPages[0],
+          sections: reordered,
+        }
+      }
       return { ...p, pages: newPages }
     })
   }
@@ -1851,32 +2040,22 @@ case 'skills':
           </div>
         )
 
-      case 'contact':
+      case 'footer':
+        const footerLinks = profile.contactLinks || c.links || []
         return (
           <div className="space-y-6">
-            <FormCard title="Section Settings" subtitle="Icon">
-              <div>
-                <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
-                  Section Icon
-                </label>
-                <IconPicker
-                  value={c.icon}
-                  onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
-                />
-              </div>
-            </FormCard>
-
-            <FormCard title="Section Content" subtitle="Heading and Description">
+            <FormCard title="Footer Content" subtitle="Headline and subheading">
               <div className="space-y-4">
                 <div>
-                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Headline</label>
                   {showEn && (
                     <div className="mb-3">
                       <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
                       <Input
-                        value={c.heading?.en || 'Contact Me'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                        value={c.headline?.en ?? (typeof c.headline === 'string' ? c.headline : 'Work with me')}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'headline', 'en', e.target.value)}
                         className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                        placeholder="e.g. Work with me"
                       />
                     </div>
                   )}
@@ -1884,35 +2063,36 @@ case 'skills':
                     <div dir="rtl">
                       <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
                       <Input
-                        value={c.heading?.ar || 'تواصل معي'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
+                        value={c.headline?.ar ?? ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'headline', 'ar', e.target.value)}
                         className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                        placeholder="مثال: تواصل معي"
                       />
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Description</label>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Subheading (Optional)</label>
                   {showEn && (
                     <div className="mb-3">
                       <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <textarea
-                        value={c.description?.en || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                        placeholder="Interested in working together? Reach out and let's discuss your next project."
+                      <Input
+                        value={c.subheading?.en ?? (typeof c.subheading === 'string' ? c.subheading : '')}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'subheading', 'en', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                        placeholder="e.g. Let's build something great together."
                       />
                     </div>
                   )}
                   {showAr && (
                     <div dir="rtl">
                       <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <textarea
-                        value={c.description?.ar || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                        placeholder="مهتم بالعمل معاً؟ تواصل معي..."
+                      <Input
+                        value={c.subheading?.ar ?? ''}
+                        onChange={(e) => updateSectionContent(selectedSection.id, 'subheading', 'ar', e.target.value)}
+                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
+                        placeholder="مثال: دعنا نبني شيئاً رائعاً معاً"
                       />
                     </div>
                   )}
@@ -1920,43 +2100,138 @@ case 'skills':
               </div>
             </FormCard>
 
-            <FormCard title="Contact Channels" subtitle="Manage your social and contact links">
+            <FormCard title="Social / Contact Links" subtitle="Add, edit, or remove your links">
               <div className="space-y-3">
-                {(profile.contactLinks || []).map((link: any, idx: number) => (
+                {footerLinks.map((link: any, idx: number) => (
                   <div key={idx} className="flex items-center gap-2 p-3 rounded-lg border border-[var(--color-border)] bg-gray-50/50 dark:bg-gray-800/30">
                     <select
-                      value={link.label}
-                      onChange={(e) => handleSocialChange(idx, 'label', e.target.value)}
+                      value={link.label || link.platform || 'LinkedIn'}
+                      onChange={(e) => {
+                        const newLinks = [...footerLinks]
+                        newLinks[idx] = { ...newLinks[idx], label: e.target.value, platform: e.target.value }
+                        updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
+                        updateSectionContentRaw(selectedSection.id, 'links', newLinks)
+                      }}
                       className="w-32 rounded-lg border border-[var(--color-border)] bg-transparent px-3 h-[44px] min-h-[44px] text-[15px] font-medium focus:outline-none"
                     >
                       <option value="LinkedIn">LinkedIn</option>
+                      <option value="GitHub">GitHub</option>
                       <option value="Twitter">Twitter / X</option>
                       <option value="Instagram">Instagram</option>
+                      <option value="Facebook">Facebook</option>
                       <option value="Email">Email</option>
                       <option value="WhatsApp">WhatsApp</option>
+                      <option value="YouTube">YouTube</option>
+                      <option value="TikTok">TikTok</option>
                       <option value="Website">Website</option>
                     </select>
                     <Input
-                      value={link.url}
-                      onChange={(e) => handleSocialChange(idx, 'url', e.target.value)}
+                      value={link.url || ''}
+                      onChange={(e) => {
+                        const newLinks = [...footerLinks]
+                        newLinks[idx] = { ...newLinks[idx], url: e.target.value }
+                        updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
+                        updateSectionContentRaw(selectedSection.id, 'links', newLinks)
+                      }}
                       placeholder="https://... or email"
                       className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
                     />
                     <button
-                      onClick={() => handleRemoveSocial(idx)}
+                      onClick={() => {
+                        const newLinks = footerLinks.filter((_: any, i: number) => i !== idx)
+                        updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
+                        updateSectionContentRaw(selectedSection.id, 'links', newLinks)
+                      }}
                       className="p-2 text-[var(--color-danger)] hover:opacity-80 cursor-pointer"
-                      title="Remove"
+                      title="Remove link"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))}
-                {(!profile.contactLinks || profile.contactLinks.length === 0) && (
+                {footerLinks.length === 0 && (
                   <p className="text-xs text-[var(--color-text-muted)] text-center py-4 border border-dashed rounded-lg border-[var(--color-border)]">
-                    No contact links added yet.
+                    No links added yet.
                   </p>
                 )}
-                <AddActionCard onClick={handleAddSocial} label="Add Contact Channel" />
+                <AddActionCard
+                  onClick={() => {
+                    const newLinks = [...footerLinks, { label: 'LinkedIn', url: '' }]
+                    updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
+                    updateSectionContentRaw(selectedSection.id, 'links', newLinks)
+                  }}
+                  label="Add Social / Contact Link"
+                />
+              </div>
+            </FormCard>
+
+            <FormCard title="Footer Colors" subtitle="Customize the footer appearance">
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Background Color</label>
+                  <div className="flex gap-2 items-center">
+                    <div
+                      className="h-11 w-11 shrink-0 rounded-lg border border-[var(--color-border)] shadow-sm relative overflow-hidden"
+                      style={{ backgroundColor: profile.appearance?.footerBg || '#0f172a' }}
+                    >
+                      <input
+                        type="color"
+                        value={profile.appearance?.footerBg || '#0f172a'}
+                        onChange={(e) => {
+                          updateProfile((p: any) => ({
+                            ...p,
+                            appearance: { ...p.appearance, footerBg: e.target.value }
+                          }))
+                        }}
+                        className="absolute inset-[-10px] w-[60px] h-[60px] cursor-pointer opacity-0"
+                      />
+                    </div>
+                    <Input
+                      value={profile.appearance?.footerBg || ''}
+                      onChange={(e) => {
+                        updateProfile((p: any) => ({
+                          ...p,
+                          appearance: { ...p.appearance, footerBg: e.target.value }
+                        }))
+                      }}
+                      placeholder="#0f172a"
+                      className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] uppercase font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Text Color</label>
+                  <div className="flex gap-2 items-center">
+                    <div
+                      className="h-11 w-11 shrink-0 rounded-lg border border-[var(--color-border)] shadow-sm relative overflow-hidden"
+                      style={{ backgroundColor: profile.appearance?.footerText || '#94a3b8' }}
+                    >
+                      <input
+                        type="color"
+                        value={profile.appearance?.footerText || '#94a3b8'}
+                        onChange={(e) => {
+                          updateProfile((p: any) => ({
+                            ...p,
+                            appearance: { ...p.appearance, footerText: e.target.value }
+                          }))
+                        }}
+                        className="absolute inset-[-10px] w-[60px] h-[60px] cursor-pointer opacity-0"
+                      />
+                    </div>
+                    <Input
+                      value={profile.appearance?.footerText || ''}
+                      onChange={(e) => {
+                        updateProfile((p: any) => ({
+                          ...p,
+                          appearance: { ...p.appearance, footerText: e.target.value }
+                        }))
+                      }}
+                      placeholder="#94a3b8"
+                      className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] uppercase font-mono"
+                    />
+                  </div>
+                </div>
               </div>
             </FormCard>
           </div>
@@ -2266,64 +2541,35 @@ case 'skills':
               <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
                 Portfolio Sections
               </p>
-              {sections.map((sec: any, idx: number) => {
-                const isSelected = selectedSectionId === sec.id
-                const isVisible = sec.settings?.isVisible !== false
-                return (
-                  <div
-                    key={sec.id}
-                    onClick={() => handleSelectSection(sec)}
-                    className={`group flex items-center justify-between p-2.5 rounded-lg border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-white dark:bg-[#262f45] border-[var(--color-primary)] shadow-sm text-[var(--color-primary)] font-semibold'
-                        : 'border-transparent bg-white/60 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 hover:border-[var(--color-border)] text-[var(--color-text-primary)]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <GripVertical className="h-3.5 w-3.5 text-[var(--color-text-muted)] opacity-60 group-hover:opacity-100 shrink-0" />
-                      <span className="text-xs capitalize truncate">{sec.sectionType}</span>
-                    </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      {/* Move up / down */}
-                      <div className="hidden group-hover:flex items-center text-[10px] text-[var(--color-text-muted)] mr-1">
-                        <button
-                          onClick={(e) => moveSection(idx, -1, e)}
-                          disabled={idx === 0}
-                          className="disabled:opacity-20 hover:text-[var(--color-text-primary)] p-0.5"
-                        >
-                          ▲
-                        </button>
-                        <button
-                          onClick={(e) => moveSection(idx, 1, e)}
-                          disabled={idx === sections.length - 1}
-                          className="disabled:opacity-20 hover:text-[var(--color-text-primary)] p-0.5"
-                        >
-                          ▼
-                        </button>
-                      </div>
-
-                      {/* Eye visibility toggle */}
-                      <button
-                        onClick={(e) => toggleSectionVisibility(sec.id, e)}
-                        className={`p-1 rounded hover:bg-[var(--color-surface-hover)] transition-colors ${
-                          isVisible ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-text-muted)] opacity-50'
-                        }`}
-                        title={isVisible ? 'Hide Section' : 'Show Section'}
-                      >
-                        {isVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                      </button>
-
-                      {/* Chevron */}
-                      <ChevronRight
-                        className={`h-3.5 w-3.5 text-[var(--color-text-muted)] transition-transform ${
-                          isSelected ? 'rotate-90 text-[var(--color-primary)]' : ''
-                        }`}
-                      />
-                    </div>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={sections.map((s: any) => s.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-1">
+                    {sections.map((sec: any) => {
+                      const isSelected = selectedSectionId === sec.id
+                      const isVisible = sec.visible !== undefined 
+                        ? sec.visible 
+                        : sec.settings?.isVisible !== false
+                      return (
+                        <SortableSectionItem
+                          key={sec.id}
+                          sec={sec}
+                          isSelected={isSelected}
+                          isVisible={isVisible}
+                          onSelect={() => handleSelectSection(sec)}
+                          onToggleVisibility={(e) => toggleSectionVisibility(sec.id, e)}
+                        />
+                      )
+                    })}
                   </div>
-                )
-              })}
+                </SortableContext>
+              </DndContext>
             </>
           ) : (
             <div className="space-y-3 pt-1">
