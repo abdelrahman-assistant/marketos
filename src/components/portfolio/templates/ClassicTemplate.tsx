@@ -2,11 +2,27 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle } from 'lucide-react'
+import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle, Trophy, Star, Users, Heart, Zap, Target, Award, Clock, TrendingUp, Layers, Rocket } from 'lucide-react'
 
 // Helper to lighten/darken a hex color
 function adjustColor(color: string, amount: number) {
   return '#' + color.replace(/^#/, '').replace(/../g, color => ('0'+Math.min(255, Math.max(0, parseInt(color, 16) + amount)).toString(16)).substr(-2));
+}
+
+const ICON_MAP: Record<string, React.ComponentType<any>> = {
+  trophy: Trophy, star: Star, users: Users, briefcase: Briefcase,
+  heart: Heart, zap: Zap, target: Target, award: Award,
+  clock: Clock, trendingup: TrendingUp, globe: Globe, code: Code,
+  layers: Layers, checkcircle: CheckCircle, rocket: Rocket,
+  mail: Mail, phone: Phone, externalink: ExternalLink, arrowright: ArrowRight,
+  layout: Layout, palette: Palette, database: Database, pen: PenTool,
+  user: UserIcon, message: MessageCircle,
+}
+
+function getIcon(name?: string, className?: string) {
+  if (!name) return null
+  const Icon = ICON_MAP[name.toLowerCase()]
+  return Icon ? <Icon className={className} /> : null
 }
 
 export function ClassicTemplate({ profile }: { profile: any }) {
@@ -125,39 +141,39 @@ export function ClassicTemplate({ profile }: { profile: any }) {
     return <Globe className="h-5 w-5" />
   }
 
-  const defaultStats = [
-    { label: lang === 'ar' ? 'مشاريع مكتملة' : 'Projects Completed', value: '50+' },
-    { label: lang === 'ar' ? 'سنوات الخبرة' : 'Years Experience', value: '5+' },
-    { label: lang === 'ar' ? 'عملاء سعداء' : 'Happy Clients', value: '30+' },
-    { label: lang === 'ar' ? 'جوائز' : 'Awards', value: '3' },
-  ]
-
   const renderSection = (section: any, index: number) => {
     const c = section.content || {}
     const sectionBg = index % 2 === 1 ? 'var(--color-bg)' : 'var(--color-card)'
+    const sectionIcon = c.icon
 
     switch (section.sectionType) {
       case 'about':
-        const aboutStats = c.stats && c.stats.length > 0 ? c.stats : defaultStats
+        const aboutStats = c.stats || []
+        const biography = c.biography?.[lang] || c.text?.[lang] || (lang === 'ar' ? 'لا يوجد نص' : 'No about text provided.')
         return (
           <section id="about" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
               <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
-                <UserIcon className="text-[var(--color-primary)]" />
+                {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <UserIcon className="text-[var(--color-primary)]" />}
                 {c.title?.[lang] || (lang === 'ar' ? 'نبذة عني' : 'About Me')}
               </h2>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
                 <div className="text-[var(--color-text)] opacity-80 leading-relaxed whitespace-pre-wrap text-lg">
-                  {c.text?.[lang] || (lang === 'ar' ? 'لا يوجد نص' : 'No about text provided.')}
+                  {biography}
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {aboutStats.map((stat: any, i: number) => (
-                    <div key={i} className="bg-[var(--color-bg)] rounded-[10px] p-6 text-center border border-[var(--color-border)] hover:-translate-y-1 transition-transform duration-300 shadow-sm">
-                      <div className="text-3xl font-bold text-[var(--color-primary)] mb-2">{stat.value}</div>
-                      <div className="text-sm text-[var(--color-text)] opacity-70 font-medium">{stat.label}</div>
-                    </div>
-                  ))}
-                </div>
+                {aboutStats.length > 0 && (
+                  <div className="grid grid-cols-2 gap-4">
+                    {aboutStats.map((stat: any, i: number) => (
+                      <div key={i} className="bg-[var(--color-bg)] rounded-[10px] p-6 text-center border border-[var(--color-border)] hover:-translate-y-1 transition-transform duration-300 shadow-sm">
+                        <div className="flex justify-center mb-3">
+                          {getIcon(stat.icon, 'w-7 h-7 text-[var(--color-primary)]') || <Trophy className="w-7 h-7 text-[var(--color-primary)]" />}
+                        </div>
+                        <div className="text-3xl font-bold text-[var(--color-primary)] mb-2">{stat.value}</div>
+                        <div className="text-sm text-[var(--color-text)] opacity-70 font-medium">{stat.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -186,8 +202,8 @@ export function ClassicTemplate({ profile }: { profile: any }) {
           <section id="skills" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
               <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
-                <Layout className="text-[var(--color-primary)]" />
-                {c.title?.[lang] || (lang === 'ar' ? 'المهارات' : 'Skills & Expertise')}
+                {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Layout className="text-[var(--color-primary)]" />}
+                {c.heading?.[lang] || c.title?.[lang] || (lang === 'ar' ? 'المهارات' : 'Skills & Expertise')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {categories.map((cat, i) => (
@@ -223,21 +239,48 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         return (
           <section id="services" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
-              <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
-                <Database className="text-[var(--color-primary)]" />
-                {c.title?.[lang] || (lang === 'ar' ? 'الخدمات' : 'Services')}
-              </h2>
+              <div className="text-center mb-16">
+                <p className="text-sm font-semibold tracking-[0.2em] uppercase mb-4" style={{ color: 'var(--color-primary)' }}>
+                  — SERVICES —
+                </p>
+                <h2 className="text-4xl font-bold mb-4 text-[var(--color-text)]">
+                  {c.heading?.[lang] || c.title?.[lang] || (lang === 'ar' ? 'الخدمات' : 'Services')}
+                </h2>
+                {(c.description?.[lang]) && (
+                  <p className="text-[var(--color-text)] opacity-70 text-lg max-w-2xl mx-auto">
+                    {c.description[lang]}
+                  </p>
+                )}
+              </div>
               {serviceItems.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
                   {serviceItems.map((service: any, i: number) => (
-                    <div key={i} className="rounded-[15px] border border-[var(--color-border)] p-[30px] bg-[var(--color-card)] shadow-sm hover:-translate-y-1 transition-transform duration-300">
+                    <div key={i} className="rounded-xl border border-[var(--color-border)] p-7 bg-[var(--color-card)] shadow-sm hover:-translate-y-1 transition-transform duration-300">
+                      <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-5" style={{ backgroundColor: 'var(--color-primary)' }}>
+                        {getIcon(service.icon, 'w-5 h-5 text-white') || <Code className="w-5 h-5 text-white" />}
+                      </div>
                       <h3 className="text-xl font-bold mb-3 text-[var(--color-text)]">{service.title}</h3>
-                      <p className="text-[var(--color-text)] opacity-70 text-sm leading-relaxed">{service.description}</p>
+                      <p className="text-[var(--color-text)] opacity-70 text-sm leading-relaxed mb-5">{service.description}</p>
+                      {service.features && service.features.length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold tracking-[0.15em] uppercase mb-3" style={{ color: 'var(--color-primary)' }}>
+                            Features
+                          </p>
+                          <ul className="space-y-2">
+                            {service.features.map((feature: string, fi: number) => (
+                              <li key={fi} className="flex items-start gap-2 text-sm text-[var(--color-text)] opacity-80">
+                                <CheckCircle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--color-primary)' }} />
+                                <span>{feature}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-[var(--color-text)] opacity-70">{lang === 'ar' ? 'سيتم إضافة الخدمات قريباً' : 'Services coming soon.'}</p>
+                <p className="text-[var(--color-text)] opacity-70 text-center">{lang === 'ar' ? 'سيتم إضافة الخدمات قريباً' : 'Services coming soon.'}</p>
               )}
             </div>
           </section>
@@ -248,7 +291,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
           <section id="projects" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
               <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
-                <Palette className="text-[var(--color-primary)]" />
+                {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Palette className="text-[var(--color-primary)]" />}
                 {c.title?.[lang] || (lang === 'ar' ? 'المشاريع' : 'Featured Projects')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
