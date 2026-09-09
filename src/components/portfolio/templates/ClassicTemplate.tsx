@@ -119,6 +119,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
     '--color-primary-light': primaryLight,
     '--color-bg': currentBg,
     '--color-text': currentText,
+    '--color-text-muted': `color-mix(in srgb, ${currentText} 70%, ${currentBg})`,
     '--color-card': currentCard,
     '--color-border': currentBorder,
     fontFamily: `"${fontFam}", system-ui, sans-serif`,
@@ -176,12 +177,12 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         return (
           <section id="about" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
-              <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
+              <h2 className="text-3xl break-words font-bold tracking-tight mb-12 text-[var(--color-text)] flex items-center gap-3">
                 {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <UserIcon className="text-[var(--color-primary)]" />}
                 {c.title?.[lang] || (lang === 'ar' ? 'نبذة عني' : 'About Me')}
               </h2>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                <div className="text-[var(--color-text)] opacity-80 leading-relaxed whitespace-pre-wrap text-lg">
+                <div className="text-[var(--color-text-muted)] leading-[1.75] whitespace-pre-wrap text-lg break-words">
                   {biography}
                 </div>
                 {aboutStats.length > 0 && (
@@ -192,7 +193,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                           {getIcon(stat.icon, 'w-7 h-7 text-[var(--color-primary)]') || <Trophy className="w-7 h-7 text-[var(--color-primary)]" />}
                         </div>
                         <div className="text-3xl font-bold text-[var(--color-primary)] mb-2">{stat.value}</div>
-                        <div className="text-sm text-[var(--color-text)] opacity-70 font-medium">{stat.label}</div>
+                        <div className="text-sm text-[var(--color-text-muted)] font-medium">{stat.label}</div>
                       </div>
                     ))}
                   </div>
@@ -224,22 +225,22 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         return (
           <section id="skills" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
-              <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
+              <h2 className="text-3xl break-words font-bold tracking-tight mb-12 text-[var(--color-text)] flex items-center gap-3">
                 {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Layout className="text-[var(--color-primary)]" />}
                 {c.heading?.[lang] || c.title?.[lang] || (lang === 'ar' ? 'المهارات' : 'Skills & Expertise')}
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {categories.map((cat, i) => (
                   <div key={i} className="rounded-[15px] border border-[var(--color-border)] p-[30px] bg-[var(--color-card)] shadow-sm">
-                    <h3 className="text-xl font-bold mb-6 text-[var(--color-text)] flex items-center gap-2">
+                    <h3 className="text-xl break-words font-bold tracking-tight mb-6 text-[var(--color-text)] flex items-center gap-2">
                       {cat.icon} {cat.title}
                     </h3>
                     <div className="space-y-6">
                       {cat.items.map((skill: { name: string; percentage: number }, j: number) => (
                         <div key={j}>
-                          <div className="flex justify-between text-sm font-medium text-[var(--color-text)] mb-2">
-                            <span>{skill.name}</span>
-                            <span className="opacity-70">{skill.percentage}%</span>
+                          <div className="flex justify-between text-sm font-medium text-[var(--color-text)] mb-2 gap-4">
+                            <span className="truncate">{skill.name}</span>
+                            <span className="text-[var(--color-text-muted)] shrink-0">{skill.percentage}%</span>
                           </div>
                           <div className="h-2 w-full bg-[var(--color-border)] rounded-full overflow-hidden">
                             <div 
@@ -295,45 +296,45 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                     {getIcon(item.icon, 'w-5 h-5 text-white') || <Briefcase className="w-5 h-5 text-white" />}
                   </div>
                 )}
-                <div className="min-w-0">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-lg font-bold text-[var(--color-text)]">{item.jobTitle || (lang === 'ar' ? 'المسمى الوظيفي' : 'Job Title')}</h3>
+                    <h3 className="text-lg break-words font-bold text-[var(--color-text)]">{item.jobTitle || (lang === 'ar' ? 'المسمى الوظيفي' : 'Job Title')}</h3>
                     {item.employmentType && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: 'var(--color-primary)', color: '#fff' }}>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full truncate max-w-full" style={{ backgroundColor: 'var(--color-primary)', color: '#fff' }}>
                         {item.employmentType}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
+                  <p className="text-sm font-medium break-words" style={{ color: 'var(--color-primary)' }}>
                     {item.companyName || (lang === 'ar' ? 'اسم الشركة' : 'Company Name')}
                   </p>
                 </div>
               </div>
               {(dateLabel || item.location || item.workMode) && (
-                <div className="flex items-center gap-3 text-xs text-[var(--color-text)] opacity-60 mb-3 flex-wrap">
+                <div className="flex items-center gap-3 text-[13px] text-[var(--color-text-muted)] font-medium mb-3 flex-wrap">
                   {dateLabel && (
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      {dateLabel}{duration && ` · ${duration}`}
+                    <span className="flex items-start gap-1 max-w-full">
+                      <Clock className="w-3.5 h-3.5 shrink-0 mt-[2px]" />
+                      <span className="break-words min-w-0 flex-1">{dateLabel}{duration && ` · ${duration}`}</span>
                     </span>
                   )}
                   {item.location && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5" />
-                      {item.location}
+                    <span className="flex items-start gap-1 max-w-full">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 mt-[2px]" />
+                      <span className="break-words min-w-0 flex-1">{item.location}</span>
                     </span>
                   )}
                   {item.workMode && (
-                    <span>{item.workMode}</span>
+                    <span className="break-words max-w-full">{item.workMode}</span>
                   )}
                 </div>
               )}
               {bullets.length > 0 && (
-                <ul className="space-y-1.5 text-sm text-[var(--color-text)] opacity-70">
+                <ul className="space-y-2 text-[15px] leading-relaxed break-words text-[var(--color-text-muted)]">
                   {bullets.map((b: string, i: number) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--color-primary)' }} />
-                      <span>{b.trim()}</span>
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="mt-2 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--color-primary)' }} />
+                      <div className="flex-1 min-w-0 break-words">{b.trim()}</div>
                     </li>
                   ))}
                 </ul>
@@ -344,12 +345,12 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         return (
           <section id="experience" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
-              <h2 className="text-3xl font-bold mb-4 text-[var(--color-text)] flex items-center gap-3">
+              <h2 className="text-3xl break-words font-bold tracking-tight mb-4 text-[var(--color-text)] flex items-center gap-3">
                 {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Briefcase className="text-[var(--color-primary)]" />}
                 {c.heading?.[lang] || (lang === 'ar' ? 'الخبرات العملية' : 'Work Experience')}
               </h2>
               {c.description?.[lang] && (
-                <p className="text-[var(--color-text)] opacity-70 mb-12 max-w-2xl text-lg">{c.description[lang]}</p>
+                <p className="text-[var(--color-text-muted)] leading-relaxed break-words mb-12 max-w-2xl text-lg">{c.description[lang]}</p>
               )}
               {expItems.length > 0 ? (
                 expDisplayMode === 'timeline' ? (
@@ -379,45 +380,45 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                                     {getIcon(item.icon, 'w-5 h-5 text-white') || <Briefcase className="w-5 h-5 text-white" />}
                                   </div>
                                 )}
-                                <div className="min-w-0">
+                                <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <h3 className="text-lg font-bold text-[var(--color-text)]">{item.jobTitle || (lang === 'ar' ? 'المسمى الوظيفي' : 'Job Title')}</h3>
+                                    <h3 className="text-lg break-words font-bold text-[var(--color-text)]">{item.jobTitle || (lang === 'ar' ? 'المسمى الوظيفي' : 'Job Title')}</h3>
                                     {item.employmentType && (
-                                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: 'var(--color-primary)', color: '#fff' }}>
+                                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full truncate max-w-full" style={{ backgroundColor: 'var(--color-primary)', color: '#fff' }}>
                                         {item.employmentType}
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
+                                  <p className="text-sm font-medium break-words" style={{ color: 'var(--color-primary)' }}>
                                     {item.companyName || (lang === 'ar' ? 'اسم الشركة' : 'Company Name')}
                                   </p>
                                 </div>
                               </div>
                               {(dateLabel || item.location || item.workMode) && (
-                                <div className="flex items-center gap-3 text-xs text-[var(--color-text)] opacity-60 mb-3 flex-wrap">
+                                <div className="flex items-center gap-3 text-[13px] text-[var(--color-text-muted)] font-medium mb-3 flex-wrap">
                                   {dateLabel && (
-                                    <span className="flex items-center gap-1">
-                                      <Clock className="w-3.5 h-3.5" />
-                                      {dateLabel}{duration && ` · ${duration}`}
+                                    <span className="flex items-start gap-1 max-w-full">
+                                      <Clock className="w-3.5 h-3.5 shrink-0 mt-[2px]" />
+                                      <span className="break-words min-w-0 flex-1">{dateLabel}{duration && ` · ${duration}`}</span>
                                     </span>
                                   )}
                                   {item.location && (
-                                    <span className="flex items-center gap-1">
-                                      <MapPin className="w-3.5 h-3.5" />
-                                      {item.location}
+                                    <span className="flex items-start gap-1 max-w-full">
+                                      <MapPin className="w-3.5 h-3.5 shrink-0 mt-[2px]" />
+                                      <span className="break-words min-w-0 flex-1">{item.location}</span>
                                     </span>
                                   )}
                                   {item.workMode && (
-                                    <span>{item.workMode}</span>
+                                    <span className="break-words max-w-full">{item.workMode}</span>
                                   )}
                                 </div>
                               )}
                               {bullets.length > 0 && (
-                                <ul className="space-y-1.5 text-sm text-[var(--color-text)] opacity-70">
+                                <ul className="space-y-2 text-[15px] leading-relaxed break-words text-[var(--color-text-muted)]">
                                   {bullets.map((b: string, i: number) => (
-                                    <li key={i} className="flex items-start gap-2">
-                                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--color-primary)' }} />
-                                      <span>{b.trim()}</span>
+                                    <li key={i} className="flex items-start gap-2.5">
+                                      <span className="mt-2 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--color-primary)' }} />
+                                      <div className="flex-1 min-w-0 break-words">{b.trim()}</div>
                                     </li>
                                   ))}
                                 </ul>
@@ -438,7 +439,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                   </div>
                 )
               ) : (
-                <p className="text-[var(--color-text)] opacity-70 text-center py-12">
+                <p className="text-[var(--color-text-muted)] text-center py-12 font-medium">
                   {lang === 'ar' ? 'لم تتم إضافة أي خبرات بعد' : 'No experience added yet.'}
                 </p>
               )}
@@ -451,12 +452,12 @@ export function ClassicTemplate({ profile }: { profile: any }) {
           <section id="services" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
               <div className="mb-16">
-                <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
+                <h2 className="text-3xl break-words font-bold tracking-tight mb-4 text-[var(--color-text)] flex items-center gap-3">
                   {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Briefcase className="text-[var(--color-primary)]" />}
                   {c.heading?.[lang] || c.title?.[lang] || (lang === 'ar' ? 'الخدمات' : 'Services')}
                 </h2>
                 {(c.description?.[lang]) && (
-                  <p className="text-[var(--color-text)] opacity-70 text-lg max-w-2xl">
+                  <p className="text-[var(--color-text-muted)] leading-relaxed break-words text-lg max-w-2xl">
                     {c.description[lang]}
                   </p>
                 )}
@@ -468,18 +469,18 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                       <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-5" style={{ backgroundColor: 'var(--color-primary)' }}>
                         {getIcon(service.icon, 'w-5 h-5 text-white') || <Code className="w-5 h-5 text-white" />}
                       </div>
-                      <h3 className="text-xl font-bold mb-3 text-[var(--color-text)]">{service.title}</h3>
-                      <p className="text-[var(--color-text)] opacity-70 text-sm leading-relaxed mb-5">{service.description}</p>
+                      <h3 className="text-xl break-words font-bold mb-3 text-[var(--color-text)] tracking-tight">{service.title}</h3>
+                      <p className="text-[var(--color-text-muted)] text-[15px] leading-relaxed break-words mb-5">{service.description}</p>
                       {service.features && service.features.length > 0 && (
                         <div>
-                          <p className="text-xs font-semibold tracking-[0.15em] uppercase mb-3" style={{ color: 'var(--color-primary)' }}>
+                          <p className="text-xs font-bold tracking-[0.15em] uppercase mb-3" style={{ color: 'var(--color-primary)' }}>
                             Features
                           </p>
                           <ul className="space-y-2">
                             {service.features.map((feature: string, fi: number) => (
-                              <li key={fi} className="flex items-start gap-2 text-sm text-[var(--color-text)] opacity-80">
+                              <li key={fi} className="flex items-start gap-2.5 text-sm text-[var(--color-text-muted)] font-medium">
                                 <CheckCircle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--color-primary)' }} />
-                                <span>{feature}</span>
+                                <div className="flex-1 min-w-0 break-words">{feature}</div>
                               </li>
                             ))}
                           </ul>
@@ -489,7 +490,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                   ))}
                 </div>
               ) : (
-                <p className="text-[var(--color-text)] opacity-70 text-center">{lang === 'ar' ? 'سيتم إضافة الخدمات قريباً' : 'Services coming soon.'}</p>
+                <p className="text-[var(--color-text-muted)] text-center font-medium">{lang === 'ar' ? 'سيتم إضافة الخدمات قريباً' : 'Services coming soon.'}</p>
               )}
             </div>
           </section>
@@ -500,7 +501,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         return (
           <section id="projects" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
-              <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
+              <h2 className="text-3xl break-words font-bold tracking-tight mb-12 text-[var(--color-text)] flex items-center gap-3">
                 {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Palette className="text-[var(--color-primary)]" />}
                 {c.title?.[lang] || (lang === 'ar' ? 'المشاريع' : 'Featured Projects')}
               </h2>
@@ -517,13 +518,13 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                           <Code className="h-12 w-12 text-[var(--color-border)]" />
                         </div>
                       )}
-                      <div className="p-6 flex flex-col flex-1">
-                        <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{proj.title}</h3>
-                        {proj.description && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4">{proj.description}</p>}
+                      <div className="p-6 flex flex-col flex-1 min-w-0">
+                        <h3 className="text-xl break-words font-bold tracking-tight text-[var(--color-text)] mb-3">{proj.title}</h3>
+                        {proj.description && <p className="text-[var(--color-text-muted)] text-[15px] leading-relaxed break-words mb-4">{proj.description}</p>}
                         {proj.tags && proj.tags.length > 0 && (
                           <div className="flex flex-wrap gap-2 mb-6">
                             {proj.tags.map((tag: string, i: number) => (
-                              <span key={i} className="text-xs font-medium text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full">
+                              <span key={i} className="text-xs font-medium truncate max-w-full text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full">
                                 {tag}
                               </span>
                             ))}
@@ -596,7 +597,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                     </div>
                   ))}
                   {projects.length === 0 && (
-                    <p className="text-[var(--color-text)] opacity-70 text-center">{lang === 'ar' ? 'لا توجد مشاريع مضافة' : 'No projects added yet.'}</p>
+                    <p className="text-[var(--color-text-muted)] text-center font-medium">{lang === 'ar' ? 'لا توجد مشاريع مضافة' : 'No projects added yet.'}</p>
                   )}
                 </div>
               ) : (
@@ -612,13 +613,13 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                           <Code className="h-12 w-12 text-[var(--color-border)]" />
                         </div>
                       )}
-                        <div className="p-6 flex flex-col flex-1">
-                          <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{proj.title}</h3>
-                          {proj.description && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{proj.description}</p>}
+                        <div className="p-6 flex flex-col flex-1 min-w-0">
+                          <h3 className="text-xl break-words font-bold tracking-tight text-[var(--color-text)] mb-3">{proj.title}</h3>
+                          {proj.description && <p className="text-[var(--color-text-muted)] text-[15px] leading-relaxed break-words mb-4 line-clamp-3">{proj.description}</p>}
                           {proj.tags && proj.tags.length > 0 && (
                             <div className="flex flex-wrap gap-2 mb-6">
                               {proj.tags.map((tag: string, i: number) => (
-                                <span key={i} className="text-xs font-medium text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full hover:-translate-y-0.5 transition-transform">
+                                <span key={i} className="text-xs font-medium truncate max-w-full text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full hover:-translate-y-0.5 transition-transform">
                                   {tag}
                                 </span>
                               ))}
@@ -691,7 +692,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                     </div>
                   ))}
                   {projects.length === 0 && (
-                    <p className="text-[var(--color-text)] opacity-70 col-span-full">{lang === 'ar' ? 'لا توجد مشاريع مضافة' : 'No projects added yet.'}</p>
+                    <p className="text-[var(--color-text-muted)] col-span-full font-medium">{lang === 'ar' ? 'لا توجد مشاريع مضافة' : 'No projects added yet.'}</p>
                   )}
                 </div>
               )}
@@ -703,10 +704,10 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         return (
           <section id="contact" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0 text-center">
-              <h2 className="text-4xl font-bold mb-6 text-[var(--color-text)]">
+              <h2 className="text-4xl break-words font-bold tracking-tight mb-6 text-[var(--color-text)]">
                 {c.heading?.[lang] || (lang === 'ar' ? 'تواصل معي' : 'Contact Me')}
               </h2>
-              <p className="text-[var(--color-text)] opacity-70 mb-12 max-w-2xl mx-auto text-lg">
+              <p className="text-[var(--color-text-muted)] leading-relaxed break-words mb-12 max-w-2xl mx-auto text-lg">
                 {c.description?.[lang] || (lang === 'ar' ? 'مهتم بالعمل معاً؟ تواصل معي لنتحدث عن مشروعك القادم ونبني شيئاً رائعاً.' : 'Interested in working together? Reach out and let\'s discuss your next project.')}
               </p>
               
@@ -723,7 +724,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                       {getContactIcon(link.label)}
                     </div>
                     <div className="text-left" dir="ltr">
-                      <div className="text-xs text-[var(--color-text)] opacity-50 uppercase tracking-wider font-semibold">{link.label}</div>
+                      <div className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-bold">{link.label}</div>
                       <div className="text-sm font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)] transition-colors">{link.url.replace(/^https?:\/\//, '').replace(/^mailto:/, '')}</div>
                     </div>
                   </a>
@@ -783,7 +784,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                     const label = s.content?.title?.[lang] || s.sectionType
                     return (
                       <li key={s.id}>
-                        <a href={`#${s.sectionType}`} className="capitalize text-[var(--color-text)] opacity-80 hover:opacity-100 hover:text-[var(--color-primary)] transition-colors relative group">
+                        <a href={`#${s.sectionType}`} className="capitalize text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors relative group font-medium">
                           {label}
                           <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-[var(--color-primary)] transition-all duration-300 group-hover:w-full"></span>
                         </a>
@@ -857,7 +858,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                   <h1 className="text-[3rem] font-bold text-white mb-4" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>
                     {displayName}
                   </h1>
-                  <p className="text-[1.4rem] text-white opacity-90 max-w-2xl leading-relaxed mb-10 font-medium">
+                  <p className="text-[1.4rem] text-white/90 max-w-2xl leading-[1.6] break-words mb-10 font-medium">
                     {title || visibleSections.find((s:any) => s.sectionType === 'hero')?.content?.subtitle?.[lang]}
                   </p>
                   <div className="flex flex-wrap justify-center gap-4">
@@ -893,7 +894,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
             }}
           >
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12">
-              <div className="text-center text-sm opacity-60">
+              <div className="text-center text-[15px] text-white/70">
                 © 2026 · Developed with <a href="https://portholiohub.pages.dev/" target="_blank" rel="noreferrer" className="hover:opacity-100 transition-opacity underline">PortfolioHub</a>
               </div>
             </div>

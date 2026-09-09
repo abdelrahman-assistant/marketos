@@ -70,6 +70,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
     '--color-primary-light': primaryLight,
     '--color-bg': currentBg,
     '--color-text': currentText,
+    '--color-text-muted': `color-mix(in srgb, ${currentText} 70%, ${currentBg})`,
     '--color-card': currentCard,
     '--color-border': currentBorder,
     fontFamily: `"${fontFam}", system-ui, sans-serif`,
@@ -115,7 +116,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
         <div className="max-w-[1200px] mx-auto px-6 sm:px-12 pt-6">
           <Link
             href={`/u/${profile.username}`}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text)] opacity-70 hover:opacity-100 hover:text-[var(--color-primary)] transition-colors"
+            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text-muted)] hover:text-[var(--color-primary)] transition-colors"
           >
             <ArrowUp className="h-4 w-4 rotate-[-90deg]" />
             {projectPage.backButtonLabel || 'Back to Portfolio'}
@@ -125,9 +126,9 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
 
       {/* Page Title */}
       <div className="max-w-[1200px] mx-auto px-6 sm:px-12 py-8">
-        <h1 className="text-3xl font-bold text-[var(--color-text)]">{projectPage.title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-[var(--color-text)] break-words">{projectPage.title}</h1>
         {projectPage.description && (
-          <p className="mt-3 text-[var(--color-text)] opacity-70 text-lg">{projectPage.description}</p>
+          <p className="mt-3 text-[var(--color-text-muted)] text-lg break-words">{projectPage.description}</p>
         )}
       </div>
 
@@ -144,9 +145,9 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
                     <Code className="h-12 w-12 text-[var(--color-border)]" />
                   )}
                 </div>
-                <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
-                  {item.textContent && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4">{item.textContent}</p>}
+                <div className="p-6 flex flex-col flex-1 min-w-0">
+                  <h3 className="text-xl break-words font-bold tracking-tight text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
+                  {item.textContent && <p className="text-[var(--color-text-muted)] text-[15px] leading-relaxed break-words mb-4">{item.textContent}</p>}
                   {item.externalUrl && (
                     <a href={item.externalUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity mt-auto">
                       <ExternalLink className="h-4 w-4" /> View
@@ -156,7 +157,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
               </div>
             ))}
             {projects.length === 0 && (
-              <p className="text-[var(--color-text)] opacity-70 text-center py-8">No projects on this page yet.</p>
+              <p className="text-[var(--color-text-muted)] text-center font-medium py-8">No projects on this page yet.</p>
             )}
           </div>
         ) : (
@@ -170,9 +171,9 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
                     <Code className="h-12 w-12 text-[var(--color-border)]" />
                   )}
                 </div>
-                <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
-                  {item.textContent && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{item.textContent}</p>}
+                <div className="p-6 flex flex-col flex-1 min-w-0">
+                  <h3 className="text-xl break-words font-bold tracking-tight text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
+                  {item.textContent && <p className="text-[var(--color-text-muted)] text-[15px] leading-relaxed break-words mb-4 line-clamp-3">{item.textContent}</p>}
                   {item.externalUrl && (
                     <a href={item.externalUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity mt-auto">
                       <ExternalLink className="h-4 w-4" /> View
@@ -182,7 +183,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
               </div>
             ))}
             {projects.length === 0 && (
-              <p className="text-[var(--color-text)] opacity-70 text-center py-8 col-span-full">No projects on this page yet.</p>
+              <p className="text-[var(--color-text-muted)] text-center font-medium py-8 col-span-full">No projects on this page yet.</p>
             )}
           </div>
         )}
@@ -195,7 +196,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
       >
         <div className="max-w-[1200px] mx-auto px-6 sm:px-12">
           <div className="flex items-center justify-between">
-            <p className="text-sm opacity-60">© {new Date().getFullYear()} · Developed with PortfolioHub</p>
+            <p className="text-[15px] text-white/70">© {new Date().getFullYear()} · Developed with PortfolioHub</p>
           </div>
         </div>
       </footer>

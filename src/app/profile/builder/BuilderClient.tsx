@@ -148,9 +148,9 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
 
         {/* Page Title */}
         <div className="max-w-[1200px] mx-auto px-6 sm:px-12 py-8">
-          <h1 className="text-3xl font-bold text-[var(--color-text)]">{projectPage.title}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--color-text)] break-words">{projectPage.title}</h1>
           {projectPage.description && (
-            <p className="mt-3 text-[var(--color-text)] opacity-70 text-lg">{projectPage.description}</p>
+            <p className="mt-3 text-[var(--color-text-muted)] text-lg break-words">{projectPage.description}</p>
           )}
         </div>
 
@@ -167,9 +167,9 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
                       <Code className="h-12 w-12 text-[var(--color-border)]" />
                     )}
                   </div>
-                  <div className="p-6 flex flex-col flex-1">
-                    <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
-                    {item.textContent && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4">{item.textContent}</p>}
+                  <div className="p-6 flex flex-col flex-1 min-w-0">
+                    <h3 className="text-xl font-bold tracking-tight break-words text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
+                    {item.textContent && <p className="text-[var(--color-text-muted)] text-[15px] leading-relaxed break-words mb-4">{item.textContent}</p>}
                     {(() => {
                       const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
                       const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
@@ -207,9 +207,9 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
                       <Code className="h-12 w-12 text-[var(--color-border)]" />
                     )}
                   </div>
-                  <div className="p-6 flex flex-col flex-1">
-                    <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
-                    {item.textContent && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{item.textContent}</p>}
+                  <div className="p-6 flex flex-col flex-1 min-w-0">
+                    <h3 className="text-xl font-bold tracking-tight break-words text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
+                    {item.textContent && <p className="text-[var(--color-text-muted)] text-[15px] leading-relaxed break-words mb-4 line-clamp-3">{item.textContent}</p>}
                     {(() => {
                       const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
                       const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
