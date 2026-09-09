@@ -58,7 +58,8 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
   const currentBg = theme === 'dark' ? bgDark : bgLight
   const currentText = theme === 'dark' ? '#f3f4f6' : '#1f2937'
   const currentCard = theme === 'dark' ? adjustColor(bgDark, 15) : adjustColor(bgLight, -5)
-  const currentBorder = theme === 'dark' ? '#374151' : '#e5e7eb'
+  const currentBorder = appearance.borderColor || (theme === 'dark' ? '#374151' : '#e5e7eb')
+  const currentOutline = appearance.outlineColor || primary
   const fontFam = appearance.font || 'Inter'
   const displayName = profile.displayName || profile.username
   const initial = displayName.substring(0, 2).toUpperCase()
@@ -73,6 +74,9 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
     '--color-text-muted': `color-mix(in srgb, ${currentText} 70%, ${currentBg})`,
     '--color-card': currentCard,
     '--color-border': currentBorder,
+    '--border-color': currentBorder,
+    '--color-outline': currentOutline,
+    '--outline-color': currentOutline,
     fontFamily: `"${fontFam}", system-ui, sans-serif`,
   } as React.CSSProperties
 

@@ -718,9 +718,9 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
     updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
   }
 
-  const langMode = profile.appearance?.defaultLanguage || 'en'
-  const showEn = langMode === 'en' || langMode === 'both'
-  const showAr = langMode === 'ar' || langMode === 'both'
+  const langMode = 'en'
+  const showEn = true
+  const showAr = false
 
   // Project page handlers
   const projectPages = useMemo(() => {
@@ -1157,93 +1157,42 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
               <div className="space-y-4">
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Display Name</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={loc.displayName?.en || profile.displayName || ''}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          updateProfile((p: any) => ({
-                            ...p,
-                            displayName: val,
-                            localized: {
-                              ...(p.localized || {}),
-                              displayName: { ...(p.localized?.displayName || {}), en: val }
-                            }
-                          }))
-                        }}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                        placeholder="e.g. John Doe"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={loc.displayName?.ar || ''}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          updateProfile((p: any) => ({
-                            ...p,
-                            localized: {
-                              ...(p.localized || {}),
-                              displayName: { ...(p.localized?.displayName || {}), ar: val }
-                            }
-                          }))
-                        }}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                        placeholder="الاسم"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={loc.displayName?.en || profile.displayName || ''}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      updateProfile((p: any) => ({
+                        ...p,
+                        displayName: val,
+                        localized: {
+                          ...(p.localized || {}),
+                          displayName: { ...(p.localized?.displayName || {}), en: val }
+                        }
+                      }))
+                    }}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                    placeholder="e.g. John Doe"
+                  />
                 </div>
 
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Job Title</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={loc.professionalTitle?.en || c.subtitle?.en || ''}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          updateProfile((p: any) => ({
-                            ...p,
-                            localized: {
-                              ...(p.localized || {}),
-                              professionalTitle: { ...(p.localized?.professionalTitle || {}), en: val }
-                            }
-                          }))
-                          updateSectionContent(selectedSection.id, 'subtitle', 'en', val)
-                        }}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                        placeholder="e.g. Full Stack Developer"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={loc.professionalTitle?.ar || c.subtitle?.ar || ''}
-                        onChange={(e) => {
-                          const val = e.target.value
-                          updateProfile((p: any) => ({
-                            ...p,
-                            localized: {
-                              ...(p.localized || {}),
-                              professionalTitle: { ...(p.localized?.professionalTitle || {}), ar: val }
-                            }
-                          }))
-                          updateSectionContent(selectedSection.id, 'subtitle', 'ar', val)
-                        }}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                        placeholder="المسمى المهني"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={loc.professionalTitle?.en || c.subtitle?.en || ''}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      updateProfile((p: any) => ({
+                        ...p,
+                        localized: {
+                          ...(p.localized || {}),
+                          professionalTitle: { ...(p.localized?.professionalTitle || {}), en: val }
+                        }
+                      }))
+                      updateSectionContent(selectedSection.id, 'subtitle', 'en', val)
+                    }}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                    placeholder="e.g. Full Stack Developer"
+                  />
                 </div>
               </div>
             </FormCard>
@@ -1266,52 +1215,21 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={c.title?.en || 'About Me'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={c.title?.ar || 'نبذة عني'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={c.title?.en || 'About Me'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                  />
                 </div>
 
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Detailed Biography</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <textarea
-                        value={c.biography?.en !== undefined ? c.biography.en : (c.text?.en || '')}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'en', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                        placeholder="Write your comprehensive biography..."
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <textarea
-                        value={c.biography?.ar !== undefined ? c.biography.ar : (c.text?.ar || '')}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'ar', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                        placeholder="اكتب سيرتك المهنية، إنجازاتك وتجاربك بتفصيل..."
-                      />
-                    </div>
-                  )}
+                  <textarea
+                    value={c.biography?.en !== undefined ? c.biography.en : (c.text?.en || '')}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'biography', 'en', e.target.value)}
+                    className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                    placeholder="Write your comprehensive biography..."
+                  />
                 </div>
               </div>
             </FormCard>
@@ -1402,26 +1320,11 @@ case 'skills':
                 </div>
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={c.heading?.en || 'Skills & Expertise'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={c.heading?.ar || 'المهارات'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={c.heading?.en || 'Skills & Expertise'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                  />
                 </div>
               </div>
             </FormCard>
@@ -1580,50 +1483,20 @@ case 'skills':
               <div className="space-y-4">
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Heading</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={c.heading?.en || 'Work Experience'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={c.heading?.ar || 'الخبرات العملية'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={c.heading?.en || 'Work Experience'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                  />
                 </div>
 
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Description (Optional)</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <textarea
-                        value={c.description?.en || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <textarea
-                        value={c.description?.ar || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
-                      />
-                    </div>
-                  )}
+                  <textarea
+                    value={c.description?.en || ''}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
+                    className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
+                  />
                 </div>
               </div>
             </FormCard>
@@ -1840,54 +1713,23 @@ case 'skills':
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
                     Section Heading
                   </label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={c.title?.en || 'Services'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={c.title?.ar || 'الخدمات'}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={c.title?.en || 'Services'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                  />
                 </div>
 
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">
                     Section Description
                   </label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <textarea
-                        value={c.description?.en || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                        placeholder="Brief description of your services..."
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <textarea
-                        value={c.description?.ar || ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
-                        className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                        placeholder="وصف مختصر لخدماتك..."
-                      />
-                    </div>
-                  )}
+                  <textarea
+                    value={c.description?.en || ''}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
+                    className="w-full min-h-[100px] resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    placeholder="Brief description of your services..."
+                  />
                 </div>
               </div>
             </FormCard>
@@ -2063,26 +1905,11 @@ case 'skills':
             <FormCard title="Section Content" subtitle="Heading">
               <div>
                 <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Section Heading</label>
-                {showEn && (
-                  <div className="mb-3">
-                    <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                    <Input
-                      value={c.title?.en || 'Featured Projects'}
-                      onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
-                      className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                    />
-                  </div>
-                )}
-                {showAr && (
-                  <div dir="rtl">
-                    <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                    <Input
-                      value={c.title?.ar || 'المشاريع'}
-                      onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
-                      className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                    />
-                  </div>
-                )}
+                <Input
+                  value={c.title?.en || 'Featured Projects'}
+                  onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
+                  className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                />
               </div>
             </FormCard>
 
@@ -2100,54 +1927,22 @@ case 'skills':
               <div className="space-y-4">
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Headline</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={c.headline?.en ?? (typeof c.headline === 'string' ? c.headline : 'Work with me')}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'headline', 'en', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                        placeholder="e.g. Work with me"
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={c.headline?.ar ?? ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'headline', 'ar', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                        placeholder="مثال: تواصل معي"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={c.headline?.en ?? (typeof c.headline === 'string' ? c.headline : 'Work with me')}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'headline', 'en', e.target.value)}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                    placeholder="e.g. Work with me"
+                  />
                 </div>
 
                 <div>
                   <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Subheading (Optional)</label>
-                  {showEn && (
-                    <div className="mb-3">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">EN</span>
-                      <Input
-                        value={c.subheading?.en ?? (typeof c.subheading === 'string' ? c.subheading : '')}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'subheading', 'en', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
-                        placeholder="e.g. Let's build something great together."
-                      />
-                    </div>
-                  )}
-                  {showAr && (
-                    <div dir="rtl">
-                      <span className="inline-block text-[9px] font-bold tracking-wider text-[var(--color-text-primary)] bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded mb-2">AR</span>
-                      <Input
-                        value={c.subheading?.ar ?? ''}
-                        onChange={(e) => updateSectionContent(selectedSection.id, 'subheading', 'ar', e.target.value)}
-                        className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] text-right"
-                        placeholder="مثال: دعنا نبني شيئاً رائعاً معاً"
-                      />
-                    </div>
-                  )}
+                  <Input
+                    value={c.subheading?.en ?? (typeof c.subheading === 'string' ? c.subheading : '')}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'subheading', 'en', e.target.value)}
+                    className="w-full min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px]"
+                    placeholder="e.g. Let's build something great together."
+                  />
                 </div>
               </div>
             </FormCard>
@@ -2214,76 +2009,6 @@ case 'skills':
                   }}
                   label="Add Social / Contact Link"
                 />
-              </div>
-            </FormCard>
-
-            <FormCard title="Footer Colors" subtitle="Customize the footer appearance">
-              <div className="space-y-4">
-                <div>
-                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Background Color</label>
-                  <div className="flex gap-2 items-center">
-                    <div
-                      className="h-11 w-11 shrink-0 rounded-lg border border-[var(--color-border)] shadow-sm relative overflow-hidden"
-                      style={{ backgroundColor: profile.appearance?.footerBg || '#0f172a' }}
-                    >
-                      <input
-                        type="color"
-                        value={profile.appearance?.footerBg || '#0f172a'}
-                        onChange={(e) => {
-                          updateProfile((p: any) => ({
-                            ...p,
-                            appearance: { ...p.appearance, footerBg: e.target.value }
-                          }))
-                        }}
-                        className="absolute inset-[-10px] w-[60px] h-[60px] cursor-pointer opacity-0"
-                      />
-                    </div>
-                    <Input
-                      value={profile.appearance?.footerBg || ''}
-                      onChange={(e) => {
-                        updateProfile((p: any) => ({
-                          ...p,
-                          appearance: { ...p.appearance, footerBg: e.target.value }
-                        }))
-                      }}
-                      placeholder="#0f172a"
-                      className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] uppercase font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[13px] font-semibold text-[var(--color-text-primary)] mb-2 block">Text Color</label>
-                  <div className="flex gap-2 items-center">
-                    <div
-                      className="h-11 w-11 shrink-0 rounded-lg border border-[var(--color-border)] shadow-sm relative overflow-hidden"
-                      style={{ backgroundColor: profile.appearance?.footerText || '#94a3b8' }}
-                    >
-                      <input
-                        type="color"
-                        value={profile.appearance?.footerText || '#94a3b8'}
-                        onChange={(e) => {
-                          updateProfile((p: any) => ({
-                            ...p,
-                            appearance: { ...p.appearance, footerText: e.target.value }
-                          }))
-                        }}
-                        className="absolute inset-[-10px] w-[60px] h-[60px] cursor-pointer opacity-0"
-                      />
-                    </div>
-                    <Input
-                      value={profile.appearance?.footerText || ''}
-                      onChange={(e) => {
-                        updateProfile((p: any) => ({
-                          ...p,
-                          appearance: { ...p.appearance, footerText: e.target.value }
-                        }))
-                      }}
-                      placeholder="#94a3b8"
-                      className="flex-1 min-h-[44px] h-[44px] text-[15px] px-[12px] py-[10px] uppercase font-mono"
-                    />
-                  </div>
-                </div>
               </div>
             </FormCard>
           </div>

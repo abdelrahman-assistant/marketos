@@ -57,6 +57,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
 
   const actionButtons = appearance.actionButtons || {}
   const showScrollToTop = actionButtons.showScrollToTop !== false
+  const showWhatsapp = actionButtons.showWhatsapp !== false && !!actionButtons.whatsappNumber
   const whatsappNumber = actionButtons.whatsappNumber || ''
 
   // Intersection Observer for animations
@@ -112,12 +113,15 @@ export function ClassicTemplate({ profile }: { profile: any }) {
   const bgDark = appearance.bgColorDark || '#111827'
   
   const currentBg = theme === 'dark' ? bgDark : bgLight
-  const currentText = theme === 'dark' ? '#f3f4f6' : '#1f2937'
+  const currentText = theme === 'dark' 
+    ? (appearance.textColorDark || '#f3f4f6') 
+    : (appearance.textColorLight || '#1f2937')
   const currentCard = theme === 'dark' ? adjustColor(bgDark, 15) : adjustColor(bgLight, -5)
-  const currentBorder = theme === 'dark' ? '#374151' : '#e5e7eb'
+  const currentBorder = appearance.borderColor || (theme === 'dark' ? '#374151' : '#e5e7eb')
+  const currentOutline = appearance.outlineColor || primary
   
   const fontFam = appearance.font || 'Inter'
-  const fontLink = `https://fonts.googleapis.com/css2?family=${fontFam.replace(' ', '+')}:wght@400;500;600;700&display=swap`
+  const fontLink = `https://fonts.googleapis.com/css2?family=${fontFam.replace(/ /g, '+')}:wght@400;500;600;700&display=swap`
 
   // Dynamically inject Google Font
   useEffect(() => {
@@ -141,6 +145,9 @@ export function ClassicTemplate({ profile }: { profile: any }) {
     '--color-text-muted': `color-mix(in srgb, ${currentText} 70%, ${currentBg})`,
     '--color-card': currentCard,
     '--color-border': currentBorder,
+    '--border-color': currentBorder,
+    '--color-outline': currentOutline,
+    '--outline-color': currentOutline,
     fontFamily: `"${fontFam}", system-ui, sans-serif`,
   } as React.CSSProperties
 
@@ -732,25 +739,26 @@ export function ClassicTemplate({ profile }: { profile: any }) {
           <footer
             id="contact"
             key={section.id}
-            className="pt-[80px] pb-[40px] border-t border-[var(--color-border)] transition-colors"
-            style={{
-              backgroundColor: appearance.footerBg || 'var(--color-bg)',
-              color: appearance.footerText || 'var(--color-text)',
-            }}
+            className="pt-[80px] pb-[48px] border-t border-[var(--color-border)] transition-colors bg-[var(--color-bg)] text-[var(--color-text)]"
           >
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center">
+              {/* 1. Large headline text */}
               {footerHeadline && (
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3 break-words text-inherit">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight mb-2 break-words text-[var(--color-text)]">
                   {footerHeadline}
                 </h2>
               )}
+
+              {/* 2. Subheading text below it (smaller, muted) */}
               {footerSubheading && (
-                <p className="text-base sm:text-lg max-w-xl mx-auto mb-8 opacity-75 break-words text-inherit">
+                <p className="text-sm sm:text-base text-[var(--color-text-muted)] max-w-lg mx-auto mb-7 break-words">
                   {footerSubheading}
                 </p>
               )}
+
+              {/* 3. Row of social/contact icon buttons — circular, clean, consistent size (40–48px) */}
               {footerSocialLinks.length > 0 && (
-                <div className="flex flex-wrap justify-center items-center gap-3 mb-10">
+                <div className="flex flex-wrap justify-center items-center gap-3 mb-8">
                   {footerSocialLinks.map((link: any, idx: number) => {
                     const platform = link.platform || link.label || 'globe'
                     const rawUrl = link.url || ''
@@ -765,9 +773,8 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                         href={href}
                         target="_blank"
                         rel="noreferrer"
-                        className="h-11 w-11 rounded-full border border-[var(--color-border)] bg-[var(--color-card)] flex items-center justify-center transition-all duration-200 hover:-translate-y-1 hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] shadow-sm"
+                        className="h-11 w-11 rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)] flex items-center justify-center transition-all duration-200 hover:scale-110 hover:opacity-90 hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] shadow-sm"
                         title={link.label || link.platform || 'Link'}
-                        style={{ color: 'inherit' }}
                       >
                         {getSocialIcon(platform) || getContactIcon(platform)}
                       </a>
@@ -776,17 +783,17 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                 </div>
               )}
 
-              {/* Thin divider line */}
-              <div className="w-full max-w-2xl mx-auto border-t border-[var(--color-border)] my-6 opacity-40" />
+              {/* 4. Thin horizontal divider (use --border-color variable) */}
+              <div className="w-full max-w-xl mx-auto border-t border-[var(--border-color)] my-6 opacity-60" />
 
-              {/* Hardcoded credit line */}
-              <div className="text-center text-sm opacity-60">
+              {/* 5. Small muted text: "© {year} · Developed with PortfolioHub" */}
+              <div className="text-center text-xs text-[var(--color-text-muted)] opacity-80">
                 © {new Date().getFullYear()} · Developed with{' '}
                 <a
                   href="https://portholiohub.pages.dev/"
                   target="_blank"
                   rel="noreferrer"
-                  className="hover:opacity-100 transition-opacity underline"
+                  className="hover:text-[var(--color-primary)] transition-colors underline"
                 >
                   PortfolioHub
                 </a>
@@ -861,7 +868,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
 
           {/* Floating Action Buttons */}
           <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
-            {whatsappNumber && (
+            {showWhatsapp && (
               <a
                 href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`}
                 target="_blank"
