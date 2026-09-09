@@ -913,6 +913,8 @@ model ProjectPage {
   description String?
   coverImage  String?     @map("cover_image")
   projectUrl  String?     @map("project_url")
+  externalLink String?    @map("external_link")
+  linkLabel    String?    @map("link_label")
   tags        String[]    @default([])
   gallery     String[]    @default([])
   content     Json?

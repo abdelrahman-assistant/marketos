@@ -2,7 +2,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle, Trophy, Star, Users, Heart, Zap, Target, Award, Clock, TrendingUp, Layers, Rocket } from 'lucide-react'
+import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, ArrowUp, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle, Trophy, Star, Users, Heart, Zap, Target, Award, Clock, TrendingUp, Layers, Rocket } from 'lucide-react'
 
 // Helper to lighten/darken a hex color
 function adjustColor(color: string, amount: number) {
@@ -49,6 +49,14 @@ export function ClassicTemplate({ profile }: { profile: any }) {
     window.addEventListener('scroll', handleScroll)
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const actionButtons = appearance.actionButtons || {}
+  const showScrollToTop = actionButtons.showScrollToTop !== false
+  const whatsappNumber = actionButtons.whatsappNumber || ''
 
   // Intersection Observer for animations
   useEffect(() => {
@@ -285,6 +293,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         )
       case 'projects':
         const projects = profile.projectPages || []
+        const displayMode = c.displayMode || 'grid'
         return (
           <section id="projects" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
@@ -292,53 +301,121 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                 {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Palette className="text-[var(--color-primary)]" />}
                 {c.title?.[lang] || (lang === 'ar' ? 'المشاريع' : 'Featured Projects')}
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-                {projects.map((proj: any) => (
-                  <div key={proj.id} className="group rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col">
-                    {proj.coverImage ? (
-                      <div className="h-[200px] w-full overflow-hidden bg-[var(--color-bg)] shrink-0">
-                        <img src={proj.coverImage} alt={proj.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                      </div>
-                    ) : (
-                      <div className="h-[200px] w-full bg-[var(--color-bg)] flex items-center justify-center border-b border-[var(--color-border)]">
-                        <Code className="h-12 w-12 text-[var(--color-border)]" />
-                      </div>
-                    )}
-                    <div className="p-6 flex flex-col flex-1">
-                      <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{proj.title}</h3>
-                      {proj.description && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{proj.description}</p>}
-                      
-                      {proj.tags && proj.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mb-6">
-                          {proj.tags.map((tag: string, i: number) => (
-                            <span key={i} className="text-xs font-medium text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full hover:-translate-y-0.5 transition-transform">
-                              {tag}
-                            </span>
-                          ))}
+              {displayMode === 'list' ? (
+                <div className="flex flex-col gap-6">
+                  {projects.map((proj: any) => (
+                    <div key={proj.id} className="group flex flex-col sm:flex-row rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
+                      {proj.coverImage ? (
+                        <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 overflow-hidden bg-[var(--color-bg)]">
+                          <img src={proj.coverImage} alt={proj.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        </div>
+                      ) : (
+                        <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 bg-[var(--color-bg)] flex items-center justify-center border-b sm:border-b-0 sm:border-r border-[var(--color-border)]">
+                          <Code className="h-12 w-12 text-[var(--color-border)]" />
                         </div>
                       )}
-                      
-                      <div className="mt-auto flex items-center gap-3 pt-4 border-t border-[var(--color-border)]">
-                        {proj.items?.map((item: any, i: number) => (
-                          <a 
-                            key={i} 
-                            href={item.externalUrl || '#'} 
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                            {lang === 'ar' ? 'عرض المشروع' : 'View Project'}
-                          </a>
-                        ))}
+                      <div className="p-6 flex flex-col flex-1">
+                        <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{proj.title}</h3>
+                        {proj.description && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4">{proj.description}</p>}
+                        {proj.tags && proj.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mb-6">
+                            {proj.tags.map((tag: string, i: number) => (
+                              <span key={i} className="text-xs font-medium text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="mt-auto flex items-center gap-3 pt-4 border-t border-[var(--color-border)]">
+                          {proj.externalLink && (
+                            <a
+                              href={proj.externalLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                              {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                            </a>
+                          )}
+                          {proj.items?.map((item: any, i: number) => (
+                            <a
+                              key={i}
+                              href={item.externalUrl || '#'}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                              {lang === 'ar' ? 'عرض المشروع' : 'View Project'}
+                            </a>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-                {projects.length === 0 && (
-                  <p className="text-[var(--color-text)] opacity-70 col-span-full">{lang === 'ar' ? 'لا توجد مشاريع مضافة' : 'No projects added yet.'}</p>
-                )}
-              </div>
+                  ))}
+                  {projects.length === 0 && (
+                    <p className="text-[var(--color-text)] opacity-70 text-center">{lang === 'ar' ? 'لا توجد مشاريع مضافة' : 'No projects added yet.'}</p>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+                  {projects.map((proj: any) => (
+                    <div key={proj.id} className="group rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col">
+                      {proj.coverImage ? (
+                        <div className="h-[200px] w-full overflow-hidden bg-[var(--color-bg)] shrink-0">
+                          <img src={proj.coverImage} alt={proj.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        </div>
+                      ) : (
+                        <div className="h-[200px] w-full bg-[var(--color-bg)] flex items-center justify-center border-b border-[var(--color-border)]">
+                          <Code className="h-12 w-12 text-[var(--color-border)]" />
+                        </div>
+                      )}
+                      <div className="p-6 flex flex-col flex-1">
+                        <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{proj.title}</h3>
+                        {proj.description && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{proj.description}</p>}
+                        {proj.tags && proj.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mb-6">
+                            {proj.tags.map((tag: string, i: number) => (
+                              <span key={i} className="text-xs font-medium text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full hover:-translate-y-0.5 transition-transform">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="mt-auto flex items-center gap-3 pt-4 border-t border-[var(--color-border)]">
+                          {proj.externalLink && (
+                            <a
+                              href={proj.externalLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                              {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                            </a>
+                          )}
+                          {proj.items?.map((item: any, i: number) => (
+                            <a
+                              key={i}
+                              href={item.externalUrl || '#'}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                              {lang === 'ar' ? 'عرض المشروع' : 'View Project'}
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {projects.length === 0 && (
+                    <p className="text-[var(--color-text)] opacity-70 col-span-full">{lang === 'ar' ? 'لا توجد مشاريع مضافة' : 'No projects added yet.'}</p>
+                  )}
+                </div>
+              )}
             </div>
           </section>
         )
@@ -438,19 +515,39 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                 >
                   {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
+                {defaultLangMode === 'both' && (
+                  <button
+                    onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
+                    className="h-9 px-3 flex items-center justify-center rounded-full bg-[var(--color-card)] border border-[var(--color-border)] shadow-sm hover:scale-110 transition-transform text-[var(--color-text)] text-xs font-bold uppercase cursor-pointer"
+                    title="Switch language"
+                  >
+                    {lang === 'en' ? 'AR' : 'EN'}
+                  </button>
+                )}
               </div>
             </div>
           </nav>
 
-          {/* Floating controls for visitor (Lang toggle only) */}
-          <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2">
-            {defaultLangMode === 'both' && (
-              <button 
-                onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
-                className="h-11 w-11 flex items-center justify-center rounded-full bg-[var(--color-card)] border border-[var(--color-border)] shadow-lg hover:scale-110 transition-transform text-[var(--color-text)] text-xs font-bold uppercase"
-                title="Switch language"
+          {/* Floating Action Buttons */}
+          <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+            {whatsappNumber && (
+              <a
+                href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noreferrer"
+                className="h-11 w-11 flex items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg hover:scale-110 transition-transform"
+                title="Chat on WhatsApp"
               >
-                {lang === 'en' ? 'AR' : 'EN'}
+                <MessageCircle className="h-5 w-5" />
+              </a>
+            )}
+            {showScrollToTop && (
+              <button
+                onClick={scrollToTop}
+                className={`h-11 w-11 flex items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg hover:scale-110 transition-all ${isScrolled ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}
+                title="Back to top"
+              >
+                <ArrowUp className="h-5 w-5" />
               </button>
             )}
           </div>

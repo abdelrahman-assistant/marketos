@@ -8,7 +8,7 @@ import {
   GripVertical, Eye, EyeOff, ChevronRight, ChevronDown,
   Palette, Layout, FileText, Menu, X, Sliders, Plus, Trash2,
   Trophy, Star, Users, Briefcase, Heart, Zap, Target, Award,
-  Clock, TrendingUp, Code, Layers, Rocket, PenTool
+  Clock, TrendingUp, Code, Layers, Rocket, PenTool, Sun, Moon
 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
@@ -83,6 +83,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const [lastSaved, setLastSaved] = useState<Date | null>(new Date())
   const [leftDrawerOpen, setLeftDrawerOpen] = useState(false)
   const [rightSheetOpen, setRightSheetOpen] = useState(false)
+  const [builderDarkMode, setBuilderDarkMode] = useState(false)
 
   // Auto-save logic
   const handleSave = useCallback(async (data: any) => {
@@ -711,8 +712,39 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         )
 
       case 'projects':
+        const displayMode = c.displayMode || 'grid'
         return (
           <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Display Mode
+              </label>
+              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'grid')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    displayMode === 'grid'
+                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'list')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    displayMode === 'list'
+                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  List
+                </button>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Section Icon
@@ -1124,7 +1156,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-[var(--color-page)] select-none">
+    <div className={`flex h-screen w-full flex-col overflow-hidden bg-[var(--color-page)] select-none ${builderDarkMode ? 'dark' : ''}`}>
       {/* ─────────────────────────────────────────────────────────────
           1. TOP BAR (Height: 52px, border-b, bg white / dark card)
       ────────────────────────────────────────────────────────────── */}
@@ -1202,6 +1234,13 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
 
         {/* Right: Device Switcher & Action Buttons */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <button
+            onClick={() => setBuilderDarkMode(!builderDarkMode)}
+            className="p-1.5 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] transition-colors cursor-pointer"
+            title={builderDarkMode ? 'Light Mode' : 'Dark Mode'}
+          >
+            {builderDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
           <div className="flex items-center gap-0.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
             <button
               onClick={() => setPreviewMode('desktop')}

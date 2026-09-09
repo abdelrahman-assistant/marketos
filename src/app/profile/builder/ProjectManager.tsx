@@ -150,6 +150,30 @@ export function ProjectManager({ profile, updateProfile }: { profile: any, updat
             />
           </div>
 
+          <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
+            <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+              Project Link
+            </label>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">External URL</label>
+              <Input
+                value={editingProject.externalLink || ''}
+                onChange={e => updateEditingProject('externalLink', e.target.value)}
+                className="mt-1"
+                placeholder="https://example.com/project"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">Link Label</label>
+              <Input
+                value={editingProject.linkLabel || ''}
+                onChange={e => updateEditingProject('linkLabel', e.target.value)}
+                className="mt-1"
+                placeholder="View Project"
+              />
+            </div>
+          </div>
+
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs text-[var(--color-text-secondary)]">Linked Content</label>
