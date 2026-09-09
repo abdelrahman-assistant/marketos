@@ -412,16 +412,63 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
 
             <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
               <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Performance Counters
+                Stat Cards
               </label>
-              <p className="text-[11px] text-[var(--color-text-muted)] leading-relaxed">
-                Stat cards (Projects Completed, Years Experience, Happy Clients, Awards) are rendered automatically on the 2x2 grid.
+              <p className="text-[10px] text-[var(--color-text-muted)]">
+                Edit the 4 stat cards shown in the About section grid.
               </p>
+              <div className="space-y-2.5">
+                {(c.stats || [
+                  { value: '50+', label: 'Projects Completed' },
+                  { value: '5+', label: 'Years Experience' },
+                  { value: '30+', label: 'Happy Clients' },
+                  { value: '3', label: 'Awards' }
+                ]).map((stat: any, idx: number) => (
+                  <div key={idx} className="flex items-center gap-2 p-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
+                    <Input
+                      value={stat.value}
+                      onChange={(e) => {
+                        const newStats = [...(c.stats || [
+                          { value: '50+', label: 'Projects Completed' },
+                          { value: '5+', label: 'Years Experience' },
+                          { value: '30+', label: 'Happy Clients' },
+                          { value: '3', label: 'Awards' }
+                        ])]
+                        newStats[idx] = { ...newStats[idx], value: e.target.value }
+                        updateSectionContentRaw(selectedSection.id, 'stats', newStats)
+                      }}
+                      placeholder="Value"
+                      className="w-16 text-[11px] h-7"
+                    />
+                    <Input
+                      value={stat.label}
+                      onChange={(e) => {
+                        const newStats = [...(c.stats || [
+                          { value: '50+', label: 'Projects Completed' },
+                          { value: '5+', label: 'Years Experience' },
+                          { value: '30+', label: 'Happy Clients' },
+                          { value: '3', label: 'Awards' }
+                        ])]
+                        newStats[idx] = { ...newStats[idx], label: e.target.value }
+                        updateSectionContentRaw(selectedSection.id, 'stats', newStats)
+                      }}
+                      placeholder="Label"
+                      className="flex-1 text-[11px] h-7"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )
 
       case 'skills':
+        const skillGroups = c.groups || [
+          { name: 'Technical Skills', skills: [{ name: 'HTML', percentage: 98 }, { name: 'CSS', percentage: 74 }] }
+        ]
+        const updateSkillGroups = (newGroups: any[]) => {
+          updateSectionContentRaw(selectedSection.id, 'groups', newGroups)
+        }
         return (
           <div className="space-y-4">
             <div className="space-y-2">
@@ -446,36 +493,101 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
               )}
             </div>
 
-            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
               <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
-                Skills List
+                Skill Groups
               </label>
-              <p className="text-[10px] text-[var(--color-text-muted)]">
-                Enter skills separated by commas. Each skill renders with an animated progress bar.
-              </p>
-              <textarea
-                value={(c.skills || []).join(', ')}
-                onChange={(e) =>
-                  updateSectionContentRaw(
-                    selectedSection.id,
-                    'skills',
-                    e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean)
-                  )
-                }
-                rows={4}
-                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                placeholder="Content Strategy, SEO Copywriting, Social Media, Scriptwriting, Market Research"
-              />
-              <div className="flex flex-wrap gap-1.5 pt-2">
-                {(c.skills || []).map((skill: string, idx: number) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-primary)]"
+              {skillGroups.map((group: any, gIdx: number) => (
+                <div key={gIdx} className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-2.5 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Input
+                      value={group.name}
+                      onChange={(e) => {
+                        const newGroups = [...skillGroups]
+                        newGroups[gIdx] = { ...newGroups[gIdx], name: e.target.value }
+                        updateSkillGroups(newGroups)
+                      }}
+                      placeholder="Group name"
+                      className="flex-1 text-[11px] h-7 font-semibold"
+                    />
+                    <button
+                      onClick={() => {
+                        const newGroups = skillGroups.filter((_: any, i: number) => i !== gIdx)
+                        updateSkillGroups(newGroups)
+                      }}
+                      className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
+                      title="Delete group"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="space-y-1.5 pl-2">
+                    {(group.skills || []).map((skill: any, sIdx: number) => (
+                      <div key={sIdx} className="flex items-center gap-1.5">
+                        <Input
+                          value={skill.name}
+                          onChange={(e) => {
+                            const newGroups = [...skillGroups]
+                            const newSkills = [...newGroups[gIdx].skills]
+                            newSkills[sIdx] = { ...newSkills[sIdx], name: e.target.value }
+                            newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
+                            updateSkillGroups(newGroups)
+                          }}
+                          placeholder="Skill name"
+                          className="flex-1 text-[11px] h-7"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={skill.percentage}
+                          onChange={(e) => {
+                            const newGroups = [...skillGroups]
+                            const newSkills = [...newGroups[gIdx].skills]
+                            newSkills[sIdx] = { ...newSkills[sIdx], percentage: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) }
+                            newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
+                            updateSkillGroups(newGroups)
+                          }}
+                          className="w-14 text-[11px] h-7 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-center focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        />
+                        <span className="text-[10px] text-[var(--color-text-muted)]">%</span>
+                        <button
+                          onClick={() => {
+                            const newGroups = [...skillGroups]
+                            const newSkills = newGroups[gIdx].skills.filter((_: any, i: number) => i !== sIdx)
+                            newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
+                            updateSkillGroups(newGroups)
+                          }}
+                          className="text-[var(--color-danger)] hover:opacity-80 p-0.5 cursor-pointer"
+                          title="Remove skill"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => {
+                      const newGroups = [...skillGroups]
+                      const newSkills = [...(newGroups[gIdx].skills || []), { name: '', percentage: 75 }]
+                      newGroups[gIdx] = { ...newGroups[gIdx], skills: newSkills }
+                      updateSkillGroups(newGroups)
+                    }}
+                    className="w-full flex items-center justify-center gap-1 py-1.5 text-[11px] font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 rounded-md transition-colors cursor-pointer"
                   >
-                    {skill}
-                  </span>
-                ))}
-              </div>
+                    <Plus className="h-3 w-3" /> Add Skill
+                  </button>
+                </div>
+              ))}
+              <button
+                onClick={() => {
+                  const newGroups = [...skillGroups, { name: 'New Group', skills: [] }]
+                  updateSkillGroups(newGroups)
+                }}
+                className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-[var(--color-primary)] border border-dashed border-[var(--color-primary)]/40 rounded-lg hover:bg-[var(--color-primary)]/5 transition-colors cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Group
+              </button>
             </div>
           </div>
         )
@@ -489,6 +601,54 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
             <div className="space-y-2">
               <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Section Heading
+              </label>
+              {showEn && (
+                <Input
+                  value={c.heading?.en || 'Contact Me'}
+                  onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                  className="h-9 text-xs"
+                />
+              )}
+              {showAr && (
+                <div dir="rtl">
+                  <Input
+                    value={c.heading?.ar || 'تواصل معي'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
+                    className="h-9 text-xs text-right"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Description
+              </label>
+              {showEn && (
+                <textarea
+                  value={c.description?.en || ''}
+                  onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
+                  rows={3}
+                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  placeholder="Interested in working together? Reach out and let's discuss your next project."
+                />
+              )}
+              {showAr && (
+                <div dir="rtl">
+                  <textarea
+                    value={c.description?.ar || ''}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
+                    rows={3}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    placeholder="مهتم بالعمل معاً؟ تواصل معي لنتحدث عن مشروعك القادم."
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Section Title (Tab)
               </label>
               {showEn && (
                 <Input
@@ -554,10 +714,79 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 )}
               </div>
             </div>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  Social Media Icons
+                </label>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const newSocials = [...(c.socials || []), { platform: 'linkedin', url: '' }]
+                    updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
+                  }}
+                  className="h-7 px-2 text-[11px]"
+                >
+                  <Plus className="h-3 w-3 mr-1" /> Add
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {(c.socials || []).map((social: any, idx: number) => (
+                  <div key={idx} className="flex items-center gap-2 p-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
+                    <select
+                      value={social.platform}
+                      onChange={(e) => {
+                        const newSocials = [...(c.socials || [])]
+                        newSocials[idx] = { ...newSocials[idx], platform: e.target.value }
+                        updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
+                      }}
+                      className="w-28 rounded border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] font-medium focus:outline-none"
+                    >
+                      <option value="linkedin">LinkedIn</option>
+                      <option value="facebook">Facebook</option>
+                      <option value="instagram">Instagram</option>
+                      <option value="twitter">Twitter / X</option>
+                      <option value="github">GitHub</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="tiktok">TikTok</option>
+                      <option value="youtube">YouTube</option>
+                    </select>
+                    <Input
+                      value={social.url}
+                      onChange={(e) => {
+                        const newSocials = [...(c.socials || [])]
+                        newSocials[idx] = { ...newSocials[idx], url: e.target.value }
+                        updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
+                      }}
+                      placeholder="https://..."
+                      className="flex-1 text-[11px] h-7"
+                    />
+                    <button
+                      onClick={() => {
+                        const newSocials = (c.socials || []).filter((_: any, i: number) => i !== idx)
+                        updateSectionContentRaw(selectedSection.id, 'socials', newSocials)
+                      }}
+                      className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
+                      title="Remove"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+                {(!c.socials || c.socials.length === 0) && (
+                  <p className="text-xs text-[var(--color-text-muted)] text-center py-3 border border-dashed rounded-lg border-[var(--color-border)]">
+                    No social icons added yet.
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
         )
 
       case 'services':
+        const services = c.services || []
         return (
           <div className="space-y-4">
             <div className="space-y-2">
@@ -581,10 +810,66 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 </div>
               )}
             </div>
-            <div className="border-t border-[var(--color-border)] pt-4">
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Service offerings will be configurable here in the upcoming release.
-              </p>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  Services
+                </label>
+              </div>
+              <div className="space-y-2.5">
+                {services.map((service: any, idx: number) => (
+                  <div key={idx} className="p-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={service.title}
+                        onChange={(e) => {
+                          const newServices = [...services]
+                          newServices[idx] = { ...newServices[idx], title: e.target.value }
+                          updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                        }}
+                        placeholder="Service title"
+                        className="flex-1 text-[11px] h-7 font-semibold"
+                      />
+                      <button
+                        onClick={() => {
+                          const newServices = services.filter((_: any, i: number) => i !== idx)
+                          updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                        }}
+                        className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
+                        title="Remove service"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <textarea
+                      value={service.description}
+                      onChange={(e) => {
+                        const newServices = [...services]
+                        newServices[idx] = { ...newServices[idx], description: e.target.value }
+                        updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                      }}
+                      rows={2}
+                      placeholder="Short description"
+                      className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[11px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    />
+                  </div>
+                ))}
+                {services.length === 0 && (
+                  <p className="text-xs text-[var(--color-text-muted)] text-center py-4 border border-dashed rounded-lg border-[var(--color-border)]">
+                    No services added yet.
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={() => {
+                  const newServices = [...services, { title: 'Service Name', description: 'Short description' }]
+                  updateSectionContentRaw(selectedSection.id, 'services', newServices)
+                }}
+                className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-[var(--color-primary)] border border-dashed border-[var(--color-primary)]/40 rounded-lg hover:bg-[var(--color-primary)]/5 transition-colors cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Service
+              </button>
             </div>
           </div>
         )
