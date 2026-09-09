@@ -1133,6 +1133,314 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
           </div>
         )
 
+      case 'experience':
+        const experienceItems = c.items || []
+        return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Section Icon
+              </label>
+              <IconPicker
+                value={c.icon}
+                onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
+              />
+            </div>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Heading
+              </label>
+              {showEn && (
+                <div>
+                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
+                  <Input
+                    value={c.heading?.en || 'Work Experience'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                    className="mt-1 h-9 text-xs"
+                  />
+                </div>
+              )}
+              {showAr && (
+                <div dir="rtl" className="mt-2">
+                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
+                  <Input
+                    value={c.heading?.ar || 'الخبرات العملية'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
+                    className="mt-1 h-9 text-xs text-right"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Description
+              </label>
+              {showEn && (
+                <div>
+                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
+                  <textarea
+                    value={c.description?.en || ''}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'en', e.target.value)}
+                    rows={2}
+                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    placeholder="A journey through my professional career"
+                  />
+                </div>
+              )}
+              {showAr && (
+                <div dir="rtl" className="mt-2">
+                  <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
+                  <textarea
+                    value={c.description?.ar || ''}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'description', 'ar', e.target.value)}
+                    rows={2}
+                    className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    placeholder="رحلتي في مسيرتي المهنية"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-[var(--color-border)] pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                  Experience Items
+                </label>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const newItem = {
+                      id: crypto.randomUUID(),
+                      jobTitle: '',
+                      companyName: '',
+                      companyLogo: '',
+                      icon: '',
+                      employmentType: '',
+                      location: '',
+                      workMode: '',
+                      startDate: '',
+                      endDate: '',
+                      isCurrent: false,
+                      description: '',
+                    }
+                    updateSectionContentRaw(selectedSection.id, 'items', [...experienceItems, newItem])
+                  }}
+                  className="h-7 px-2 text-[11px]"
+                >
+                  <Plus className="h-3 w-3 mr-1" /> Add
+                </Button>
+              </div>
+              <div className="space-y-3">
+                {experienceItems.map((item: any, idx: number) => (
+                  <div key={item.id || idx} className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
+                        {item.jobTitle || `Experience ${idx + 1}`}
+                      </span>
+                      <button
+                        onClick={() => {
+                          const newItems = experienceItems.filter((_: any, i: number) => i !== idx)
+                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                        }}
+                        className="text-[var(--color-danger)] hover:opacity-80 p-1 cursor-pointer"
+                        title="Remove"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Input
+                        value={item.jobTitle || ''}
+                        onChange={(e) => {
+                          const newItems = [...experienceItems]
+                          newItems[idx] = { ...newItems[idx], jobTitle: e.target.value }
+                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                        }}
+                        placeholder="Job Title"
+                        className="h-8 text-[11px]"
+                      />
+                      <Input
+                        value={item.companyName || ''}
+                        onChange={(e) => {
+                          const newItems = [...experienceItems]
+                          newItems[idx] = { ...newItems[idx], companyName: e.target.value }
+                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                        }}
+                        placeholder="Company Name"
+                        className="h-8 text-[11px]"
+                      />
+                      <div className="flex gap-2">
+                        <Input
+                          value={item.companyLogo || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx] = { ...newItems[idx], companyLogo: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          placeholder="Company Logo URL"
+                          className="flex-1 h-8 text-[11px]"
+                        />
+                        <div className="relative overflow-hidden shrink-0">
+                          <Button variant="secondary" className="h-8 px-2 text-[10px]">
+                            Upload
+                          </Button>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="absolute inset-0 opacity-0 cursor-pointer"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0]
+                              if (!file) return
+                              try {
+                                const result = await uploadToCloudinary(file)
+                                const newItems = [...experienceItems]
+                                newItems[idx] = { ...newItems[idx], companyLogo: result.url }
+                                updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                              } catch (err) {
+                                console.error(err)
+                              }
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] text-[var(--color-text-muted)] font-medium">Icon</span>
+                      <IconPicker
+                        value={item.icon}
+                        onChange={(val) => {
+                          const newItems = [...experienceItems]
+                          newItems[idx] = { ...newItems[idx], icon: val }
+                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                        }}
+                      />
+                    </div>
+
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Employment Type</label>
+                        <select
+                          value={item.employmentType || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx] = { ...newItems[idx], employmentType: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        >
+                          <option value="">Select...</option>
+                          <option value="Full-time">Full-time</option>
+                          <option value="Part-time">Part-time</option>
+                          <option value="Freelance">Freelance</option>
+                          <option value="Internship">Internship</option>
+                          <option value="Contract">Contract</option>
+                        </select>
+                      </div>
+                      <div className="flex-1">
+                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Work Mode</label>
+                        <select
+                          value={item.workMode || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx] = { ...newItems[idx], workMode: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        >
+                          <option value="">Select...</option>
+                          <option value="On-site">On-site</option>
+                          <option value="Remote">Remote</option>
+                          <option value="Hybrid">Hybrid</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <Input
+                      value={item.location || ''}
+                      onChange={(e) => {
+                        const newItems = [...experienceItems]
+                        newItems[idx] = { ...newItems[idx], location: e.target.value }
+                        updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                      }}
+                      placeholder="Location"
+                      className="h-8 text-[11px]"
+                    />
+
+                    <div className="flex gap-2">
+                      <div className="flex-1">
+                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Start Date</label>
+                        <input
+                          type="month"
+                          value={item.startDate || ''}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx] = { ...newItems[idx], startDate: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label className="text-[10px] text-[var(--color-text-muted)] font-medium">End Date</label>
+                        <input
+                          type="month"
+                          value={item.endDate || ''}
+                          disabled={item.isCurrent}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems]
+                            newItems[idx] = { ...newItems[idx], endDate: e.target.value }
+                            updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                          }}
+                          className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] disabled:opacity-50"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={item.isCurrent || false}
+                        onChange={(e) => {
+                          const newItems = [...experienceItems]
+                          newItems[idx] = { ...newItems[idx], isCurrent: e.target.checked, endDate: e.target.checked ? '' : newItems[idx].endDate }
+                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                        }}
+                        className="rounded border-[var(--color-border)] text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
+                      />
+                      <span className="text-[11px] text-[var(--color-text-muted)]">Currently working here</span>
+                    </label>
+
+                    <div>
+                      <label className="text-[10px] text-[var(--color-text-muted)] font-medium">Description (one bullet per line)</label>
+                      <textarea
+                        value={item.description || ''}
+                        onChange={(e) => {
+                          const newItems = [...experienceItems]
+                          newItems[idx] = { ...newItems[idx], description: e.target.value }
+                          updateSectionContentRaw(selectedSection.id, 'items', newItems)
+                        }}
+                        rows={3}
+                        className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-[11px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        placeholder="Describe your role and achievements..."
+                      />
+                    </div>
+                  </div>
+                ))}
+                {experienceItems.length === 0 && (
+                  <p className="text-xs text-[var(--color-text-muted)] text-center py-4 border border-dashed rounded-lg border-[var(--color-border)]">
+                    No experience items yet. Click "Add" to create one.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+
       case 'projects':
         const displayMode = c.displayMode || 'grid'
         return (

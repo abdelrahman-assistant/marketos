@@ -44,6 +44,78 @@ export async function getOrCreateProfile() {
     },
   })
 
+  // Ensure experience section exists for existing profiles (deduplicate too)
+  if (profile?.pages?.[0]) {
+    const sections = profile.pages[0].sections || []
+    const experienceSections = sections.filter((s: any) => s.sectionType === 'experience')
+
+    // Remove duplicate experience sections
+    if (experienceSections.length > 1) {
+      const toDelete = experienceSections.slice(1)
+      for (const dup of toDelete) {
+        await prisma.pageSection.delete({ where: { id: dup.id } })
+      }
+      // Re-fetch after cleanup
+      profile = await prisma.userProfile.findUnique({
+        where: { userId: user.id },
+        include: {
+          pages: {
+            include: { sections: { orderBy: { sectionOrder: 'asc' } } },
+            orderBy: { pageOrder: 'asc' },
+          },
+          projectPages: {
+            include: { items: { orderBy: { sortOrder: 'asc' } } },
+            orderBy: { sortOrder: 'asc' }
+          }
+        },
+      })
+    } else if (experienceSections.length === 0 && sections.length > 0) {
+      // Add the experience section
+      const aboutSection = sections.find((s: any) => s.sectionType === 'about')
+      const insertOrder = aboutSection ? aboutSection.sectionOrder + 1 : 3
+
+      // Shift sections after the insertion point
+      for (const sec of sections) {
+        if (sec.sectionOrder >= insertOrder) {
+          await prisma.pageSection.update({
+            where: { id: sec.id },
+            data: { sectionOrder: sec.sectionOrder + 1 },
+          })
+          sec.sectionOrder = sec.sectionOrder + 1
+        }
+      }
+
+      await prisma.pageSection.create({
+        data: {
+          pageId: profile.pages[0].id,
+          sectionType: 'experience',
+          sectionOrder: insertOrder,
+          content: {
+            heading: { en: 'Work Experience', ar: 'الخبرات العملية' },
+            description: { en: 'A journey through my professional career', ar: 'رحلتي في مسيرتي المهنية' },
+            items: [],
+          } as Prisma.InputJsonValue,
+          settings: { isVisible: true } as Prisma.InputJsonValue,
+        },
+      })
+
+      // Re-fetch to include the new section
+      profile = await prisma.userProfile.findUnique({
+        where: { userId: user.id },
+        include: {
+          pages: {
+            include: { sections: { orderBy: { sectionOrder: 'asc' } } },
+            orderBy: { pageOrder: 'asc' },
+          },
+          projectPages: {
+            include: { items: { orderBy: { sortOrder: 'asc' } } },
+            orderBy: { sortOrder: 'asc' }
+          }
+        },
+      })
+    }
+  }
+
   // Transform items to include linkType/linkedPageSlug from DB fields
   if (profile?.projectPages) {
     for (const pp of profile.projectPages) {
@@ -105,10 +177,11 @@ export async function getOrCreateProfile() {
               create: [
                 { sectionType: 'hero', sectionOrder: 1, content: { title: {en: '', ar: ''}, subtitle: {en: '', ar: ''} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
                 { sectionType: 'about', sectionOrder: 2, content: { text: {en: '', ar: ''} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
-                { sectionType: 'skills', sectionOrder: 3, content: { skills: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
-                { sectionType: 'services', sectionOrder: 4, content: { items: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
-                { sectionType: 'projects', sectionOrder: 5, content: { title: {en: 'Projects', ar: 'المشاريع'} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
-                { sectionType: 'contact', sectionOrder: 6, content: { title: {en: 'Contact Me', ar: 'تواصل معي'} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'experience', sectionOrder: 3, content: { heading: {en: 'Work Experience', ar: 'الخبرات العملية'}, description: {en: 'A journey through my professional career', ar: 'رحلتي في مسيرتي المهنية'}, items: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'skills', sectionOrder: 4, content: { skills: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'services', sectionOrder: 5, content: { items: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'projects', sectionOrder: 6, content: { title: {en: 'Projects', ar: 'المشاريع'} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'contact', sectionOrder: 7, content: { title: {en: 'Contact Me', ar: 'تواصل معي'} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
               ]
             }
           }

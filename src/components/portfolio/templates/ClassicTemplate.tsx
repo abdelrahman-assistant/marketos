@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, ArrowUp, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle, Trophy, Star, Users, Heart, Zap, Target, Award, Clock, TrendingUp, Layers, Rocket } from 'lucide-react'
+import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, ArrowUp, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle, Trophy, Star, Users, Heart, Zap, Target, Award, Clock, TrendingUp, Layers, Rocket, MapPin } from 'lucide-react'
 
 // Helper to lighten/darken a hex color
 function adjustColor(color: string, amount: number) {
@@ -83,7 +83,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
   const displayName = localized.displayName?.[lang] || profile.displayName || profile.username
   const title = localized.professionalTitle?.[lang] || ''
   const bio = localized.bio?.[lang] || ''
-  const sections = profile.pages?.[0]?.sections || []
+  const sections = [...(profile.pages?.[0]?.sections || [])].sort((a: any, b: any) => (a.sectionOrder ?? 0) - (b.sectionOrder ?? 0))
 
   // Derived colors
   const primary = appearance.primaryColor || '#60a5fa'
@@ -254,6 +254,121 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                   </div>
                 ))}
               </div>
+            </div>
+          </section>
+        )
+      case 'experience':
+        const expItems = c.items || []
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        const formatExpDate = (dateStr: string) => {
+          if (!dateStr) return ''
+          const [year, month] = dateStr.split('-')
+          return `${monthNames[parseInt(month, 10) - 1]} ${year}`
+        }
+        const calcDuration = (start: string, end: string, isCurrent: boolean) => {
+          if (!start) return ''
+          const startDate = new Date(start + '-01')
+          const endDate = isCurrent ? new Date() : end ? new Date(end + '-01') : null
+          if (!endDate) return ''
+          const months = (endDate.getFullYear() - startDate.getFullYear()) * 12 + (endDate.getMonth() - startDate.getMonth())
+          if (months < 1) return lang === 'ar' ? 'أقل من شهر' : 'Less than a month'
+          const yrs = Math.floor(months / 12)
+          const mos = months % 12
+          if (yrs === 0) return `${mos} ${lang === 'ar' ? 'أشهر' : 'mos'}`
+          if (mos === 0) return `${yrs} ${lang === 'ar' ? 'سنوات' : 'yrs'}`
+          return `${yrs} ${lang === 'ar' ? 'سنوات' : 'yrs'} ${lang === 'ar' ? 'و' : ''} ${mos} ${lang === 'ar' ? 'أشهر' : 'mos'}`
+        }
+        return (
+          <section id="experience" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
+            <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
+              <h2 className="text-3xl font-bold mb-4 text-[var(--color-text)] flex items-center gap-3">
+                {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Briefcase className="text-[var(--color-primary)]" />}
+                {c.heading?.[lang] || (lang === 'ar' ? 'الخبرات العملية' : 'Work Experience')}
+              </h2>
+              {c.description?.[lang] && (
+                <p className="text-[var(--color-text)] opacity-70 mb-12 max-w-2xl text-lg">{c.description[lang]}</p>
+              )}
+              {expItems.length > 0 ? (
+                <div className="relative pl-8 md:pl-12">
+                  <div className="absolute left-3 md:left-5 top-0 bottom-0 w-0.5" style={{ backgroundColor: 'var(--color-primary)' }} />
+                  <div className="space-y-10">
+                    {expItems.map((item: any) => {
+                      const dateLabel = item.startDate
+                        ? `${formatExpDate(item.startDate)} - ${item.isCurrent ? (lang === 'ar' ? 'الحالي' : 'Present') : formatExpDate(item.endDate)}`
+                        : ''
+                      const duration = item.startDate ? calcDuration(item.startDate, item.endDate, item.isCurrent) : ''
+                      const bullets = (item.description || '').split('\n').filter((l: string) => l.trim())
+                      return (
+                        <div key={item.id} className="relative">
+                          <div
+                            className={`absolute -left-5 md:-left-7 top-1.5 w-3.5 h-3.5 rounded-full border-[3px] border-[var(--color-bg)] ${
+                              item.isCurrent ? 'animate-pulse' : ''
+                            }`}
+                            style={{ backgroundColor: item.isCurrent ? '#22c55e' : 'var(--color-primary)' }}
+                          />
+                          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
+                            <div className="flex items-start gap-4 mb-3">
+                              {item.companyLogo ? (
+                                <img src={item.companyLogo} alt={item.companyName} className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                              ) : (
+                                <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--color-primary)' }}>
+                                  {getIcon(item.icon, 'w-5 h-5 text-white') || <Briefcase className="w-5 h-5 text-white" />}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="text-lg font-bold text-[var(--color-text)]">{item.jobTitle || (lang === 'ar' ? 'المسمى الوظيفي' : 'Job Title')}</h3>
+                                  {item.employmentType && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: 'var(--color-primary)', color: '#fff' }}>
+                                      {item.employmentType}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-sm font-medium" style={{ color: 'var(--color-primary)' }}>
+                                  {item.companyName || (lang === 'ar' ? 'اسم الشركة' : 'Company Name')}
+                                </p>
+                              </div>
+                            </div>
+                            {(dateLabel || item.location || item.workMode) && (
+                              <div className="flex items-center gap-3 text-xs text-[var(--color-text)] opacity-60 mb-3 flex-wrap">
+                                {dateLabel && (
+                                  <span className="flex items-center gap-1">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    {dateLabel}{duration && ` · ${duration}`}
+                                  </span>
+                                )}
+                                {item.location && (
+                                  <span className="flex items-center gap-1">
+                                    <MapPin className="w-3.5 h-3.5" />
+                                    {item.location}
+                                  </span>
+                                )}
+                                {item.workMode && (
+                                  <span>{item.workMode}</span>
+                                )}
+                              </div>
+                            )}
+                            {bullets.length > 0 && (
+                              <ul className="space-y-1.5 text-sm text-[var(--color-text)] opacity-70">
+                                {bullets.map((b: string, i: number) => (
+                                  <li key={i} className="flex items-start gap-2">
+                                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--color-primary)' }} />
+                                    <span>{b.trim()}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[var(--color-text)] opacity-70 text-center py-12">
+                  {lang === 'ar' ? 'لم تتم إضافة أي خبرات بعد' : 'No experience added yet.'}
+                </p>
+              )}
             </div>
           </section>
         )
