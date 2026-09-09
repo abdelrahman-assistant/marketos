@@ -8,14 +8,15 @@ import {
   GripVertical, Eye, EyeOff, ChevronRight, ChevronDown,
   Palette, Layout, FileText, Menu, X, Sliders, Plus, Trash2,
   Trophy, Star, Users, Briefcase, Heart, Zap, Target, Award,
-  Clock, TrendingUp, Code, Layers, Rocket, PenTool, Sun, Moon
+  Clock, TrendingUp, Code, Layers, Rocket, PenTool, Sun, Moon,
+  ArrowUp
 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
-import { updatePortfolio } from '@/lib/actions/portfolio'
+import { updatePortfolio, createProjectPage, updateProjectPage, deleteProjectPage } from '@/lib/actions/portfolio'
 import { uploadToCloudinary } from '@/lib/cloudinary'
 import { LivePreview } from './LivePreview'
 import { ThemeSettings } from './ThemeSettings'
@@ -74,6 +75,190 @@ function IconPicker({ value, onChange }: { value?: string; onChange: (key: strin
   )
 }
 
+function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPage: any }) {
+  const appearance = profile.appearance || {}
+  const defaultLangMode = appearance.defaultLanguage || 'en'
+  const defaultColorMode = appearance.colorMode || 'light'
+  const [lang, setLang] = useState<'ar' | 'en'>(defaultLangMode === 'ar' ? 'ar' : 'en')
+  const [theme, setTheme] = useState<'light' | 'dark'>(defaultColorMode)
+
+  useEffect(() => {
+    setLang(defaultLangMode === 'ar' ? 'ar' : 'en')
+    setTheme(defaultColorMode)
+  }, [defaultLangMode, defaultColorMode])
+
+  const primary = appearance.primaryColor || '#60a5fa'
+  const primaryLight = adjustColor(primary, 40)
+  const bgLight = appearance.bgColorLight || '#f9fafb'
+  const bgDark = appearance.bgColorDark || '#111827'
+  const currentBg = theme === 'dark' ? bgDark : bgLight
+  const currentText = theme === 'dark' ? '#f3f4f6' : '#1f2937'
+  const currentCard = theme === 'dark' ? adjustColor(bgDark, 15) : adjustColor(bgLight, -5)
+  const currentBorder = theme === 'dark' ? '#374151' : '#e5e7eb'
+  const fontFam = appearance.font || 'Inter'
+  const localized = profile.localized || {}
+  const displayName = localized.displayName?.[lang] || profile.displayName || profile.username
+  const initial = displayName.substring(0, 2).toUpperCase()
+  const projects = projectPage.items || []
+  const displayMode = projectPage.displayMode || 'grid'
+
+  const style = {
+    '--color-primary': primary,
+    '--color-primary-light': primaryLight,
+    '--color-bg': currentBg,
+    '--color-text': currentText,
+    '--color-card': currentCard,
+    '--color-border': currentBorder,
+    fontFamily: `"${fontFam}", system-ui, sans-serif`,
+  } as React.CSSProperties
+
+  return (
+    <div className="relative w-full h-full overflow-y-auto" style={style}>
+      <div className="min-h-full bg-[var(--color-bg)] text-[var(--color-text)]" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+        {/* Navbar */}
+        <nav className="sticky top-0 z-40 py-3" style={{ backgroundColor: 'color-mix(in srgb, var(--color-bg) 85%, transparent)', backdropFilter: 'blur(10px)' }}>
+          <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex items-center justify-between">
+            <a href="#" className="flex items-center">
+              {appearance.logoUrl ? (
+                <img src={appearance.logoUrl} alt="Logo" className="h-9 w-auto object-contain" />
+              ) : (
+                <span className="text-2xl font-black text-[var(--color-primary)] tracking-tight">{initial}</span>
+              )}
+            </a>
+            <div className="flex items-center gap-6">
+              <button
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className="h-9 w-9 flex items-center justify-center rounded-full bg-[var(--color-card)] border border-[var(--color-border)] shadow-sm text-[var(--color-text)] cursor-pointer"
+              >
+                {theme === 'dark' ? '☀' : '☾'}
+              </button>
+            </div>
+          </div>
+        </nav>
+
+        {/* Back Button */}
+        {projectPage.showBackButton !== false && (
+          <div className="max-w-[1200px] mx-auto px-6 sm:px-12 pt-6">
+            <a href="#" className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text)] opacity-70 hover:opacity-100 hover:text-[var(--color-primary)] transition-colors">
+              <ArrowUp className="h-4 w-4 rotate-[-90deg]" />
+              {projectPage.backButtonLabel || 'Back to Portfolio'}
+            </a>
+          </div>
+        )}
+
+        {/* Page Title */}
+        <div className="max-w-[1200px] mx-auto px-6 sm:px-12 py-8">
+          <h1 className="text-3xl font-bold text-[var(--color-text)]">{projectPage.title}</h1>
+          {projectPage.description && (
+            <p className="mt-3 text-[var(--color-text)] opacity-70 text-lg">{projectPage.description}</p>
+          )}
+        </div>
+
+        {/* Projects Grid/List */}
+        <div className="max-w-[1200px] mx-auto px-6 sm:px-12 pb-16">
+          {displayMode === 'list' ? (
+            <div className="flex flex-col gap-6">
+              {projects.map((item: any) => (
+                <div key={item.id} className="flex flex-col sm:flex-row rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm">
+                  <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 bg-[var(--color-bg)] flex items-center justify-center border-b sm:border-b-0 sm:border-r border-[var(--color-border)] overflow-hidden">
+                    {item.imageUrl ? (
+                      <img src={item.imageUrl} alt={item.title || 'Project'} className="w-full h-full object-cover" />
+                    ) : (
+                      <Code className="h-12 w-12 text-[var(--color-border)]" />
+                    )}
+                  </div>
+                  <div className="p-6 flex flex-col flex-1">
+                    <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
+                    {item.textContent && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4">{item.textContent}</p>}
+                    {(() => {
+                      const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
+                      const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
+                      if (itemLinkType === 'page' && itemSlug) {
+                        return (
+                          <a href={`/u/${profile.username}/projects/${itemSlug}`} className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity mt-auto">
+                            <ExternalLink className="h-4 w-4" /> {item.linkLabel || item.title || 'View'}
+                          </a>
+                        )
+                      }
+                      if (itemLinkType === 'external' && item.externalUrl) {
+                        return (
+                          <a href={item.externalUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity mt-auto">
+                            <ExternalLink className="h-4 w-4" /> {item.linkLabel || item.title || 'View'}
+                          </a>
+                        )
+                      }
+                      return null
+                    })()}
+                  </div>
+                </div>
+              ))}
+              {projects.length === 0 && (
+                <p className="text-[var(--color-text)] opacity-70 text-center py-8">No projects on this page yet.</p>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+              {projects.map((item: any) => (
+                <div key={item.id} className="group rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col">
+                  <div className="h-[200px] w-full bg-[var(--color-bg)] flex items-center justify-center border-b border-[var(--color-border)] overflow-hidden">
+                    {item.imageUrl ? (
+                      <img src={item.imageUrl} alt={item.title || 'Project'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    ) : (
+                      <Code className="h-12 w-12 text-[var(--color-border)]" />
+                    )}
+                  </div>
+                  <div className="p-6 flex flex-col flex-1">
+                    <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{item.title || 'Project Item'}</h3>
+                    {item.textContent && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{item.textContent}</p>}
+                    {(() => {
+                      const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
+                      const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
+                      if (itemLinkType === 'page' && itemSlug) {
+                        return (
+                          <a href={`/u/${profile.username}/projects/${itemSlug}`} className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity mt-auto">
+                            <ExternalLink className="h-4 w-4" /> {item.linkLabel || item.title || 'View'}
+                          </a>
+                        )
+                      }
+                      if (itemLinkType === 'external' && item.externalUrl) {
+                        return (
+                          <a href={item.externalUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity mt-auto">
+                            <ExternalLink className="h-4 w-4" /> {item.linkLabel || item.title || 'View'}
+                          </a>
+                        )
+                      }
+                      return null
+                    })()}
+                  </div>
+                </div>
+              ))}
+              {projects.length === 0 && (
+                <p className="text-[var(--color-text)] opacity-70 text-center py-8 col-span-full">No projects on this page yet.</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <footer
+          className="py-16"
+          style={{ backgroundColor: appearance.footerBg || '#0f172a', color: appearance.footerText || '#94a3b8' }}
+        >
+          <div className="max-w-[1200px] mx-auto px-6 sm:px-12">
+            <div className="text-center text-sm opacity-60">
+              © 2026 · Developed with PortfolioHub
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}
+
+function adjustColor(color: string, amount: number) {
+  return '#' + color.replace(/^#/, '').replace(/../g, color => ('0'+Math.min(255, Math.max(0, parseInt(color, 16) + amount)).toString(16)).substr(-2))
+}
+
 export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const { toast } = useToast()
   const [profile, setProfile] = useState(initialProfile)
@@ -86,6 +271,8 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const [rightSheetOpen, setRightSheetOpen] = useState(false)
   const [builderDarkMode, setBuilderDarkMode] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [activePage, setActivePage] = useState<'home' | string>('home')
+  const [creatingProjectPage, setCreatingProjectPage] = useState(false)
 
   // Auto-save logic
   const handleSave = useCallback(async (data: any) => {
@@ -280,8 +467,201 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const showEn = langMode === 'en' || langMode === 'both'
   const showAr = langMode === 'ar' || langMode === 'both'
 
-  // Render properties editor for selected section
+  // Project page handlers
+  const projectPages = useMemo(() => {
+    return [...(profile.projectPages || [])].sort((a, b) => a.sortOrder - b.sortOrder)
+  }, [profile.projectPages])
+
+  const selectedProjectPage = useMemo(() => {
+    if (activePage === 'home') return null
+    return projectPages.find((p: any) => p.id === activePage) || null
+  }, [projectPages, activePage])
+
+  const editingProjectPage = useMemo(() => {
+    if (activePage === 'home') return null
+    return projectPages.find((p: any) => p.id === activePage) || null
+  }, [projectPages, activePage])
+
+  const handleCreateProjectPage = async () => {
+    setCreatingProjectPage(true)
+    try {
+      const res = await createProjectPage()
+      if (res.success && res.projectPage) {
+        updateProfile((p: any) => ({
+          ...p,
+          projectPages: [...(p.projectPages || []), res.projectPage]
+        }))
+        setActivePage(res.projectPage.id)
+        // Clear section selection so right panel shows the new page editor
+        setSelectedSectionId(null)
+        setSelectedSectionType(null)
+        if (window.innerWidth < 1024) {
+          setLeftDrawerOpen(false)
+          setRightSheetOpen(true)
+        }
+        toast('success', 'Project page created')
+      } else {
+        console.error('createProjectPage failed:', res.error)
+        toast('error', res.error || 'Failed to create project page')
+      }
+    } catch (err) {
+      console.error('Failed to create project page', err)
+      toast('error', 'Failed to create project page')
+    } finally {
+      setCreatingProjectPage(false)
+    }
+  }
+
+  const handleSelectProjectPage = (page: any) => {
+    setActivePage(page.id)
+    // Clear section selection
+    setSelectedSectionId(null)
+    setSelectedSectionType(null)
+    if (window.innerWidth < 1024) {
+      setLeftDrawerOpen(false)
+      setRightSheetOpen(true)
+    }
+  }
+
+  const updateProjectPageField = (pageId: string, field: string, value: any) => {
+    updateProfile((p: any) => ({
+      ...p,
+      projectPages: p.projectPages.map((pp: any) =>
+        pp.id === pageId ? { ...pp, [field]: value } : pp
+      )
+    }))
+  }
+
+  const handleDeleteProjectPage = async (pageId: string) => {
+    try {
+      const res = await deleteProjectPage(pageId)
+      if (res.success) {
+        updateProfile((p: any) => ({
+          ...p,
+          projectPages: p.projectPages.filter((pp: any) => pp.id !== pageId)
+        }))
+        if (activePage === pageId) {
+          setActivePage('home')
+        }
+        toast('success', 'Project page deleted')
+      } else {
+        console.error('deleteProjectPage failed:', res.error)
+        toast('error', res.error || 'Failed to delete project page')
+      }
+    } catch (err) {
+      console.error('Failed to delete project page', err)
+      toast('error', 'Failed to delete project page')
+    }
+  }
+
+  // Render properties editor for selected section or project page
   const renderRightPanelContent = () => {
+    // Project page editing
+    if (activePage !== 'home' && editingProjectPage && !selectedSection) {
+      const pp = editingProjectPage
+      return (
+        <div className="space-y-4">
+          {/* Page Settings */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Page Settings</h3>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">Page Title</label>
+              <Input
+                value={pp.title || ''}
+                onChange={(e) => {
+                  const newTitle = e.target.value
+                  const newSlug = newTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+                  updateProjectPageField(pp.id, 'title', newTitle)
+                  updateProjectPageField(pp.id, 'slug', newSlug)
+                }}
+                className="mt-1 h-9 text-xs"
+                placeholder="My Project Page"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">Slug</label>
+              <Input
+                value={pp.slug || ''}
+                onChange={(e) => updateProjectPageField(pp.id, 'slug', e.target.value.replace(/[^a-z0-9-]/g, '').replace(/(^-|-$)/g, ''))}
+                className="mt-1 h-9 text-xs font-mono"
+                placeholder="my-project-page"
+              />
+              <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
+                /u/{profile.username}/projects/{pp.slug || '...'}
+              </p>
+            </div>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">Back Button Label</label>
+              <Input
+                value={pp.backButtonLabel || 'Back to Portfolio'}
+                onChange={(e) => updateProjectPageField(pp.id, 'backButtonLabel', e.target.value)}
+                className="mt-1 h-9 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">Display Mode</label>
+              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5 mt-1">
+                <button
+                  type="button"
+                  onClick={() => updateProjectPageField(pp.id, 'displayMode', 'grid')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    (pp.displayMode || 'grid') === 'grid'
+                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateProjectPageField(pp.id, 'displayMode', 'list')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    (pp.displayMode || 'grid') === 'list'
+                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  List
+                </button>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <label className="text-xs text-[var(--color-text-secondary)]">Show Back Button</label>
+              <button
+                type="button"
+                onClick={() => updateProjectPageField(pp.id, 'showBackButton', !pp.showBackButton)}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  pp.showBackButton !== false ? 'bg-[var(--color-primary)]' : 'bg-gray-300 dark:bg-gray-600'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    pp.showBackButton !== false ? 'translate-x-4' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
+          {/* Projects on this page */}
+          <div className="border-t border-[var(--color-border)] pt-4">
+            <ProjectManager
+              profile={{ ...profile, projectPages: [pp] }}
+              updateProfile={(updater: any) => {
+                const updated = updater({ projectPages: [pp] })
+                updateProjectPageField(pp.id, 'title', updated.projectPages[0].title)
+                updateProjectPageField(pp.id, 'description', updated.projectPages[0].description)
+                updateProjectPageField(pp.id, 'coverImage', updated.projectPages[0].coverImage)
+                updateProjectPageField(pp.id, 'tags', updated.projectPages[0].tags)
+                updateProjectPageField(pp.id, 'items', updated.projectPages[0].items)
+              }}
+              isCardMode={false}
+            />
+          </div>
+        </div>
+      )
+    }
+
     if (!selectedSection || !selectedSectionType) {
       return <ThemeSettings profile={profile} updateProfile={updateProfile} />
     }
@@ -796,7 +1176,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 onChange={(val) => updateSectionContentRaw(selectedSection.id, 'icon', val)}
               />
             </div>
-            <ProjectManager profile={profile} updateProfile={updateProfile} />
+            <ProjectManager profile={profile} updateProfile={updateProfile} isCardMode={true} allProjectPages={projectPages} />
           </div>
         )
 
@@ -1385,7 +1765,11 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
               </div>
             )}
             <div className="flex-1 w-full min-h-0 overflow-hidden relative">
-              <LivePreview profile={profile} />
+              {activePage !== 'home' && editingProjectPage && !selectedSection ? (
+                <ProjectPagePreview profile={profile} projectPage={editingProjectPage} />
+              ) : (
+                <LivePreview profile={profile} />
+              )}
             </div>
           </div>
         </main>
@@ -1418,35 +1802,72 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   function renderLeftPanelContent() {
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        {/* Pill Tabs at Top */}
-        <div className="p-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-          <div className="flex rounded-full bg-[var(--color-surface-secondary)] p-1 border border-[var(--color-border)]/60">
-            <button
-              onClick={() => setLeftTab('sections')}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-full transition-all text-center cursor-pointer ${
-                leftTab === 'sections'
-                  ? 'bg-white dark:bg-[#374151] text-[var(--color-text-primary)] shadow-sm'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-              }`}
-            >
-              Sections
-            </button>
-            <button
-              onClick={() => setLeftTab('pages')}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-full transition-all text-center cursor-pointer ${
-                leftTab === 'pages'
-                  ? 'bg-white dark:bg-[#374151] text-[var(--color-text-primary)] shadow-sm'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-              }`}
-            >
-              Pages
-            </button>
+        {/* Pill Tabs at Top - only show on home page */}
+        {activePage === 'home' && (
+          <div className="p-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex rounded-full bg-[var(--color-surface-secondary)] p-1 border border-[var(--color-border)]/60">
+              <button
+                onClick={() => setLeftTab('sections')}
+                className={`flex-1 py-1.5 text-xs font-semibold rounded-full transition-all text-center cursor-pointer ${
+                  leftTab === 'sections'
+                    ? 'bg-white dark:bg-[#374151] text-[var(--color-text-primary)] shadow-sm'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                }`}
+              >
+                Sections
+              </button>
+              <button
+                onClick={() => setLeftTab('pages')}
+                className={`flex-1 py-1.5 text-xs font-semibold rounded-full transition-all text-center cursor-pointer ${
+                  leftTab === 'pages'
+                    ? 'bg-white dark:bg-[#374151] text-[var(--color-text-primary)] shadow-sm'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                }`}
+              >
+                Pages
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Tab Body */}
         <div className="flex-1 overflow-y-auto p-3 space-y-1.5 scrollbar-thin">
-          {leftTab === 'sections' ? (
+          {activePage !== 'home' ? (
+            <div className="space-y-3 pt-1">
+              {/* Back to Home button */}
+              <button
+                onClick={() => {
+                  setActivePage('home')
+                  setSelectedSectionId(null)
+                  setSelectedSectionType(null)
+                }}
+                className="w-full flex items-center gap-2 p-2.5 rounded-lg text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary)]/5 transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Home
+              </button>
+
+              {/* Active page card (highlighted) */}
+              {editingProjectPage && (
+                <div className="rounded-xl border border-[var(--color-primary)] bg-white dark:bg-[#262f45] p-3 shadow-sm space-y-2">
+                  <div className="aspect-[16/9] w-full rounded-md border border-[var(--color-border)] bg-[#F1F3F5] dark:bg-[#111827] flex items-center justify-center">
+                    <FileText className="h-8 w-8 text-[var(--color-primary)] opacity-60" />
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <div>
+                      <p className="text-xs font-semibold text-[var(--color-text-primary)]">{editingProjectPage.title || 'Untitled'}</p>
+                      <p className="text-[10px] text-[var(--color-text-muted)] font-mono">/projects/{editingProjectPage.slug}</p>
+                    </div>
+                    <span className="rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-primary)]">
+                      Editing
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {leftTab === 'sections' ? (
             <>
               <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
                 Portfolio Sections
@@ -1516,7 +1937,18 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 Site Pages
               </p>
               {/* Home Page Thumbnail Card */}
-              <div className="rounded-xl border border-[var(--color-primary)] bg-white dark:bg-[#262f45] p-3 shadow-sm space-y-2 cursor-pointer">
+              <div
+                onClick={() => {
+                  setSelectedSectionId(null)
+                  setSelectedSectionType(null)
+                  setActivePage('home')
+                }}
+                className={`rounded-xl border p-3 shadow-sm space-y-2 cursor-pointer transition-all ${
+                  activePage === 'home' && !selectedSectionId
+                    ? 'border-[var(--color-primary)] bg-white dark:bg-[#262f45]'
+                    : 'border-[var(--color-border)] bg-white/60 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10'
+                }`}
+              >
                 <div className="aspect-[16/9] w-full rounded-md border border-[var(--color-border)] bg-[#F1F3F5] dark:bg-[#111827] flex flex-col p-1.5 overflow-hidden">
                   <div className="h-1.5 w-full bg-[var(--color-border)] rounded-full mb-1" />
                   <div className="h-5 w-full rounded bg-gradient-to-r from-blue-400 to-indigo-500 mb-1 opacity-70" />
@@ -1536,43 +1968,97 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 </div>
               </div>
 
-              {/* Placeholder for additional pages */}
-              <div className="rounded-xl border border-dashed border-[var(--color-border)] p-4 text-center space-y-1">
-                <FileText className="h-5 w-5 mx-auto text-[var(--color-text-muted)] opacity-60" />
-                <p className="text-xs font-medium text-[var(--color-text-secondary)]">Multi-page support</p>
-                <p className="text-[10px] text-[var(--color-text-muted)]">Add Custom Pages coming soon</p>
-              </div>
+              {/* Project Pages */}
+              {projectPages.map((pp: any) => {
+                const isSelected = activePage === pp.id
+                return (
+                  <div
+                    key={pp.id}
+                    onClick={() => handleSelectProjectPage(pp)}
+                    className={`group flex items-center justify-between p-2.5 rounded-lg border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-white dark:bg-[#262f45] border-[var(--color-primary)] shadow-sm text-[var(--color-primary)] font-semibold'
+                        : 'border-transparent bg-white/60 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 hover:border-[var(--color-border)] text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <FileText className="h-3.5 w-3.5 text-[var(--color-text-muted)] opacity-60 group-hover:opacity-100 shrink-0" />
+                      <div className="truncate">
+                        <span className="text-xs truncate block">{pp.title || 'Untitled'}</span>
+                        <span className="text-[10px] text-[var(--color-text-muted)] font-mono">/projects/{pp.slug}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {pp.isPublished && (
+                        <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400 mr-1">
+                          Live
+                        </span>
+                      )}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleDeleteProjectPage(pp.id)
+                        }}
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-danger)] opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="Delete"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+
+              {/* New Project Page Button */}
+              <button
+                onClick={handleCreateProjectPage}
+                disabled={creatingProjectPage}
+                className="w-full flex items-center justify-center gap-1.5 py-2 text-[11px] font-semibold text-[var(--color-primary)] border border-dashed border-[var(--color-primary)]/40 rounded-lg hover:bg-[var(--color-primary)]/5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {creatingProjectPage ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                {creatingProjectPage ? 'Creating...' : 'New Project Page'}
+              </button>
             </div>
+          )}
+            </>
           )}
         </div>
 
-        {/* Bottom Theme & Global Styles shortcut */}
-        <div className="p-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] mt-auto">
-          <button
-            onClick={() => {
-              setSelectedSectionId(null)
-              setSelectedSectionType(null)
-              if (window.innerWidth < 1024) setRightSheetOpen(true)
-            }}
-            className={`w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-              selectedSectionId === null
-                ? 'bg-[var(--color-primary)] text-white shadow-sm'
-                : 'bg-white dark:bg-[#2d3748] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-primary)]'
-            }`}
-          >
-            <Palette className="h-3.5 w-3.5" />
-            <span>Theme & Bio Settings</span>
-          </button>
-        </div>
+        {/* Bottom Theme & Global Styles shortcut - only on home page */}
+        {activePage === 'home' && (
+          <div className="p-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] mt-auto">
+            <button
+              onClick={() => {
+                setSelectedSectionId(null)
+                setSelectedSectionType(null)
+                if (window.innerWidth < 1024) setRightSheetOpen(true)
+              }}
+              className={`w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                selectedSectionId === null
+                  ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                  : 'bg-white dark:bg-[#2d3748] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-primary)]'
+              }`}
+            >
+              <Palette className="h-3.5 w-3.5" />
+              <span>Theme & Bio Settings</span>
+            </button>
+          </div>
+        )}
       </div>
     )
   }
 
   // Sub-component wrapping Right Panel contents
   function renderRightPanelWrapper(onCloseMobile?: () => void) {
-    const titleLabel = selectedSection
-      ? selectedSection.sectionType.charAt(0).toUpperCase() + selectedSection.sectionType.slice(1)
-      : 'Theme & Bio'
+    const titleLabel = activePage !== 'home' && editingProjectPage && !selectedSection
+      ? editingProjectPage.title || 'Project Page'
+      : selectedSection
+        ? selectedSection.sectionType.charAt(0).toUpperCase() + selectedSection.sectionType.slice(1)
+        : 'Theme & Bio'
 
     return (
       <div className="flex flex-col h-full overflow-hidden bg-white dark:bg-[#1f2937]">
@@ -1589,11 +2075,12 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            {selectedSectionId && (
+            {(selectedSectionId || activePage !== 'home') && (
               <button
                 onClick={() => {
                   setSelectedSectionId(null)
                   setSelectedSectionType(null)
+                  setActivePage('home')
                 }}
                 className="text-[11px] font-medium text-[var(--color-primary)] hover:underline flex items-center gap-1 cursor-pointer mr-1"
                 title="Back to Theme"

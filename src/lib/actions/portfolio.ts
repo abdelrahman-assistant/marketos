@@ -44,6 +44,29 @@ export async function getOrCreateProfile() {
     },
   })
 
+  // Transform items to include linkType/linkedPageSlug from DB fields
+  if (profile?.projectPages) {
+    for (const pp of profile.projectPages) {
+      const content = (pp.content as any) || {}
+      // Set page-level linkType from content
+      ;(pp as any).linkType = content.linkType || 'none'
+      ;(pp as any).linkedPageSlug = content.linkedPageSlug || null
+      // Transform items
+      if (pp.items) {
+        for (const item of pp.items) {
+          if (item.type === 'page_link') {
+            ;(item as any).linkType = 'page'
+            ;(item as any).linkedPageSlug = item.externalUrl
+            ;(item as any).linkLabel = item.title
+          } else {
+            ;(item as any).linkType = 'none'
+            ;(item as any).linkedPageSlug = null
+          }
+        }
+      }
+    }
+  }
+
   if (!profile) {
     // Generate a default URL-safe username
     const baseUsername = (user.displayName || user.email?.split('@')[0] || 'user')
@@ -160,6 +183,7 @@ export async function updatePortfolio(data: {
     if (data.projects) {
       for (const proj of data.projects) {
         if (proj.id) {
+          const existingContent = (proj.content as any) || {}
           const projectData = {
             title: proj.title || 'Untitled',
             slug: proj.slug || `project-${proj.id}`,
@@ -167,7 +191,16 @@ export async function updatePortfolio(data: {
             coverImage: proj.coverImage,
             tags: proj.tags || [],
             sortOrder: proj.sortOrder || 0,
-            content: proj.content || {},
+            content: {
+              ...existingContent,
+              linkType: proj.linkType || 'none',
+              linkedPageSlug: proj.linkedPageSlug || null,
+            } as Prisma.InputJsonValue,
+            displayMode: proj.displayMode || 'grid',
+            showBackButton: proj.showBackButton !== false,
+            backButtonLabel: proj.backButtonLabel || 'Back to Portfolio',
+            externalLink: proj.externalLink || null,
+            linkLabel: proj.linkLabel || null,
           }
 
           // Upsert the project page
@@ -187,13 +220,13 @@ export async function updatePortfolio(data: {
             await prisma.projectItem.createMany({
               data: proj.items.map((item: any) => ({
                 projectId: proj.id,
-                type: item.type,
+                type: item.linkType === 'page' ? 'page_link' : item.type,
                 workspaceItemId: item.workspaceItemId,
-                externalUrl: item.externalUrl,
+                externalUrl: item.linkType === 'page' ? item.linkedPageSlug : item.externalUrl,
                 textContent: item.textContent,
                 imageUrl: item.imageUrl,
-                title: item.title,
-                sortOrder: item.sortOrder || 0
+                title: item.linkLabel || item.title,
+                sortOrder: item.sortOrder || 0,
               }))
             })
           }
@@ -219,6 +252,103 @@ export async function updatePortfolio(data: {
   } catch (error: any) {
     console.error('updatePortfolio error:', error)
     return { success: false, error: error.message || 'Failed to save portfolio' }
+  }
+}
+
+export async function createProjectPage() {
+  try {
+    const user = await requirePortfolioAdmin()
+    const profile = await prisma.userProfile.findUnique({ where: { userId: user.id } })
+    if (!profile) return { success: false, error: 'Profile not found' }
+
+    const baseTitle = 'New Project Page'
+    let slug = 'new-project-page'
+    let counter = 1
+    const existingSlugs = (await prisma.projectPage.findMany({ where: { profileId: profile.id } })).map(p => p.slug)
+    while (existingSlugs.includes(slug)) {
+      slug = `new-project-page-${counter}`
+      counter++
+    }
+
+    const projectPage = await prisma.projectPage.create({
+      data: {
+        profileId: profile.id,
+        title: baseTitle,
+        slug,
+        sortOrder: 0,
+        displayMode: 'grid',
+        showBackButton: true,
+        backButtonLabel: 'Back to Portfolio',
+      },
+    })
+
+    revalidatePath('/profile/builder')
+    return { success: true, projectPage }
+  } catch (error: any) {
+    console.error('createProjectPage error:', error)
+    return { success: false, error: error.message || 'Failed to create project page' }
+  }
+}
+
+export async function updateProjectPage(id: string, data: any) {
+  try {
+    const user = await requirePortfolioAdmin()
+
+    const { items, ...pageData } = data
+
+    await prisma.projectPage.update({
+      where: { id },
+      data: pageData,
+    })
+
+    // Handle items: delete all existing and re-insert
+    if (items !== undefined) {
+      await prisma.projectItem.deleteMany({ where: { projectId: id } })
+      if (items && items.length > 0) {
+        await prisma.projectItem.createMany({
+          data: items.map((item: any, index: number) => ({
+            projectId: id,
+            type: item.linkType === 'page' ? 'page_link' : item.type,
+            workspaceItemId: item.workspaceItemId || null,
+            externalUrl: item.linkType === 'page' ? item.linkedPageSlug : item.externalUrl,
+            textContent: item.textContent || null,
+            imageUrl: item.imageUrl || null,
+            title: item.linkLabel || item.title || null,
+            sortOrder: item.sortOrder ?? index,
+          }))
+        })
+      }
+    }
+
+    revalidatePath('/profile/builder')
+    const pp = await prisma.projectPage.findUnique({ where: { id }, include: { profile: true } })
+    if (pp) {
+      revalidatePath(`/u/${(pp as any).profile.username}/projects/${pp.slug}`)
+    }
+
+    // Return the updated page with items
+    const updatedPage = await prisma.projectPage.findUnique({
+      where: { id },
+      include: { items: { orderBy: { sortOrder: 'asc' } } },
+    })
+
+    return { success: true, projectPage: updatedPage }
+  } catch (error: any) {
+    console.error('updateProjectPage error:', error)
+    return { success: false, error: error.message || 'Failed to update project page' }
+  }
+}
+
+export async function deleteProjectPage(id: string) {
+  try {
+    const user = await requirePortfolioAdmin()
+    await prisma.projectPage.delete({ where: { id } })
+
+    revalidatePath('/profile/builder')
+    return { success: true }
+  } catch (error: any) {
+    console.error('deleteProjectPage error:', error)
+    return { success: false, error: error.message || 'Failed to delete project page' }
   }
 }
 

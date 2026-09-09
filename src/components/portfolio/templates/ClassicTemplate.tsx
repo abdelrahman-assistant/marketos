@@ -2,6 +2,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, ArrowUp, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle, Trophy, Star, Users, Heart, Zap, Target, Award, Clock, TrendingUp, Layers, Rocket } from 'lucide-react'
 
 // Helper to lighten/darken a hex color
@@ -341,29 +342,67 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                           </div>
                         )}
                         <div className="mt-auto flex items-center gap-3 pt-4 border-t border-[var(--color-border)]">
-                          {proj.externalLink && (
-                            <a
-                              href={proj.externalLink}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                              {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
-                            </a>
-                          )}
-                          {proj.items?.map((item: any, i: number) => (
-                            <a
-                              key={i}
-                              href={item.externalUrl || '#'}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                              {lang === 'ar' ? 'عرض المشروع' : 'View Project'}
-                            </a>
-                          ))}
+                          {(() => {
+                            const linkType = proj.linkType || (proj.content as any)?.linkType || 'none'
+                            const linkedSlug = proj.linkedPageSlug || (proj.content as any)?.linkedPageSlug
+                            if (linkType === 'page' && linkedSlug) {
+                              return (
+                                <Link
+                                  href={`/u/${profile.username}/projects/${linkedSlug}`}
+                                  className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                  {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                </Link>
+                              )
+                            }
+                            if (linkType === 'external' && proj.externalLink) {
+                              return (
+                                <a
+                                  href={proj.externalLink}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                  {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                </a>
+                              )
+                            }
+                            return null
+                          })()}
+                          {proj.items?.map((item: any, i: number) => {
+                            const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
+                            const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
+                            const itemLabel = item.linkLabel || item.title
+                            if (itemLinkType === 'page' && itemSlug) {
+                              return (
+                                <Link
+                                  key={i}
+                                  href={`/u/${profile.username}/projects/${itemSlug}`}
+                                  className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                  {itemLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                </Link>
+                              )
+                            }
+                            if (itemLinkType === 'external' && item.externalUrl) {
+                              return (
+                                <a
+                                  key={i}
+                                  href={item.externalUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                  {itemLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                </a>
+                              )
+                            }
+                            return null
+                          })}
                         </div>
                       </div>
                     </div>
@@ -385,44 +424,82 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                           <Code className="h-12 w-12 text-[var(--color-border)]" />
                         </div>
                       )}
-                      <div className="p-6 flex flex-col flex-1">
-                        <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{proj.title}</h3>
-                        {proj.description && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{proj.description}</p>}
-                        {proj.tags && proj.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-2 mb-6">
-                            {proj.tags.map((tag: string, i: number) => (
-                              <span key={i} className="text-xs font-medium text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full hover:-translate-y-0.5 transition-transform">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                        <div className="mt-auto flex items-center gap-3 pt-4 border-t border-[var(--color-border)]">
-                          {proj.externalLink && (
-                            <a
-                              href={proj.externalLink}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                              {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
-                            </a>
+                        <div className="p-6 flex flex-col flex-1">
+                          <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">{proj.title}</h3>
+                          {proj.description && <p className="text-[var(--color-text)] opacity-70 text-sm mb-4 line-clamp-3">{proj.description}</p>}
+                          {proj.tags && proj.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mb-6">
+                              {proj.tags.map((tag: string, i: number) => (
+                                <span key={i} className="text-xs font-medium text-[var(--color-text)] bg-[var(--color-primary)]/10 px-3 py-1 rounded-full hover:-translate-y-0.5 transition-transform">
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
                           )}
-                          {proj.items?.map((item: any, i: number) => (
-                            <a
-                              key={i}
-                              href={item.externalUrl || '#'}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                              {lang === 'ar' ? 'عرض المشروع' : 'View Project'}
-                            </a>
-                          ))}
+                          <div className="mt-auto flex items-center gap-3 pt-4 border-t border-[var(--color-border)]">
+                            {(() => {
+                              const linkType = proj.linkType || (proj.content as any)?.linkType || 'none'
+                              const linkedSlug = proj.linkedPageSlug || (proj.content as any)?.linkedPageSlug
+                              if (linkType === 'page' && linkedSlug) {
+                                return (
+                                  <Link
+                                    href={`/u/${profile.username}/projects/${linkedSlug}`}
+                                    className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                  >
+                                    <ExternalLink className="h-4 w-4" />
+                                    {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                  </Link>
+                                )
+                              }
+                              if (linkType === 'external' && proj.externalLink) {
+                                return (
+                                  <a
+                                    href={proj.externalLink}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                  >
+                                    <ExternalLink className="h-4 w-4" />
+                                    {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                  </a>
+                                )
+                              }
+                              return null
+                            })()}
+                            {proj.items?.map((item: any, i: number) => {
+                              const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
+                              const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
+                              const itemLabel = item.linkLabel || item.title
+                              if (itemLinkType === 'page' && itemSlug) {
+                                return (
+                                  <Link
+                                    key={i}
+                                    href={`/u/${profile.username}/projects/${itemSlug}`}
+                                    className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                  >
+                                    <ExternalLink className="h-4 w-4" />
+                                    {itemLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                  </Link>
+                                )
+                              }
+                              if (itemLinkType === 'external' && item.externalUrl) {
+                                return (
+                                  <a
+                                    key={i}
+                                    href={item.externalUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                  >
+                                    <ExternalLink className="h-4 w-4" />
+                                    {itemLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                  </a>
+                                )
+                              }
+                              return null
+                            })}
+                          </div>
                         </div>
-                      </div>
                     </div>
                   ))}
                   {projects.length === 0 && (
