@@ -239,15 +239,13 @@ export function ClassicTemplate({ profile }: { profile: any }) {
         return (
           <section id="services" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
-              <div className="text-center mb-16">
-                <p className="text-sm font-semibold tracking-[0.2em] uppercase mb-4" style={{ color: 'var(--color-primary)' }}>
-                  — SERVICES —
-                </p>
-                <h2 className="text-4xl font-bold mb-4 text-[var(--color-text)]">
+              <div className="mb-16">
+                <h2 className="text-3xl font-bold mb-12 text-[var(--color-text)] flex items-center gap-3">
+                  {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <Briefcase className="text-[var(--color-primary)]" />}
                   {c.heading?.[lang] || c.title?.[lang] || (lang === 'ar' ? 'الخدمات' : 'Services')}
                 </h2>
                 {(c.description?.[lang]) && (
-                  <p className="text-[var(--color-text)] opacity-70 text-lg max-w-2xl mx-auto">
+                  <p className="text-[var(--color-text)] opacity-70 text-lg max-w-2xl">
                     {c.description[lang]}
                   </p>
                 )}

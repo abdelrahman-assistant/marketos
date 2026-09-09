@@ -948,8 +948,8 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 <div>
                   <span className="text-[10px] text-[var(--color-text-muted)] font-medium">English</span>
                   <Input
-                    value={c.heading?.en || c.title?.en || 'Services'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'en', e.target.value)}
+                    value={c.title?.en || 'Services'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'en', e.target.value)}
                     className="mt-1 h-9 text-xs"
                   />
                 </div>
@@ -958,8 +958,8 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                 <div dir="rtl" className="mt-2">
                   <span className="text-[10px] text-[var(--color-text-muted)] font-medium">العربية</span>
                   <Input
-                    value={c.heading?.ar || c.title?.ar || 'الخدمات'}
-                    onChange={(e) => updateSectionContent(selectedSection.id, 'heading', 'ar', e.target.value)}
+                    value={c.title?.ar || 'الخدمات'}
+                    onChange={(e) => updateSectionContent(selectedSection.id, 'title', 'ar', e.target.value)}
                     className="mt-1 h-9 text-xs text-right"
                   />
                 </div>
