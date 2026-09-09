@@ -1135,8 +1135,50 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
 
       case 'experience':
         const experienceItems = c.items || []
+        const expDisplayMode = c.displayMode || 'timeline'
         return (
           <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
+                Display Mode
+              </label>
+              <div className="flex rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'timeline')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    expDisplayMode === 'timeline'
+                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  Timeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'grid')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    expDisplayMode === 'grid'
+                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSectionContentRaw(selectedSection.id, 'displayMode', 'list')}
+                  className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    expDisplayMode === 'list'
+                      ? 'bg-white dark:bg-[#374151] text-[var(--color-primary)] shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+                  }`}
+                >
+                  List
+                </button>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <label className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Section Icon
