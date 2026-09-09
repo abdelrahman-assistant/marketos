@@ -485,7 +485,7 @@ function WorkspaceListRow({
   )
 }
 
-function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
+function WorkspaceTopBar({ user, canCreateWorkspace = false }: { user: WorkspaceUser; canCreateWorkspace?: boolean }) {
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -596,14 +596,17 @@ function WorkspaceTopBar({ user }: { user: WorkspaceUser }) {
                   </p>
                 )}
               </div>
-              <button
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] cursor-pointer"
-              >
-                <User className="h-4 w-4" />
-                {t('Profile')}
-              </button>
+              {canCreateWorkspace && (
+                <Link
+                  href="/profile/builder"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                >
+                  <User className="h-4 w-4" />
+                  {t('Portfolio Builder')}
+                </Link>
+              )}
               <Link
                 href="/settings"
                 role="menuitem"
@@ -995,7 +998,7 @@ export function WorkspaceManager({
 
   return (
     <div className="min-h-screen bg-[var(--color-page)]">
-      <WorkspaceTopBar user={user} />
+      <WorkspaceTopBar user={user} canCreateWorkspace={canCreateWorkspace} />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

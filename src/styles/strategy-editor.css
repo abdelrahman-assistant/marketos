@@ -2,10 +2,13 @@
 
 .strategy-editor {
   font-family: 'Inter', 'IBM Plex Sans Arabic', 'Noto Kufi Arabic', system-ui, -apple-system, sans-serif;
+  width: 100%;
 }
 
 .strategy-editor .ProseMirror {
   outline: none;
+  width: 100%;
+  max-width: none;
   min-height: 60vh;
   color: var(--color-text-primary);
   caret-color: var(--color-primary);

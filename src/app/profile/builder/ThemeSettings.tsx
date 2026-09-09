@@ -1,0 +1,308 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+'use client'
+
+import { useState } from 'react'
+import { Input } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
+import { uploadToCloudinary } from '@/lib/cloudinary'
+
+export function ThemeSettings({ profile, updateProfile }: { profile: any, updateProfile: any }) {
+  const appearance = profile.appearance || {}
+  const localized = profile.localized || {}
+  const contactLinks = profile.contactLinks || []
+  
+  const [uploading, setUploading] = useState(false)
+
+  const handleAppearanceChange = (key: string, value: string) => {
+    updateProfile((p: any) => ({
+      ...p,
+      appearance: { ...p.appearance, [key]: value }
+    }))
+  }
+
+  const handleLocalizedChange = (field: string, lang: 'en'|'ar', value: string) => {
+    updateProfile((p: any) => ({
+      ...p,
+      localized: {
+        ...p.localized,
+        [field]: { ...p.localized[field], [lang]: value }
+      }
+    }))
+  }
+
+  const handleSocialChange = (index: number, key: string, value: string) => {
+    const newLinks = [...contactLinks]
+    newLinks[index] = { ...newLinks[index], [key]: value }
+    updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
+  }
+
+  const handleAddSocial = () => {
+    updateProfile((p: any) => ({ ...p, contactLinks: [...contactLinks, { label: 'Twitter', url: '' }] }))
+  }
+
+  const handleRemoveSocial = (index: number) => {
+    const newLinks = [...contactLinks]
+    newLinks.splice(index, 1)
+    updateProfile((p: any) => ({ ...p, contactLinks: newLinks }))
+  }
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    try {
+      const result = await uploadToCloudinary(file)
+      updateProfile((p: any) => ({ ...p, avatarUrl: result.url }))
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const handleResetDefaults = () => {
+    updateProfile((p: any) => ({
+      ...p,
+      appearance: {
+        ...p.appearance,
+        primaryColor: '#60a5fa',
+        bgColorLight: '#f9fafb',
+        bgColorDark: '#111827',
+        font: 'Inter'
+      }
+    }))
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-semibold">Portfolio Settings</h3>
+          <Button variant="ghost" size="sm" onClick={handleResetDefaults} className="h-7 text-xs px-2 text-[var(--color-primary)]">
+            Reset to defaults
+          </Button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Username (URL)</label>
+            <Input 
+              value={profile.username} 
+              onChange={e => updateProfile((p:any) => ({...p, username: e.target.value.toLowerCase().replace(/[^a-z0-9]/g, '')}))} 
+              className="mt-1" 
+              placeholder="e.g. john" 
+            />
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">portfoliohub.com/u/{profile.username}</p>
+          </div>
+          
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Profile Photo</label>
+            <div className="flex gap-2 mt-1">
+              <Input 
+                value={profile.avatarUrl || ''} 
+                onChange={e => updateProfile((p:any) => ({...p, avatarUrl: e.target.value}))} 
+                placeholder="Image URL" 
+                className="flex-1"
+              />
+              <div className="relative overflow-hidden shrink-0">
+                <Button variant="secondary" className="h-9 px-3" disabled={uploading}>
+                  {uploading ? '...' : 'Upload'}
+                </Button>
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  className="absolute inset-0 opacity-0 cursor-pointer" 
+                  onChange={handleFileUpload} 
+                />
+              </div>
+            </div>
+            {profile.avatarUrl && (
+              <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-12 h-12 rounded-full object-cover border border-[var(--color-border)]" />
+            )}
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Default Color Mode</label>
+            <select 
+              value={appearance.colorMode || 'light'} 
+              onChange={e => handleAppearanceChange('colorMode', e.target.value)}
+              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            >
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Primary Color</label>
+            <div className="flex gap-2 mt-1 items-center">
+              <div 
+                className="h-9 w-9 shrink-0 rounded-md border border-[var(--color-border)] shadow-sm relative overflow-hidden"
+                style={{ backgroundColor: appearance.primaryColor || '#60a5fa' }}
+              >
+                <input 
+                  type="color" 
+                  value={appearance.primaryColor || '#60a5fa'} 
+                  onChange={e => handleAppearanceChange('primaryColor', e.target.value)}
+                  className="absolute inset-[-10px] w-[50px] h-[50px] cursor-pointer opacity-0"
+                />
+              </div>
+              <Input 
+                value={appearance.primaryColor || '#60a5fa'} 
+                onChange={e => handleAppearanceChange('primaryColor', e.target.value)}
+                className="flex-1 uppercase"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Background Color (Light Mode)</label>
+            <div className="flex gap-2 mt-1 items-center">
+              <div 
+                className="h-9 w-9 shrink-0 rounded-md border border-[var(--color-border)] shadow-sm relative overflow-hidden"
+                style={{ backgroundColor: appearance.bgColorLight || '#f9fafb' }}
+              >
+                <input 
+                  type="color" 
+                  value={appearance.bgColorLight || '#f9fafb'} 
+                  onChange={e => handleAppearanceChange('bgColorLight', e.target.value)}
+                  className="absolute inset-[-10px] w-[50px] h-[50px] cursor-pointer opacity-0"
+                />
+              </div>
+              <Input 
+                value={appearance.bgColorLight || '#f9fafb'} 
+                onChange={e => handleAppearanceChange('bgColorLight', e.target.value)}
+                className="flex-1 uppercase"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Background Color (Dark Mode)</label>
+            <div className="flex gap-2 mt-1 items-center">
+              <div 
+                className="h-9 w-9 shrink-0 rounded-md border border-[var(--color-border)] shadow-sm relative overflow-hidden"
+                style={{ backgroundColor: appearance.bgColorDark || '#111827' }}
+              >
+                <input 
+                  type="color" 
+                  value={appearance.bgColorDark || '#111827'} 
+                  onChange={e => handleAppearanceChange('bgColorDark', e.target.value)}
+                  className="absolute inset-[-10px] w-[50px] h-[50px] cursor-pointer opacity-0"
+                />
+              </div>
+              <Input 
+                value={appearance.bgColorDark || '#111827'} 
+                onChange={e => handleAppearanceChange('bgColorDark', e.target.value)}
+                className="flex-1 uppercase"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Font Family</label>
+            <select 
+              value={appearance.font || 'Inter'} 
+              onChange={e => handleAppearanceChange('font', e.target.value)}
+              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            >
+              <option value="Inter">Inter</option>
+              <option value="Cairo">Cairo (Arabic)</option>
+              <option value="Poppins">Poppins</option>
+              <option value="Merriweather">Merriweather</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Language Options</label>
+            <select 
+              value={appearance.defaultLanguage || 'en'} 
+              onChange={e => handleAppearanceChange('defaultLanguage', e.target.value)}
+              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            >
+              <option value="en">English Only</option>
+              <option value="ar">Arabic Only</option>
+              <option value="both">Both (AR + EN)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-[var(--color-border)] pt-6">
+        <h3 className="text-sm font-semibold mb-3">Bio (English)</h3>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Display Name</label>
+            <Input value={localized.displayName?.en || ''} onChange={e => handleLocalizedChange('displayName', 'en', e.target.value)} className="mt-1" />
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Professional Title</label>
+            <Input value={localized.professionalTitle?.en || ''} onChange={e => handleLocalizedChange('professionalTitle', 'en', e.target.value)} className="mt-1" />
+          </div>
+          <div>
+            <label className="text-xs text-[var(--color-text-secondary)]">Bio Text</label>
+            <textarea 
+              value={localized.bio?.en || ''} 
+              onChange={e => handleLocalizedChange('bio', 'en', e.target.value)}
+              className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+              rows={4}
+            />
+          </div>
+        </div>
+      </div>
+
+      {appearance.defaultLanguage === 'both' || appearance.defaultLanguage === 'ar' ? (
+        <div className="border-t border-[var(--color-border)] pt-6">
+          <h3 className="text-sm font-semibold mb-3">Bio (Arabic)</h3>
+          <div className="space-y-3" dir="rtl">
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">الاسم</label>
+              <Input value={localized.displayName?.ar || ''} onChange={e => handleLocalizedChange('displayName', 'ar', e.target.value)} className="mt-1 text-right" />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">المسمى الوظيفي</label>
+              <Input value={localized.professionalTitle?.ar || ''} onChange={e => handleLocalizedChange('professionalTitle', 'ar', e.target.value)} className="mt-1 text-right" />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--color-text-secondary)]">نبذة شخصية</label>
+              <textarea 
+                value={localized.bio?.ar || ''} 
+                onChange={e => handleLocalizedChange('bio', 'ar', e.target.value)}
+                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-right focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                rows={4}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="border-t border-[var(--color-border)] pt-6">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-semibold">Contact Links</h3>
+          <Button variant="secondary" size="sm" onClick={handleAddSocial} className="h-7 px-2 text-xs">Add</Button>
+        </div>
+        <div className="space-y-3">
+          {contactLinks.map((link: any, idx: number) => (
+            <div key={idx} className="flex items-center gap-2">
+              <select 
+                value={link.label}
+                onChange={e => handleSocialChange(idx, 'label', e.target.value)}
+                className="w-1/3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-2 text-xs focus:outline-none"
+              >
+                <option value="Twitter">Twitter/X</option>
+                <option value="LinkedIn">LinkedIn</option>
+                <option value="Instagram">Instagram</option>
+                <option value="Email">Email</option>
+                <option value="WhatsApp">WhatsApp</option>
+                <option value="Website">Website</option>
+              </select>
+              <Input 
+                value={link.url}
+                onChange={e => handleSocialChange(idx, 'url', e.target.value)}
+                placeholder="URL"
+                className="flex-1 text-xs h-8"
+              />
+              <button onClick={() => handleRemoveSocial(idx)} className="text-[var(--color-danger)] hover:opacity-80 p-1">
+                &times;
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

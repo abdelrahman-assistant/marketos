@@ -26,6 +26,19 @@ function isUserFacing(pathname: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const hostname = request.headers.get('host') || ''
+
+  // Subdomain routing for portfolios
+  // Example: username.portfoliohub.com -> /u/username
+  const isLocalhost = hostname.includes('localhost') || hostname.includes('127.0.0.1')
+  const baseDomain = process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL).host : (isLocalhost ? 'localhost:3000' : 'portfoliohub.com')
+  
+  // Extract subdomain if it exists and is not 'www' or the base domain itself
+  if (hostname !== baseDomain && hostname !== `www.${baseDomain}` && !pathname.startsWith('/api') && !pathname.startsWith('/_next')) {
+    const subdomain = hostname.replace(`.${baseDomain}`, '')
+    // Rewrite to /u/[subdomain]
+    return NextResponse.rewrite(new URL(`/u/${subdomain}${pathname === '/' ? '' : pathname}`, request.url))
+  }
 
   // Never redirect away from the admin panel (prevents loops).
   if (pathname === '/admin') {
@@ -55,18 +68,13 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/',
-    '/admin/:path*',
-    '/workspace/:path*',
-    '/analytics/:path*',
-    '/calendar/:path*',
-    '/content/:path*',
-    '/plans/:path*',
-    '/settings/:path*',
-    '/strategy/:path*',
-    '/swot/:path*',
-    '/media/:path*',
-    '/publishing/:path*',
-    '/planning/:path*',
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico, sitemap.xml, robots.txt (metadata files)
+     */
+    '/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
   ],
 }

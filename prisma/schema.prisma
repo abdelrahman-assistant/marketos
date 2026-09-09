@@ -920,9 +920,35 @@ model ProjectPage {
   sortOrder   Int         @default(0) @map("sort_order")
   createdAt   DateTime    @default(now()) @map("created_at")
   updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  items       ProjectItem[]
+
   @@unique([profileId, slug])
   @@index([profileId])
   @@map("project_pages")
+}
+
+model ProjectItem {
+  id              String      @id @default(uuid())
+  projectId       String      @map("project_id")
+  project         ProjectPage @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type            String      // workspace_strategy, workspace_content, workspace_media, external_link, external_text, external_image
+  
+  // The ID of the item if it's from the workspace
+  workspaceItemId String?     @map("workspace_item_id")
+  
+  // External content fields
+  externalUrl     String?     @map("external_url")
+  textContent     String?     @map("text_content")
+  imageUrl        String?     @map("image_url")
+  title           String?     // Optional title for the item
+  
+  sortOrder       Int         @default(0) @map("sort_order")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@map("project_items")
 }
 
 model Testimonial {
