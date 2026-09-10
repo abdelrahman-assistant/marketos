@@ -51,7 +51,7 @@ describe('Admin navigation scope', () => {
     const nav = globalHrefs('admin', true)
     expect(nav).toEqual(expect.arrayContaining(['/plans', '/settings', '/workspace', '/admin']))
     expect(workspaceHrefs('admin')).toEqual(
-      expect.arrayContaining(['settings', 'settings/billing', 'members', ...MEMBER_MODULES]),
+      expect.arrayContaining(['settings', 'members', ...MEMBER_MODULES]),
     )
   })
 

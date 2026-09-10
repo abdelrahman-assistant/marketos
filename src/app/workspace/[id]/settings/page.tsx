@@ -1,56 +1,72 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { prisma } from '@/lib/prisma'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
-import { getConnectedAccounts, getPublishLogsByWorkspace } from '@/lib/actions/publishing'
-import { getReferralCount } from '@/lib/actions/referrals'
 import { getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
 import { getWorkspaceModuleMinRole } from '@/lib/navigation'
-import SettingsClient from '@/app/(dashboard)/settings/SettingsClient'
+import {
+  WorkspaceSettingsClient,
+  type SettingsTabId,
+  type WorkspaceData,
+} from './WorkspaceSettingsClient'
 
 interface PageProps {
   params: Promise<{ id: string }>
+  searchParams?: Promise<{ tab?: string }>
 }
 
-export default async function WorkspaceSettingsPage({ params }: PageProps) {
+export default async function WorkspaceSettingsPage({ params, searchParams }: PageProps) {
   const { id } = await params
+  const sp = searchParams ? await searchParams : {}
 
   const access = await requireWorkspaceAccess(id, getWorkspaceModuleMinRole('settings') ?? 'viewer').catch(
     () => null,
   )
   if (!access) redirect(`/workspace/${id}/dashboard`)
 
-  const role = await getWorkspaceRole(id)
-
-  const [current, allPlans, rawConnectedAccounts, publishLogs, referralCount] = await Promise.all([
+  const [workspace, role, currentPlan, allPlans] = await Promise.all([
+    prisma.workspace.findUnique({
+      where: { id, deletedAt: null },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        logoUrl: true,
+        themeColor: true,
+        suspendedAt: true,
+        archivedAt: true,
+        ownerId: true,
+      },
+    }),
+    getWorkspaceRole(id),
     getCurrentPlanInfo(),
     getPlans(),
-    getConnectedAccounts(id),
-    getPublishLogsByWorkspace(id),
-    getReferralCount(id),
   ])
 
-  const connectedAccounts = rawConnectedAccounts.map((a) => ({
-    id: a.id,
-    workspace_id: a.workspace_id,
-    platform: a.platform,
-    account_name: a.account_name,
-    account_id: a.account_id,
-    token_expires_at: a.token_expires_at,
-    status: a.status,
-    created_at: a.created_at,
-    updated_at: a.updated_at,
-  }))
+  if (!workspace) notFound()
+
+  const workspaceData: WorkspaceData = {
+    id: workspace.id,
+    name: workspace.name,
+    description: workspace.description,
+    logoUrl: workspace.logoUrl,
+    themeColor: workspace.themeColor,
+    status: workspace.suspendedAt ? 'paused' : workspace.archivedAt ? 'archived' : 'active',
+    isOwner: workspace.ownerId === access.user.id,
+  }
+
+  const validTabs: SettingsTabId[] = ['general', 'billing', 'members', 'danger']
+  const initialTab: SettingsTabId = validTabs.includes(sp?.tab as SettingsTabId)
+    ? (sp.tab as SettingsTabId)
+    : 'general'
 
   return (
-    <SettingsClient
-      current={current}
+    <WorkspaceSettingsClient
+      workspace={workspaceData}
+      currentPlan={currentPlan}
       allPlans={allPlans}
-      workspaceId={id}
-      connectedAccounts={connectedAccounts}
-      publishLogs={publishLogs}
-      canPublish={current.plan.has_publishing}
-      subscription={current.subscription}
-      referralCount={referralCount}
+      subscription={currentPlan.subscription}
       role={role}
+      initialTab={initialTab}
     />
   )
 }

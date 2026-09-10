@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { WorkspaceSidebar, type ShellWorkspace } from './WorkspaceSidebar'
 import { WorkspaceHeader, type ShellUser } from './WorkspaceHeader'
 import { WorkspaceContentWidth } from './WorkspaceContentWidth'
@@ -15,6 +16,17 @@ export interface WorkspaceShellProps {
 
 export function WorkspaceShell({ workspace, user, role, children }: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const pathname = usePathname() ?? ''
+
+  const isSettings = pathname.includes('/settings')
+
+  if (isSettings) {
+    return (
+      <div className="min-h-screen w-full bg-[var(--color-page)]">
+        {children}
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[var(--color-page)]">

@@ -243,6 +243,16 @@ function WorkspaceMenu({
             {t('Edit workspace')}
           </button>
 
+          <Link
+            role="menuitem"
+            href={`/workspace/${workspace.id}/settings`}
+            onClick={() => close()}
+            className={menuItem}
+          >
+            <Settings className="h-4 w-4" />
+            {t('Settings')}
+          </Link>
+
           <button
             role="menuitem"
             aria-expanded={statusOpen}
@@ -485,7 +495,15 @@ function WorkspaceListRow({
   )
 }
 
-function WorkspaceTopBar({ user, canCreateWorkspace = false }: { user: WorkspaceUser; canCreateWorkspace?: boolean }) {
+function WorkspaceTopBar({
+  user,
+  canCreateWorkspace = false,
+  workspaceId,
+}: {
+  user: WorkspaceUser
+  canCreateWorkspace?: boolean
+  workspaceId?: string | null
+}) {
   const { t, lang, setLang } = useI18n()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -998,7 +1016,11 @@ export function WorkspaceManager({
 
   return (
     <div className="min-h-screen bg-[var(--color-page)]">
-      <WorkspaceTopBar user={user} canCreateWorkspace={canCreateWorkspace} />
+      <WorkspaceTopBar
+        user={user}
+        canCreateWorkspace={canCreateWorkspace}
+        workspaceId={workspaces[0]?.id}
+      />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
