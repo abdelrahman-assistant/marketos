@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Inter, Space_Grotesk, Cairo } from 'next/font/google'
 import { ThemeProvider } from '@/components/ThemeProvider'
-import { ToastProvider } from '@/components/ui/Toast'
+import { ToastProvider, Toaster } from '@/components/ui/Toast'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { PlatformProvider } from '@/components/PlatformProvider'
 import { I18nProvider } from '@/components/I18nProvider'
@@ -80,7 +80,8 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)] font-sans">
         <ThemeProvider>
-          <ToastProvider>
+          <ToastProvider position="top-center" visibleToasts={1} duration={3000}>
+            <Toaster position="top-center" visibleToasts={1} duration={3000} />
             <ErrorBoundary>
               <I18nProvider>
                 <PlatformProvider name={platformName}>{children}</PlatformProvider>

@@ -36,11 +36,24 @@ export default async function WorkspacePlanningEditorPage({ params }: PageProps)
   }
 
   return (
-    <PlanningSheet
-      workspaceId={id}
-      document={document}
-      initialItems={initialItems}
-      strategyTitle={strategyTitle}
-    />
+    <>
+      <style>{`
+        .scrollable-table {
+          --muted: var(--color-surface-secondary, #f5f5f7);
+          --border: var(--color-border, #e0e0e0);
+          --primary: var(--color-primary, #0066cc);
+        }
+        .scrollable-table::-webkit-scrollbar { height: 12px; }
+        .scrollable-table::-webkit-scrollbar-track { background: var(--muted); border-radius: 6px; }
+        .scrollable-table::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+        .scrollable-table::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+      `}</style>
+      <PlanningSheet
+        workspaceId={id}
+        document={document}
+        initialItems={initialItems}
+        strategyTitle={strategyTitle}
+      />
+    </>
   )
 }

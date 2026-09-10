@@ -779,7 +779,18 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
     .join(' · ')
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--color-surface)]">
+    <div className="flex h-full min-h-0 w-full min-w-0 max-w-full flex-col bg-[var(--color-surface)]">
+      <style>{`
+        .scrollable-table {
+          --muted: var(--color-surface-secondary, #f5f5f7);
+          --border: var(--color-border, #e0e0e0);
+          --primary: var(--color-primary, #0066cc);
+        }
+        .scrollable-table::-webkit-scrollbar { height: 12px; }
+        .scrollable-table::-webkit-scrollbar-track { background: var(--muted); border-radius: 6px; }
+        .scrollable-table::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+        .scrollable-table::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+      `}</style>
       {/* Document toolbar */}
       <header className="z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 sm:gap-3 sm:px-4">
         <button
@@ -884,12 +895,13 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
       </div>
 
       {/* Spreadsheet */}
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
         <div
           ref={gridRef}
           tabIndex={0}
           onKeyDown={handleGridKeyDown}
-          className="min-h-0 flex-1 overflow-auto scrollbar-thin focus:outline-none"
+          className="scrollable-table min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto focus:outline-none"
+          style={{ overflowX: 'auto' }}
         >
           {items.length === 0 ? (
             <div className="flex h-full min-h-[50vh] flex-col items-center justify-center gap-5 p-10">

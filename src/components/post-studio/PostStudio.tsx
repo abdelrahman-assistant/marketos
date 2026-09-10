@@ -368,29 +368,37 @@ export function PostStudio({
       {/* Studio Header */}
       <StudioHeader
         title={title}
+        onTitleChange={setTitle}
         status={status}
         saveStatus={saveStatus}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        previewTheme={previewTheme}
-        onTogglePreviewTheme={() => setPreviewTheme(previewTheme === 'dark' ? 'light' : 'dark')}
         onBack={() => router.push(wsContentListPath(workspaceId))}
+        onSaveDraft={handleSaveDraft}
+        onSubmitForReview={handleSubmitForReview}
+        onApprove={handleApprove}
+        onRequestChanges={handleRequestChanges}
         onDuplicate={handleDuplicate}
         onDelete={() => setConfirmDelete(true)}
         canManage={!readOnly}
+        canSubmit={canSubmit}
+        canApprove={canApprove}
+        submitting={submitting}
+        approving={approving}
+        busy={busy}
         duplicating={duplicating}
       />
 
       {/* Studio Body: Split, Editor only, or Preview only */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Editor Column */}
+        {/* Editor Column: ~50% width in split mode, scrollable */}
         <div
           data-qa="editor-col"
           className={`min-w-0 flex-1 overflow-y-auto scrollbar-thin transition-all ${
             viewMode === 'preview' ? 'hidden' : 'block'
           } ${
             viewMode === 'split'
-              ? 'lg:border-r lg:border-[var(--color-border)] lg:w-[58%] xl:w-[60%]'
+              ? 'lg:w-1/2 lg:flex-none'
               : 'w-full'
           }`}
         >
@@ -428,13 +436,13 @@ export function PostStudio({
           />
         </div>
 
-        {/* Live Simulation Preview Column */}
+        {/* Live Simulation Preview Column: ~50% width in split mode, sticky */}
         <div
           className={`min-w-0 flex-1 overflow-hidden transition-all ${
             viewMode === 'editor' ? 'hidden' : 'block'
           } ${
             viewMode === 'split'
-              ? 'hidden lg:block lg:w-[42%] xl:w-[40%]'
+              ? 'hidden lg:block lg:w-1/2 lg:flex-none sticky top-0 h-full'
               : 'w-full'
           }`}
         >
@@ -453,24 +461,26 @@ export function PostStudio({
         </div>
       </div>
 
-      {/* Docked Action Bar */}
-      <StudioActionBar
-        saveStatus={saveStatus}
-        busy={busy}
-        canManage={!readOnly}
-        canSubmit={canSubmit}
-        submitting={submitting}
-        canApprove={canApprove}
-        approving={approving}
-        status={status}
-        approverName={approverName}
-        approvedAt={approvedAt}
-        onSaveDraft={handleSaveDraft}
-        onSubmitForReview={handleSubmitForReview}
-        onApprove={handleApprove}
-        onRequestChanges={handleRequestChanges}
-        onDelete={() => setConfirmDelete(true)}
-      />
+      {/* Docked Action Bar (visible on mobile / small screens where top bar is compact) */}
+      <div className="lg:hidden">
+        <StudioActionBar
+          saveStatus={saveStatus}
+          busy={busy}
+          canManage={!readOnly}
+          canSubmit={canSubmit}
+          submitting={submitting}
+          canApprove={canApprove}
+          approving={approving}
+          status={status}
+          approverName={approverName}
+          approvedAt={approvedAt}
+          onSaveDraft={handleSaveDraft}
+          onSubmitForReview={handleSubmitForReview}
+          onApprove={handleApprove}
+          onRequestChanges={handleRequestChanges}
+          onDelete={() => setConfirmDelete(true)}
+        />
+      </div>
 
       {/* Media Browser Modal */}
       {showMediaBrowser && (

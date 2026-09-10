@@ -4,24 +4,16 @@ import { useState, useRef, useMemo } from 'react'
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeftRight,
   Check,
-  ChevronDown,
-  ChevronUp,
   Clock,
-  ExternalLink,
-  GripVertical,
   Hash,
-  HelpCircle,
   ImagePlus,
-  Info,
   Layers,
   Library,
   Lightbulb,
   Maximize2,
   PenSquare,
   Plus,
-  RefreshCw,
   Smile,
   Sparkles,
   Trash2,
@@ -44,9 +36,6 @@ export const captionLimits: Record<string, number> = {
 }
 
 export const MAX_IMAGES = 10
-
-const sectionLabelClass =
-  'text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-secondary)] flex items-center gap-1.5'
 
 const QUICK_EMOJIS = ['🚀', '🔥', '✨', '💡', '📈', '👇', '🎯', '🧵', '👏', '🙌', '💬', '⚡', '🏆', '❤️']
 
@@ -201,7 +190,7 @@ export function StudioEditorPanel({
     setShowHooksDrawer(false)
   }
 
-  // Formatting helpers
+  // Formatting helper
   const handleCleanWhitespace = () => {
     if (disabled) return
     const cleaned = caption
@@ -214,17 +203,17 @@ export function StudioEditorPanel({
 
   // Circular progress calculation
   const progressPercent = limit ? Math.min(100, Math.round((caption.length / limit) * 100)) : 0
-  const circleRadius = 14
+  const circleRadius = 12
   const circumference = 2 * Math.PI * circleRadius
   const strokeDashoffset = circumference - (progressPercent / 100) * circumference
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-5 sm:px-6 lg:px-8">
-      {/* Review Notes Alert (if returned with changes_requested) */}
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-5 sm:px-6">
+      {/* Review Notes Alert (if changes requested) */}
       {reviewNotes && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 backdrop-blur-sm">
+        <div className="rounded-[var(--radius-lg)] border border-amber-500/30 bg-amber-500/10 p-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 shrink-0 text-amber-500" />
+            <AlertCircle className="h-5 w-5 shrink-0 text-amber-500 mt-0.5" />
             <div className="min-w-0 flex-1">
               <h4 className="text-xs font-bold text-amber-600 dark:text-amber-400">
                 {t('Reviewer Feedback — Changes Requested')}
@@ -237,58 +226,55 @@ export function StudioEditorPanel({
         </div>
       )}
 
-      {/* 1. Post Title Card */}
+      {/* ──────────────── 1. POST TITLE CARD ──────────────── */}
       <section
         data-qa="editor-section"
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-xs transition-colors"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs transition-colors"
       >
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor="post-title" className={sectionLabelClass}>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <label htmlFor="post-title-input" className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
             <PenSquare className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <span>{t('Post Title')}</span>
           </label>
           <span className="text-[11px] tabular-nums text-[var(--color-text-muted)]">
-            {title.length} {t('characters')}
+            {title.length} {t('chars')}
           </span>
         </div>
 
-        <div className="relative mt-2.5">
+        <div className="relative">
           <input
-            id="post-title"
+            id="post-title-input"
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
-            placeholder={t('Give your post an identifiable title (e.g. Q3 Product Launch Teaser)…')}
+            placeholder={t('Enter post title (e.g. Q3 Product Announcement)…')}
             readOnly={disabled}
-            className="h-11 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-3.5 text-sm font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all"
+            className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-3.5 text-sm font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20 transition-all"
           />
           {title && !disabled && (
             <button
               type="button"
               onClick={() => onTitleChange('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] cursor-pointer"
               aria-label={t('Clear title')}
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
-        <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
-          {t('Internal reference used by your team to organize campaigns, schedules, and analytics.')}
-        </p>
       </section>
 
-      {/* 2. Platforms Selection & Multi-Channel Health Hub */}
+      {/* ──────────────── 2. PUBLISHING CHANNELS CARD ──────────────── */}
       <section
         data-qa="editor-section"
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-xs transition-colors"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs transition-colors"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
-            <h2 className={sectionLabelClass}>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
               <Layers className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               <span>{t('Publishing Channels')}</span>
             </h2>
-            <span className="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
+            <span className="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-text-secondary)]">
               {platforms.length} {t('selected')}
             </span>
           </div>
@@ -298,7 +284,7 @@ export function StudioEditorPanel({
               <button
                 type="button"
                 onClick={selectAllPlatforms}
-                className="text-[11px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
               >
                 {t('Select all')}
               </button>
@@ -306,7 +292,7 @@ export function StudioEditorPanel({
               <button
                 type="button"
                 onClick={clearPlatforms}
-                className="text-[11px] font-medium text-[var(--color-text-muted)] hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-[var(--color-text-muted)] hover:underline cursor-pointer"
               >
                 {t('Reset')}
               </button>
@@ -314,8 +300,8 @@ export function StudioEditorPanel({
           )}
         </div>
 
-        {/* Platform Grid */}
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6" data-qa="platform-grid">
+        {/* Platform selection grid */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" data-qa="platform-grid">
           {PLATFORM_ORDER.map((p) => {
             const selected = platforms.includes(p)
             const isPreviewActive = activePlatform === p
@@ -333,18 +319,18 @@ export function StudioEditorPanel({
                   if (onActivePreviewPlatformChange) onActivePreviewPlatformChange(p)
                 }}
                 aria-pressed={selected}
-                title={`${brand.label} (Click to toggle & preview)`}
-                className={`group relative flex h-14 flex-col justify-between rounded-xl border p-2.5 text-left transition-all cursor-pointer disabled:opacity-50 ${
+                title={`${brand.label} (Click to toggle & focus)`}
+                className={`group relative flex h-14 flex-col justify-between rounded-[var(--radius-md)] border p-2.5 text-left transition-all cursor-pointer disabled:opacity-50 ${
                   selected
                     ? 'border-[var(--color-primary)]/50 bg-[var(--color-primary-light)]/20 shadow-xs ring-1 ring-[var(--color-primary)]/30'
                     : 'border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 hover:border-[var(--color-border)]/90 hover:bg-[var(--color-surface-secondary)]'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <PlatformTile platform={p} className="h-5 w-5 rounded-md" />
+                  <PlatformTile platform={p} className="h-4.5 w-4.5 rounded-md" />
                   {selected && (
                     <span
-                      className="flex h-4 w-4 items-center justify-center rounded-full text-white shadow-xs"
+                      className="flex h-3.5 w-3.5 items-center justify-center rounded-full text-white shadow-xs"
                       style={{ backgroundColor: accent.startsWith('#') ? accent : '#10B981' }}
                     >
                       <Check className="h-2.5 w-2.5" strokeWidth={3} />
@@ -357,8 +343,8 @@ export function StudioEditorPanel({
                     {brand.label}
                   </span>
                   {isPreviewActive && (
-                    <span className="text-[9.5px] font-semibold text-[var(--color-primary)]">
-                      {t('Viewing')}
+                    <span className="text-[9px] font-bold text-[var(--color-primary)]">
+                      {t('Active')}
                     </span>
                   )}
                 </div>
@@ -369,14 +355,14 @@ export function StudioEditorPanel({
 
         {/* Cross-Platform Character Warning Alert */}
         {platformWarnings.length > 0 && (
-          <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
+          <div className="mt-3 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold">
                 {t('Caption length exceeds the limit for')}{' '}
                 {platformWarnings.map((w) => PLATFORM_BRANDS[w.platform].label).join(', ')}:
               </p>
-              <ul className="mt-1 list-disc pl-4 space-y-0.5 text-[11.5px] text-[var(--color-text-secondary)]">
+              <ul className="mt-1 list-disc pl-4 space-y-0.5 text-[11px] text-[var(--color-text-secondary)]">
                 {platformWarnings.map((w) => (
                   <li key={w.platform}>
                     <strong className="text-[var(--color-text-primary)]">{PLATFORM_BRANDS[w.platform].label}</strong>:{' '}
@@ -390,46 +376,42 @@ export function StudioEditorPanel({
         )}
       </section>
 
-      {/* 3. Caption & Copywriting Suite */}
+      {/* ──────────────── 3. POST CAPTION CARD ──────────────── */}
       <section
         data-qa="editor-section"
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-xs transition-colors"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs transition-colors"
       >
-        {/* Header & Limits */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Card Header & Platform Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
-            <h2 className={sectionLabelClass}>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               <span>{t('Post Caption')}</span>
             </h2>
-            <span className="text-xs text-[var(--color-text-muted)]">
-              · {PLATFORM_BRANDS[activePlatform as keyof typeof PLATFORM_BRANDS]?.label ?? activePlatform}
-            </span>
           </div>
 
+          {/* Inline Character Count & Reading Time */}
           <div className="flex items-center gap-3">
-            {/* Word Count & Read Time */}
             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
               <Clock className="h-3 w-3" />
               {wordCount} {t('words')} · ~{readTimeSeconds}s
             </span>
 
-            {/* Circular Progress & Limit */}
             {limit && (
-              <div className="flex items-center gap-2">
-                <div className="relative flex h-7 w-7 items-center justify-center">
-                  <svg className="h-7 w-7 -rotate-90" viewBox="0 0 36 36">
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex h-6 w-6 items-center justify-center">
+                  <svg className="h-6 w-6 -rotate-90" viewBox="0 0 32 32">
                     <circle
-                      cx="18"
-                      cy="18"
+                      cx="16"
+                      cy="16"
                       r={circleRadius}
                       fill="none"
                       className="stroke-[var(--color-surface-secondary)]"
-                      strokeWidth="3"
+                      strokeWidth="2.5"
                     />
                     <circle
-                      cx="18"
-                      cy="18"
+                      cx="16"
+                      cy="16"
                       r={circleRadius}
                       fill="none"
                       className={`transition-all duration-300 ${
@@ -439,25 +421,25 @@ export function StudioEditorPanel({
                             ? 'stroke-amber-500'
                             : 'stroke-[var(--color-primary)]'
                       }`}
-                      strokeWidth="3"
+                      strokeWidth="2.5"
                       strokeDasharray={circumference}
                       strokeDashoffset={strokeDashoffset}
                       strokeLinecap="round"
                     />
                   </svg>
-                  <span className="absolute text-[9px] font-bold tabular-nums text-[var(--color-text-secondary)]">
-                    {overLimit ? '!' : `${100 - progressPercent}%`}
+                  <span className="absolute text-[8px] font-bold tabular-nums text-[var(--color-text-secondary)]">
+                    {overLimit ? '!' : `${Math.round(progressPercent)}%`}
                   </span>
                 </div>
 
                 <span
-                  className={`text-xs tabular-nums font-medium ${
+                  className={`text-xs tabular-nums font-semibold ${
                     overLimit ? 'text-red-500 font-bold' : 'text-[var(--color-text-muted)]'
                   }`}
                 >
                   {caption.length.toLocaleString()} / {limit.toLocaleString()}
                   {remaining !== null && !overLimit && (
-                    <span className="hidden sm:inline"> ({remaining} {t('left')})</span>
+                    <span className="hidden sm:inline text-[11px] font-normal text-[var(--color-text-muted)]"> ({remaining} {t('left')})</span>
                   )}
                 </span>
               </div>
@@ -465,8 +447,39 @@ export function StudioEditorPanel({
           </div>
         </div>
 
+        {/* Small Platform Icon Tabs at top of this card */}
+        <div className="flex items-center gap-1.5 p-1 rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)]/50 border border-[var(--color-border)] mb-3 overflow-x-auto">
+          {PLATFORM_ORDER.map((p) => {
+            const isSelected = platforms.includes(p)
+            const isActive = activePlatform === p
+            const brand = PLATFORM_BRANDS[p]
+
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => onActivePreviewPlatformChange?.(p)}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+                  isActive
+                    ? 'bg-[var(--color-surface)] text-[var(--color-text-primary)] shadow-xs font-bold'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]/50'
+                }`}
+              >
+                <PlatformTile platform={p} className="h-3.5 w-3.5 rounded-[3px]" />
+                <span>{brand.label}</span>
+                {isSelected && (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: brand.accent }}
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
+
         {/* Textarea Container */}
-        <div className="mt-3 relative rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/20 transition-all focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20">
+        <div className="relative rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/20 transition-all focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20">
           <textarea
             ref={textareaRef}
             data-qa="caption-input"
@@ -477,18 +490,17 @@ export function StudioEditorPanel({
             )}
             readOnly={disabled}
             rows={7}
-            className="w-full resize-y rounded-t-xl bg-transparent p-3.5 text-sm leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
+            className="w-full resize-y rounded-t-[var(--radius-md)] bg-transparent p-3.5 text-sm leading-relaxed text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
           />
 
-          {/* Copywriting Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)]/80 bg-[var(--color-surface)] px-3 py-2 rounded-b-xl">
-            {/* Left Tools: Emojis, Hooks, Tags */}
+          {/* Emoji / Hooks / Tags / Format toolbar below textarea */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 rounded-b-[var(--radius-md)]">
+            {/* Left Tools */}
             <div className="flex flex-wrap items-center gap-1.5">
-              {/* Emoji Drawer Toggle */}
               <button
                 type="button"
                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                className={`flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors cursor-pointer ${
+                className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-xs font-medium transition-colors cursor-pointer ${
                   showEmojiPicker
                     ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
                     : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
@@ -496,14 +508,13 @@ export function StudioEditorPanel({
                 title={t('Quick Emojis')}
               >
                 <Smile className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t('Emoji')}</span>
+                <span>{t('Emoji')}</span>
               </button>
 
-              {/* Hook Ideas Drawer Toggle */}
               <button
                 type="button"
                 onClick={() => setShowHooksDrawer(!showHooksDrawer)}
-                className={`flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors cursor-pointer ${
+                className={`flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-xs font-medium transition-colors cursor-pointer ${
                   showHooksDrawer
                     ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
                     : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
@@ -511,28 +522,27 @@ export function StudioEditorPanel({
                 title={t('Viral Hook Templates')}
               >
                 <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
-                <span className="hidden sm:inline">{t('Hooks')}</span>
+                <span>{t('Hooks')}</span>
               </button>
 
-              {/* Hashtag adder */}
               <button
                 type="button"
                 onClick={() => setShowTagInput(!showTagInput)}
-                className="flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+                className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
                 title={t('Add Hashtags')}
               >
                 <Hash className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t('Tags')}</span>
+                <span>{t('Tags')}</span>
               </button>
             </div>
 
-            {/* Right Tools: Clean formatting */}
+            {/* Right Tools */}
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCleanWhitespace}
                 disabled={disabled || !caption.trim()}
-                className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer disabled:opacity-40"
+                className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-[11px] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer disabled:opacity-40"
                 title={t('Clean double spaces and normalize line breaks')}
               >
                 <Wand2 className="h-3 w-3" />
@@ -543,7 +553,7 @@ export function StudioEditorPanel({
                 <button
                   type="button"
                   onClick={() => onCaptionChange('')}
-                  className="flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-red-500/80 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                  className="flex h-7 items-center gap-1 rounded-[var(--radius-sm)] px-2 text-[11px] font-medium text-red-500/80 hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                   title={t('Clear caption')}
                 >
                   <Trash2 className="h-3 w-3" />
@@ -556,7 +566,7 @@ export function StudioEditorPanel({
 
         {/* Quick Emoji Bar */}
         {showEmojiPicker && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 p-2 animate-in fade-in duration-150">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 p-2 animate-in fade-in duration-150">
             <span className="mr-1 text-[11px] font-semibold text-[var(--color-text-muted)]">
               {t('Quick Insert')}:
             </span>
@@ -575,7 +585,7 @@ export function StudioEditorPanel({
 
         {/* Viral Hooks Drawer */}
         {showHooksDrawer && (
-          <div className="mt-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 animate-in fade-in duration-150">
+          <div className="mt-2.5 rounded-[var(--radius-md)] border border-amber-500/30 bg-amber-500/5 p-3.5 animate-in fade-in duration-150">
             <div className="flex items-center justify-between mb-2">
               <p className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
                 <Lightbulb className="h-3.5 w-3.5" />
@@ -595,9 +605,9 @@ export function StudioEditorPanel({
                   key={i}
                   type="button"
                   onClick={() => handleInsertHook(hook)}
-                  className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-left text-xs font-medium text-[var(--color-text-primary)] hover:border-amber-500/60 hover:bg-amber-500/10 transition-colors cursor-pointer"
+                  className="rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-left text-xs font-medium text-[var(--color-text-primary)] hover:border-amber-500/60 hover:bg-amber-500/10 transition-colors cursor-pointer"
                 >
-                  "{hook}"
+                  &ldquo;{hook}&rdquo;
                 </button>
               ))}
             </div>
@@ -606,7 +616,7 @@ export function StudioEditorPanel({
 
         {/* Smart Hashtag Chips */}
         {showTagInput && (
-          <div className="mt-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 p-3 animate-in fade-in duration-150">
+          <div className="mt-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 p-3 animate-in fade-in duration-150">
             <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
               <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
                 {t('Trending Tags')}:
@@ -664,19 +674,19 @@ export function StudioEditorPanel({
         )}
       </section>
 
-      {/* 4. Media Studio & Visual Asset Carousel */}
+      {/* ──────────────── 4. MEDIA UPLOAD CARD ──────────────── */}
       <section
         data-qa="editor-section"
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-xs transition-colors"
+        className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs transition-colors"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
-            <h2 className={sectionLabelClass}>
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
               <ImagePlus className="h-3.5 w-3.5 text-[var(--color-primary)]" />
               <span>{t('Media Assets')}</span>
             </h2>
             <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 atCap
                   ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                   : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'
@@ -691,9 +701,9 @@ export function StudioEditorPanel({
           </span>
         </div>
 
-        {/* Attached Media Cards */}
+        {/* Attached Media Grid */}
         {mediaUrls.length > 0 && (
-          <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="mb-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {mediaUrls.map((url, index) => (
               <div
                 key={url}
@@ -705,7 +715,7 @@ export function StudioEditorPanel({
                   setDragIndex(null)
                 }}
                 onDragEnd={() => setDragIndex(null)}
-                className={`group relative aspect-square overflow-hidden rounded-xl border border-[var(--color-border)] bg-zinc-950 transition-all ${
+                className={`group relative aspect-square overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-zinc-950 transition-all ${
                   !disabled ? 'cursor-grab active:cursor-grabbing' : ''
                 } ${dragIndex === index ? 'opacity-50 ring-2 ring-[var(--color-primary)]' : ''}`}
               >
@@ -736,7 +746,6 @@ export function StudioEditorPanel({
 
                   {!disabled && (
                     <>
-                      {/* Move Left */}
                       {index > 0 && (
                         <button
                           type="button"
@@ -748,7 +757,6 @@ export function StudioEditorPanel({
                         </button>
                       )}
 
-                      {/* Move Right */}
                       {index < mediaUrls.length - 1 && (
                         <button
                           type="button"
@@ -760,7 +768,6 @@ export function StudioEditorPanel({
                         </button>
                       )}
 
-                      {/* Remove */}
                       <button
                         type="button"
                         onClick={() => onRemoveMedia(url)}
@@ -779,7 +786,7 @@ export function StudioEditorPanel({
 
         {/* Upload & Browse Dropzone */}
         {!disabled && !atCap && (
-          <div className="mt-3.5 grid gap-3 sm:grid-cols-2" data-qa="media-upload-zone">
+          <div className="grid gap-3 sm:grid-cols-2" data-qa="media-upload-zone">
             <MediaUpload
               workspaceId={workspaceId}
               imagesOnly
@@ -790,32 +797,22 @@ export function StudioEditorPanel({
             <button
               type="button"
               onClick={onOpenMediaBrowser}
-              className="group flex h-14 items-center justify-center gap-2.5 rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-4 text-xs font-semibold text-[var(--color-text-secondary)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/20 hover:text-[var(--color-primary)] transition-all cursor-pointer"
+              className="group flex h-14 items-center justify-center gap-2.5 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-4 text-xs font-semibold text-[var(--color-text-secondary)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)]/20 hover:text-[var(--color-primary)] transition-all cursor-pointer"
             >
               <Library className="h-4 w-4 transition-transform group-hover:scale-110 text-[var(--color-primary)]" />
               <span>{t('Choose from Media Library')}</span>
             </button>
           </div>
         )}
-
-        {/* Platform Aspect Ratio Guide */}
-        <div className="mt-3.5 flex flex-wrap items-center gap-4 rounded-xl bg-[var(--color-surface-secondary)]/40 p-3 text-[11px] text-[var(--color-text-muted)]">
-          <span className="font-semibold text-[var(--color-text-secondary)]">{t('Best Practices')}:</span>
-          <span>1:1 Square (Instagram Feed, Facebook)</span>
-          <span>·</span>
-          <span>16:9 Landscape (LinkedIn, X)</span>
-          <span>·</span>
-          <span>9:16 Vertical (Reels, TikTok, Stories)</span>
-        </div>
       </section>
 
-      {/* 5. Publishing, Schedule & Team Collaboration Section */}
+      {/* ──────────────── 5. SCHEDULE CARD ──────────────── */}
       {assignmentSlot && (
         <section
           data-qa="editor-section"
-          className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5 shadow-xs transition-colors"
+          className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xs transition-colors"
         >
-          <h2 className={`${sectionLabelClass} mb-3.5`}>
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5 mb-3.5">
             <Clock className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <span>{t('Schedule & Team Assignment')}</span>
           </h2>
