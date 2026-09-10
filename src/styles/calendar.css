@@ -1,8 +1,8 @@
 .fc {
   --fc-border-color: var(--color-border);
   --fc-daygrid-event-dot-width: 6px;
-  --fc-today-bg-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  --fc-now-indicator-color: var(--color-danger);
+  --fc-today-bg-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  --fc-now-indicator-color: #ef4444;
   --fc-page-bg-color: transparent;
   --fc-neutral-bg-color: var(--color-surface-secondary);
   --fc-list-event-hover-bg-color: var(--color-surface-hover);
@@ -11,76 +11,196 @@
   --fc-event-text-color: #fff;
   --fc-more-link-bg-color: transparent;
   --fc-more-link-text-color: var(--color-primary);
-  --fc-highlight-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  --fc-highlight-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
   --fc-border-radius: var(--radius-md);
   font-family: inherit;
 }
 
-/* ===== Base Overrides ==== */
+/* Dark mode theme variables */
+.dark .fc {
+  --fc-border-color: rgba(255, 255, 255, 0.12);
+  --fc-today-bg-color: rgba(41, 151, 255, 0.08);
+  --fc-neutral-bg-color: rgba(255, 255, 255, 0.03);
+  --fc-list-event-hover-bg-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ===== Base Overrides & Grid Lines (Always Visible, Never Floating) ===== */
 .fc .fc-scrollgrid {
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border-color: var(--color-border);
+  border: 1px solid var(--fc-border-color) !important;
   background: var(--color-surface);
 }
 
+.dark .fc .fc-scrollgrid {
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
 .fc .fc-scrollgrid table {
-  border-collapse: separate;
+  border-collapse: collapse !important;
+}
+
+.fc-theme-standard td,
+.fc-theme-standard th {
+  border: 1px solid var(--fc-border-color) !important;
+}
+
+.dark .fc-theme-standard td,
+.dark .fc-theme-standard th {
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .fc .fc-scrollgrid-section > td {
-  border: none;
+  border: 1px solid var(--fc-border-color) !important;
+}
+
+.dark .fc .fc-scrollgrid-section > td {
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 /* ===== Header ==== */
 .fc .fc-col-header-cell {
-  padding: 8px 4px;
+  padding: 10px 4px;
   background: var(--color-surface-secondary);
-  border-color: var(--color-border);
+  border: 1px solid var(--fc-border-color) !important;
+}
+
+.dark .fc .fc-col-header-cell {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .fc .fc-col-header-cell-cushion {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-muted);
-  text-decoration: none !important;
-}
-
-/* ===== Month View - Days ==== */
-.fc .fc-daygrid-day {
-  border-color: var(--color-border);
-}
-
-.fc .fc-daygrid-day-top {
-  flex-direction: row;
-  justify-content: center;
-}
-
-.fc .fc-daygrid-day-number {
-  font-size: 0.75rem;
-  padding: 4px;
+  letter-spacing: 0.06em;
   color: var(--color-text-secondary);
   text-decoration: none !important;
 }
 
-.fc .fc-day-today .fc-daygrid-day-number {
-  background: var(--color-primary);
-  color: #fff;
-  border-radius: 999px;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  margin: 4px auto;
-  font-weight: 600;
+.dark .fc .fc-col-header-cell-cushion {
+  color: rgba(255, 255, 255, 0.75);
 }
 
-.fc .fc-day-other .fc-daygrid-day-top {
-  opacity: 0.4;
+/* ===== Weekend columns: subtle distinct background shade ===== */
+.fc .fc-day-sat,
+.fc .fc-day-sun {
+  background-color: color-mix(in srgb, var(--color-surface-secondary) 50%, var(--color-surface)) !important;
+}
+
+.dark .fc .fc-day-sat,
+.dark .fc .fc-day-sun {
+  background-color: rgba(255, 255, 255, 0.02) !important;
+}
+
+.fc .fc-col-header-cell.fc-day-sat,
+.fc .fc-col-header-cell.fc-day-sun {
+  background-color: color-mix(in srgb, var(--color-surface-secondary) 80%, var(--color-surface)) !important;
+}
+
+.dark .fc .fc-col-header-cell.fc-day-sat,
+.dark .fc .fc-col-header-cell.fc-day-sun {
+  background-color: rgba(255, 255, 255, 0.045) !important;
+}
+
+.fc .fc-daygrid-day.fc-day-sat:hover,
+.fc .fc-daygrid-day.fc-day-sun:hover {
+  background-color: color-mix(in srgb, var(--color-surface-secondary) 75%, var(--color-surface)) !important;
+}
+
+.dark .fc .fc-daygrid-day.fc-day-sat:hover,
+.dark .fc .fc-daygrid-day.fc-day-sun:hover {
+  background-color: rgba(255, 255, 255, 0.045) !important;
+}
+
+/* ===== Month View - Days ==== */
+.fc .fc-daygrid-day {
+  border: 1px solid var(--fc-border-color) !important;
+  transition: background-color 0.15s ease;
+}
+
+.dark .fc .fc-daygrid-day {
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.fc .fc-daygrid-day:hover {
+  background-color: color-mix(in srgb, var(--color-surface-secondary) 45%, var(--color-surface));
+}
+
+.dark .fc .fc-daygrid-day:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.fc .fc-daygrid-day-top {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 3px 5px;
+}
+
+/* Day number text: clearly visible with increased contrast */
+.fc .fc-daygrid-day-number {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 4px 6px;
+  color: var(--color-text-primary) !important;
+  text-decoration: none !important;
+  letter-spacing: -0.01em;
+}
+
+.dark .fc .fc-daygrid-day-number {
+  color: #f5f5f7 !important;
+}
+
+/* Other month days */
+.fc .fc-day-other {
+  background: color-mix(in srgb, var(--color-surface-secondary) 35%, transparent);
+}
+
+.dark .fc .fc-day-other {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.fc .fc-day-other .fc-daygrid-day-number {
+  color: var(--color-text-muted) !important;
+  opacity: 0.5;
+}
+
+.dark .fc .fc-day-other .fc-daygrid-day-number {
+  color: rgba(255, 255, 255, 0.35) !important;
+  opacity: 0.8;
+}
+
+/* ===== Today Cell: Clear accent color highlight on day number ===== */
+.fc .fc-day-today {
+  background-color: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)) !important;
+}
+
+.dark .fc .fc-day-today {
+  background-color: rgba(41, 151, 255, 0.08) !important;
+}
+
+.fc .fc-day-today .fc-daygrid-day-number {
+  background: var(--color-primary) !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  min-width: 26px;
+  height: 26px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px !important;
+  margin: 2px !important;
+  font-weight: 800 !important;
+  font-size: 0.8125rem !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent), 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  text-shadow: none !important;
+}
+
+.dark .fc .fc-day-today .fc-daygrid-day-number {
+  background: #2997ff !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(41, 151, 255, 0.4), 0 2px 8px rgba(41, 151, 255, 0.45) !important;
 }
 
 .fc .fc-daygrid-day-events {
@@ -88,9 +208,57 @@
 }
 
 .fc .fc-daygrid-day-frame {
-  /* Rows are sized by the flex-driven grid height (expandRows); no hardcoded
-     minimum so cells always fit the available viewport without overflow. */
-  min-height: 0;
+  position: relative;
+  min-height: 80px;
+}
+
+/* Subtle "+" button on empty day hover */
+.fc-day-plus-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 5;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  transition: all 0.15s ease;
+}
+
+.dark .fc-day-plus-button {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f5f5f7;
+}
+
+.fc-daygrid-day:hover .fc-day-plus-button,
+.fc-day-plus-button:focus-visible {
+  opacity: 1;
+}
+
+.fc-day-plus-button:hover {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+  transform: scale(1.1);
+}
+
+.dark .fc-day-plus-button:hover {
+  background: #2997ff;
+  border-color: #2997ff;
+  color: #fff;
 }
 
 /* ===== Events - Common ==== */
@@ -99,7 +267,7 @@
   border: none !important;
   background: transparent !important;
   cursor: pointer;
-  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.12s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 0 !important;
   margin: 1px 0 !important;
 }
@@ -110,18 +278,18 @@
 }
 
 .fc .fc-event:hover .fc-custom-event-card {
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--evt-color, var(--color-primary)) 30%, transparent), 0 2px 4px rgba(0, 0, 0, 0.2) !important;
-  filter: brightness(1.08);
+  filter: brightness(1.05);
+  box-shadow: var(--shadow-md) !important;
 }
 
 .fc .fc-event-selected .fc-custom-event-card {
-  box-shadow: 0 0 0 2px var(--color-primary), 0 0 18px color-mix(in srgb, var(--color-primary) 40%, transparent) !important;
+  box-shadow: 0 0 0 2px var(--color-primary), 0 0 16px color-mix(in srgb, var(--color-primary) 35%, transparent) !important;
   transform: translateY(-1px);
 }
 
 .fc .fc-event-dragging {
   opacity: 0.8 !important;
-  transform: scale(1.03);
+  transform: scale(1.02);
   z-index: 50;
 }
 
@@ -129,7 +297,7 @@
 .fc .fc-daygrid-day-events {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2.5px;
   min-height: 0;
   padding: 2px 4px 4px;
 }
@@ -164,8 +332,8 @@
 }
 
 .fc-holiday-card {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--color-warning) 22%, var(--color-surface)), color-mix(in srgb, var(--color-warning) 14%, var(--color-surface))) !important;
-  border-color: color-mix(in srgb, var(--color-warning) 45%, transparent) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--color-warning) 18%, var(--color-surface)), color-mix(in srgb, var(--color-warning) 10%, var(--color-surface))) !important;
+  border-color: color-mix(in srgb, var(--color-warning) 40%, transparent) !important;
 }
 
 .fc .fc-daygrid-day-events .fc-daygrid-event .fc-event-time {
@@ -173,7 +341,7 @@
   padding: 0;
   font-size: 0.6875rem;
   font-weight: 600;
-  opacity: 0.8;
+  opacity: 0.85;
   letter-spacing: 0.01em;
   flex-shrink: 0;
 }
@@ -207,13 +375,13 @@
 .fc .fc-more-link {
   font-size: 0.6875rem;
   color: var(--color-primary);
-  font-weight: 500;
-  padding: 2px 6px;
+  font-weight: 600;
+  padding: 1px 5px;
   border-radius: var(--radius-sm);
 }
 
 .fc .fc-more-link:hover {
-  background: var(--color-primary)/10;
+  background: var(--color-primary-light);
   text-decoration: none;
 }
 
@@ -226,6 +394,11 @@
   z-index: 1000;
 }
 
+.dark .fc .fc-popover {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: #1a1a1d;
+}
+
 .fc .fc-popover-header {
   background: var(--color-surface-secondary);
   padding: 8px 12px;
@@ -235,8 +408,13 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+.dark .fc .fc-popover-header {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
 .fc .fc-popover-body {
-  padding: 4px;
+  padding: 6px;
 }
 
 .fc .fc-popover-close {
@@ -261,23 +439,39 @@
 
 /* ===== TimeGrid - Structure ==== */
 .fc .fc-timegrid {
-  border-left: 1px solid var(--color-border);
+  border-left: 1px solid var(--fc-border-color);
+}
+
+.dark .fc .fc-timegrid {
+  border-left-color: rgba(255, 255, 255, 0.12);
 }
 
 .fc .fc-timegrid-col {
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--fc-border-color) !important;
+}
+
+.dark .fc .fc-timegrid-col {
+  border-right-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 .fc .fc-timegrid-col.fc-day-today {
   background: var(--fc-today-bg-color);
 }
 
-/* ===== TimeGrid - Slots ==== */
+/* ===== TimeGrid - Slots: 48px Height ==== */
 .fc .fc-timegrid-slot {
-  height: 4rem;
-  border-color: var(--color-border);
+  height: 48px !important;
+  border-color: var(--fc-border-color);
   border-style: solid;
   border-width: 0 1px 1px 0;
+}
+
+.dark .fc .fc-timegrid-slot {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.fc .fc-timegrid-slot-lane {
+  height: 48px !important;
 }
 
 .fc .fc-timegrid-slot:last-child {
@@ -285,6 +479,7 @@
 }
 
 .fc .fc-timegrid-slot-label {
+  height: 48px !important;
   padding: 0 4px;
   text-align: right;
   font-size: 0.6875rem;
@@ -294,11 +489,12 @@
 .fc .fc-timegrid-slot-label-cushion {
   font-size: 0.6875rem;
   color: var(--color-text-muted);
-  padding: 2px 4px;
+  padding: 2px 6px;
+  font-weight: 500;
 }
 
 .fc .fc-timegrid-axis {
-  width: 48px;
+  width: 52px;
 }
 
 .fc .fc-timegrid-axis-cushion {
@@ -308,39 +504,43 @@
   text-align: right;
 }
 
-/* ===== TimeGrid - Now Indicator ==== */
+/* ===== TimeGrid - Current Time Indicator (Red line) ==== */
 .fc .fc-timegrid-now-indicator {
-  z-index: 3;
+  z-index: 25;
 }
 
 .fc .fc-timegrid-now-indicator-line {
-  border-top: 2px solid var(--color-danger);
+  border-top: 2px solid #ef4444 !important;
   border-style: solid none none none;
 }
 
 .fc .fc-timegrid-now-indicator-arrow {
-  display: none;
+  border-color: #ef4444 !important;
+  border-top-color: transparent !important;
+  border-bottom-color: transparent !important;
+  margin-top: -5px;
 }
 
 /* ===== Search — match highlight & dim non-matches ===== */
 .fc .fc-event-dim {
-  opacity: 0.22;
-  filter: grayscale(0.7);
+  opacity: 0.2;
+  filter: grayscale(0.8);
 }
 
 .fc .fc-event-dim:hover {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 
 .fc .fc-event-match .fc-custom-event-card {
   box-shadow:
     0 0 0 2px var(--color-primary),
-    0 0 16px color-mix(in srgb, var(--color-primary) 45%, transparent) !important;
+    0 0 16px color-mix(in srgb, var(--color-primary) 40%, transparent) !important;
 }
 
 /* ===== Drag & drop — drop-zone highlight ===== */
 .fc .fc-highlight {
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+  box-shadow: inset 0 0 0 1.5px var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
 /* ===== Drag & drop — past-date rejection shake ===== */
@@ -372,7 +572,7 @@
   color: inherit;
 }
 
-/* ===== TimeGrid - Events (mini cards) ==== */
+/* ===== TimeGrid - Events (Cards) ==== */
 .fc .fc-timegrid-event {
   padding: 1px 2px !important;
   border-radius: 8px;
@@ -381,7 +581,7 @@
   border: none !important;
   box-shadow: none !important;
   overflow: hidden;
-  min-height: 44px;
+  min-height: 38px;
 }
 
 .fc .fc-timegrid-event .fc-event-main {
@@ -406,7 +606,7 @@
   bottom: 0;
   left: 2px;
   right: 2px;
-  height: 3px;
+  height: 4px;
   border-radius: 0 0 6px 6px;
   cursor: row-resize;
   background: transparent;
@@ -414,7 +614,7 @@
 }
 
 .fc .fc-timegrid-event:hover .fc-event-resizer {
-  background: color-mix(in srgb, var(--color-primary) 75%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 70%, transparent);
 }
 
 /* ===== Platform Color Dots in Events ==== */
@@ -439,11 +639,11 @@
 /* ===== Responsive ==== */
 @media (max-width: 768px) {
   .fc .fc-timegrid-slot {
-    height: 2rem;
+    height: 40px !important;
   }
   
   .fc .fc-timegrid-axis {
-    width: 40px;
+    width: 42px;
   }
   
   .fc .fc-timegrid-axis-cushion {

@@ -4,17 +4,17 @@ import { useState, useCallback, useEffect } from 'react'
 import { UserPlus, User } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { getWorkspaceMembers, type MemberWithProfile } from '@/lib/actions/members'
+import { getWorkspaceMembers, type MemberWithProfile, type OwnedWorkspace } from '@/lib/actions/members'
 import { allowedRolesForInvite } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { MemberRow } from './MemberRow'
 import { CreateMemberModal } from './CreateMemberModal'
 import { useI18n } from '@/components/I18nProvider'
 
-
 interface TeamPageProps {
   workspaceId: string
   currentRole: WorkspaceRole | null
+  ownedWorkspaces?: OwnedWorkspace[]
 }
 
 const ROLE_LEGEND: { role: WorkspaceRole; description: string }[] = [
@@ -28,7 +28,7 @@ const ROLE_LABELS: Record<WorkspaceRole, string> = {
   employee: 'Employee',
 }
 
-export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
+export function TeamPage({ workspaceId, currentRole, ownedWorkspaces }: TeamPageProps) {
   const { t } = useI18n()
   const [members, setMembers] = useState<MemberWithProfile[]>([])
   const [loading, setLoading] = useState(true)
@@ -119,6 +119,7 @@ export function TeamPage({ workspaceId, currentRole }: TeamPageProps) {
         <CreateMemberModal
           workspaceId={workspaceId}
           currentRole={currentRole}
+          ownedWorkspaces={ownedWorkspaces}
           onClose={() => setShowCreate(false)}
           onCreated={() => {
             setShowCreate(false)

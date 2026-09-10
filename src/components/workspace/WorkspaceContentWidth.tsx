@@ -21,6 +21,10 @@ export function WorkspaceContentWidth({ children }: { children: React.ReactNode 
 
   const rest = pathname.replace(/^\/workspace\/[^/]+\//, '')
 
+  if (rest === 'dashboard' || rest.startsWith('dashboard/')) {
+    return <div className="w-full">{children}</div>
+  }
+
   if (rest === 'content') {
     return <div className="mx-auto w-[95%] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
   }

@@ -1,153 +1,142 @@
-# PRD — MarketOS (PortfolioHub)
+# Product Requirements Document
+## PortfolioHub — Portfolio Builder Platform
 
-> Product Requirements Document
-> Status: Draft v1.0 · Last updated: 2026-08-28
-> Scope: Marketing workspace SaaS for content creators (branded "PortfolioHub" in-app).
-
----
-
-## 1. Overview
-
-### 1.1 Problem
-Content creators and small marketing teams juggle multiple social platforms (Facebook, Instagram, X, TikTok), asset libraries, editorial calendars, and client approvals across disconnected tools. They lack a single workspace that lets them plan, create, schedule, publish, and measure content — while keeping brand strategy and client collaboration in one place.
-
-### 1.2 Product
-**MarketOS** is a multi-tenant web workspace where creators manage workspaces (brands/clients), build marketing strategy, store media, plan campaigns on a calendar, and **auto-publish** to connected social accounts. It includes an AI assistant for strategy drafting, approval workflows, analytics, and subscription billing.
-
-### 1.3 Current technical state (post-migration)
-The project has been fully migrated off Supabase / Cloudflare / Vercel:
-- **Backend:** Next.js 16 (App Router) + Prisma ORM + PostgreSQL (self-hosted).
-- **Auth:** custom JWT sessions (`jose` + `bcryptjs` + `jsonwebtoken`); no third-party auth provider.
-- **Deployment:** Docker Compose (`db` + `app`, Next `standalone` output), runs 100% locally — zero external cloud hosting dependency.
-- **Kept external services (by decision):** Firebase (web push/FCM), Cloudinary (media storage), Meta/TikTok/X OAuth, Paymob + Stripe (billing).
-- **Verified:** `docker compose build` + `up` succeed; `prisma migrate deploy` applies; `/api/health` returns `{"status":"ok","database":"connected"}`.
+**Version:** 1.0  
+**Date:** September 9, 2026  
+**Status:** Draft
 
 ---
 
-## 2. Goals & Non-Goals
+## 1. Executive Summary
+PortfolioHub is an integrated portfolio builder platform embedded within the broader MarketOS ecosystem. It is designed to allow professionals, freelancers, and agency owners to easily create, customize, and publish beautiful, multilingual web portfolios. 
 
-### 2.1 Goals
-- Give creators one workspace for strategy → content → scheduling → publishing → analytics.
-- Reliable, conflict-free scheduled publishing across Meta, X, and TikTok.
-- Self-serve onboarding, workspace/team management, and subscription billing.
-- Fully local-runnable and VPS-deployable with Docker (no lock-in).
+Unlike standalone website builders that require manual uploading of case studies and assets, PortfolioHub uniquely bridges the gap between daily operations and self-promotion. By directly integrating with the user's MarketOS workspaces, it allows users to pull in existing marketing strategies, social media content, and planning documents to instantly populate their portfolio with rich, real-world case studies.
 
-### 2.2 Non-Goals
-- Building a native mobile app (web only, responsive).
-- Becoming a full social media management suite (no listening/engagement inbox beyond publish + basic comments).
-- Replacing Stripe/Paymob with custom payment rails.
-- Multi-region / global compliance tooling (GDPR/PII tooling out of scope for v1).
+---
+
+## 2. Product Vision
+To empower marketing professionals and agencies with a seamless, multilingual portfolio builder that directly leverages their existing workspace assets to create stunning, data-rich project showcases effortlessly.
 
 ---
 
 ## 3. Target Users
-
-| Persona | Description | Key needs |
-|---|---|---|
-| **Solo Creator** | 1–5 accounts, personal brand | Easy scheduling, media library, basic analytics |
-| **Agency Marketer** | Manages multiple client workspaces | Multi-workspace, members/roles, approvals, client shares |
-| **Brand Admin** | Owns a workspace, pays subscription | Billing, admin controls, strategy templates |
+- **Freelance Marketers & Strategists:** Need to quickly showcase past client work, brand strategies, and campaign results without spending hours formatting case studies.
+- **Agency Owners:** Looking for an integrated way to display agency capabilities, team experience, and client success stories created within MarketOS.
+- **Designers & Content Creators:** Seeking a highly customizable, modern, fast-loading digital presence with built-in multi-language support (English/Arabic).
 
 ---
 
-## 4. Functional Requirements
+## 4. Core Features (what exists today)
 
-### 4.1 Workspaces & Auth
-- FR-1: Email/password signup & login with hashed passwords (`bcryptjs`); JWT session cookie.
-- FR-2: Email verification + password reset (token tables present).
-- FR-3: Workspace CRUD; owner + member model; invite members; roles (owner/admin/member).
-- FR-4: Admin bootstrap via seed (`ADMIN_EMAIL`/`ADMIN_PASSWORD`).
+### 4.1 — Real-Time Split-Pane Builder
+- **What it does:** Provides a side-by-side editing interface where the left panel contains form controls, drag-and-drop lists, and theme settings, while the right panel renders a real-time live preview of the website.
+- **User value:** Delivers instant visual feedback without page refreshes, dramatically speeding up the design and data-entry process.
+- **Current status:** Fully working
 
-### 4.2 Strategy Studio
-- FR-5: Create/edit strategy docs with rich-text editor (Tiptap), templates gallery.
-- FR-6: AI assistant panel to draft/refine strategy content.
-- FR-7: Share strategy via public read link (`strategy-shares`, `shared-links`); comments/approval.
+### 4.2 — Dynamic Theming Engine
+- **What it does:** Allows users to define custom branding including global primary colors, separate background/text palettes for Light and Dark modes, custom fonts (Inter, Poppins, Raleway, etc.), and logo uploads.
+- **User value:** Gives users total control over their personal brand aesthetic without needing to write any CSS code.
+- **Current status:** Fully working
 
-### 4.3 Content & Media
-- FR-8: Content library (media grid, mockups) backed by Cloudinary storage.
-- FR-9: Upload images/video; thumbnails; folder organization.
-- FR-10: Content items with platform targeting, status (draft/scheduled/published), campaign linkage.
+### 4.3 — Modular Section Management
+- **What it does:** Features a drag-and-drop (`dnd-kit`) interface to reorder core page sections (Hero, About, Experience, Services, Skills, Projects, Footer). Users can also toggle the visibility of individual sections.
+- **User value:** Allows for highly personalized storytelling, letting users hide irrelevant sections (e.g., hiding "Services" if they aren't looking for freelance work).
+- **Current status:** Fully working
 
-### 4.4 Planning & Calendar
-- FR-11: Calendar view of scheduled/planned content (FullCalendar).
-- FR-12: Planning documents per workspace; planning templates.
-- FR-13: Campaigns grouping content; tasks & content-workflow states.
+### 4.4 — Native Multilingual Support (EN/AR)
+- **What it does:** Provides side-by-side input fields for English and Arabic content across all sections. The live site includes a toggle for visitors to switch languages, with full Right-To-Left (RTL) support.
+- **User value:** Critical for users in the MENA region to serve both local and international clients seamlessly from a single portfolio.
+- **Current status:** Fully working
 
-### 4.5 Publishing (core)
-- FR-14: Connect accounts — Meta (Facebook/Instagram), X, TikTok — via OAuth.
-- FR-15: Scheduled publishing queue processes due items; posts to the correct platform API.
-- FR-16: Token refresh on expiry (X, TikTok); graceful failure + backoff (max retries = 3).
-- FR-17: Publish-log per attempt; status `publishing`/`published`/`failed`; platform post URL captured.
-- FR-18: Webhook receivers: Meta, TikTok (ingest platform events).
+### 4.5 — Deep Workspace Integration (MarketOS)
+- **What it does:** A "Workspace Picker" allows users to select existing internal assets (Strategies, Planning Documents, Social Posts, Media) and embed them directly into their public portfolio projects.
+- **User value:** Acts as a massive time-saver. Users can build rich case studies from the actual work they've already completed on the platform without re-uploading PDFs or rewriting strategy briefs.
+- **Current status:** Fully working
 
-### 4.6 Analytics & Insights
-- FR-19: Dashboard aggregates (per workspace); SWOT analysis view.
-- FR-20: AI usage tracking/quotas (`ai-usage`).
+### 4.6 — Detailed Project Pages
+- **What it does:** Generates dedicated sub-pages (`/u/[username]/projects/[slug]`) for individual portfolio items. These pages can combine external links, text blocks, and embedded workspace assets.
+- **User value:** Enables users to present in-depth case studies and project breakdowns rather than just a simple image grid.
+- **Current status:** Fully working
 
-### 4.7 Notifications
-- FR-21: Firebase Cloud Messaging (FCM) web push on publish success/failure.
+### 4.7 — Floating WhatsApp Lead Generation
+- **What it does:** A toggleable floating button connected to a specific WhatsApp phone number provided by the user.
+- **User value:** Removes friction for prospective clients or employers, enabling instant direct communication.
+- **Current status:** Fully working
 
-### 4.8 Billing
-- FR-22: Subscription tiers (Pro/Team placeholders), Stripe publishable key + webhooks.
-- FR-23: Paymob payment integration (regional/Egypt). `payments/create` + `payments/webhook`.
-
-### 4.9 Admin & System
-- FR-24: Admin area (user/workspace administration, data export).
-- FR-25: Cron routes: `check-expired` (subscriptions), `post-reminder`, `run` (publishing queue).
-- FR-26: Health endpoint (`/api/health`) for uptime/DB checks.
+### 4.8 — Auto-generated Public URLs & SEO
+- **What it does:** Automatically generates clean, shareable URLs using the user's handle (`/u/[username]`) and generates basic `<title>` and `<meta description>` tags based on their bio and project details.
+- **User value:** Ensures the portfolio looks professional when shared on social media and is readable by search engines.
+- **Current status:** Fully working
 
 ---
 
-## 5. User Stories (selected)
-- *As a creator, I want to connect my Instagram and schedule 5 posts so they publish automatically.*
-- *As an agency, I want to share a strategy doc with a client via a private link so they can comment without a login.*
-- *As an admin, I want a workspace to expire if unpaid so revenue is protected.*
+## 5. Feature Completeness Matrix
+
+| Feature | Category | Status | Complexity | Business Value |
+|---------|----------|--------|------------|----------------|
+| Real-Time Split-Pane Builder | Core Builder | ✅ Done | High | High |
+| Section Reordering (Drag & Drop) | Core Builder | ✅ Done | Medium | High |
+| Light/Dark Mode Custom Colors | Customization | ✅ Done | Low | Medium |
+| Font & Typography Selection | Customization | ✅ Done | Low | Medium |
+| Multilingual Content (EN/AR) | Content | ✅ Done | High | High |
+| Deep Workspace Integration | Integration | ✅ Done | High | High |
+| Floating WhatsApp Button | Lead Gen | ✅ Done | Low | High |
+| Profile / Username URL Routing | Publishing | ✅ Done | Medium | High |
+| Custom Domain Support | Publishing | ❌ Missing | High | High |
+| Multiple Portfolio Templates | Customization | ⚠️ Partial (1 template) | High | High |
+| Analytics Tracking | Integrations | ❌ Missing | Medium | Medium |
+| Contact Form / Inbox | Lead Gen | ❌ Missing | Medium | Medium |
 
 ---
 
-## 6. Technical Architecture
+## 6. Pricing Recommendation Input
 
-| Layer | Choice |
-|---|---|
-| Framework | Next.js 16 (App Router), React 19, TypeScript |
-| API | Next Route Handlers (`src/app/api/**`) |
-| ORM / DB | Prisma + PostgreSQL 16 |
-| Auth | JWT (`jose`) + `bcryptjs` sessions |
-| Realtime/Queue | In-process publishing queue (in-memory lock; see note) |
-| Media | Cloudinary |
-| Push | Firebase Cloud Messaging |
-| Billing | Stripe (placeholders) + Paymob |
-| Infra | Docker Compose: `postgres:16-alpine` + Next `standalone` `app` |
-| Env | `.env` (Compose reads); secrets excluded from image |
+Based on the implemented database schema (Plans, Subscriptions) and the current feature set, here is how the Portfolio builder could be monetized:
 
-**Note (known limitation):** the publishing queue uses an in-memory lock (`src/lib/publishing/queue.ts`). For multiple app replicas this must become a DB/Redis lock — single-replica Docker deploy is fine as-is.
+**Free Tier (Growth & Acquisition)**
+- Access to the "Classic" template.
+- Standard `/u/[username]` URL.
+- Up to 3 Project Pages.
+- Basic section management (Hero, About, Experience).
+- Limit of 1 MarketOS workspace integration per project.
 
----
+**Pro Tier (Freelancers & Professionals)**
+- Unlimited Project Pages.
+- Full MarketOS workspace asset embedding.
+- Floating WhatsApp Lead Generation button.
+- Custom Domains integration.
+- Premium Google Fonts and advanced color themes.
+- Analytics integration (Google Analytics / Meta Pixel).
 
-## 7. Success Metrics
-- % of scheduled posts published without manual intervention (target ≥ 98%).
-- Time-to-first-publish for new users (onboarding funnel).
-- Active workspaces & paid subscriptions (billing conversion).
-- `/api/health` uptime ≥ 99.9% on VPS.
-
----
-
-## 8. Milestones / Roadmap
-- **M1 (done):** Migration to Prisma + PostgreSQL + Docker; remove Supabase/Cloudflare/Vercel.
-- **M2:** Harden publishing reliability (retry/backoff, multi-replica lock).
-- **M3:** Billing GA (Stripe + Paymob live keys, webhooks verified).
-- **M4:** Analytics depth (per-platform reach/engagement).
-- **M5:** Public strategy share improvements (password/domain gating).
+**Business Tier (Agencies)**
+- Multiple portfolio profiles for agency team members.
+- White-labeled footers (Remove "Built with PortfolioHub").
+- Advanced SEO metadata controls per project page.
+- Direct lead capture forms routed to the MarketOS CRM/Campaigns.
 
 ---
 
-## 9. Risks & Open Questions
-- **Multi-replica lock:** in-memory queue lock breaks horizontal scaling (decide DB vs Redis).
-- **Billing keys:** Stripe/Paymob are placeholders — not live; payments non-functional until configured.
-- **External deps:** Cloudinary/Firebase/Meta/TikTok/X remain third-party; outage/ToS risk.
-- **Secrets hygiene:** `.env` holds real keys; ensure not committed (already gitignored).
+## 7. Missing Features / Gaps
+While the foundation is strong, a modern portfolio builder needs the following to compete effectively:
+- **Custom Domains:** The most glaring omission. Professionals will want `john-doe.com` instead of a `/u/johndoe` path.
+- **Template Variety:** Currently, only `ClassicTemplate.tsx` exists. Users expect 3-5 distinct layouts (e.g., minimalist, masonry-heavy, developer-focused).
+- **Analytics:** Users need to know who is viewing their portfolio. Simple page view tracking or a place to drop a GA4 ID is missing.
+- **Native Contact Form:** Relying on `mailto:` links or WhatsApp is good, but an embedded contact form that feeds into the platform's `Lead` database would drastically increase B2B utility.
+- **Draft States:** Project pages are either published or not; there is no robust staging environment for a user to preview changes privately before saving them to the live URL.
 
 ---
 
-## 10. Out of Scope (explicit)
-- Native mobile apps, social engagement inbox, custom payment gateway, internationalization beyond current locales, advanced RBAC.
+## 8. Technical Stack Summary
+- **Framework:** Next.js 15 (App Router, Server Actions for data mutations).
+- **Database:** PostgreSQL accessed via Prisma ORM.
+- **Styling:** Tailwind CSS combined with dynamic CSS variables to allow instant user-driven theme updates without recompiling.
+- **Asset Management:** Cloudinary integration for lightning-fast image processing and delivery.
+- **Interactions:** `dnd-kit` utilized for smooth, accessible drag-and-drop section management.
+- **Architecture:** deeply tied to MarketOS via standard user authentication, session management, and relational mapping to Workspace entities.
+
+---
+
+## 9. Competitive Positioning
+Compared to standalone tools like **Read.cv**, **Contra**, or **Webflow**, PortfolioHub positions itself as an **Operational Showcase**. 
+
+Because it is built on top of MarketOS, users do not have to double-handle their data. When an agency runs a successful social media campaign or crafts a brand strategy within MarketOS, they can seamlessly attach those actual, live assets to a case study on their portfolio in two clicks. This zero-friction "Work -> Publish" pipeline makes it vastly superior for existing MarketOS users and serves as a powerful acquisition hook for agencies looking for a unified operating system.

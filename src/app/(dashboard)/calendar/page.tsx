@@ -35,7 +35,7 @@ export default async function CalendarPage() {
   }
 
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className="flex h-[calc(100vh-8rem)] min-h-[640px] flex-col">
       <div className="min-h-0 flex-1">
         <CalendarView
           workspaceId={workspaceId}

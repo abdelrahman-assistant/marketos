@@ -141,9 +141,40 @@ export type InviteMemberResult =
 
 export type CreateMemberResult = { status: 'created' | 'existing' }
 
+export type OwnedWorkspace = {
+  id: string
+  name: string
+  logoUrl: string | null
+  themeColor: string | null
+}
+
+export async function getOwnedWorkspaces(): Promise<OwnedWorkspace[]> {
+  const user = await getCurrentUser()
+  if (!user) return []
+
+  const owned = await prisma.workspace.findMany({
+    where: { ownerId: user.id, deletedAt: null },
+    select: { id: true, name: true, logoUrl: true, themeColor: true },
+    orderBy: { createdAt: 'asc' },
+  })
+
+  return owned.map((w) => ({
+    id: w.id,
+    name: w.name,
+    logoUrl: w.logoUrl,
+    themeColor: w.themeColor,
+  }))
+}
+
 export async function createMember(
   workspaceId: string,
-  input: { name: string; email: string; password: string; role: WorkspaceRole },
+  input: {
+    name: string
+    email: string
+    password: string
+    role: WorkspaceRole
+    workspaceIds?: string[]
+  },
 ): Promise<CreateMemberResult> {
   const { user, role: callerRole } = await requireWorkspaceAccess(workspaceId, 'any')
 
@@ -159,6 +190,11 @@ export async function createMember(
   if (!normalizedEmail || !normalizedEmail.includes('@')) throw new Error('Valid email is required')
   if (!input.name.trim()) throw new Error('Name is required')
   if (!input.password || input.password.length < 6) throw new Error('Password must be at least 6 characters')
+
+  const targetWorkspaceIds =
+    input.workspaceIds && input.workspaceIds.length > 0
+      ? input.workspaceIds
+      : [workspaceId]
 
   const existing = await prisma.workspaceMember.findFirst({
     where: {
@@ -184,19 +220,42 @@ export async function createMember(
     status = 'existing'
   }
 
-  await prisma.workspaceMember.create({
-    data: {
-      workspaceId,
-      userId: targetUser.id,
-      email: normalizedEmail,
-      role: input.role,
-      invitedBy: user.id,
-      invitedAt: new Date(),
-      acceptedAt: new Date(),
-    },
-  })
+  for (const wsId of targetWorkspaceIds) {
+    const existingInWs = await prisma.workspaceMember.findFirst({
+      where: {
+        workspaceId: wsId,
+        OR: [{ email: normalizedEmail }, { userId: targetUser.id }],
+      },
+    })
+
+    if (!existingInWs) {
+      await prisma.workspaceMember.create({
+        data: {
+          workspaceId: wsId,
+          userId: targetUser.id,
+          email: normalizedEmail,
+          role: input.role,
+          invitedBy: user.id,
+          invitedAt: new Date(),
+          acceptedAt: new Date(),
+        },
+      })
+    } else {
+      await prisma.workspaceMember.update({
+        where: { id: existingInWs.id },
+        data: {
+          userId: targetUser.id,
+          role: input.role,
+          acceptedAt: existingInWs.acceptedAt || new Date(),
+        },
+      })
+    }
+  }
 
   revalidatePath('/settings')
+  for (const wsId of targetWorkspaceIds) {
+    revalidatePath(`/workspace/${wsId}/members`)
+  }
   return { status }
 }
 

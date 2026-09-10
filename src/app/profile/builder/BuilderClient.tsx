@@ -570,23 +570,43 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   // Section visibility toggle
   const toggleSectionVisibility = (sectionId: string, e: React.MouseEvent) => {
     e.stopPropagation()
+    e.preventDefault()
     updateProfile((p: any) => {
       const newPages = [...(p.pages || [])]
-      const newSections = (newPages[0]?.sections || []).map((s: any) => {
-        if (s.id === sectionId) {
-          const currentVisible = s.visible !== undefined 
-            ? s.visible 
-            : s.settings?.isVisible !== false
+      if (!newPages[0]) return p
+
+      const currentSections = newPages[0].sections || []
+      const newSections = currentSections.map((s: any) => {
+        if (s.id === sectionId || s.sectionType === sectionId) {
+          let currentVisible = true
+          if (s.visible === false) {
+            currentVisible = false
+          } else if (s.visible === true) {
+            currentVisible = true
+          } else if (s.settings) {
+            try {
+              const parsed = typeof s.settings === 'string' ? JSON.parse(s.settings) : s.settings
+              currentVisible = parsed?.isVisible !== false
+            } catch {
+              currentVisible = true
+            }
+          }
           const nextVisible = !currentVisible
+
+          const prevSettings = typeof s.settings === 'string' ? JSON.parse(s.settings) : (s.settings || {})
           return { 
             ...s, 
             visible: nextVisible,
-            settings: { ...(s.settings || {}), isVisible: nextVisible } 
+            settings: { ...prevSettings, isVisible: nextVisible } 
           }
         }
         return s
       })
-      newPages[0].sections = newSections
+
+      newPages[0] = {
+        ...newPages[0],
+        sections: newSections,
+      }
       return { ...p, pages: newPages }
     })
   }
@@ -1087,9 +1107,21 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                     }}
                   />
                 </div>
+                {profile.avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => updateProfile((p: any) => ({ ...p, avatarUrl: '' }))}
+                    className="h-[44px] min-h-[44px] px-3 rounded-lg border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-500 hover:border-red-300 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 text-xs font-medium transition-colors cursor-pointer shrink-0 flex items-center gap-1"
+                    title="Remove profile image"
+                  >
+                    <span>✕ Remove</span>
+                  </button>
+                )}
               </div>
               {profile.avatarUrl && (
-                <img src={profile.avatarUrl} alt="Avatar Preview" className="mt-2 w-16 h-16 rounded-full object-cover border border-[var(--color-border)]" />
+                <div className="mt-2 flex items-center gap-3">
+                  <img src={profile.avatarUrl} alt="Avatar Preview" className="w-16 h-16 rounded-full object-cover border border-[var(--color-border)] shadow-sm" />
+                </div>
               )}
             </FormCard>
 
@@ -1124,9 +1156,21 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                         }}
                       />
                     </div>
+                    {c.backgroundImage && (
+                      <button
+                        type="button"
+                        onClick={() => updateSectionContentRaw(selectedSection.id, 'backgroundImage', '')}
+                        className="h-[44px] min-h-[44px] px-3 rounded-lg border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-500 hover:border-red-300 dark:hover:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-900/10 text-xs font-medium transition-colors cursor-pointer shrink-0 flex items-center gap-1"
+                        title="Remove background image"
+                      >
+                        <span>✕ Remove</span>
+                      </button>
+                    )}
                   </div>
                   {c.backgroundImage && (
-                    <img src={c.backgroundImage} alt="Background Preview" className="mt-2 w-full h-28 rounded-lg object-cover border border-[var(--color-border)]" />
+                    <div className="mt-2">
+                      <img src={c.backgroundImage} alt="Background Preview" className="w-full h-28 rounded-lg object-cover border border-[var(--color-border)] shadow-sm" />
+                    </div>
                   )}
                 </div>
 
@@ -2330,9 +2374,19 @@ case 'skills':
                   <div className="space-y-1">
                     {sections.map((sec: any) => {
                       const isSelected = selectedSectionId === sec.id
-                      const isVisible = sec.visible !== undefined 
-                        ? sec.visible 
-                        : sec.settings?.isVisible !== false
+                      let isVisible = true
+                      if (sec.visible === false) {
+                        isVisible = false
+                      } else if (sec.visible === true) {
+                        isVisible = true
+                      } else if (sec.settings) {
+                        try {
+                          const parsed = typeof sec.settings === 'string' ? JSON.parse(sec.settings) : sec.settings
+                          isVisible = parsed?.isVisible !== false
+                        } catch {
+                          isVisible = true
+                        }
+                      }
                       return (
                         <SortableSectionItem
                           key={sec.id}

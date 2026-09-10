@@ -47,6 +47,12 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    if (initialDate) {
+      setPlannedDate(toDateInput(initialDate))
+    }
+  }, [initialDate])
+
+  useEffect(() => {
     if (!open) return
     document.body.style.overflow = 'hidden'
     return () => {

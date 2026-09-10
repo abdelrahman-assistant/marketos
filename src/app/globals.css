@@ -15,6 +15,10 @@
   --ph-navy-overlay-20: rgba(39, 39, 41, 0.20);
   --ph-gold-overlay-10: rgba(0, 102, 204, 0.10);
   --ph-gold-overlay-15: rgba(0, 102, 204, 0.15);
+
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --dropdown: #FFFFFF;
 }
 
 @theme inline {
@@ -34,6 +38,13 @@
   --color-warning: var(--ph-gold);
   --color-danger: #DC2626;
   --color-info: var(--ph-navy-mid);
+
+  --color-card: var(--color-surface);
+  --color-popover: var(--color-surface);
+  --color-dropdown: var(--color-surface);
+  --card: var(--color-surface);
+  --popover: var(--color-surface);
+  --dropdown: var(--color-surface);
 
   --font-sans: 'Inter', 'SF Pro Display', 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk', 'Inter', sans-serif;
@@ -57,10 +68,10 @@
 
 .dark {
   --color-page: #0e0e10;
-  --color-surface: rgba(255, 255, 255, 0.06);
-  --color-surface-secondary: #1a1a1d;
-  --color-surface-hover: #232326;
-  --color-border: #3a3a3c;
+  --color-surface: #18181b;
+  --color-surface-secondary: #1f1f23;
+  --color-surface-hover: #27272b;
+  --color-border: #333336;
   --color-primary: #2997ff;
   --color-primary-hover: #4aa3ff;
   --color-primary-light: rgba(41, 151, 255, 0.12);
@@ -73,9 +84,44 @@
   --color-danger: #F87171;
   --color-info: #2997ff;
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.20);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.30);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.40);
+  --card: #18181b;
+  --popover: #18181b;
+  --dropdown: #18181b;
+  --color-card: #18181b;
+  --color-popover: #18181b;
+  --color-dropdown: #18181b;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.65), 0 8px 10px -6px rgba(0, 0, 0, 0.65);
+  --shadow-xl: 0 20px 35px -5px rgba(0, 0, 0, 0.75), 0 10px 15px -5px rgba(0, 0, 0, 0.55);
+}
+
+/* Dropdowns, Popovers, Context Menus & Select Lists */
+[role="menu"],
+[role="listbox"],
+[data-radix-popper-content-wrapper] > *,
+.dropdown-menu,
+.popover-content {
+  background-color: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.dark [role="menu"],
+.dark [role="listbox"],
+.dark [data-radix-popper-content-wrapper] > *,
+.dark .dropdown-menu,
+.dark .popover-content {
+  background-color: #18181b !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.65), 0 8px 10px -6px rgba(0, 0, 0, 0.65) !important;
+  color: #f5f5f7 !important;
+}
+
+.dark select option {
+  background-color: #18181b !important;
+  color: #f5f5f7 !important;
 }
 
 html {

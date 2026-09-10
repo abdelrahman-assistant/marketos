@@ -152,8 +152,17 @@ export function ClassicTemplate({ profile }: { profile: any }) {
   } as React.CSSProperties
 
   const isSectionVisible = (s: any) => {
-    if (s.visible !== undefined) return s.visible === true
-    if (s.settings?.isVisible !== undefined) return s.settings.isVisible !== false
+    if (s.visible === false) return false
+    if (s.visible === true) return true
+    if (s.settings) {
+      try {
+        const parsed = typeof s.settings === 'string' ? JSON.parse(s.settings) : s.settings
+        if (parsed?.isVisible === false || parsed?.isVisible === 'false') return false
+        if (parsed?.isVisible === true || parsed?.isVisible === 'true') return true
+      } catch {
+        // ignore parse error
+      }
+    }
     return true
   }
   const visibleSections = sections.filter(isSectionVisible)
@@ -243,15 +252,23 @@ export function ClassicTemplate({ profile }: { profile: any }) {
           categories = skillGroups.map((g: any) => ({
             title: g.name || 'Skills',
             icon: <Code className="text-[var(--color-primary)]" />,
-            items: (g.skills || []).map((s: any) => ({ name: s.name, percentage: s.percentage || 75 }))
-          }))
+            items: (g.skills || [])
+              .filter((s: any) => s && s.name && s.name.trim() !== '')
+              .map((s: any) => ({ name: s.name, percentage: s.percentage || 75 }))
+          })).filter((cat: any) => cat.items.length > 0)
         } else if (fallbackSkills.length > 0) {
-          categories = [
-            { title: lang === 'ar' ? 'مهارات تقنية' : 'Technical Skills', icon: <Code className="text-[var(--color-primary)]" />, items: fallbackSkills.slice(0, Math.ceil(fallbackSkills.length/2)).map((s: string) => ({ name: s, percentage: 75 })) },
-            { title: lang === 'ar' ? 'مهارات أخرى' : 'Other Skills', icon: <PenTool className="text-[var(--color-primary)]" />, items: fallbackSkills.slice(Math.ceil(fallbackSkills.length/2)).map((s: string) => ({ name: s, percentage: 75 })) }
-          ].filter(cat => cat.items.length > 0)
-        } else {
-          categories = [{ title: 'Skills', icon: <CheckCircle className="text-[var(--color-primary)]" />, items: [{ name: 'HTML', percentage: 98 }, { name: 'CSS', percentage: 74 }, { name: 'JavaScript', percentage: 85 }] }]
+          const valid = fallbackSkills.filter((s: string) => s && typeof s === 'string' && s.trim() !== '')
+          if (valid.length > 0) {
+            categories = [
+              { title: lang === 'ar' ? 'مهارات تقنية' : 'Technical Skills', icon: <Code className="text-[var(--color-primary)]" />, items: valid.slice(0, Math.ceil(valid.length/2)).map((s: string) => ({ name: s, percentage: 75 })) },
+              { title: lang === 'ar' ? 'مهارات أخرى' : 'Other Skills', icon: <PenTool className="text-[var(--color-primary)]" />, items: valid.slice(Math.ceil(valid.length/2)).map((s: string) => ({ name: s, percentage: 75 })) }
+            ].filter((cat: any) => cat.items.length > 0)
+          }
+        }
+
+        // If user has not added any skills, do NOT render any default skills — omit section entirely
+        if (categories.length === 0) {
+          return null
         }
 
         return (
@@ -832,6 +849,12 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                 <ul className="hidden md:flex items-center gap-8 font-medium">
                   {visibleSections.map((s: any) => {
                     if (s.sectionType === 'hero') return null
+                    if (s.sectionType === 'skills') {
+                      const groups = s.content?.groups || []
+                      const fallback = s.content?.skills || []
+                      const hasAnySkills = groups.some((g: any) => (g.skills || []).some((sk: any) => sk.name && sk.name.trim())) || fallback.some((f: any) => typeof f === 'string' && f.trim())
+                      if (!hasAnySkills) return null
+                    }
                     const label = s.sectionType === 'footer'
                       ? (lang === 'ar' ? 'تواصل معي' : 'Contact')
                       : (s.content?.title?.[lang] || s.sectionType)
@@ -918,9 +941,13 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                     />
                   )}
                   <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center z-10 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0 relative">
-                    {profile.avatarUrl && (
+                    {profile.avatarUrl ? (
                       <div className="w-[200px] h-[200px] rounded-full overflow-hidden border-[5px] border-white shadow-2xl mb-8 hover:scale-105 transition-transform duration-500 bg-white">
                         <img src={profile.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-[200px] h-[200px] rounded-full overflow-hidden border-[5px] border-white shadow-2xl mb-8 hover:scale-105 transition-transform duration-500 bg-white/20 backdrop-blur-md flex items-center justify-center text-white text-5xl font-black select-none">
+                        {initial}
                       </div>
                     )}
                     <h1 className="text-[3rem] font-bold text-white mb-4" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.1)' }}>

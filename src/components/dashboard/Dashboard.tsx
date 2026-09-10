@@ -82,7 +82,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 p-4 md:p-6 lg:p-8">
+    <div className="w-full space-y-6 p-4 md:p-6 lg:p-8">
       {/* ────────── Hero Operational Command Header ────────── */}
       <div className="relative overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xs sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
