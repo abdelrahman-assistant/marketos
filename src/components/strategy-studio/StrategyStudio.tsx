@@ -485,7 +485,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     <StrategyMetaSidebar
       meta={meta}
       onMetaChange={handleMetaChange}
-      status={strategy.status}
+      status={strategy?.status || 'draft'}
       onStatusChange={handleStatusChange}
       statusSaving={statusSaving}
       tags={tags}
@@ -493,7 +493,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
       onRemoveTag={removeTag}
       stats={stats}
       versionNumber={versionNumber}
-      createdAt={strategy.created_at}
+      createdAt={strategy?.created_at || null}
       updatedAt={lastEdited}
       ownerName={myName}
       versions={versions}
@@ -547,8 +547,8 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               {meta.campaign && (
                 <span className="truncate font-medium text-[var(--color-text-secondary)]">{meta.campaign}</span>
               )}
-              <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${statusPill[strategy.status] || statusPill.draft}`}>
-                {strategy.status === 'published' ? 'draft' : strategy.status}
+              <span className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${statusPill[strategy?.status || 'draft'] || statusPill.draft}`}>
+                {strategy?.status === 'published' ? 'published' : (strategy?.status || 'draft')}
               </span>
               <span className="hidden shrink-0 sm:inline">
                 {t('Last edited')} {formatRelativeTime(lastEdited)}
@@ -689,7 +689,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             <StrategyEditor
               key={versionView ? `v-${versionView.id}` : `live-${strategyId}`}
               workspaceId={workspaceId}
-              initialContent={versionView ? versionView.content : strategy.content}
+              initialContent={versionView ? versionView.content : strategy?.content || null}
               readOnly={Boolean(versionView)}
               onDocChange={handleDocChange}
               onStatsChange={handleStatsChange}

@@ -230,6 +230,26 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
         </div>
       </div>
 
+      {/* Language */}
+      <div className="border-t border-[var(--color-border)] pt-6">
+        <h3 className="text-sm font-semibold mb-3">Language & Direction</h3>
+        <div>
+          <label className="text-xs text-[var(--color-text-secondary)]">Portfolio Language</label>
+          <select
+            value={appearance.defaultLanguage || 'en'}
+            onChange={(e) => handleAppearanceChange('defaultLanguage', e.target.value)}
+            className="mt-1 w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-xs text-[var(--color-text-primary)] focus:border-[var(--color-primary)] focus:outline-none cursor-pointer"
+          >
+            <option value="en">English (LTR)</option>
+            <option value="ar">العربية (RTL)</option>
+            <option value="both">Both (Multilingual Toggle)</option>
+          </select>
+          <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
+            Sets the primary display direction and language for your public portfolio.
+          </p>
+        </div>
+      </div>
+
       {/* Branding */}
       <div className="border-t border-[var(--color-border)] pt-6">
         <h3 className="text-sm font-semibold mb-3">Branding</h3>

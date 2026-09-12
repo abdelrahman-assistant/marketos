@@ -798,7 +798,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
           className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
           aria-label={t('Back to planning')}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
         <div className="min-w-0">
           <div className="flex items-center gap-2">

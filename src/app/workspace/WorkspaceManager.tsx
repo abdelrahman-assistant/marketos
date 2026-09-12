@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
   Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X, User
@@ -235,8 +236,8 @@ function WorkspaceMenu({
       {open && (
         <div
           role="menu"
-        aria-label={t('Actions for {name}', { name: workspace.name })}
-          className="absolute right-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
+          aria-label={t('Actions for {name}', { name: workspace.name })}
+          className="absolute end-0 top-full z-30 mt-1 w-56 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
         >
           <button role="menuitem" onClick={() => { onEdit(); close() }} className={menuItem}>
             <Pencil className="h-4 w-4" />
@@ -262,7 +263,7 @@ function WorkspaceMenu({
             <Settings className="h-4 w-4" />
             {t('Change status')}
             <ChevronDown
-              className={`ml-auto h-4 w-4 transition-transform duration-200 ${statusOpen ? 'rotate-180' : ''}`}
+              className={`ms-auto h-4 w-4 transition-transform duration-200 ${statusOpen ? 'rotate-180' : ''}`}
             />
           </button>
 
@@ -282,21 +283,21 @@ function WorkspaceMenu({
                     }}
                     className={`flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
                       selected
-                        ? 'font-medium text-[var(--color-primary)]'
-                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
+                        ? 'bg-[var(--color-primary)]/10 font-semibold text-[var(--color-primary)]'
+                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]'
                     }`}
                   >
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
+                      className={`h-2 w-2 rounded-full ${
                         option.value === 'active'
                           ? 'bg-[var(--color-primary)]'
                           : option.value === 'paused'
-                            ? 'bg-[var(--color-warning)]'
-                            : 'bg-[var(--color-text-muted)]'
+                          ? 'bg-[var(--color-warning)]'
+                          : 'bg-[var(--color-text-muted)]'
                       }`}
                     />
-                        {t(option.label)}
-                    {selected && <Check className="ml-auto h-4 w-4" />}
+                    {t(option.label)}
+                    {selected && <Check className="ms-auto h-4 w-4 text-[var(--color-primary)]" />}
                   </button>
                 )
               })}
@@ -505,6 +506,7 @@ function WorkspaceTopBar({
   workspaceId?: string | null
 }) {
   const { t, lang, setLang } = useI18n()
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const mounted = useMounted()
@@ -561,7 +563,10 @@ function WorkspaceTopBar({
             {mounted && (resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />)}
           </button>
           <button
-            onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
+            onClick={() => {
+              setLang(lang === 'en' ? 'ar' : 'en')
+              router.refresh()
+            }}
             className="flex h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
             aria-label={t('Switch language')}
           >
@@ -571,7 +576,7 @@ function WorkspaceTopBar({
         <div ref={ref} className="relative">
           <button
             onClick={() => setOpen((v) => !v)}
-            className="flex items-center gap-2.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-1.5 pl-1.5 pr-3 transition-colors hover:bg-[var(--color-surface-hover)] cursor-pointer"
+            className="flex items-center gap-2.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-1.5 ps-1.5 pe-3 transition-colors hover:bg-[var(--color-surface-hover)] cursor-pointer"
             aria-haspopup="menu"
             aria-expanded={open}
             aria-label={t('Account menu')}
@@ -588,7 +593,7 @@ function WorkspaceTopBar({
                 {initials || 'A'}
               </span>
             )}
-            <span className="hidden text-left sm:block">
+            <span className="hidden text-start sm:block">
 <span className="block text-sm font-medium leading-tight text-[var(--color-text-primary)]">
               {user.name}
             </span>
@@ -602,7 +607,7 @@ function WorkspaceTopBar({
             <div
               role="menu"
               aria-label={t('Account')}
-              className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
+              className="absolute end-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]"
             >
               <div className="border-b border-[var(--color-border)] px-3.5 py-3">
                 <p className="truncate text-sm font-semibold text-[var(--color-text-primary)]">

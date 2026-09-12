@@ -19,7 +19,7 @@ export default async function SettingsLayout({
             href="/workspace"
             className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
             <span>{t('Back to Workspaces')}</span>
           </Link>
         </div>

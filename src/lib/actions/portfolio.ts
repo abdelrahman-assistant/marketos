@@ -311,15 +311,48 @@ export async function updatePortfolio(data: {
     }
 
     // Update projects if provided
+    const savedProjects: { id: string; tempId?: string; slug: string; title: string }[] = []
+
     if (data.projects) {
+      const VALID_TYPES = [
+        'workspace_strategy',
+        'workspace_content',
+        'workspace_media',
+        'external_link',
+        'external_text',
+        'external_image',
+      ]
+
+      const existingProjects = await prisma.projectPage.findMany({ where: { profileId: data.id } })
+      const keptProjectIds = new Set<string>()
+      const usedSlugs = new Set<string>()
+
       for (const proj of data.projects) {
         if (proj.id) {
+          const isTempId = typeof proj.id === 'string' && proj.id.startsWith('new-')
           const existingContent = (proj.content as any) || {}
+          const baseSlug = (
+            proj.title
+              ? proj.title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-')
+              : (proj.slug || `project-${Date.now()}`)
+          ).replace(/^-|-$/g, '') || 'project'
+
+          let slug = proj.slug && !proj.slug.startsWith('project-new-') && !proj.slug.startsWith('new-')
+            ? proj.slug.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+            : baseSlug
+
+          let counter = 1
+          while (usedSlugs.has(slug)) {
+            slug = `${baseSlug}-${counter}`
+            counter++
+          }
+          usedSlugs.add(slug)
+
           const projectData = {
             title: proj.title || 'Untitled',
-            slug: proj.slug || `project-${proj.id}`,
-            description: proj.description,
-            coverImage: proj.coverImage,
+            slug,
+            description: proj.description || null,
+            coverImage: proj.coverImage || null,
             tags: proj.tags || [],
             sortOrder: proj.sortOrder || 0,
             content: {
@@ -334,41 +367,77 @@ export async function updatePortfolio(data: {
             linkLabel: proj.linkLabel || null,
           }
 
-          // Upsert the project page
-          await prisma.projectPage.upsert({
-            where: { id: proj.id },
-            create: {
-              id: proj.id,
-              profileId: data.id,
-              ...projectData,
-            },
-            update: projectData,
-          })
+          let realProjectId: string
 
-          // Update items: delete all existing and re-insert to avoid duplicates
-          await prisma.projectItem.deleteMany({ where: { projectId: proj.id } })
-          if (proj.items && proj.items.length > 0) {
-            await prisma.projectItem.createMany({
-              data: proj.items.map((item: any) => ({
-                projectId: proj.id,
-                type: item.linkType === 'page' ? 'page_link' : item.type,
-                workspaceItemId: item.workspaceItemId,
-                externalUrl: item.linkType === 'page' ? item.linkedPageSlug : item.externalUrl,
-                textContent: item.textContent,
-                imageUrl: item.imageUrl,
-                title: item.linkLabel || item.title,
-                sortOrder: item.sortOrder || 0,
-              }))
+          if (isTempId) {
+            // For new projects: CREATE record first to get the REAL DB id
+            const created = await prisma.projectPage.create({
+              data: {
+                profileId: data.id,
+                ...projectData,
+              },
             })
+            realProjectId = created.id
+            keptProjectIds.add(realProjectId)
+            savedProjects.push({ id: realProjectId, tempId: proj.id, slug, title: projectData.title })
+          } else {
+            // If project.id is a real UUID: do prisma.projectPage.update() + delete old items + create new ones
+            const updated = await prisma.projectPage.update({
+              where: { id: proj.id },
+              data: projectData,
+            })
+            realProjectId = updated.id
+            keptProjectIds.add(realProjectId)
+            savedProjects.push({ id: realProjectId, slug, title: projectData.title })
+
+            await prisma.projectItem.deleteMany({ where: { projectId: realProjectId } })
+          }
+
+          // Filter out any items where ALL of (externalUrl, textContent, imageUrl, workspaceItemId) are undefined/empty
+          if (proj.items && proj.items.length > 0) {
+            const validItems = proj.items
+              .map((item: any, idx: number) => {
+                let itemType = item.type
+                if (!itemType || !VALID_TYPES.includes(itemType)) {
+                  itemType = 'external_link'
+                }
+
+                const externalUrl = item.externalUrl || (item.linkType === 'page' ? item.linkedPageSlug : null) || null
+                const textContent = item.textContent || null
+                const imageUrl = item.imageUrl || null
+                const workspaceItemId = item.workspaceItemId || null
+
+                return {
+                  projectId: realProjectId,
+                  type: itemType,
+                  workspaceItemId,
+                  externalUrl,
+                  textContent,
+                  imageUrl,
+                  title: item.title || item.linkLabel || null,
+                  sortOrder: item.sortOrder !== undefined ? item.sortOrder : idx,
+                }
+              })
+              .filter((item: any) => {
+                const hasExt = item.externalUrl && String(item.externalUrl).trim() !== ''
+                const hasText = item.textContent && String(item.textContent).trim() !== ''
+                const hasImg = item.imageUrl && String(item.imageUrl).trim() !== ''
+                const hasWs = item.workspaceItemId && String(item.workspaceItemId).trim() !== ''
+                return hasExt || hasText || hasImg || hasWs
+              })
+
+            if (validItems.length > 0) {
+              await prisma.projectItem.createMany({
+                data: validItems,
+              })
+            }
           }
         }
       }
-      
+
       // Handle deleted projects
-      const existingProjects = await prisma.projectPage.findMany({ where: { profileId: data.id } })
-      const incomingIds = data.projects.map((p: any) => p.id)
       for (const ep of existingProjects) {
-        if (!incomingIds.includes(ep.id)) {
+        if (!keptProjectIds.has(ep.id)) {
           await prisma.projectPage.delete({ where: { id: ep.id } })
         }
       }
@@ -379,42 +448,79 @@ export async function updatePortfolio(data: {
       revalidatePath(`/u/${data.username}`)
     }
     
-    return { success: true }
+    return { success: true, savedProjects }
   } catch (error: any) {
     console.error('updatePortfolio error:', error)
     return { success: false, error: error.message || 'Failed to save portfolio' }
   }
 }
 
-export async function createProjectPage() {
+export async function createProjectPage(titleOrProfileId?: string, maybeTitle?: string) {
   try {
     const user = await requirePortfolioAdmin()
     const profile = await prisma.userProfile.findUnique({ where: { userId: user.id } })
     if (!profile) return { success: false, error: 'Profile not found' }
 
-    const baseTitle = 'New Project Page'
-    let slug = 'new-project-page'
-    let counter = 1
-    const existingSlugs = (await prisma.projectPage.findMany({ where: { profileId: profile.id } })).map(p => p.slug)
-    while (existingSlugs.includes(slug)) {
-      slug = `new-project-page-${counter}`
-      counter++
+    let title = 'New Project Page'
+    if (maybeTitle) {
+      title = maybeTitle
+    } else if (titleOrProfileId && titleOrProfileId !== profile.id && !titleOrProfileId.startsWith('cl') && !titleOrProfileId.includes('-')) {
+      title = titleOrProfileId
+    } else if (titleOrProfileId && titleOrProfileId !== profile.id) {
+      title = titleOrProfileId
     }
+
+    const baseTitle = title.trim() || 'New Project'
+    let slug = baseTitle
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '')
+
+    if (!slug) {
+      slug = `project-${Math.random().toString(36).substring(2, 6)}`
+    }
+
+    const existing = await prisma.projectPage.findFirst({
+      where: { profileId: profile.id, slug },
+    })
+    if (existing) {
+      slug = `${slug}-${Math.random().toString(36).substring(2, 6)}`
+    }
+
+    const count = await prisma.projectPage.count({ where: { profileId: profile.id } })
 
     const projectPage = await prisma.projectPage.create({
       data: {
         profileId: profile.id,
         title: baseTitle,
         slug,
-        sortOrder: 0,
+        sortOrder: count,
         displayMode: 'grid',
         showBackButton: true,
         backButtonLabel: 'Back to Portfolio',
       },
+      include: {
+        items: { orderBy: { sortOrder: 'asc' } },
+      },
     })
 
     revalidatePath('/profile/builder')
-    return { success: true, projectPage }
+    return {
+      success: true,
+      page: {
+        id: projectPage.id,
+        slug: projectPage.slug,
+        title: projectPage.title,
+        displayMode: projectPage.displayMode,
+        showBackButton: projectPage.showBackButton,
+        backButtonLabel: projectPage.backButtonLabel,
+      },
+      projectPage,
+      data: projectPage,
+      id: projectPage.id,
+      slug: projectPage.slug,
+      title: projectPage.title,
+    }
   } catch (error: any) {
     console.error('createProjectPage error:', error)
     return { success: false, error: error.message || 'Failed to create project page' }

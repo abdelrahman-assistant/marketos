@@ -412,6 +412,26 @@ function SortableSectionItem({
   )
 }
 
+const VALID_PROJECT_ITEM_TYPES = [
+  'workspace_strategy',
+  'workspace_content',
+  'workspace_media',
+  'external_link',
+  'external_text',
+  'external_image',
+]
+
+function ensureValidProjectItemTypes(projectPages: any[]) {
+  if (!projectPages) return []
+  return projectPages.map((proj: any) => ({
+    ...proj,
+    items: (proj.items || []).map((item: any) => ({
+      ...item,
+      type: item.type && VALID_PROJECT_ITEM_TYPES.includes(item.type) ? item.type : 'external_link',
+    })),
+  }))
+}
+
 export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const { toast } = useToast()
   const [profile, setProfile] = useState(() => {
@@ -489,11 +509,49 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         localized: data.localized,
         contactLinks: data.contactLinks,
         sections: data.pages[0]?.sections,
-        projects: data.projectPages,
+        projects: ensureValidProjectItemTypes(data.projectPages),
       })
       if (res.success) {
         setLastSaved(new Date())
-        // Avoid spamming toasts for auto-save, we rely on the header indicator
+        if ((res as any).savedProjects && (res as any).savedProjects.length > 0) {
+          setProfile((prev: any) => {
+            let updatedPages = [...(prev.projectPages || [])]
+            for (const sp of (res as any).savedProjects) {
+              updatedPages = updatedPages.map((page: any) => {
+                if (page.id === sp.tempId || page.id === sp.id) {
+                  return {
+                    ...page,
+                    id: sp.id,
+                    slug: sp.slug,
+                    title: sp.title || page.title,
+                  }
+                }
+                return page
+              })
+
+              if (sp.tempId) {
+                updatedPages = updatedPages.map((page: any) => {
+                  if (page.linkedPageSlug === sp.tempId || page.linkedPageSlug === `project-${sp.tempId}`) {
+                    return {
+                      ...page,
+                      linkedPageSlug: sp.slug,
+                    }
+                  }
+                  return page
+                })
+              }
+            }
+            return {
+              ...prev,
+              projectPages: updatedPages,
+            }
+          })
+
+          setActivePage((curr) => {
+            const matched = (res as any).savedProjects.find((sp: any) => sp.tempId === curr)
+            return matched ? matched.id : curr
+          })
+        }
       } else {
         toast('error', res.error || 'Failed to save portfolio')
         throw new Error(res.error) // Throw so useAutosave catches it
@@ -514,15 +572,54 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
         localized: profile.localized,
         contactLinks: profile.contactLinks,
         sections: profile.pages[0]?.sections,
-        projects: profile.projectPages,
+        projects: ensureValidProjectItemTypes(profile.projectPages),
       })
       if (res.success) {
         setLastSaved(new Date())
+        if ((res as any).savedProjects && (res as any).savedProjects.length > 0) {
+          setProfile((prev: any) => {
+            let updatedPages = [...(prev.projectPages || [])]
+            for (const sp of (res as any).savedProjects) {
+              updatedPages = updatedPages.map((page: any) => {
+                if (page.id === sp.tempId || page.id === sp.id) {
+                  return {
+                    ...page,
+                    id: sp.id,
+                    slug: sp.slug,
+                    title: sp.title || page.title,
+                  }
+                }
+                return page
+              })
+
+              if (sp.tempId) {
+                updatedPages = updatedPages.map((page: any) => {
+                  if (page.linkedPageSlug === sp.tempId || page.linkedPageSlug === `project-${sp.tempId}`) {
+                    return {
+                      ...page,
+                      linkedPageSlug: sp.slug,
+                    }
+                  }
+                  return page
+                })
+              }
+            }
+            return {
+              ...prev,
+              projectPages: updatedPages,
+            }
+          })
+
+          setActivePage((curr) => {
+            const matched = (res as any).savedProjects.find((sp: any) => sp.tempId === curr)
+            return matched ? matched.id : curr
+          })
+        }
         toast('success', 'Portfolio published successfully!')
       } else {
         toast('error', res.error || 'Failed to publish portfolio')
       }
-    } catch (err: any) {
+    } catch {
       toast('error', 'An unexpected error occurred')
     }
   }
@@ -761,13 +858,80 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
     setCreatingProjectPage(true)
     try {
       const res = await createProjectPage()
-      if (res.success && res.projectPage) {
-        updateProfile((p: any) => ({
-          ...p,
-          projectPages: [...(p.projectPages || []), res.projectPage]
-        }))
-        setActivePage(res.projectPage.id)
-        // Clear section selection so right panel shows the new page editor
+      const realPage = (res as any)?.page || (res as any)?.projectPage || (res as any)?.data
+      if (res.success && realPage) {
+        updateProfile((p: any) => {
+          const currentPages = p.projectPages || []
+          // Identify any temp pages starting with "new-"
+          const tempPageIds = new Set(
+            currentPages
+              .filter((item: any) => typeof item.id === 'string' && item.id.startsWith('new-'))
+              .map((item: any) => item.id)
+          )
+
+          // a. Replace the temp page entry in state with the real page from DB response
+          let replaced = false
+          const updatedPages = currentPages.map((item: any) => {
+            if (item.id === realPage.id || (typeof item.id === 'string' && item.id.startsWith('new-') && !replaced)) {
+              replaced = true
+              return { ...realPage, items: realPage.items || item.items || [] }
+            }
+            return item
+          })
+          if (!replaced) {
+            updatedPages.push({ ...realPage, items: realPage.items || [] })
+          }
+
+          // b. If any project card has linkType="page" and linkedPageSlug = old temp ID, update it to the real slug
+          const finalPages = updatedPages.map((proj: any) => {
+            const updatedProj = { ...proj }
+            const cardLinkType = proj.linkType || proj.content?.linkType
+            const cardLinkedSlug = proj.linkedPageSlug || proj.content?.linkedPageSlug
+
+            if (
+              cardLinkType === 'page' &&
+              (tempPageIds.has(cardLinkedSlug) ||
+                (typeof cardLinkedSlug === 'string' && cardLinkedSlug.startsWith('new-')) ||
+                (typeof cardLinkedSlug === 'string' && cardLinkedSlug.startsWith('project-new-')))
+            ) {
+              updatedProj.linkedPageSlug = realPage.slug
+              if (updatedProj.content) {
+                updatedProj.content = {
+                  ...updatedProj.content,
+                  linkedPageSlug: realPage.slug,
+                }
+              }
+            }
+
+            if (proj.items && Array.isArray(proj.items)) {
+              updatedProj.items = proj.items.map((item: any) => {
+                const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
+                const itemLinkedSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
+                if (
+                  itemLinkType === 'page' &&
+                  (tempPageIds.has(itemLinkedSlug) ||
+                    (typeof itemLinkedSlug === 'string' && itemLinkedSlug.startsWith('new-')) ||
+                    (typeof itemLinkedSlug === 'string' && itemLinkedSlug.startsWith('project-new-')))
+                ) {
+                  return {
+                    ...item,
+                    linkedPageSlug: realPage.slug,
+                    externalUrl: item.type === 'page_link' ? realPage.slug : item.externalUrl,
+                  }
+                }
+                return item
+              })
+            }
+
+            return updatedProj
+          })
+
+          return {
+            ...p,
+            projectPages: finalPages,
+          }
+        })
+        setActivePage(realPage.id)
         setSelectedSectionId(null)
         setSelectedSectionType(null)
         if (window.innerWidth < 1024) {
@@ -1051,7 +1215,8 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                   onClick={() => {
                     const newItems = [...(pp.items || []), {
                       id: Math.random().toString(36).substr(2, 9),
-                      title: 'New Item'
+                      title: 'New Item',
+                      type: 'external_link',
                     }]
                     updateProjectPageField(pp.id, 'items', newItems)
                   }}
@@ -1462,7 +1627,7 @@ case 'skills':
                   </ItemCard>
                 )) : fallbackSkills.length > 0 ? (
                   <div className="p-4 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-900/30 rounded-xl text-sm text-amber-800 dark:text-amber-500">
-                    Your profile has legacy skills format. Click "Add Skill Group" to migrate to the new structure.
+                    Your profile has legacy skills format. Click &quot;Add Skill Group&quot; to migrate to the new structure.
                   </div>
                 ) : (
                   <div className="text-center py-6 border border-dashed border-[var(--color-border)] rounded-xl bg-gray-50 dark:bg-gray-800/50">
@@ -2178,15 +2343,35 @@ case 'skills':
             </button>
           </div>
 
-          <a
-            href={profile.username ? `/u/${profile.username}` : '#'}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors"
-          >
-            <ExternalLink className="h-3.5 w-3.5" />
-            <span>View Live</span>
-          </a>
+          {activePage !== 'home' &&
+          editingProjectPage &&
+          (editingProjectPage.slug?.startsWith('new-') ||
+            editingProjectPage.slug?.startsWith('project-new-') ||
+            editingProjectPage.id?.startsWith('new-')) ? (
+            <span
+              title="Save first"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-muted)] opacity-50 cursor-not-allowed select-none"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>View Live</span>
+            </span>
+          ) : (
+            <a
+              href={
+                profile.username
+                  ? activePage !== 'home' && editingProjectPage?.slug
+                    ? `/u/${profile.username}/projects/${editingProjectPage.slug}`
+                    : `/u/${profile.username}`
+                  : '#'
+              }
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-transparent px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>View Live</span>
+            </a>
+          )}
 
           <Button
             variant="primary"

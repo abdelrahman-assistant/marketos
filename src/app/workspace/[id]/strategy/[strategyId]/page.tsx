@@ -1,4 +1,6 @@
-import { getStrategyById } from '@/lib/actions/strategy'
+import { notFound } from 'next/navigation'
+import { prisma } from '@/lib/prisma'
+import { mapStrategy } from '@/lib/mappers'
 import { StrategyStudio } from '@/components/strategy-studio/StrategyStudio'
 import '@/styles/strategy-editor.css'
 
@@ -11,9 +13,21 @@ export default async function WorkspaceStrategyStudioPage({ params }: PageProps)
 
   let strategy = null
   try {
-    strategy = await getStrategyById(strategyId)
+    const raw = await prisma.strategy.findFirst({
+      where: {
+        id: strategyId,
+        workspaceId: id,
+      },
+    })
+    if (raw) {
+      strategy = mapStrategy(raw)
+    }
   } catch {
     strategy = null
+  }
+
+  if (!strategy) {
+    notFound()
   }
 
   return (

@@ -52,7 +52,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
     <div className="min-h-screen">
        <FcmInitializer />
        <Sidebar workspaceName={workspaceName} role={role} isAdmin={isAdmin} />
-      <main className="lg:pl-[var(--sidebar-width)] pt-14 lg:pt-0 min-h-screen transition-[padding-left] duration-200 ease-out">
+      <main className="lg:ps-[var(--sidebar-width)] pt-14 lg:pt-0 min-h-screen transition-[padding-inline-start] duration-200 ease-out">
         {isFree && user && (
           <div className="flex items-center justify-center gap-2 border-b border-[var(--ph-gold)]/15 bg-[var(--ph-gold)]/5 py-2 px-4">
             <span className="text-xs text-[var(--color-text-muted)]">

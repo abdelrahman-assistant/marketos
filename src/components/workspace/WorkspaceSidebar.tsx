@@ -127,7 +127,7 @@ export function WorkspaceSidebar({
                     }`}
                   >
                     {active && (
-                      <span className="absolute -left-3 top-1/2 hidden h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)] lg:block" />
+                      <span className="absolute -start-3 top-1/2 hidden h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--color-primary)] lg:block" />
                     )}
                     <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
                     <span className={collapsed ? 'lg:hidden' : ''}>{t(item.label)}</span>
@@ -182,15 +182,15 @@ export function WorkspaceSidebar({
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 -translate-x-full bg-[var(--color-surface-secondary)] border-r border-[var(--color-border)] transition-transform duration-200 lg:hidden ${
-          mobileOpen ? 'translate-x-0' : ''
+        className={`fixed inset-y-0 start-0 z-40 w-64 -translate-x-full rtl:translate-x-full bg-[var(--color-surface-secondary)] border-e border-[var(--color-border)] transition-transform duration-200 lg:hidden ${
+          mobileOpen ? 'translate-x-0 rtl:translate-x-0' : ''
         }`}
       >
         {sidebarContent}
       </aside>
 
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-[width] duration-200 ease-out ${
+        className={`hidden lg:flex flex-col shrink-0 border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-[width] duration-200 ease-out ${
           collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64'
         }`}
       >

@@ -403,8 +403,8 @@ export function ClassicTemplate({ profile }: { profile: any }) {
               )}
               {expItems.length > 0 ? (
                 expDisplayMode === 'timeline' ? (
-                  <div className="relative pl-8 md:pl-12">
-                    <div className="absolute left-3 md:left-5 top-0 bottom-0 w-0.5" style={{ backgroundColor: 'var(--color-primary)' }} />
+                  <div className="relative ps-8 md:ps-12">
+                    <div className="absolute start-3 md:start-5 top-0 bottom-0 w-0.5" style={{ backgroundColor: 'var(--color-primary)' }} />
                     <div className="space-y-10">
                       {expItems.map((item: any) => {
                         const dateLabel = item.startDate
@@ -415,7 +415,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                         return (
                           <div key={item.id} className="relative">
                             <div
-                              className={`absolute -left-5 md:-left-7 top-1.5 w-3.5 h-3.5 rounded-full border-[3px] border-[var(--color-bg)] ${
+                              className={`absolute -start-5 md:-start-7 top-1.5 w-3.5 h-3.5 rounded-full border-[3px] border-[var(--color-bg)] ${
                                 item.isCurrent ? 'animate-pulse' : ''
                               }`}
                               style={{ backgroundColor: item.isCurrent ? '#22c55e' : 'var(--color-primary)' }}
@@ -583,7 +583,8 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                           {(() => {
                             const linkType = proj.linkType || (proj.content as any)?.linkType || 'none'
                             const linkedSlug = proj.linkedPageSlug || (proj.content as any)?.linkedPageSlug
-                            if (linkType === 'page' && linkedSlug) {
+                            const isTempSlug = !linkedSlug || String(linkedSlug).startsWith('new-') || String(linkedSlug).startsWith('project-new-')
+                            if (linkType === 'page' && !isTempSlug) {
                               return (
                                 <Link
                                   href={`/u/${profile.username}/projects/${linkedSlug}`}
@@ -613,7 +614,8 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                             const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
                             const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
                             const itemLabel = item.linkLabel || item.title
-                            if (itemLinkType === 'page' && itemSlug) {
+                            const isItemTempSlug = !itemSlug || String(itemSlug).startsWith('new-') || String(itemSlug).startsWith('project-new-')
+                            if (itemLinkType === 'page' && !isItemTempSlug) {
                               return (
                                 <Link
                                   key={i}
@@ -675,51 +677,53 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                             </div>
                           )}
                           <div className="mt-auto flex items-center gap-3 pt-4 border-t border-[var(--color-border)]">
-                            {(() => {
-                              const linkType = proj.linkType || (proj.content as any)?.linkType || 'none'
-                              const linkedSlug = proj.linkedPageSlug || (proj.content as any)?.linkedPageSlug
-                              if (linkType === 'page' && linkedSlug) {
-                                return (
-                                  <Link
-                                    href={`/u/${profile.username}/projects/${linkedSlug}`}
-                                    className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                                  >
-                                    <ExternalLink className="h-4 w-4" />
-                                    {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
-                                  </Link>
-                                )
-                              }
-                              if (linkType === 'external' && proj.externalLink) {
-                                return (
-                                  <a
-                                    href={proj.externalLink}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                                  >
-                                    <ExternalLink className="h-4 w-4" />
-                                    {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
-                                  </a>
-                                )
-                              }
-                              return null
-                            })()}
-                            {proj.items?.map((item: any, i: number) => {
-                              const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
-                              const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
-                              const itemLabel = item.linkLabel || item.title
-                              if (itemLinkType === 'page' && itemSlug) {
-                                return (
-                                  <Link
-                                    key={i}
-                                    href={`/u/${profile.username}/projects/${itemSlug}`}
-                                    className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
-                                  >
-                                    <ExternalLink className="h-4 w-4" />
-                                    {itemLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
-                                  </Link>
-                                )
-                              }
+                          {(() => {
+                            const linkType = proj.linkType || (proj.content as any)?.linkType || 'none'
+                            const linkedSlug = proj.linkedPageSlug || (proj.content as any)?.linkedPageSlug
+                            const isTempSlug = !linkedSlug || String(linkedSlug).startsWith('new-') || String(linkedSlug).startsWith('project-new-')
+                            if (linkType === 'page' && !isTempSlug) {
+                              return (
+                                <Link
+                                  href={`/u/${profile.username}/projects/${linkedSlug}`}
+                                  className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                  {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                </Link>
+                              )
+                            }
+                            if (linkType === 'external' && proj.externalLink) {
+                              return (
+                                <a
+                                  href={proj.externalLink}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                  {proj.linkLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                </a>
+                              )
+                            }
+                            return null
+                          })()}
+                          {proj.items?.map((item: any, i: number) => {
+                            const itemLinkType = item.linkType || (item.type === 'page_link' ? 'page' : 'none')
+                            const itemSlug = item.linkedPageSlug || (item.type === 'page_link' ? item.externalUrl : null)
+                            const itemLabel = item.linkLabel || item.title
+                            const isItemTempSlug = !itemSlug || String(itemSlug).startsWith('new-') || String(itemSlug).startsWith('project-new-')
+                            if (itemLinkType === 'page' && !isItemTempSlug) {
+                              return (
+                                <Link
+                                  key={i}
+                                  href={`/u/${profile.username}/projects/${itemSlug}`}
+                                  className="text-sm font-semibold flex items-center gap-1 text-[var(--color-primary)] hover:opacity-80 transition-opacity"
+                                >
+                                  <ExternalLink className="h-4 w-4" />
+                                  {itemLabel || (lang === 'ar' ? 'عرض المشروع' : 'View Project')}
+                                </Link>
+                              )
+                            }
                               if (itemLinkType === 'external' && item.externalUrl) {
                                 return (
                                   <a

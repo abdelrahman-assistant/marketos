@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { PlatformProvider } from '@/components/PlatformProvider'
 import { I18nProvider } from '@/components/I18nProvider'
 import { getPlatformName } from '@/lib/platform'
+import { getServerLang } from '@/lib/i18n/server'
 import { getAppUrl } from '@/lib/urls'
 import './globals.css'
 
@@ -63,11 +64,13 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const platformName = await getPlatformName()
+  const initialLang = await getServerLang()
+  const initialDir = initialLang === 'ar' ? 'rtl' : 'ltr'
 
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang={initialLang}
+      dir={initialDir}
       className={`${inter.variable} ${display.variable} ${cairo.variable} antialiased`}
       suppressHydrationWarning
     >

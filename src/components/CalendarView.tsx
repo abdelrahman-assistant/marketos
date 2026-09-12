@@ -586,7 +586,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                   aria-label={t('Previous')}
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
                 </button>
                 <button
                   type="button"
@@ -602,12 +602,12 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                   aria-label={t('Next')}
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </button>
               </div>
 
               {/* Month / Year Title */}
-              <h2 className="text-sm sm:text-base font-bold text-[var(--color-text-primary)] truncate pl-1 hidden sm:block">
+              <h2 className="text-sm sm:text-base font-bold text-[var(--color-text-primary)] truncate ps-1 hidden sm:block">
                 {periodLabel(view, viewDate)}
               </h2>
             </div>

@@ -23,15 +23,16 @@ function getServerSnapshot(): Lang {
 }
 
 function applyDocumentLang(lang: Lang) {
-  document.documentElement.lang = lang
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
-  // Mirror to a cookie so server actions / server components can read the
-  // active language and localize their own messages.
-  document.cookie = `${STORAGE_KEY}=${lang}; path=/; max-age=31536000; samesite=lax`
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = lang
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+    // Mirror to a cookie so server actions / server components can read the
+    // active language and localize their own messages.
+    document.cookie = `${STORAGE_KEY}=${lang}; path=/; max-age=31536000; samesite=lax`
+  }
 }
 
 function setExternalLang(lang: Lang) {
-  if (currentLang === lang) return
   currentLang = lang
   applyDocumentLang(lang)
   try {
@@ -61,11 +62,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     } catch {
       stored = null
     }
-    if (stored === 'en') {
-      setExternalLang('en')
-    } else if (stored !== 'ar') {
-      setExternalLang('ar')
-    }
+    const initial = stored === 'en' ? 'en' : 'ar'
+    setExternalLang(initial)
   }, [])
 
   const setLang = useCallback((next: Lang) => {

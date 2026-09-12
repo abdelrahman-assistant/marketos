@@ -184,14 +184,14 @@ export function Sidebar({ workspaceName = 'PortfolioHub', role, isAdmin = false 
       )}
 
       <aside
-        className={`fixed top-14 left-0 rtl:left-auto rtl:right-0 z-30 h-[calc(100vh-3.5rem)] w-64 bg-[var(--color-surface-secondary)] border-r border-[var(--color-border)] rtl:border-l rtl:border-r-0 transition-transform duration-200 lg:hidden ${
+        className={`fixed top-14 start-0 z-30 h-[calc(100vh-3.5rem)] w-64 bg-[var(--color-surface-secondary)] border-e border-[var(--color-border)] transition-transform duration-200 lg:hidden ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
         }`}
       >
         {sidebarContent}
       </aside>
 
-      <aside className="hidden lg:flex lg:w-[var(--sidebar-width)] lg:flex-col lg:fixed lg:inset-y-0 border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-[width] duration-200 ease-out">
+      <aside className="hidden lg:flex lg:w-[var(--sidebar-width)] lg:flex-col lg:fixed lg:inset-y-0 lg:start-0 border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-[width] duration-200 ease-out">
         {sidebarContent}
       </aside>
     </>
