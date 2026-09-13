@@ -101,6 +101,7 @@ export async function PublicCalendarView({ slug, basePath }: { slug: string; bas
         initialEnd={initialEnd}
         workspaceName={displayName}
         brandLogoUrl={brand?.logo_url || null}
+        industry={brand?.industry || null}
         registerUrl={`/register${refParam}`}
       />
     </div>

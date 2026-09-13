@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { Metadata } from 'next'
 import { ProjectPageView } from './ProjectPageView'
+import { TrackBeacon } from '@/components/portfolio/TrackBeacon'
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string; slug: string }> }): Promise<Metadata> {
   const { username, slug } = await params
@@ -47,6 +48,7 @@ export default async function ProjectPageDetail({ params }: { params: Promise<{ 
 
   return (
     <div style={{ fontFamily: `"${font}", system-ui, sans-serif` }}>
+      <TrackBeacon username={username} eventType="project_view" projectSlug={slug} />
       <ProjectPageView profile={profile} projectPage={projectPage} />
     </div>
   )

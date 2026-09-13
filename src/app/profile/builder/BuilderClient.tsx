@@ -9,7 +9,7 @@ import {
   Palette, Layout, FileText, Menu, X, Sliders, Plus, Trash2,
   Trophy, Star, Users, Briefcase, Heart, Zap, Target, Award,
   Clock, TrendingUp, Code, Layers, Rocket, PenTool, Sun, Moon,
-  ArrowUp
+  ArrowUp, BarChart3
 } from 'lucide-react'
 import Link from 'next/link'
 import {
@@ -38,6 +38,7 @@ import { uploadToCloudinary } from '@/lib/cloudinary'
 import { LivePreview } from './LivePreview'
 import { ThemeSettings } from './ThemeSettings'
 import { ProjectManager } from './ProjectManager'
+import { TestimonialsEditor } from './TestimonialsEditor'
 
 const ICON_OPTIONS = [
   { key: 'trophy', icon: Trophy },
@@ -2223,6 +2224,20 @@ case 'skills':
           </div>
         )
 
+      case 'testimonials':
+        return (
+          <TestimonialsEditor
+            sectionId={selectedSection.id}
+            content={c}
+            updateSectionContent={updateSectionContent}
+            updateSectionContentRaw={updateSectionContentRaw}
+            FormCard={FormCard}
+            ItemCard={ItemCard}
+            AddActionCard={AddActionCard}
+            IconPicker={IconPicker}
+          />
+        )
+
       default:
         return (
           <div className="text-xs text-[var(--color-text-muted)]">
@@ -2686,7 +2701,21 @@ case 'skills':
 
         {/* Bottom Theme & Global Styles shortcut - only on home page */}
         {activePage === 'home' && (
-          <div className="p-3 border-t border-[var(--color-border)] bg-transparent mt-auto">
+          <div className="p-3 border-t border-[var(--color-border)] bg-transparent mt-auto space-y-2">
+            <div className="flex items-center gap-2 px-1">
+              <div className="h-px flex-1 bg-[var(--color-border)]" />
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                Insights
+              </span>
+              <div className="h-px flex-1 bg-[var(--color-border)]" />
+            </div>
+            <Link
+              href="/profile/builder/analytics"
+              className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white dark:bg-[#2d3748] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-primary)]"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              <span>{(profile?.appearance as any)?.defaultLanguage === 'ar' ? 'الإحصائيات' : 'Analytics'}</span>
+            </Link>
             <button
               onClick={() => {
                 setSelectedSectionId(null)

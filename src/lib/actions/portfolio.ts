@@ -168,6 +168,57 @@ export async function getOrCreateProfile() {
         },
       })
     }
+
+    // Ensure testimonials section exists for existing profiles
+    if (profile?.pages?.[0]) {
+      const currentSections = profile.pages[0].sections || []
+      const testimonialsSec = currentSections.find((s: any) => s.sectionType === 'testimonials')
+
+      if (!testimonialsSec && currentSections.length > 0) {
+        const footerSection = currentSections.find((s: any) => s.sectionType === 'footer')
+        const insertOrder = footerSection
+          ? footerSection.sectionOrder
+          : currentSections.reduce((max: number, s: any) => Math.max(max, s.sectionOrder || 0), 0) + 1
+
+        for (const sec of currentSections) {
+          if (sec.sectionOrder >= insertOrder) {
+            await prisma.pageSection.update({
+              where: { id: sec.id },
+              data: { sectionOrder: sec.sectionOrder + 1 },
+            })
+          }
+        }
+
+        await prisma.pageSection.create({
+          data: {
+            pageId: profile.pages[0].id,
+            sectionType: 'testimonials',
+            sectionOrder: insertOrder,
+            content: {
+              title: { en: 'Testimonials', ar: 'آراء العملاء' },
+              subtitle: { en: 'What clients say', ar: 'ماذا يقول العملاء' },
+              icon: 'message',
+              items: [],
+            } as Prisma.InputJsonValue,
+            settings: { isVisible: true } as Prisma.InputJsonValue,
+          },
+        })
+
+        profile = await prisma.userProfile.findUnique({
+          where: { userId: user.id },
+          include: {
+            pages: {
+              include: { sections: { orderBy: { sectionOrder: 'asc' } } },
+              orderBy: { pageOrder: 'asc' },
+            },
+            projectPages: {
+              include: { items: { orderBy: { sortOrder: 'asc' } } },
+              orderBy: { sortOrder: 'asc' }
+            }
+          },
+        })
+      }
+    }
   }
 
   // Transform items to include linkType/linkedPageSlug from DB fields
@@ -235,7 +286,8 @@ export async function getOrCreateProfile() {
                 { sectionType: 'skills', sectionOrder: 4, content: { skills: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
                 { sectionType: 'services', sectionOrder: 5, content: { items: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
                 { sectionType: 'projects', sectionOrder: 6, content: { title: {en: 'Projects', ar: 'المشاريع'} } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
-                { sectionType: 'footer', sectionOrder: 7, content: { headline: {en: 'Work with me', ar: 'تواصل معي'}, subheading: {en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.'}, links: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'testimonials', sectionOrder: 7, content: { title: {en: 'Testimonials', ar: 'آراء العملاء'}, subtitle: {en: 'What clients say', ar: 'ماذا يقول العملاء'}, icon: 'message', items: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
+                { sectionType: 'footer', sectionOrder: 8, content: { headline: {en: 'Work with me', ar: 'تواصل معي'}, subheading: {en: "Let's build something great together.", ar: 'دعنا نبني شيئاً رائعاً معاً.'}, links: [] } as Prisma.InputJsonValue, settings: { isVisible: true } as Prisma.InputJsonValue },
               ]
             }
           }
@@ -638,5 +690,147 @@ export async function getAdminWorkspaceContent() {
     contentPlans,
     posts,
     media
+  }
+}
+
+export interface PortfolioAnalyticsDay {
+  date: string
+  views: number
+}
+
+export interface PortfolioAnalyticsProject {
+  id: string
+  title: string
+  slug: string
+  coverImage: string | null
+  views: number
+}
+
+export interface PortfolioAnalyticsCountry {
+  country: string
+  views: number
+}
+
+export interface PortfolioAnalytics {
+  username?: string
+  totalAllTime: number
+  total7d: number
+  total30d: number
+  prev7d: number
+  prev30d: number
+  projectViews: number
+  projectViews30d: number
+  projectViewsPrev30d: number
+  whatsappClicks: number
+  whatsapp30d: number
+  whatsappPrev30d: number
+  daily: PortfolioAnalyticsDay[]
+  projects: PortfolioAnalyticsProject[]
+  topCountries: PortfolioAnalyticsCountry[]
+}
+
+// Read-only portfolio analytics for the current user's own profile.
+// All counts are anonymous aggregates from PortfolioViewEvent rows.
+export async function getPortfolioAnalytics(): Promise<PortfolioAnalytics> {
+  const user = await requirePortfolioAdmin()
+
+  const profile = await prisma.userProfile.findUnique({
+    where: { userId: user.id },
+    select: {
+      id: true,
+      username: true,
+      projectPages: { select: { id: true, title: true, slug: true, coverImage: true } },
+    },
+  })
+  if (!profile) {
+    return {
+      username: undefined,
+      totalAllTime: 0, total7d: 0, total30d: 0,
+      prev7d: 0, prev30d: 0,
+      projectViews: 0, projectViews30d: 0, projectViewsPrev30d: 0,
+      whatsappClicks: 0, whatsapp30d: 0, whatsappPrev30d: 0,
+      daily: [], projects: [], topCountries: [],
+    }
+  }
+
+  const now = new Date()
+  const day = 24 * 60 * 60 * 1000
+  const since7 = new Date(now.getTime() - 7 * day)
+  const since14 = new Date(now.getTime() - 14 * day)
+  const since30 = new Date(now.getTime() - 30 * day)
+  const since60 = new Date(now.getTime() - 60 * day)
+
+  const [totalAllTime, total7d, total30d, prev7d, prev30d, projectViews, projectViews30d, projectViewsPrev30d, whatsappClicks, whatsapp30d, whatsappPrev30d, events30] =
+    await Promise.all([
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, createdAt: { gte: since7 } } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, createdAt: { gte: since30 } } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, createdAt: { gte: since14, lt: since7 } } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, createdAt: { gte: since60, lt: since30 } } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, eventType: 'project_view' } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, eventType: 'project_view', createdAt: { gte: since30 } } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, eventType: 'project_view', createdAt: { gte: since60, lt: since30 } } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, eventType: 'whatsapp_click' } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, eventType: 'whatsapp_click', createdAt: { gte: since30 } } }),
+      prisma.portfolioViewEvent.count({ where: { profileId: profile.id, eventType: 'whatsapp_click', createdAt: { gte: since60, lt: since30 } } }),
+      prisma.portfolioViewEvent.findMany({
+        where: { profileId: profile.id, createdAt: { gte: since30 } },
+        select: { eventType: true, projectPageId: true, country: true, createdAt: true },
+      }),
+    ])
+
+  // Daily series (last 30 days, page_view + project_view only)
+  const buckets = new Map<string, number>()
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * day)
+    buckets.set(d.toISOString().slice(0, 10), 0)
+  }
+  const projectCounts = new Map<string, number>()
+  const countryCounts = new Map<string, number>()
+  for (const e of events30) {
+    if (e.eventType === 'page_view' || e.eventType === 'project_view') {
+      const key = e.createdAt.toISOString().slice(0, 10)
+      if (buckets.has(key)) buckets.set(key, (buckets.get(key) || 0) + 1)
+    }
+    if (e.eventType === 'project_view' && e.projectPageId) {
+      projectCounts.set(e.projectPageId, (projectCounts.get(e.projectPageId) || 0) + 1)
+    }
+    const c = (e.country || 'unknown').toUpperCase()
+    countryCounts.set(c, (countryCounts.get(c) || 0) + 1)
+  }
+
+  // Full project list (LEFT-JOIN equivalent): every project for this
+  // profile merged with its view count, zeros included, most-viewed first.
+  const projects: PortfolioAnalyticsProject[] = profile.projectPages
+    .map((p) => ({
+      id: p.id,
+      title: p.title || 'Untitled project',
+      slug: p.slug,
+      coverImage: p.coverImage,
+      views: projectCounts.get(p.id) || 0,
+    }))
+    .sort((a, b) => b.views - a.views)
+
+  const topCountries: PortfolioAnalyticsCountry[] = [...countryCounts.entries()]
+    .map(([country, views]) => ({ country, views }))
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 8)
+
+  return {
+    username: profile.username,
+    totalAllTime,
+    total7d,
+    total30d,
+    prev7d,
+    prev30d,
+    projectViews,
+    projectViews30d,
+    projectViewsPrev30d,
+    whatsappClicks,
+    whatsapp30d,
+    whatsappPrev30d,
+    daily: [...buckets.entries()].map(([date, views]) => ({ date, views })),
+    projects,
+    topCountries,
   }
 }

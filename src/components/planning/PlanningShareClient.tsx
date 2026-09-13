@@ -2,9 +2,10 @@
 
 import { useMemo, useState, useCallback } from 'react'
 import { useTheme } from 'next-themes'
-import { ArrowRight, Clock, FileText, Sparkles, Moon, Sun } from 'lucide-react'
+import { ArrowRight, Clock, FileText, Sparkles, Moon, Sun, Link2, Check } from 'lucide-react'
 import type { PlanningItem, PlanningStatus, ContentType, Platform } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
+import { useToast } from '@/components/ui/Toast'
 
 
 const statusColors: Record<PlanningStatus, string> = {
@@ -88,12 +89,25 @@ export function PlanningShareClient({
   platformName,
   registerUrl,
 }: PlanningShareClientProps) {
-  const { t } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const { theme, setTheme } = useTheme()
+  const { toast } = useToast()
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<ColumnKey | null>('planned_date')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [sidebarItem, setSidebarItem] = useState<PlanningItem | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopyLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+      toast('success', t('Link copied!'))
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast('error', t('Failed to copy'))
+    }
+  }, [t, toast])
 
   const brandName = workspace.brand_name || workspace.name
 
@@ -225,6 +239,31 @@ export function PlanningShareClient({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={handleCopyLink}
+              aria-label={t('Copy share link')}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t('Link copied!')}</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t('Copy link')}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+              className="flex h-9 items-center justify-center px-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+            >
+              {lang === 'ar' ? 'English' : 'عربي'}
+            </button>
+
             <button
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)]"

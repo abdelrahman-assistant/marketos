@@ -109,7 +109,7 @@ export function SectionManager({ profile, updateProfile }: { profile: any, updat
           </>
         )}
 
-        {(section.sectionType === 'projects' || section.sectionType === 'contact' || section.sectionType === 'skills' || section.sectionType === 'services') && (
+        {(section.sectionType === 'projects' || section.sectionType === 'contact' || section.sectionType === 'skills' || section.sectionType === 'services' || section.sectionType === 'testimonials') && (
           <>
             {showEn && <div>
               <label className="text-[var(--color-text-secondary)]">Section Title (EN)</label>

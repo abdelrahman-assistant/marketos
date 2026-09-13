@@ -870,6 +870,7 @@ model UserProfile {
   projectPages   ProjectPage[]
   testimonials   Testimonial[]
   services       Service[]
+  viewEvents     PortfolioViewEvent[]
 
   @@map("user_profiles")
 }
@@ -985,4 +986,20 @@ model Service {
 
   @@index([profileId])
   @@map("services")
+}
+
+model PortfolioViewEvent {
+  id            String      @id @default(uuid())
+  profileId     String      @map("profile_id")
+  profile       UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  eventType     String      @map("event_type") // page_view | project_view | whatsapp_click
+  projectPageId String?     @map("project_page_id")
+  country       String?
+  language      String?
+  referrer      String?
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@index([profileId, createdAt])
+  @@index([profileId, eventType, createdAt])
+  @@map("portfolio_view_events")
 }

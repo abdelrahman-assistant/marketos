@@ -1,11 +1,14 @@
 'use client'
 
+import { useState, useCallback } from 'react'
 import Link from 'next/link'
-import { Clock, ArrowRight } from 'lucide-react'
+import { Clock, ArrowRight, Sun, Moon, Link2, Check, Sparkles } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { useMounted } from '@/lib/hooks/useMounted'
+import { useToast } from '@/components/ui/Toast'
 import { categoryMeta, priorityColors, priorityLabels } from './swot-meta'
 import type { SwotCard as SwotCardType, SwotCategory } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
-
 
 const CATEGORY_ORDER: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
 
@@ -36,9 +39,26 @@ export function SwotShareClient({
   platformName,
   registerUrl,
 }: SwotShareClientProps) {
-  const { t } = useI18n()
+  const { t, lang, setLang } = useI18n()
+  const { resolvedTheme, setTheme } = useTheme()
+  const mounted = useMounted()
+  const { toast } = useToast()
+  const [copied, setCopied] = useState(false)
+
+  const isDark = resolvedTheme === 'dark'
   const cardsByCategory = new Map<SwotCategory, SwotCardType[]>()
   for (const cat of CATEGORY_ORDER) cardsByCategory.set(cat, cards.filter((c) => c.category === cat))
+
+  const handleCopyLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+      toast('success', t('Link copied!'))
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast('error', t('Failed to copy'))
+    }
+  }, [t, toast])
 
   return (
     <div className="min-h-screen bg-[var(--color-background)]">
@@ -60,13 +80,49 @@ export function SwotShareClient({
               <p className="text-sm text-[var(--color-text-muted)]">{workspaceName}</p>
             </div>
           </div>
-          <Link
-            href={registerUrl}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
-          >
-            {t('Create your own SWOT with')} {platformName}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCopyLink}
+              aria-label={t('Copy share link')}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t('Link copied!')}</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t('Copy link')}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+              className="flex h-9 items-center justify-center px-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+            >
+              {lang === 'ar' ? 'English' : 'عربي'}
+            </button>
+
+            <button
+              onClick={() => setTheme(isDark ? 'light' : 'dark')}
+              aria-label={t('Toggle theme')}
+              className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
+            >
+              {mounted && isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <Link
+              href={registerUrl}
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 shadow-xs"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{t('Create your own SWOT with')} {platformName}</span>
+            </Link>
+          </div>
         </div>
       </header>
 

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { ClassicTemplate } from '@/components/portfolio/templates/ClassicTemplate'
+import { TrackBeacon } from '@/components/portfolio/TrackBeacon'
 import { Metadata } from 'next'
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
@@ -40,5 +41,10 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     notFound()
   }
 
-  return <ClassicTemplate profile={profile} />
+  return (
+    <>
+      <TrackBeacon username={username} eventType="page_view" />
+      <ClassicTemplate profile={profile} />
+    </>
+  )
 }

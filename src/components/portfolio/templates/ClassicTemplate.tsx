@@ -3,6 +3,8 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { trackPortfolioEvent } from '@/components/portfolio/TrackBeacon'
+import { TestimonialsSlider } from '@/components/portfolio/TestimonialsSlider'
 import { Moon, Sun, Globe, Mail, Phone, ExternalLink, ArrowRight, ArrowUp, Code, Layout, Palette, Database, PenTool, CheckCircle, Briefcase, User as UserIcon, MessageCircle, Trophy, Star, Users, Heart, Zap, Target, Award, Clock, TrendingUp, Layers, Rocket, MapPin } from 'lucide-react'
 
 // Helper to lighten/darken a hex color
@@ -544,6 +546,30 @@ export function ClassicTemplate({ profile }: { profile: any }) {
             </div>
           </section>
         )
+      case 'testimonials':
+        const testimonialItems = c.items || []
+        return (
+          <section id="testimonials" key={section.id} className="py-[100px]" style={{ backgroundColor: sectionBg }}>
+            <div className="max-w-[1200px] mx-auto px-6 sm:px-12 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0">
+              <div className="mb-12 text-center">
+                <h2 className="text-3xl break-words font-bold tracking-tight mb-4 text-[var(--color-text)] flex items-center justify-center gap-3">
+                  {getIcon(sectionIcon, 'text-[var(--color-primary)]') || <MessageCircle className="text-[var(--color-primary)]" />}
+                  {c.title?.[lang] || (lang === 'ar' ? 'آراء العملاء' : 'Testimonials')}
+                </h2>
+                {(c.subtitle?.[lang] || c.description?.[lang]) && (
+                  <p className="text-[var(--color-text-muted)] leading-relaxed break-words text-lg max-w-2xl mx-auto">
+                    {c.subtitle?.[lang] || c.description?.[lang]}
+                  </p>
+                )}
+              </div>
+              {testimonialItems.length > 0 ? (
+                <TestimonialsSlider items={testimonialItems} lang={lang} />
+              ) : (
+                <p className="text-[var(--color-text-muted)] text-center font-medium">{lang === 'ar' ? 'سيتم إضافة آراء العملاء قريباً' : 'Client testimonials coming soon.'}</p>
+              )}
+            </div>
+          </section>
+        )
       case 'projects':
         const projects = profile.projectPages || []
         const displayMode = c.displayMode || 'grid'
@@ -900,6 +926,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                 href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, '')}`}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackPortfolioEvent(profile.username, 'whatsapp_click')}
                 className="h-11 w-11 flex items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg hover:scale-110 transition-transform"
                 title="Chat on WhatsApp"
               >
