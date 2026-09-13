@@ -2,7 +2,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Star, Plus, ChevronUp, ChevronDown, Loader2 } from 'lucide-react'
+import { Plus, ChevronUp, ChevronDown, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { uploadToCloudinary } from '@/lib/cloudinary'
 
@@ -26,29 +26,6 @@ function newItem() {
     text: { en: '', ar: '' },
     rating: 5,
   }
-}
-
-function RatingInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const current = Math.min(5, Math.max(1, Number(value) || 5))
-  return (
-    <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          onClick={() => onChange(n)}
-          className="cursor-pointer p-0.5"
-          title={`${n} star${n > 1 ? 's' : ''}`}
-        >
-          <Star
-            className={`h-5 w-5 transition-colors ${
-              n <= current ? 'fill-amber-400 text-amber-400' : 'text-[var(--color-border)]'
-            }`}
-          />
-        </button>
-      ))}
-    </div>
-  )
 }
 
 export function TestimonialsEditor({
@@ -162,35 +139,10 @@ export function TestimonialsEditor({
           {items.map((item: any, idx: number) => (
             <ItemCard
               key={item.id || idx}
-              title={item.name || 'New Testimonial'}
+              title={item.name || `Photo #${idx + 1}`}
               onRemove={() => setItems(items.filter((_: any, i: number) => i !== idx))}
             >
               <div className="mt-2 flex flex-col gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-2 block text-[13px] font-semibold text-[var(--color-text-primary)]">
-                      Client Name
-                    </label>
-                    <Input
-                      value={item.name || ''}
-                      onChange={(e) => updateItem(idx, { name: e.target.value })}
-                      placeholder="e.g. Sara Ahmed"
-                      className="h-[44px] min-h-[44px] w-full px-[12px] py-[10px] text-[15px]"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-2 block text-[13px] font-semibold text-[var(--color-text-primary)]">
-                      Client Title
-                    </label>
-                    <Input
-                      value={item.title || ''}
-                      onChange={(e) => updateItem(idx, { title: e.target.value })}
-                      placeholder="e.g. Marketing Manager"
-                      className="h-[44px] min-h-[44px] w-full px-[12px] py-[10px] text-[15px]"
-                    />
-                  </div>
-                </div>
-
                 <div>
                   <label className="mb-2 block text-[13px] font-semibold text-[var(--color-text-primary)]">
                     Client Photo
@@ -204,7 +156,7 @@ export function TestimonialsEditor({
                       />
                     ) : (
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)] text-sm font-bold text-[var(--color-text-muted)]">
-                        {(item.name || '?').charAt(0).toUpperCase()}
+                        {(item.name || '#').charAt(0).toUpperCase()}
                       </div>
                     )}
                     <Input
@@ -233,47 +185,13 @@ export function TestimonialsEditor({
                   </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-2 block text-[13px] font-semibold text-[var(--color-text-primary)]">
-                      Testimonial (EN)
-                    </label>
-                    <textarea
-                      value={item.text?.en || ''}
-                      onChange={(e) => updateItem(idx, { text: { ...(item.text || {}), en: e.target.value } })}
-                      rows={3}
-                      className="w-full resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    />
-                  </div>
-                  <div dir="rtl">
-                    <label className="mb-2 block text-[13px] font-semibold text-[var(--color-text-primary)]">
-                      الرأي (AR)
-                    </label>
-                    <textarea
-                      value={item.text?.ar || ''}
-                      onChange={(e) => updateItem(idx, { text: { ...(item.text || {}), ar: e.target.value } })}
-                      rows={3}
-                      className="w-full resize-y rounded-lg border border-[var(--color-border)] bg-transparent p-3 text-right text-[15px] text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <label className="mb-2 block text-[13px] font-semibold text-[var(--color-text-primary)]">
-                      Star Rating
-                    </label>
-                    <RatingInput
-                      value={item.rating}
-                      onChange={(v) => updateItem(idx, { rating: v })}
-                    />
-                  </div>
+                <div className="flex items-center justify-end">
                   <div className="flex gap-1">
                     <button
                       type="button"
                       onClick={() => moveItem(idx, -1)}
                       disabled={idx === 0}
-                      className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] disabled:opacity-30"
+                      className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] disabled:opacity-30 cursor-pointer"
                       title="Move up"
                     >
                       <ChevronUp className="h-4 w-4" />
@@ -282,7 +200,7 @@ export function TestimonialsEditor({
                       type="button"
                       onClick={() => moveItem(idx, 1)}
                       disabled={idx === items.length - 1}
-                      className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] disabled:opacity-30"
+                      className="rounded-md border border-[var(--color-border)] p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] disabled:opacity-30 cursor-pointer"
                       title="Move down"
                     >
                       <ChevronDown className="h-4 w-4" />

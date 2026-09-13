@@ -32,7 +32,6 @@ import { CSS } from '@dnd-kit/utilities'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
-import { useAutosave } from '@/hooks/useAutosave'
 import { updatePortfolio, createProjectPage, updateProjectPage, deleteProjectPage } from '@/lib/actions/portfolio'
 import { uploadToCloudinary } from '@/lib/cloudinary'
 import { LivePreview } from './LivePreview'
@@ -433,6 +432,20 @@ function ensureValidProjectItemTypes(projectPages: any[]) {
   }))
 }
 
+function getProfileSnapshot(p: any): string {
+  if (!p) return ''
+  return JSON.stringify({
+    id: p.id,
+    username: p.username,
+    avatarUrl: p.avatarUrl,
+    appearance: p.appearance,
+    localized: p.localized,
+    contactLinks: p.contactLinks,
+    sections: p.pages?.[0]?.sections,
+    projectPages: p.projectPages,
+  })
+}
+
 export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const { toast } = useToast()
   const [profile, setProfile] = useState(() => {
@@ -499,71 +512,16 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
   const [activePage, setActivePage] = useState<'home' | string>('home')
   const [creatingProjectPage, setCreatingProjectPage] = useState(false)
 
-  // Auto-save logic
-  const handleSave = useCallback(async (data: any) => {
-    try {
-      const res = await updatePortfolio({
-        id: data.id,
-        username: data.username,
-        avatarUrl: data.avatarUrl,
-        appearance: data.appearance,
-        localized: data.localized,
-        contactLinks: data.contactLinks,
-        sections: data.pages[0]?.sections,
-        projects: ensureValidProjectItemTypes(data.projectPages),
-      })
-      if (res.success) {
-        setLastSaved(new Date())
-        if ((res as any).savedProjects && (res as any).savedProjects.length > 0) {
-          setProfile((prev: any) => {
-            let updatedPages = [...(prev.projectPages || [])]
-            for (const sp of (res as any).savedProjects) {
-              updatedPages = updatedPages.map((page: any) => {
-                if (page.id === sp.tempId || page.id === sp.id) {
-                  return {
-                    ...page,
-                    id: sp.id,
-                    slug: sp.slug,
-                    title: sp.title || page.title,
-                  }
-                }
-                return page
-              })
+  const [savedSnapshot, setSavedSnapshot] = useState(() => getProfileSnapshot(profile))
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
-              if (sp.tempId) {
-                updatedPages = updatedPages.map((page: any) => {
-                  if (page.linkedPageSlug === sp.tempId || page.linkedPageSlug === `project-${sp.tempId}`) {
-                    return {
-                      ...page,
-                      linkedPageSlug: sp.slug,
-                    }
-                  }
-                  return page
-                })
-              }
-            }
-            return {
-              ...prev,
-              projectPages: updatedPages,
-            }
-          })
+  const isDirty = useMemo(() => {
+    return getProfileSnapshot(profile) !== savedSnapshot
+  }, [profile, savedSnapshot])
 
-          setActivePage((curr) => {
-            const matched = (res as any).savedProjects.find((sp: any) => sp.tempId === curr)
-            return matched ? matched.id : curr
-          })
-        }
-      } else {
-        toast('error', res.error || 'Failed to save portfolio')
-        throw new Error(res.error) // Throw so useAutosave catches it
-      }
-    } catch (err: any) {
-      console.error('Failed to save portfolio', err)
-      throw err
-    }
-  }, [toast])
-
-  const handlePublish = async () => {
+  const handleSaveChanges = async () => {
+    if (saveStatus === 'saving') return
+    setSaveStatus('saving')
     try {
       const res = await updatePortfolio({
         id: profile.id,
@@ -577,59 +535,60 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
       })
       if (res.success) {
         setLastSaved(new Date())
+        let nextProfile = profile
         if ((res as any).savedProjects && (res as any).savedProjects.length > 0) {
-          setProfile((prev: any) => {
-            let updatedPages = [...(prev.projectPages || [])]
-            for (const sp of (res as any).savedProjects) {
+          let updatedPages = [...(profile.projectPages || [])]
+          for (const sp of (res as any).savedProjects) {
+            updatedPages = updatedPages.map((page: any) => {
+              if (page.id === sp.tempId || page.id === sp.id) {
+                return {
+                  ...page,
+                  id: sp.id,
+                  slug: sp.slug,
+                  title: sp.title || page.title,
+                }
+              }
+              return page
+            })
+
+            if (sp.tempId) {
               updatedPages = updatedPages.map((page: any) => {
-                if (page.id === sp.tempId || page.id === sp.id) {
+                if (page.linkedPageSlug === sp.tempId || page.linkedPageSlug === `project-${sp.tempId}`) {
                   return {
                     ...page,
-                    id: sp.id,
-                    slug: sp.slug,
-                    title: sp.title || page.title,
+                    linkedPageSlug: sp.slug,
                   }
                 }
                 return page
               })
-
-              if (sp.tempId) {
-                updatedPages = updatedPages.map((page: any) => {
-                  if (page.linkedPageSlug === sp.tempId || page.linkedPageSlug === `project-${sp.tempId}`) {
-                    return {
-                      ...page,
-                      linkedPageSlug: sp.slug,
-                    }
-                  }
-                  return page
-                })
-              }
             }
-            return {
-              ...prev,
-              projectPages: updatedPages,
-            }
-          })
+          }
+          nextProfile = {
+            ...profile,
+            projectPages: updatedPages,
+          }
+          setProfile(nextProfile)
 
           setActivePage((curr) => {
             const matched = (res as any).savedProjects.find((sp: any) => sp.tempId === curr)
             return matched ? matched.id : curr
           })
         }
-        toast('success', 'Portfolio published successfully!')
+        setSavedSnapshot(getProfileSnapshot(nextProfile))
+        setSaveStatus('saved')
+        toast('success', 'Changes saved successfully!')
       } else {
-        toast('error', res.error || 'Failed to publish portfolio')
+        setSaveStatus('error')
+        toast('error', res.error || 'Failed to save changes')
       }
-    } catch {
+    } catch (err: any) {
+      console.error('Failed to save changes', err)
+      setSaveStatus('error')
       toast('error', 'An unexpected error occurred')
     }
   }
 
-  const { status: saveStatus } = useAutosave({
-    data: profile,
-    onSave: handleSave,
-    delay: 1500
-  })
+  const handlePublish = handleSaveChanges
 
   // State updater
   const updateProfile = useCallback((updater: (prev: any) => any) => {
@@ -2297,30 +2256,27 @@ case 'skills':
           </div>
 
           <div className="flex items-center gap-1.5 text-xs">
-            {saveStatus === 'saving' && (
+            {saveStatus === 'saving' ? (
               <span className="inline-flex items-center gap-1 text-[var(--color-primary)]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span className="text-[11px] font-medium">Saving...</span>
               </span>
-            )}
-            {saveStatus === 'saved' && (
+            ) : isDirty ? (
+              <span className="inline-flex items-center gap-1.5 text-[var(--color-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                <span className="text-[11px] font-medium">Unsaved changes</span>
+              </span>
+            ) : saveStatus === 'saved' ? (
               <span className="inline-flex items-center gap-1 text-[var(--color-success)]">
                 <CheckCircle className="h-3.5 w-3.5" />
                 <span className="text-[11px] font-medium">Saved</span>
               </span>
-            )}
-            {saveStatus === 'error' && (
+            ) : saveStatus === 'error' ? (
               <span className="inline-flex items-center gap-1 text-[var(--color-danger)]">
                 <AlertCircle className="h-3.5 w-3.5" />
                 <span className="text-[11px] font-medium">Save failed</span>
               </span>
-            )}
-            {saveStatus === 'idle' && (
-              <span className="inline-flex items-center gap-1 text-[var(--color-text-muted)]">
-                <Check className="h-3.5 w-3.5" />
-                <span className="text-[11px]">All changes saved</span>
-              </span>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -2792,10 +2748,23 @@ case 'skills':
 
         {/* Fixed Bottom Save Button */}
         <div className="p-3 border-t border-[var(--color-border)] bg-transparent shrink-0">
+          <div className="flex items-center justify-between gap-2 mb-2 px-1 text-xs min-h-[16px]">
+            {isDirty ? (
+              <span className="inline-flex items-center gap-1.5 text-[var(--color-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                <span className="text-[11px] font-medium">Unsaved changes</span>
+              </span>
+            ) : saveStatus === 'saved' ? (
+              <span className="inline-flex items-center gap-1 text-[var(--color-success)]">
+                <Check className="h-3.5 w-3.5" />
+                <span className="text-[11px] font-medium">Saved</span>
+              </span>
+            ) : null}
+          </div>
           <Button
             variant="primary"
             className="w-full h-10 gap-2 text-xs font-semibold shadow-sm cursor-pointer"
-            onClick={handlePublish}
+            onClick={handleSaveChanges}
             disabled={saveStatus === 'saving'}
           >
             {saveStatus === 'saving' ? (

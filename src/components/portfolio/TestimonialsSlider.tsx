@@ -1,7 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { Star, ChevronLeft, ChevronRight, Quote } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { useMounted } from '@/lib/hooks/useMounted'
 
 interface TestimonialItem {
   id?: string
@@ -12,90 +14,103 @@ interface TestimonialItem {
   rating?: number
 }
 
-function pickText(text: TestimonialItem['text'], lang: 'ar' | 'en'): string {
-  if (!text) return ''
-  if (typeof text === 'string') return text
-  return text[lang] || text.en || text.ar || ''
-}
-
-// CSS/scroll-snap slider — no carousel library. RTL-aware direction.
+// Multi-card slider (3 on desktop, 2 on tablet, 1 on mobile) + Lightbox on click
 export function TestimonialsSlider({
   items,
   lang,
-  accent,
 }: {
   items: TestimonialItem[]
   lang: 'ar' | 'en'
   accent?: string
 }) {
   const [index, setIndex] = useState(0)
-  const list = items || []
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const mounted = useMounted()
+
+  // Close lightbox on Escape key & lock body scroll
+  useEffect(() => {
+    if (lightboxIndex === null) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxIndex(null)
+      }
+    }
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [lightboxIndex])
+
+  // Skip items with no photoUrl
+  const list = (items || []).filter(
+    (t) => typeof t?.photoUrl === 'string' && t.photoUrl.trim() !== '',
+  )
   if (list.length === 0) return null
+
+  const safeIndex = index % list.length
 
   const go = (dir: 1 | -1) => {
     setIndex((i) => (i + dir + list.length) % list.length)
   }
 
-  const item = list[index]
-  const rating = Math.min(5, Math.max(1, Number(item.rating) || 5))
+  // Multi-card shift: track width = list.length * cardWidth.
+  // Shifting by 1 card is shifting (100 / list.length)% of the track.
+  const offsetPct = (safeIndex * 100) / list.length
+  const activeLightboxItem = lightboxIndex !== null ? list[lightboxIndex] : null
 
   return (
     <div dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-      <div className="relative mx-auto max-w-2xl overflow-hidden">
+      {/* Slider Viewport */}
+      <div className="relative mx-auto max-w-5xl overflow-hidden py-4">
         <div
           className="flex transition-transform duration-500 ease-in-out"
-          style={{ transform: `translateX(${lang === 'ar' ? index * 100 : -index * 100}%)` }}
+          style={{
+            transform: `translateX(${lang === 'ar' ? offsetPct : -offsetPct}%)`,
+          }}
         >
-          {list.map((t, i) => (
-            <div key={t.id || i} className="w-full shrink-0 px-2">
-              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-center shadow-sm sm:p-8">
-                <Quote className="mx-auto h-6 w-6 text-[var(--color-primary)] opacity-50" />
-                <p className="mt-3 break-words text-[15px] leading-relaxed text-[var(--color-text)]">
-                  {pickText(t.text, lang)}
-                </p>
-                <div className="mt-4 flex items-center justify-center gap-1" aria-label={`${rating} out of 5 stars`}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
-                      key={n}
-                      className={`h-4 w-4 ${n <= rating ? 'fill-amber-400 text-amber-400' : 'text-[var(--color-border)]'}`}
-                    />
-                  ))}
-                </div>
-                <div className="mt-4 flex items-center justify-center gap-3">
-                  {t.photoUrl ? (
-                    <img
-                      src={t.photoUrl}
-                      alt={t.name || 'Client'}
-                      className="h-11 w-11 rounded-full border border-[var(--color-border)] object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div
-                      className="flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold text-white"
-                      style={{ backgroundColor: accent || 'var(--color-primary)' }}
-                    >
-                      {(t.name || '?').charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className={lang === 'ar' ? 'text-right' : 'text-left'}>
-                    <p className="text-sm font-bold text-[var(--color-text)]">{t.name}</p>
-                    {!!t.title && (
-                      <p className="text-xs text-[var(--color-text-muted)]">{t.title}</p>
-                    )}
-                  </div>
+          {list.map((t, i) => {
+            const isCenterCard = i === (safeIndex + 1) % list.length
+
+            return (
+              <div
+                key={t.id || i}
+                className="w-full shrink-0 px-2.5 sm:w-1/2 lg:w-1/3"
+              >
+                <div
+                  onClick={() => setLightboxIndex(i)}
+                  className={`group cursor-pointer overflow-hidden rounded-2xl bg-slate-900 p-2.5 shadow-md transition-all duration-300 hover:scale-[1.02] hover:shadow-xl dark:bg-slate-950 ${
+                    isCenterCard
+                      ? 'ring-1 ring-[var(--color-primary)]/40 brightness-105'
+                      : 'opacity-90 hover:opacity-100'
+                  }`}
+                  title={t.name ? `View ${t.name}` : 'View photo'}
+                >
+                  <img
+                    src={t.photoUrl}
+                    alt={t.name || 'Testimonial'}
+                    loading="lazy"
+                    className="h-[220px] w-full rounded-xl object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
                 </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
 
+      {/* Navigation Controls */}
       {list.length > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-4">
+        <div className="mt-2 flex items-center justify-center gap-4">
           <button
             type="button"
             onClick={() => go(lang === 'ar' ? 1 : -1)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
             aria-label="Previous testimonial"
           >
             {lang === 'ar' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -107,8 +122,8 @@ export function TestimonialsSlider({
                 type="button"
                 onClick={() => setIndex(i)}
                 aria-label={`Go to testimonial ${i + 1}`}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === index ? 'w-6 bg-[var(--color-primary)]' : 'w-1.5 bg-[var(--color-border)]'
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  i === safeIndex ? 'w-6 bg-[var(--color-primary)]' : 'w-1.5 bg-[var(--color-border)]'
                 }`}
               />
             ))}
@@ -116,13 +131,46 @@ export function TestimonialsSlider({
           <button
             type="button"
             onClick={() => go(lang === 'ar' ? -1 : 1)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
             aria-label="Next testimonial"
           >
             {lang === 'ar' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
           </button>
         </div>
       )}
+
+      {/* Lightbox Modal (rendered via Portal to avoid z-index conflicts) */}
+      {mounted &&
+        activeLightboxItem &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+            onClick={() => setLightboxIndex(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Testimonial Photo Lightbox"
+          >
+            <div
+              className="relative max-h-[90vh] max-w-[90vw]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={activeLightboxItem.photoUrl}
+                alt={activeLightboxItem.name || 'Testimonial photo'}
+                className="max-h-[90vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+              />
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(null)}
+                className="absolute -top-3 -right-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-black/90 cursor-pointer sm:-top-4 sm:-right-4 sm:h-9 sm:w-9"
+                aria-label="Close lightbox"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }
