@@ -36,8 +36,9 @@ async function getConfig(): Promise<PaymobConfig> {
 }
 
 export const PAYMOB_PLANS: Record<string, number> = {
-  starter: 30000,
-  pro: 60000,
+  free: 0,
+  pro: 15000,
+  pro_annual: 120000,
 }
 
 async function getAuthToken(apiKey: string): Promise<string> {

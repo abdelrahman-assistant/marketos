@@ -164,6 +164,7 @@ export function mapPlan(p: PrismaPlan): Plan {
     id: p.id,
     name: p.name,
     price_egp: p.priceEgp,
+    price_egp_annual: p.priceEgpAnnual ?? null,
     workspace_limit: p.workspaceLimit,
     posts_per_month: p.postsPerMonth,
     ai_generations_per_day: p.aiGenerationsPerDay,

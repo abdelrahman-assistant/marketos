@@ -109,6 +109,7 @@ export interface Plan {
   id: string
   name: string
   price_egp: number
+  price_egp_annual?: number | null
   workspace_limit: number
   posts_per_month: number
   ai_generations_per_day: number

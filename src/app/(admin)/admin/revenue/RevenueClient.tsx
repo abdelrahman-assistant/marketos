@@ -1,0 +1,529 @@
+'use client'
+
+import { useState, useCallback } from 'react'
+import { CreditCard, CheckCircle2, Clock, XCircle, Plus, ChevronLeft, ChevronRight, Loader2, Sparkles } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { useToast } from '@/components/ui/Toast'
+
+interface PaymentItem {
+  id: string
+  orderId: string | null
+  amountEgp: number
+  currency: string
+  status: string
+  provider: string
+  createdAt: string
+  completedAt: string | null
+  user: { id: string; email: string; displayName: string | null }
+  planName: string | null
+}
+
+interface SubscriptionItem {
+  id: string
+  userId: string
+  user: { id: string; email: string; displayName: string | null }
+  planId: string
+  plan: { id: string; name: string; priceEgp: number }
+  status: string
+  paymentProvider: string | null
+  paymentId: string | null
+  amountEgp: number | null
+  startedAt: string
+  expiresAt: string | null
+  canceledAt: string | null
+}
+
+interface RevenueClientProps {
+  stats: {
+    totalRevenue: number
+    activeCount: number
+    trialCount: number
+    failedCount: number
+  }
+  initialPayments: {
+    payments: PaymentItem[]
+    total: number
+    totalPages: number
+  }
+  initialSubscriptions: {
+    subscriptions: SubscriptionItem[]
+    total: number
+    totalPages: number
+  }
+}
+
+export function RevenueClient({ stats, initialPayments, initialSubscriptions }: RevenueClientProps) {
+  const { toast } = useToast()
+  const [activeTab, setActiveTab] = useState<'payments' | 'subscriptions'>('payments')
+
+  // Payments State
+  const [payments, setPayments] = useState<PaymentItem[]>(initialPayments.payments)
+  const [paymentsTotal, setPaymentsTotal] = useState(initialPayments.total)
+  const [paymentsTotalPages, setPaymentsTotalPages] = useState(initialPayments.totalPages)
+  const [paymentsPage, setPaymentsPage] = useState(1)
+  const [paymentStatus, setPaymentStatus] = useState('')
+
+  // Subscriptions State
+  const [subscriptions, setSubscriptions] = useState<SubscriptionItem[]>(initialSubscriptions.subscriptions)
+  const [subsTotal, setSubsTotal] = useState(initialSubscriptions.total)
+  const [subsTotalPages, setSubsTotalPages] = useState(initialSubscriptions.totalPages)
+  const [subsPage, setSubsPage] = useState(1)
+  const [subStatus, setSubStatus] = useState('')
+
+  const [loading, setLoading] = useState(false)
+
+  // Manual Grant Modal
+  const [grantModalOpen, setGrantModalOpen] = useState(false)
+  const [grantUserEmail, setGrantUserEmail] = useState('')
+  const [grantCycle, setGrantCycle] = useState<'monthly' | 'annual'>('monthly')
+  const [grantReason, setGrantReason] = useState('')
+  const [grantLoading, setGrantLoading] = useState(false)
+
+  const loadPayments = useCallback(async (page = paymentsPage, status = paymentStatus) => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams({ type: 'payments', page: page.toString() })
+      if (status) params.set('status', status)
+      const res = await fetch(`/admin/api/revenue?${params.toString()}`)
+      if (!res.ok) throw new Error('فشل جلب المدفوعات')
+      const data = await res.json()
+      setPayments(data.payments)
+      setPaymentsTotal(data.total)
+      setPaymentsTotalPages(data.totalPages)
+      setPaymentsPage(page)
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }, [paymentsPage, paymentStatus, toast])
+
+  const loadSubscriptions = useCallback(async (page = subsPage, status = subStatus) => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams({ type: 'subscriptions', page: page.toString() })
+      if (status) params.set('status', status)
+      const res = await fetch(`/admin/api/revenue?${params.toString()}`)
+      if (!res.ok) throw new Error('فشل جلب الاشتراكات')
+      const data = await res.json()
+      setSubscriptions(data.subscriptions)
+      setSubsTotal(data.total)
+      setSubsTotalPages(data.totalPages)
+      setSubsPage(page)
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }, [subsPage, subStatus, toast])
+
+  const handleGrantSubscription = async () => {
+    if (!grantUserEmail.trim()) {
+      toast('error', 'يرجى إدخال البريد الإلكتروني للمستخدم')
+      return
+    }
+    setGrantLoading(true)
+    try {
+      // Find user by email first or pass user email to search
+      const usersRes = await fetch(`/admin/api?search=${encodeURIComponent(grantUserEmail.trim())}`)
+      const usersData = await usersRes.json()
+      const found = usersData.users?.find((u: { email: string }) => u.email.toLowerCase() === grantUserEmail.trim().toLowerCase())
+      
+      if (!found) {
+        throw new Error('لم يتم العثور على مستخدم بهذا البريد الإلكتروني')
+      }
+
+      const res = await fetch(`/admin/api/${found.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'grant_subscription',
+          billingCycle: grantCycle,
+          reason: grantReason || 'ترقية يدوية عبر الإدارة (واتساب)',
+        }),
+      })
+
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || 'فشلت الترقية')
+      }
+
+      toast('success', `تم تفعيل خطة Pro بنجاح للمستخدم ${found.email}`)
+      setGrantModalOpen(false)
+      setGrantUserEmail('')
+      setGrantReason('')
+      loadSubscriptions(1, subStatus)
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setGrantLoading(false)
+    }
+  }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('ar-EG', {
+      style: 'currency',
+      currency: 'EGP',
+      minimumFractionDigits: 0,
+    }).format(amount)
+  }
+
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return '—'
+    return new Date(dateStr).toLocaleDateString('ar-EG', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+
+  const getPaymentStatusBadge = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"><CheckCircle2 className="w-3 h-3" /> مكتمل</span>
+      case 'pending':
+        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20"><Clock className="w-3 h-3" /> معلّق</span>
+      case 'failed':
+        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-500/10 text-red-500 border border-red-500/20"><XCircle className="w-3 h-3" /> فاشل</span>
+      default:
+        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-zinc-500/10 text-zinc-400 border border-zinc-500/20">{status}</span>
+    }
+  }
+
+  return (
+    <div className="min-h-screen space-y-6 p-4 lg:p-6" dir="rtl">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">الإيرادات والاشتراكات</h1>
+        <p className="text-sm text-[var(--color-text-muted)]">متابعة الدفعات النقدية، سجل العمليات، وإدارة التراخيص والاشتراكات اليدوية.</p>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="glass-card">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
+              <CreditCard className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">إجمالي الإيرادات</p>
+              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{formatCurrency(stats.totalRevenue)}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="glass-card">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">اشتراكات نشطة</p>
+              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.activeCount}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="glass-card">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">فترة تجريبية</p>
+              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.trialCount}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="glass-card">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+              <XCircle className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">عمليات فاشلة</p>
+              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.failedCount}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Main Table Card */}
+      <Card className="glass-card">
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--color-border)] pb-4">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setActiveTab('payments')}
+                className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors ${
+                  activeTab === 'payments'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
+                }`}
+              >
+                سجل المدفوعات
+              </button>
+              <button
+                onClick={() => setActiveTab('subscriptions')}
+                className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors ${
+                  activeTab === 'subscriptions'
+                    ? 'bg-[var(--color-primary)] text-white'
+                    : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
+                }`}
+              >
+                الاشتراكات
+              </button>
+            </div>
+
+            {activeTab === 'subscriptions' && (
+              <Button
+                variant="primary"
+                onClick={() => setGrantModalOpen(true)}
+                className="inline-flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                منح اشتراك يدوي
+              </Button>
+            )}
+          </div>
+
+          {activeTab === 'payments' ? (
+            <div>
+              <div className="flex items-center gap-2 mb-4 overflow-x-auto">
+                {['', 'completed', 'pending', 'failed'].map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => {
+                      setPaymentStatus(st)
+                      loadPayments(1, st)
+                    }}
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
+                      paymentStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'
+                    }`}
+                  >
+                    {st === '' ? 'الكل' : st === 'completed' ? 'مكتمل' : st === 'pending' ? 'معلق' : 'فاشل'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-right">
+                  <thead>
+                    <tr className="border-b border-[var(--color-border)]">
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المبلغ</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">التاريخ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center">
+                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" />
+                        </td>
+                      </tr>
+                    ) : payments.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-sm text-[var(--color-text-muted)]">
+                          لا توجد عمليات دفع مسجلة
+                        </td>
+                      </tr>
+                    ) : (
+                      payments.map((p) => (
+                        <tr key={p.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
+                          <td className="px-4 py-4 text-sm">
+                            <p className="font-medium text-[var(--color-text-primary)]">{p.user.displayName || 'مستخدم'}</p>
+                            <p className="text-xs text-[var(--color-text-muted)]">{p.user.email}</p>
+                          </td>
+                          <td className="px-4 py-4 text-sm font-semibold capitalize text-white">{p.planName || '—'}</td>
+                          <td className="px-4 py-4 text-sm font-bold text-white">{formatCurrency(p.amountEgp)}</td>
+                          <td className="px-4 py-4">{getPaymentStatusBadge(p.status)}</td>
+                          <td className="px-4 py-4 text-xs font-mono text-[var(--color-text-muted)] uppercase">{p.provider}</td>
+                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{formatDate(p.createdAt)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {paymentsTotalPages > 1 && (
+                <div className="flex items-center justify-between pt-4">
+                  <p className="text-sm text-[var(--color-text-muted)]">صفحة {paymentsPage} من {paymentsTotalPages}</p>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" onClick={() => loadPayments(paymentsPage - 1)} disabled={paymentsPage <= 1}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" onClick={() => loadPayments(paymentsPage + 1)} disabled={paymentsPage >= paymentsTotalPages}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div>
+              <div className="flex items-center gap-2 mb-4 overflow-x-auto">
+                {['', 'active', 'trial', 'canceled', 'expired'].map((st) => (
+                  <button
+                    key={st}
+                    onClick={() => {
+                      setSubStatus(st)
+                      loadSubscriptions(1, st)
+                    }}
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
+                      subStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'
+                    }`}
+                  >
+                    {st === '' ? 'الكل' : st === 'active' ? 'نشط' : st === 'trial' ? 'تجريبي' : st === 'canceled' ? 'ملغي' : 'منتهي'}
+                  </button>
+                ))}
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-right">
+                  <thead>
+                    <tr className="border-b border-[var(--color-border)]">
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">البداية</th>
+                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الانتهاء</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center">
+                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" />
+                        </td>
+                      </tr>
+                    ) : subscriptions.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-sm text-[var(--color-text-muted)]">
+                          لا توجد اشتراكات
+                        </td>
+                      </tr>
+                    ) : (
+                      subscriptions.map((s) => (
+                        <tr key={s.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
+                          <td className="px-4 py-4 text-sm">
+                            <p className="font-medium text-[var(--color-text-primary)]">{s.user.displayName || 'مستخدم'}</p>
+                            <p className="text-xs text-[var(--color-text-muted)]">{s.user.email}</p>
+                          </td>
+                          <td className="px-4 py-4 text-sm font-bold capitalize text-white">{s.plan.name}</td>
+                          <td className="px-4 py-4">
+                            <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${
+                              s.status === 'active' ? 'bg-emerald-500/10 text-emerald-500' : s.status === 'trial' ? 'bg-amber-500/10 text-amber-500' : 'bg-zinc-500/10 text-zinc-400'
+                            }`}>
+                              {s.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 text-xs font-mono text-[var(--color-text-muted)] uppercase">{s.paymentProvider || 'manual'}</td>
+                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{formatDate(s.startedAt)}</td>
+                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{formatDate(s.expiresAt)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {subsTotalPages > 1 && (
+                <div className="flex items-center justify-between pt-4">
+                  <p className="text-sm text-[var(--color-text-muted)]">صفحة {subsPage} من {subsTotalPages}</p>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" onClick={() => loadSubscriptions(subsPage - 1)} disabled={subsPage <= 1}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" onClick={() => loadSubscriptions(subsPage + 1)} disabled={subsPage >= subsTotalPages}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* Grant Manual Subscription Modal */}
+      {grantModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-2xl space-y-4">
+            <h3 className="text-lg font-bold text-[var(--color-text-primary)]">منح اشتراك يدوي (خطة Pro)</h3>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              استخدم هذا الخيار لتفعيل اشتراك لمستخدم بعد إتمام التحويل عبر إنستاباي أو فودافون كاش / واتساب.
+            </p>
+
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">البريد الإلكتروني للمستخدم *</label>
+                <input
+                  type="email"
+                  placeholder="user@example.com"
+                  value={grantUserEmail}
+                  onChange={(e) => setGrantUserEmail(e.target.value)}
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">دورة الفوترة *</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setGrantCycle('monthly')}
+                    className={`py-2 text-xs font-bold rounded-xl border transition-all ${
+                      grantCycle === 'monthly'
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-white'
+                        : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
+                    }`}
+                  >
+                    شهري (150 جنيه)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGrantCycle('annual')}
+                    className={`py-2 text-xs font-bold rounded-xl border transition-all ${
+                      grantCycle === 'annual'
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-white'
+                        : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
+                    }`}
+                  >
+                    سنوي (1,200 جنيه)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">سبب المنح / رقم العملية</label>
+                <input
+                  type="text"
+                  placeholder="مثال: تحويل إنستاباي رقم #987654"
+                  value={grantReason}
+                  onChange={(e) => setGrantReason(e.target.value)}
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4">
+              <Button variant="ghost" onClick={() => setGrantModalOpen(false)} disabled={grantLoading}>
+                إلغاء
+              </Button>
+              <Button variant="primary" onClick={handleGrantSubscription} loading={grantLoading}>
+                تأكيد التفعيل
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

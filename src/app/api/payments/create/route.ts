@@ -13,14 +13,12 @@ export async function POST(request: NextRequest) {
 
     const { planName } = await request.json() as { planName: string }
 
-    if (!planName || !['starter', 'pro'].includes(planName)) {
-      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
-    }
-
-    const planRow = await prisma.plan.findFirst({ where: { name: planName } })
+    const planRow = await prisma.plan.findFirst({
+      where: { name: planName, isActive: true, deletedAt: null },
+    })
 
     if (!planRow) {
-      return NextResponse.json({ error: 'Plan not found' }, { status: 400 })
+      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
     }
 
     const { checkoutUrl, paymentId } = await createPaymentIntent(

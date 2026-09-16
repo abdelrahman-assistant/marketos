@@ -303,6 +303,7 @@ export async function getAllPlans(): Promise<Plan[]> {
     id: p.id,
     name: p.name,
     price_egp: p.priceEgp,
+    price_egp_annual: p.priceEgpAnnual ?? null,
     workspace_limit: p.workspaceLimit,
     posts_per_month: p.postsPerMonth,
     ai_generations_per_day: p.aiGenerationsPerDay,
@@ -337,67 +338,94 @@ export async function updateUserPlan(
   planId: string,
   reason?: string,
   adminId?: string,
+  billingCycle: 'monthly' | 'annual' = 'monthly'
 ): Promise<{ error?: string }> {
-  const currentSubs = await prisma.subscription.findMany({
+  const plan = await prisma.plan.findUnique({ where: { id: planId } })
+  if (!plan) return { error: 'Plan not found' }
+
+  // 1. Find current active sub
+  const currentSub = await prisma.subscription.findFirst({
     where: { userId, status: 'active', deletedAt: null },
     orderBy: { startedAt: 'desc' },
-    take: 1,
     include: { plan: { select: { name: true } } },
   })
 
-  const currentSub = currentSubs[0] || null
   const fromPlanName = currentSub?.plan?.name || 'free'
   const now = new Date()
 
+  // 2. If exists, mark it canceled & soft-deleted
   if (currentSub) {
     await prisma.subscription.update({
       where: { id: currentSub.id },
-      data: { planId },
-    })
-
-    await prisma.subscription.updateMany({
-      where: { userId, status: 'active', deletedAt: null, id: { not: currentSub.id } },
-      data: { deletedAt: now },
+      data: {
+        status: 'canceled',
+        canceledAt: now,
+        deletedAt: now,
+      },
     })
 
     await prisma.subscriptionEvent.create({
       data: {
         subscriptionId: currentSub.id,
         eventType: 'plan_changed',
+        fromStatus: currentSub.status,
+        toStatus: 'canceled',
         fromPlanId: currentSub.planId,
         toPlanId: planId,
-        metadata: { reason: reason ?? null, changed_by: adminId ?? null },
         createdBy: adminId || userId,
-      },
-    })
-  } else {
-    const newSub = await prisma.subscription.create({
-      data: {
-        userId,
-        planId,
-        status: 'active',
-        startedAt: now,
-      },
-    })
-
-    await prisma.subscriptionEvent.create({
-      data: {
-        subscriptionId: newSub.id,
-        eventType: 'created',
-        toPlanId: planId,
-        metadata: { reason: reason ?? null, changed_by: adminId ?? null },
-        createdBy: adminId || userId,
+        metadata: { from: currentSub.planId, to: planId, reason: reason ?? null, adminId: adminId ?? null },
       },
     })
   }
 
+  // 3. Create new active sub
+  const expiresAt = billingCycle === 'annual'
+    ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+
+  const amountEgp = billingCycle === 'annual'
+    ? (plan.priceEgpAnnual ?? 1200)
+    : plan.priceEgp
+
+  const newSub = await prisma.subscription.create({
+    data: {
+      userId,
+      planId,
+      status: 'active',
+      startedAt: now,
+      expiresAt,
+      paymentProvider: 'manual',
+      amountEgp,
+    },
+  })
+
+  // 4. Write event on new sub
+  await prisma.subscriptionEvent.create({
+    data: {
+      subscriptionId: newSub.id,
+      eventType: 'created',
+      fromStatus: null,
+      toStatus: 'active',
+      fromPlanId: null,
+      toPlanId: planId,
+      createdBy: adminId || userId,
+      metadata: { planId, reason: reason ?? null, adminId: adminId ?? null, manual: true },
+    },
+  })
+
+  // 5. Write audit log
   await logAudit({
     adminId,
     action: 'plan_change',
     targetType: 'user',
     targetUserId: userId,
     reason,
-    metadata: { from_plan: fromPlanName, to_plan_id: planId },
+    metadata: {
+      from: fromPlanName,
+      to: plan.name,
+      to_plan_id: planId,
+      billingCycle,
+    },
   })
 
   revalidatePath('/admin')
@@ -405,7 +433,7 @@ export async function updateUserPlan(
   return {}
 }
 
-interface AuditEntryInput {
+export interface AuditEntryInput {
   adminId?: string | null
   action: string
   targetType: string
@@ -415,7 +443,7 @@ interface AuditEntryInput {
   metadata?: Record<string, unknown>
 }
 
-async function logAudit(input: AuditEntryInput): Promise<void> {
+export async function logAudit(input: AuditEntryInput): Promise<void> {
   try {
     await prisma.adminAuditLog.create({
       data: {
@@ -786,4 +814,313 @@ export async function isAdminUser(userId: string): Promise<boolean> {
   if (profile?.isAdmin) return true
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } })
   return user?.isAdmin === true
+}
+
+export async function getAdminWorkspaces(
+  page = 1,
+  limit = 20,
+  search?: string,
+  status?: string
+) {
+  const where: Prisma.WorkspaceWhereInput = {
+    deletedAt: null,
+    ...(search ? {
+      OR: [
+        { name: { contains: search, mode: 'insensitive' } },
+        { owner: { email: { contains: search, mode: 'insensitive' } } }
+      ]
+    } : {}),
+    ...(status === 'suspended' ? { suspendedAt: { not: null } } : {}),
+    ...(status === 'archived' ? { archivedAt: { not: null } } : {}),
+    ...(status === 'active' ? { suspendedAt: null, archivedAt: null } : {}),
+  }
+
+  const [workspaces, total] = await Promise.all([
+    prisma.workspace.findMany({
+      where,
+      include: {
+        owner: { select: { id: true, email: true, displayName: true } },
+        _count: { select: { members: true, content: true } }
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.workspace.count({ where })
+  ])
+
+  return {
+    workspaces: workspaces.map((w) => ({
+      id: w.id,
+      name: w.name,
+      owner: w.owner,
+      membersCount: w._count.members,
+      contentCount: w._count.content,
+      status: (w.suspendedAt ? 'suspended' : w.archivedAt ? 'archived' : 'active') as 'active' | 'suspended' | 'archived',
+      createdAt: w.createdAt.toISOString(),
+    })),
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit))
+  }
+}
+
+export async function adminSetWorkspaceStatus(
+  workspaceId: string,
+  action: 'suspend' | 'unsuspend' | 'archive' | 'restore',
+  adminId: string,
+  reason?: string
+) {
+  const data: Record<string, Date | null> = {}
+  if (action === 'suspend') data.suspendedAt = new Date()
+  else if (action === 'unsuspend') data.suspendedAt = null
+  else if (action === 'archive') data.archivedAt = new Date()
+  else if (action === 'restore') data.archivedAt = null
+
+  await prisma.workspace.update({ where: { id: workspaceId }, data })
+  await logAudit({
+    adminId,
+    action: `workspace_${action}`,
+    targetType: 'workspace',
+    targetId: workspaceId,
+    reason: reason || '',
+    metadata: { action }
+  })
+}
+
+export async function getAdminPayments(
+  page = 1,
+  limit = 20,
+  status?: string
+) {
+  const where: Prisma.PaymentWhereInput = status ? { status } : {}
+  const [payments, total] = await Promise.all([
+    prisma.payment.findMany({
+      where,
+      include: {
+        user: { select: { id: true, email: true, displayName: true } },
+        subscription: { include: { plan: { select: { name: true } } } }
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.payment.count({ where })
+  ])
+  return {
+    payments: payments.map((p) => ({
+      id: p.id,
+      orderId: p.orderId,
+      amountEgp: p.amountEgp,
+      currency: p.currency,
+      status: p.status,
+      provider: p.provider,
+      createdAt: p.createdAt.toISOString(),
+      completedAt: p.completedAt ? p.completedAt.toISOString() : null,
+      user: p.user,
+      planName: p.subscription?.plan?.name || null,
+    })),
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit))
+  }
+}
+
+export async function getAdminSubscriptions(
+  page = 1,
+  limit = 20,
+  status?: string,
+  planId?: string
+) {
+  const where: Prisma.SubscriptionWhereInput = {
+    deletedAt: null,
+    ...(status ? { status } : {}),
+    ...(planId ? { planId } : {}),
+  }
+  const [subs, total] = await Promise.all([
+    prisma.subscription.findMany({
+      where,
+      include: {
+        user: { select: { id: true, email: true, displayName: true } },
+        plan: { select: { id: true, name: true, priceEgp: true } }
+      },
+      orderBy: { startedAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.subscription.count({ where })
+  ])
+  return {
+    subscriptions: subs.map((s) => ({
+      id: s.id,
+      userId: s.userId,
+      user: s.user,
+      planId: s.planId,
+      plan: s.plan,
+      status: s.status,
+      paymentProvider: s.paymentProvider,
+      paymentId: s.paymentId,
+      amountEgp: s.amountEgp,
+      startedAt: s.startedAt.toISOString(),
+      expiresAt: s.expiresAt ? s.expiresAt.toISOString() : null,
+      canceledAt: s.canceledAt ? s.canceledAt.toISOString() : null,
+    })),
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit))
+  }
+}
+
+export async function getSystemSettings() {
+  const settings = await prisma.systemSetting.findMany({ orderBy: { key: 'asc' } })
+  return settings.map((s) => ({
+    id: s.id,
+    key: s.key,
+    value: s.value,
+    type: s.type,
+    description: s.description,
+  }))
+}
+
+export async function updateSystemSetting(
+  key: string,
+  value: unknown,
+  adminId: string
+) {
+  const setting = await prisma.systemSetting.upsert({
+    where: { key },
+    update: { value: value as Prisma.InputJsonValue },
+    create: { key, value: value as Prisma.InputJsonValue, type: 'json' }
+  })
+  await logAudit({
+    adminId,
+    action: 'setting_updated',
+    targetType: 'setting',
+    targetId: key,
+    reason: '',
+    metadata: { key, value: value as Record<string, unknown> }
+  })
+  return setting
+}
+
+export async function getAdminAllPlans() {
+  const plans = await prisma.plan.findMany({
+    where: { deletedAt: null },
+    orderBy: { sortOrder: 'asc' }
+  })
+  return plans.map((p) => ({
+    id: p.id,
+    name: p.name,
+    priceEgp: p.priceEgp,
+    priceEgpAnnual: p.priceEgpAnnual ?? null,
+    workspaceLimit: p.workspaceLimit,
+    postsPerMonth: p.postsPerMonth,
+    aiGenerationsPerDay: p.aiGenerationsPerDay,
+    storageMb: p.storageMb,
+    hasPublishing: p.hasPublishing,
+    isActive: p.isActive,
+    trialDays: p.trialDays,
+    sortOrder: p.sortOrder,
+    features: (p.features as Record<string, unknown>) ?? {},
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
+  }))
+}
+
+export async function upsertPlan(
+  id: string | null,
+  data: {
+    name: string
+    priceEgp: number
+    priceEgpAnnual?: number | null
+    workspaceLimit: number
+    postsPerMonth: number
+    aiGenerationsPerDay: number
+    storageMb: number
+    hasPublishing: boolean
+    isActive: boolean
+    trialDays: number
+    features?: Record<string, unknown>
+  },
+  adminId: string
+) {
+  const cleanData = {
+    name: data.name,
+    priceEgp: data.priceEgp,
+    priceEgpAnnual: data.priceEgpAnnual ?? null,
+    workspaceLimit: data.workspaceLimit,
+    postsPerMonth: data.postsPerMonth,
+    aiGenerationsPerDay: data.aiGenerationsPerDay,
+    storageMb: data.storageMb,
+    hasPublishing: data.hasPublishing,
+    isActive: data.isActive,
+    trialDays: data.trialDays,
+    features: data.features ? (data.features as Prisma.InputJsonValue) : Prisma.JsonNull,
+  }
+
+  const result = id
+    ? await prisma.plan.update({ where: { id }, data: cleanData })
+    : await prisma.plan.create({ data: { ...cleanData, sortOrder: 99 } })
+  
+  await logAudit({
+    adminId,
+    action: id ? 'plan_updated' : 'plan_created',
+    targetType: 'plan',
+    targetId: result.id,
+    reason: '',
+    metadata: data
+  })
+  return result
+}
+
+export async function getGlobalAuditLog(
+  page = 1,
+  limit = 50,
+  filters?: { action?: string; adminId?: string; targetUserId?: string }
+) {
+  const where: Prisma.AdminAuditLogWhereInput = {
+    ...(filters?.action ? { action: { contains: filters.action, mode: 'insensitive' } } : {}),
+    ...(filters?.adminId ? { adminId: filters.adminId } : {}),
+    ...(filters?.targetUserId ? { targetUserId: filters.targetUserId } : {}),
+  }
+  const [logs, total] = await Promise.all([
+    prisma.adminAuditLog.findMany({
+      where,
+      include: {
+        admin: { select: { email: true, displayName: true } },
+        targetUser: { select: { email: true, displayName: true } }
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.adminAuditLog.count({ where })
+  ])
+  return {
+    logs: logs.map((l) => ({
+      id: l.id,
+      adminId: l.adminId,
+      admin: l.admin,
+      action: l.action,
+      targetType: l.targetType,
+      targetId: l.targetId,
+      targetUserId: l.targetUserId,
+      targetUser: l.targetUser,
+      reason: l.reason,
+      metadata: (l.metadata as Record<string, unknown>) || {},
+      createdAt: l.createdAt.toISOString(),
+    })),
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit))
+  }
+}
+
+export async function adminGrantManualSubscription(
+  userId: string,
+  planName: 'pro',
+  billingCycle: 'monthly' | 'annual',
+  adminId: string,
+  reason: string
+) {
+  const plan = await prisma.plan.findFirst({ where: { name: planName, isActive: true } })
+  if (!plan) throw new Error('Plan not found')
+
+  return updateUserPlan(userId, plan.id, reason, adminId, billingCycle)
 }

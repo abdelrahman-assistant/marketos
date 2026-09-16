@@ -35,79 +35,109 @@ async function main() {
     console.log(`Admin user already exists: ${adminEmail}`)
   }
 
-  const existingPlans = await prisma.plan.count()
-  if (existingPlans === 0) {
-    const plans = [
-      {
-        name: 'free',
-        priceEgp: 0,
-        workspaceLimit: 1,
-        postsPerMonth: 30,
-        aiGenerationsPerDay: 50,
-        storageMb: 500,
-        hasPublishing: false,
-        isActive: true,
-        trialDays: 0,
-        sortOrder: 0,
-        features: { workspaces: 1, aiCredits: 50, storageMb: 500 },
-      },
-      {
-        name: 'pro',
-        priceEgp: 350,
-        workspaceLimit: 5,
-        postsPerMonth: 500,
-        aiGenerationsPerDay: 1000,
-        storageMb: 10000,
-        hasPublishing: true,
-        isActive: true,
-        trialDays: 14,
-        sortOrder: 1,
-        features: { workspaces: 5, aiCredits: 1000, storageMb: 10000 },
-      },
-      {
-        name: 'team',
-        priceEgp: 900,
-        workspaceLimit: 25,
-        postsPerMonth: 5000,
-        aiGenerationsPerDay: 5000,
-        storageMb: 50000,
-        hasPublishing: true,
-        isActive: true,
-        trialDays: 14,
-        sortOrder: 2,
-        features: { workspaces: 25, aiCredits: 5000, storageMb: 50000 },
-      },
-    ]
+  const plans = [
+    {
+      name: 'free',
+      priceEgp: 0,
+      workspaceLimit: 3,
+      postsPerMonth: 30,
+      aiGenerationsPerDay: 50,
+      storageMb: 500,
+      hasPublishing: false,
+      isActive: true,
+      trialDays: 0,
+      sortOrder: 0,
+      features: { workspaces: 3, aiCredits: 50, storageMb: 500 },
+    },
+    {
+      name: 'pro',
+      priceEgp: 150,
+      workspaceLimit: 10,
+      postsPerMonth: 500,
+      aiGenerationsPerDay: 1000,
+      storageMb: 10240,
+      hasPublishing: true,
+      isActive: true,
+      trialDays: 14,
+      sortOrder: 1,
+      features: { workspaces: 10, aiCredits: 1000, storageMb: 10240 },
+    },
+    {
+      name: 'team',
+      priceEgp: 900,
+      workspaceLimit: 25,
+      postsPerMonth: 5000,
+      aiGenerationsPerDay: 5000,
+      storageMb: 50000,
+      hasPublishing: true,
+      isActive: false,
+      trialDays: 14,
+      sortOrder: 2,
+      features: { workspaces: 25, aiCredits: 5000, storageMb: 50000 },
+    },
+  ]
 
-    for (const plan of plans) {
+  for (const plan of plans) {
+    const existingPlan = await prisma.plan.findFirst({ where: { name: plan.name } })
+    if (existingPlan) {
+      await prisma.plan.update({
+        where: { id: existingPlan.id },
+        data: plan,
+      })
+    } else {
       await prisma.plan.create({ data: plan })
     }
-    console.log(`Seeded ${plans.length} plans`)
-  } else {
-    console.log('Plans already seeded')
   }
+  console.log(`Synchronized ${plans.length} plans`)
 
-  const generalSettings = await prisma.systemSetting.count()
-  if (generalSettings === 0) {
-    await prisma.systemSetting.createMany({
-      data: [
-        { key: 'site_name', value: { name: 'MarketOS' }, type: 'json', description: 'Site name' },
-        {
-          key: 'signups_enabled',
-          value: { enabled: true },
-          type: 'json',
-          description: 'Signups enabled',
-        },
-        {
-          key: 'maintenance_mode',
-          value: { enabled: false },
-          type: 'json',
-          description: 'Maintenance mode',
-        },
-      ],
+  const settings = [
+    { key: 'site_name', value: { name: 'MarketOS' }, type: 'json', description: 'Site name' },
+    {
+      key: 'signups_enabled',
+      value: { enabled: true },
+      type: 'json',
+      description: 'Signups enabled',
+    },
+    {
+      key: 'maintenance_mode',
+      value: { enabled: false },
+      type: 'json',
+      description: 'Maintenance mode',
+    },
+    {
+      key: 'subscription.auto_create_free',
+      value: { enabled: true },
+      type: 'json',
+      description: 'Auto create free subscription for workspace',
+    },
+    {
+      key: 'billing.grace_period_days',
+      value: { days: 7 },
+      type: 'json',
+      description: 'Grace period days for billing',
+    },
+    {
+      key: 'whatsapp.upgrade_number',
+      value: { number: '' },
+      type: 'json',
+      description: 'WhatsApp number for manual upgrade requests',
+    },
+    {
+      key: 'billing.annual_discount_pct',
+      value: { pct: 33 },
+      type: 'json',
+      description: 'Annual discount percentage',
+    },
+  ]
+
+  for (const s of settings) {
+    await prisma.systemSetting.upsert({
+      where: { key: s.key },
+      update: { value: s.value, type: s.type, description: s.description },
+      create: s,
     })
-    console.log('Seeded system settings')
   }
+  console.log(`Synchronized ${settings.length} system settings`)
 
   void adminId
 }

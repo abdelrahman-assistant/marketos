@@ -665,6 +665,7 @@ model Plan {
   id                   String    @id @default(uuid())
   name                 String
   priceEgp             Int       @map("price_egp")
+  priceEgpAnnual       Int?      @map("price_egp_annual")
   workspaceLimit       Int       @map("workspace_limit")
   postsPerMonth        Int       @map("posts_per_month")
   aiGenerationsPerDay  Int       @map("ai_generations_per_day")

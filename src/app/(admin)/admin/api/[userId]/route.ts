@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, isAdminUser } from '@/lib/actions/admin'
+import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, isAdminUser, adminGrantManualSubscription } from '@/lib/actions/admin'
 import { getCurrentUser } from '@/lib/auth'
 
 async function requireAdmin() {
@@ -19,7 +19,19 @@ export async function PUT(
   }
 
   const { userId } = await params
-  const { displayName, email, planName, reason } = await request.json()
+  const body = await request.json()
+
+  if (body.action === 'grant_subscription') {
+    const { billingCycle = 'monthly', reason = 'Manual grant by admin' } = body
+    try {
+      await adminGrantManualSubscription(userId, 'pro', billingCycle, admin.id, reason)
+      return NextResponse.json({ success: true })
+    } catch (err) {
+      return NextResponse.json({ error: (err as Error).message }, { status: 400 })
+    }
+  }
+
+  const { displayName, email, planName, reason } = body
 
   // Guard against an admin locking themselves out: changing your own email
   // triggers a confirmation email to the new address.
@@ -52,6 +64,31 @@ export async function PUT(
   } catch {
     return NextResponse.json({ error: 'Failed to update user' }, { status: 500 })
   }
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ userId: string }> }
+) {
+  const admin = await requireAdmin()
+  if (!admin) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const { userId } = await params
+  const body = await request.json()
+
+  if (body.action === 'grant_subscription') {
+    const { billingCycle = 'monthly', reason = 'Manual grant by admin' } = body
+    try {
+      await adminGrantManualSubscription(userId, 'pro', billingCycle, admin.id, reason)
+      return NextResponse.json({ success: true })
+    } catch (err) {
+      return NextResponse.json({ error: (err as Error).message }, { status: 400 })
+    }
+  }
+
+  return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
 }
 
 export async function DELETE(
