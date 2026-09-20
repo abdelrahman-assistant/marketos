@@ -1,11 +1,10 @@
 'use client'
 
 import { useMemo, useState, useCallback } from 'react'
-import { useTheme } from 'next-themes'
-import { ArrowRight, Clock, FileText, Sparkles, Moon, Sun, Link2, Check } from 'lucide-react'
+import { Clock, FileText } from 'lucide-react'
 import type { PlanningItem, PlanningStatus, ContentType, Platform } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
-import { useToast } from '@/components/ui/Toast'
+import { SharePageLayout } from '@/components/share/SharePageLayout'
 
 
 const statusColors: Record<PlanningStatus, string> = {
@@ -89,25 +88,11 @@ export function PlanningShareClient({
   platformName,
   registerUrl,
 }: PlanningShareClientProps) {
-  const { t, lang, setLang } = useI18n()
-  const { theme, setTheme } = useTheme()
-  const { toast } = useToast()
+  const { t } = useI18n()
   const [search, setSearch] = useState('')
   const [sortKey, setSortKey] = useState<ColumnKey | null>('planned_date')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [sidebarItem, setSidebarItem] = useState<PlanningItem | null>(null)
-  const [copied, setCopied] = useState(false)
-
-  const handleCopyLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      setCopied(true)
-      toast('success', t('Link copied!'))
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      toast('error', t('Failed to copy'))
-    }
-  }, [t, toast])
 
   const brandName = workspace.brand_name || workspace.name
 
@@ -216,95 +201,26 @@ export function PlanningShareClient({
   }, [items])
 
   return (
-    <div className="min-h-screen pb-24">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            {workspace.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={workspace.logo_url}
-                alt={brandName}
-                className="h-9 w-9 rounded-[var(--radius-md)] object-cover"
-              />
-            ) : (
-              <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary)]/60 text-sm font-bold text-white">
-                {brandName.charAt(0)}
-              </span>
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[var(--color-text-primary)]">{brandName}</p>
-              <p className="truncate text-xs text-[var(--color-text-muted)]">{t('Content Planning')}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              onClick={handleCopyLink}
-              aria-label={t('Copy share link')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t('Link copied!')}</span>
-                </>
-              ) : (
-                <>
-                  <Link2 className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t('Copy link')}</span>
-                </>
-              )}
-            </button>
-
-            <button
-              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-              className="flex h-9 items-center justify-center px-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
-            >
-              {lang === 'ar' ? 'English' : 'عربي'}
-            </button>
-
-            <button
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-            <a
-              href={registerUrl}
-              className="hidden items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:shadow-md hover:opacity-90 sm:flex"
-            >
-              <Sparkles className="h-4 w-4" />
-              {t('Start free')}
-            </a>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6">
-        {/* Hero */}
-        <section className="mb-8 text-center">
-          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)]">
-            <Sparkles className="h-3.5 w-3.5 text-[var(--color-primary)]" />
-            {t('Made with')} {platformName}
+    <SharePageLayout
+      badgeText="التخطيط · مشارك معك"
+      title="خطة المحتوى الشهرية"
+      subtitle="عرض للقراءة فقط"
+      workspaceName={brandName}
+      workspaceLogoUrl={workspace.logo_url}
+      platformName={platformName}
+      registerUrl={registerUrl}
+    >
+      <div className="mx-auto max-w-screen-2xl px-4 pb-20 sm:px-6">
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-[var(--color-text-muted)]">
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-4 w-4" />
+            {t('Last updated')} {lastUpdated}
           </span>
-          <h1 className="mx-auto mb-4 max-w-2xl text-3xl font-bold leading-tight text-[var(--color-text-primary)] sm:text-4xl">
-            {t('Content Planning')}
-          </h1>
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-[var(--color-text-muted)]">
-            <span className="flex items-center gap-1.5">
-              <Clock className="h-4 w-4" />
-              {t('Last updated')} {lastUpdated}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <FileText className="h-4 w-4" />
-              {processedItems.length} {processedItems.length === 1 ? t('item') : t('items')}
-            </span>
-          </div>
-        </section>
+          <span className="flex items-center gap-1.5">
+            <FileText className="h-4 w-4" />
+            {processedItems.length} {processedItems.length === 1 ? t('item') : t('items')}
+          </span>
+        </div>
 
         {/* Search */}
         <div className="mb-4">
@@ -408,7 +324,6 @@ export function PlanningShareClient({
             {t('Showing')} {processedItems.length} {t('of')} {items.length} {t('items')}
           </p>
         )}
-      </main>
 
       {/* Row Details Sidebar */}
       {sidebarItem && (
@@ -467,31 +382,8 @@ export function PlanningShareClient({
           </aside>
         </>
       )}
-
-      {/* Footer CTA */}
-      <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--color-text-primary)]">
-              <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
-              {t('Plan your content with')} {platformName}
-            </p>
-            <p className="hidden truncate text-xs text-[var(--color-text-muted)] sm:block">
-              {t('Professional content planning for marketers. Create your own workspace to get started.')}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <a
-              href={registerUrl}
-              className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:opacity-90"
-            >
-              {t('Create your own workspace')}
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </SharePageLayout>
   )
 }
 

@@ -3,19 +3,16 @@
 import { useState, useCallback, useRef, useMemo } from 'react'
 import Link from 'next/link'
 import {
-  ChevronLeft, ChevronRight, CalendarDays, Calendar as CalendarIcon, Sun, Moon, Sparkles,
-  Clock, Image as ImageIcon, ChevronRight as ChevronRightIcon, RefreshCw, AlertTriangle,
-  Search, X, Link2, Check, ExternalLink, Layers, Globe, TrendingUp, ListFilter,
-  ArrowRight, Eye, CheckCircle2,
+  ChevronLeft, ChevronRight, CalendarDays, Calendar as CalendarIcon,
+  ChevronRight as ChevronRightIcon,
+  Clock, RefreshCw, AlertTriangle,
+  Search, X, ExternalLink, Layers, TrendingUp,
 } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import { useMounted } from '@/lib/hooks/useMounted'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import { Button } from '@/components/ui/Button'
-import { useToast } from '@/components/ui/Toast'
 import { PlatformIcon } from '@/components/PlatformIcon'
 import { CalendarEventContent } from '@/components/CalendarEventContent'
 import { CalendarPostDrawer } from '@/components/CalendarPostDrawer'
@@ -25,6 +22,7 @@ import { useI18n } from '@/components/I18nProvider'
 import { contentToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
 import type { Content, Platform } from '@/types'
 import type { DatesSetArg } from '@fullcalendar/core'
+import { SharePageLayout } from '@/components/share/SharePageLayout'
 
 const VIEWS = ['month', 'week', 'agenda', 'day'] as const
 type ViewType = typeof VIEWS[number]
@@ -75,11 +73,8 @@ export function PublicCalendarClient({
   industry,
   registerUrl,
 }: PublicCalendarClientProps) {
-  const { t, lang, setLang, dir } = useI18n()
-  const { resolvedTheme, setTheme } = useTheme()
-  const mounted = useMounted()
+  const { t, lang, dir } = useI18n()
   const platformName = usePlatformName()
-  const { toast } = useToast()
   const calendarRef = useRef<FullCalendar>(null)
 
   const [contents, setContents] = useState<Content[]>(initialContent)
@@ -92,8 +87,6 @@ export function PublicCalendarClient({
   const [search, setSearch] = useState('')
   const [selectedPlatform, setSelectedPlatform] = useState<string>('all')
   const [selectedStatus, setSelectedStatus] = useState<string>('all')
-  const [copied, setCopied] = useState(false)
-  const [dockDismissed, setDockDismissed] = useState(false)
 
   const lastFetchedRange = useRef<{ start: string; end: string } | null>(null)
 
@@ -173,19 +166,6 @@ export function PublicCalendarClient({
       }
     }
   }, [])
-
-  const handleCopyLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      setCopied(true)
-      toast('success', t('Link copied!'))
-      setTimeout(() => setCopied(false), 2500)
-    } catch {
-      toast('error', t('Failed to copy share link'))
-    }
-  }, [t, toast])
-
-  const isDark = resolvedTheme === 'dark'
 
   // Platform list and counts
   const platformCounts = useMemo(() => {
@@ -310,163 +290,18 @@ export function PublicCalendarClient({
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)] transition-colors pb-32">
-      {/* Sticky Top Navigation Bar */}
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/85 backdrop-blur-md transition-colors">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex h-16 items-center justify-between gap-3">
-            {/* Left: Platform & Workspace Brand */}
-            <div className="flex items-center gap-3 min-w-0">
-              <Link href={registerUrl} className="flex items-center gap-2.5 shrink-0 group">
-                <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary)]/70 text-white shadow-sm group-hover:scale-105 transition-transform">
-                  <Sparkles className="h-4.5 w-4.5" />
-                </div>
-                <div className="min-w-0 hidden sm:block">
-                  <p className="text-sm font-bold text-[var(--color-text-primary)] leading-tight truncate">
-                    {platformName}
-                  </p>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--color-primary)] uppercase tracking-wider">
-                    {t('Public View')}
-                  </span>
-                </div>
-              </Link>
-
-              <span className="hidden sm:block h-4 w-px bg-[var(--color-border)]" />
-
-              {/* Workspace Badge */}
-              <div className="flex items-center gap-2 min-w-0 bg-[var(--color-surface-secondary)]/80 border border-[var(--color-border)] rounded-full py-1 px-3">
-                {brandLogoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={brandLogoUrl}
-                    alt={workspaceName}
-                    className="h-5 w-5 rounded-full object-cover shrink-0"
-                  />
-                ) : (
-                  <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-primary)] text-white text-[10px] font-bold shrink-0">
-                    {workspaceName.charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <span className="text-xs font-medium text-[var(--color-text-primary)] truncate max-w-[140px] sm:max-w-[200px]">
-                  {workspaceName}
-                </span>
-              </div>
-            </div>
-
-            {/* Right: Actions */}
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Copy Share Link */}
-              <button
-                onClick={handleCopyLink}
-                aria-label={t('Copy share link')}
-                title={t('Copy share link')}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t('Link copied!')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Link2 className="h-3.5 w-3.5" />
-                    <span className="hidden md:inline">{t('Copy link')}</span>
-                  </>
-                )}
-              </button>
-
-              {/* Language Switcher */}
-              <button
-                onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-                aria-label={lang === 'ar' ? 'Switch to English' : 'التحويل للعربية'}
-                title={lang === 'ar' ? 'Switch to English' : 'التحويل للعربية'}
-                className="flex h-9 items-center justify-center px-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-              >
-                {lang === 'ar' ? 'English' : 'عربي'}
-              </button>
-
-              {/* Theme Toggle */}
-              <button
-                onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                aria-label={t('Toggle dark mode')}
-                className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-              >
-                {mounted && isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-
-              {/* CTA */}
-              <Link
-                href={registerUrl}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3.5 text-xs sm:text-sm font-medium text-white shadow-sm hover:opacity-90 transition-opacity"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline">{t('Create your workspace')}</span>
-                <span className="xs:hidden">{t('Start Free')}</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
-        {/* Hero & Workspace Identity Showcase */}
-        <div className="relative overflow-hidden rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 shadow-sm mb-6">
-          {/* Subtle Ambient Radial Glow */}
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--color-primary)]/8 blur-3xl" />
-          <div className="pointer-events-none absolute -left-24 -bottom-24 h-72 w-72 rounded-full bg-indigo-500/5 blur-3xl" />
-
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            {/* Brand Intro */}
-            <div className="flex items-start gap-4 sm:gap-5 min-w-0">
-              {brandLogoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={brandLogoUrl}
-                  alt={workspaceName}
-                  className="h-16 w-16 sm:h-18 sm:w-18 rounded-2xl ring-2 ring-[var(--color-border)] object-cover shadow-sm shrink-0 bg-[var(--color-surface-secondary)]"
-                />
-              ) : (
-                <div className="flex h-16 w-16 sm:h-18 sm:w-18 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary)]/70 text-white text-2xl font-bold shadow-sm shrink-0">
-                  {workspaceName.charAt(0).toUpperCase()}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    {t('Live Calendar')}
-                  </span>
-                  {industry && (
-                    <span className="rounded-full bg-[var(--color-surface-secondary)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text-secondary)] border border-[var(--color-border)]">
-                      {industry}
-                    </span>
-                  )}
-                </div>
-
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text-primary)] truncate">
-                  {workspaceName}
-                </h1>
-                <p className="mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] max-w-xl line-clamp-2">
-                  {t('See what {workspaceName} has planned — schedule, manage, and publish social media content with {platformName}.', {
-                    workspaceName,
-                    platformName,
-                  })}
-                </p>
-              </div>
-            </div>
-
-            {/* Quick Actions / Status Pills */}
-            <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-              <span className="text-xs text-[var(--color-text-muted)] flex items-center gap-1.5">
-                <Globe className="h-3.5 w-3.5" />
-                {t('Shared publicly via link')}
-              </span>
-            </div>
-          </div>
-
-          {/* Quick Stats Bento Row */}
-          <div className="mt-6 pt-6 border-t border-[var(--color-border)] grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <SharePageLayout
+      badgeText="التقويم · مشارك معك"
+      title="تقويم المحتوى"
+      subtitle="عرض للقراءة فقط"
+      workspaceName={workspaceName}
+      workspaceLogoUrl={brandLogoUrl}
+      platformName={platformName}
+      registerUrl={registerUrl}
+    >
+      <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+        {/* Quick Stats Bento Row */}
+        <div className="mb-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {/* Stat 1: Total Posts */}
             <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 p-3.5 sm:p-4 transition-all">
               <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-muted)] mb-1">
@@ -529,7 +364,6 @@ export function PublicCalendarClient({
               </p>
             </div>
           </div>
-        </div>
 
         {/* Toolbar: Navigation, Views, Search & Filter Controls */}
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm p-4 sm:p-5 mb-6 space-y-4">
@@ -1099,55 +933,16 @@ export function PublicCalendarClient({
             </div>
           </div>
         )}
-      </main>
-
-      {/* Floating Bottom Conversion Dock (Dismissible) */}
-      {!dockDismissed && (
-        <div className="fixed inset-x-4 bottom-6 z-40 mx-auto max-w-2xl">
-          <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-xl p-3.5 sm:px-5 sm:py-3.5 shadow-xl flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary)]/70 text-white shadow-xs">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold text-[var(--color-text-primary)] truncate">
-                  {t('Powered by {platformName}', { platformName })}
-                </p>
-                <p className="text-[11px] text-[var(--color-text-muted)] truncate hidden sm:block">
-                  {t('Want a calendar like this for your team?')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <Link
-                href={registerUrl}
-                className="inline-flex h-9 items-center gap-1 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90 transition-opacity"
-              >
-                <span>{t('Get Started Free')}</span>
-                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </Link>
-              <button
-                onClick={() => setDockDismissed(true)}
-                aria-label={t('Close')}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Detail Post Drawer */}
-      {selectedContent && (
-        <CalendarPostDrawer
-          content={selectedContent}
-          onClose={() => setSelectedContent(null)}
-          readOnly
-          workspaceName={workspaceName}
-        />
-      )}
-    </div>
+        {/* Detail Post Drawer */}
+        {selectedContent && (
+          <CalendarPostDrawer
+            content={selectedContent}
+            onClose={() => setSelectedContent(null)}
+            readOnly
+            workspaceName={workspaceName}
+          />
+        )}
+      </div>
+    </SharePageLayout>
   )
 }

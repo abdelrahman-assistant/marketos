@@ -1,17 +1,13 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import Link from 'next/link'
 import {
-  Sparkles, Download, Copy, Check, FileText, FileSpreadsheet,
-  FileCode, FileArchive, File, Video, Music, Sun, Moon, ExternalLink,
+  Download, FileText, FileSpreadsheet,
+  FileCode, FileArchive, File, Video, Music, ExternalLink,
   ShieldCheck,
 } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import { useMounted } from '@/lib/hooks/useMounted'
-import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import type { MediaFileItem } from '@/lib/actions/mediaFile'
+import { SharePageLayout } from '@/components/share/SharePageLayout'
 
 interface FileShareClientProps {
   file: MediaFileItem
@@ -81,26 +77,9 @@ export function FileShareClient({
   platformName,
   registerUrl,
 }: FileShareClientProps) {
-  const { t, lang, setLang } = useI18n()
-  const { resolvedTheme, setTheme } = useTheme()
-  const mounted = useMounted()
-  const { toast } = useToast()
-  const [copied, setCopied] = useState(false)
-
-  const isDark = resolvedTheme === 'dark'
+  const { t, lang } = useI18n()
   const fileInfo = getFileTypeInfo(file.mimeType, file.filename)
   const FileIcon = fileInfo.icon
-
-  const handleCopyLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      setCopied(true)
-      toast('success', t('Link copied!'))
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      toast('error', t('Failed to copy'))
-    }
-  }, [t, toast])
 
   const formattedDate = new Date(file.createdAt).toLocaleDateString(
     lang === 'ar' ? 'ar-EG' : 'en-US',
@@ -112,76 +91,14 @@ export function FileShareClient({
   )
 
   return (
-    <div className="min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)] transition-colors flex flex-col justify-between">
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/85 backdrop-blur-md">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="flex h-16 items-center justify-between gap-3">
-            {/* Left: Platform brand */}
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary)]/70 text-white shadow-xs group-hover:scale-105 transition-transform">
-                <Sparkles className="h-4.5 w-4.5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-[var(--color-text-primary)] leading-tight">
-                  {platformName}
-                </p>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--color-primary)] uppercase tracking-wider">
-                  {t('Shared File')}
-                </span>
-              </div>
-            </Link>
-
-            {/* Right: Actions */}
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleCopyLink}
-                aria-label={t('Copy link')}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-500" />
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{t('Link copied!')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t('Copy link')}</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-                className="flex h-9 items-center justify-center px-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
-              >
-                {lang === 'ar' ? 'English' : 'عربي'}
-              </button>
-
-              <button
-                onClick={() => setTheme(isDark ? 'light' : 'dark')}
-                aria-label={t('Toggle theme')}
-                className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] transition-colors cursor-pointer"
-              >
-                {mounted && isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-
-              <Link
-                href={registerUrl}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3.5 text-xs sm:text-sm font-medium text-white shadow-xs hover:opacity-90 transition-opacity"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline">{t('Get Started Free')}</span>
-                <span className="xs:hidden">{t('Start')}</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main File Showcase */}
-      <main className="mx-auto max-w-4xl w-full px-4 sm:px-6 py-8 sm:py-12 flex-1 flex flex-col justify-center">
+    <SharePageLayout
+      badgeText="الملف · مشارك معك"
+      title={file.filename || t('Shared File')}
+      subtitle="عرض للقراءة فقط"
+      platformName={platformName}
+      registerUrl={registerUrl}
+    >
+      <div className="mx-auto max-w-4xl w-full px-4 pb-20 sm:px-6">
         {/* Verification badge */}
         <div className="mb-4 flex items-center justify-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-xs">
@@ -288,25 +205,7 @@ export function FileShareClient({
             </div>
           </div>
         </div>
-
-        {/* Viral Footer Card */}
-        <div className="mt-8 text-center">
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {t('Sent securely via')} <strong className="text-[var(--color-text-primary)]">{platformName}</strong> ·{' '}
-            <Link
-              href={registerUrl}
-              className="text-[var(--color-primary)] hover:underline font-medium"
-            >
-              {t('Create your free workspace')}
-            </Link>
-          </p>
-        </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-[var(--color-border)] py-6 text-center text-xs text-[var(--color-text-muted)]">
-        &copy; {new Date().getFullYear()} {platformName}. {t('All rights reserved.')}
-      </footer>
-    </div>
+      </div>
+    </SharePageLayout>
   )
 }
