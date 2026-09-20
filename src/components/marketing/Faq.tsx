@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Reveal } from './Reveal'
+import { FadeIn } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
 
@@ -32,7 +33,7 @@ export function Faq() {
         {FAQS.map((faq, i) => {
           const isOpen = open === i
           return (
-            <Reveal key={faq.q} delay={i * 50}>
+            <FadeIn key={faq.q} delay={i * 60}>
               <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
                 <button
                   onClick={() => setOpen(isOpen ? null : i)}
@@ -56,7 +57,7 @@ export function Faq() {
                   </div>
                 </div>
               </div>
-            </Reveal>
+            </FadeIn>
           )
         })}
       </div>

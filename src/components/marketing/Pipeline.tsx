@@ -11,7 +11,7 @@ import {
   ArrowDown,
 } from 'lucide-react'
 import { Reveal } from './Reveal'
-import { Stagger, StaggerItem } from './Stagger'
+import { SlideIn } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 
 const PIPELINE = [
@@ -40,10 +40,10 @@ export function Pipeline() {
           </p>
         </Reveal>
 
-        <Stagger className="mt-14 flex flex-col items-stretch gap-3 lg:flex-row lg:items-stretch lg:gap-0">
+        <div className="mt-14 flex flex-col items-stretch gap-3 lg:flex-row lg:items-stretch lg:gap-0">
           {PIPELINE.map((step, i) => (
             <Fragment key={step.id}>
-              <StaggerItem className="z-10 flex flex-1 flex-col">
+              <SlideIn className="z-10 flex flex-1 flex-col" direction="right" delay={i * 80}>
                 <a
                   href={`#module-${step.id}`}
                   className="group relative flex h-full flex-1 flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--color-primary)]/40 hover:shadow-[var(--shadow-md)]"
@@ -61,7 +61,7 @@ export function Pipeline() {
                     <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{t(step.descKey)}</p>
                   </div>
                 </a>
-              </StaggerItem>
+              </SlideIn>
               {i < PIPELINE.length - 1 && (
                 <div aria-hidden className="relative hidden w-9 shrink-0 items-center justify-center self-center lg:flex">
                   <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[var(--color-border)]" />
@@ -75,7 +75,7 @@ export function Pipeline() {
               )}
             </Fragment>
           ))}
-        </Stagger>
+        </div>
       </div>
     </section>
   )

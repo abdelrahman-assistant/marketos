@@ -2,30 +2,32 @@
 
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import { Reveal } from './Reveal'
+import { FadeUp, FadeIn } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 
 export function FinalCta() {
   const { t } = useI18n()
   return (
     <section className="mx-auto max-w-5xl px-4 pb-20 sm:px-6 sm:pb-28">
-      <Reveal>
-        <div className="relative overflow-hidden rounded-[var(--radius-xl)] bg-[var(--ph-navy-deep)] p-10 text-center shadow-[var(--shadow-lg)] sm:p-16">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 left-1/2 h-[22rem] w-[36rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(41,151,255,0.18),transparent_65%)] blur-xl"
-          />
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(41,151,255,0.5)] to-transparent"
-          />
-          <div className="relative">
+      <div className="relative overflow-hidden rounded-[var(--radius-xl)] bg-[var(--ph-navy-deep)] p-10 text-center shadow-[var(--shadow-lg)] sm:p-16">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-24 left-1/2 h-[22rem] w-[36rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(41,151,255,0.18),transparent_65%)] blur-xl"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(41,151,255,0.5)] to-transparent"
+        />
+        <div className="relative">
+          <FadeUp>
             <h2 className="mx-auto max-w-2xl text-3xl font-bold tracking-tight text-white sm:text-4xl">
               {t('cta.title')}
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/65">
-              {t('cta.subtitle')}
-            </p>
+          </FadeUp>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-white/65">
+            {t('cta.subtitle')}
+          </p>
+          <FadeIn delay={150}>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/register"
@@ -41,10 +43,10 @@ export function FinalCta() {
                 {t('nav.login')}
               </Link>
             </div>
-            <p className="mt-4 text-xs text-white/45">{t('cta.microcopy')}</p>
-          </div>
+          </FadeIn>
+          <p className="mt-4 text-xs text-white/45">{t('cta.microcopy')}</p>
         </div>
-      </Reveal>
+      </div>
     </section>
   )
 }

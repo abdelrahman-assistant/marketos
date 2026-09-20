@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { ArrowRight, Play } from 'lucide-react'
 import { Reveal } from './Reveal'
+import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 
 export function Hero() {
@@ -30,7 +31,7 @@ export function Hero() {
       <div aria-hidden className="absolute inset-0 bg-black/85" />
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-20">
         <div className="flex flex-col items-center [text-shadow:0_2px_12px_rgb(0_0_0_/_0.6)]">
-          <Reveal>
+          <FadeUp y={-10} delay={0}>
             <div className="inline-flex items-center gap-2 rounded-[var(--radius-full)] border border-[var(--color-primary)]/25 bg-[var(--color-primary-light)] px-3.5 py-1.5 text-xs font-medium tracking-wide text-[var(--color-primary)]">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-primary)] opacity-60" />
@@ -38,27 +39,27 @@ export function Hero() {
               </span>
               {t('hero.badge')}
             </div>
-          </Reveal>
+          </FadeUp>
 
-          <Reveal delay={80}>
+          <FadeUp y={20} delay={100}>
             <h1 className="mt-6 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-5xl lg:text-6xl xl:text-[4.25rem]">
               {t('hero.title1')}
               <br />
               <span className="text-[var(--color-primary)]">{t('hero.title2')}</span>
             </h1>
-          </Reveal>
+          </FadeUp>
 
           <Reveal delay={120}>
             <div aria-hidden className="mt-5 h-1 w-12 rounded-full bg-[var(--color-primary)]" />
           </Reveal>
 
-          <Reveal delay={200}>
+          <FadeUp delay={200}>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[var(--color-text-secondary)] sm:text-lg">
               {t('hero.subheadline')}
             </p>
-          </Reveal>
+          </FadeUp>
 
-          <Reveal delay={320}>
+          <FadeUp delay={300}>
             <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
               <Link
                 href="/register"
@@ -75,7 +76,7 @@ export function Hero() {
                 {t('hero.watchDemo')}
               </a>
             </div>
-          </Reveal>
+          </FadeUp>
         </div>
       </div>
     </section>

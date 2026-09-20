@@ -2,6 +2,7 @@
 
 import { ArrowRight, Palette, BadgeCheck, Share2 } from 'lucide-react'
 import { Reveal } from './Reveal'
+import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
 
@@ -37,15 +38,17 @@ export function CustomPortfolio() {
               {t('customPortfolio.subtitle')}
             </p>
             <ul className="mx-auto mt-8 grid max-w-3xl grid-cols-1 gap-4 text-start sm:grid-cols-3">
-              {FEATURES.map((feature) => (
+              {FEATURES.map((feature, i) => (
                 <li
                   key={feature.textKey}
-                  className="flex items-start gap-3 rounded-[var(--radius-md)] border border-white/10 bg-white/5 p-4"
+                  className="rounded-[var(--radius-md)] border border-white/10 bg-white/5 p-4"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-white/10 text-white">
-                    <feature.icon className="h-4 w-4" />
-                  </span>
-                  <span className="text-sm leading-relaxed text-white/75">{t(feature.textKey)}</span>
+                  <FadeUp className="flex items-start gap-3" y={16} delay={i * 100}>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-white/10 text-white">
+                      <feature.icon className="h-4 w-4" />
+                    </span>
+                    <span className="text-sm leading-relaxed text-white/75">{t(feature.textKey)}</span>
+                  </FadeUp>
                 </li>
               ))}
             </ul>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
@@ -541,20 +542,40 @@ function WorkspaceTopBar({
     .toUpperCase()
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+    <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/workspace" className="flex items-center gap-2.5" aria-label="PortfolioHub">
-          <img
-            src="/favicon.png"
+        <Link
+          href="/workspace"
+          className="group flex items-center gap-2.5 shrink-0 transition-opacity hover:opacity-90"
+          aria-label="PortfolioHub"
+        >
+          <Image
+            src="/logo-mark.png"
             alt="PortfolioHub"
-            className="h-8 w-8 rounded-[var(--radius-sm)]"
+            width={32}
+            height={32}
+            priority
+            className="h-8 w-8 rounded-[var(--radius-sm)] shadow-xs transition-transform duration-200 group-hover:scale-105"
           />
-          <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">
+          <span className="font-display text-base font-bold tracking-tight text-[var(--color-text-primary)]">
             PortfolioHub
           </span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        {canCreateWorkspace && (
+          <nav aria-label={t('Portfolio Builder')} className="flex min-w-0 flex-1 items-center justify-center">
+            <Link
+              href="/profile/builder"
+              aria-label={t('Portfolio Builder')}
+              className="inline-flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 px-5 py-2 text-sm font-semibold text-[var(--color-text-primary)] shadow-xs transition-all duration-150 hover:bg-[var(--color-primary)]/15 hover:border-[var(--color-primary)]/50 active:scale-[0.98]"
+            >
+              <User className="h-4 w-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+              <span className="truncate">{t('Portfolio Builder')}</span>
+            </Link>
+          </nav>
+        )}
+
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
@@ -567,41 +588,35 @@ function WorkspaceTopBar({
               setLang(lang === 'en' ? 'ar' : 'en')
               router.refresh()
             }}
-            className="flex h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+            className="flex h-9 cursor-pointer items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-2.5 sm:px-3 text-xs sm:text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
             aria-label={t('Switch language')}
           >
             {lang === 'en' ? 'العربية' : 'English'}
           </button>
 
-        <div ref={ref} className="relative">
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className="flex items-center gap-2.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-1.5 ps-1.5 pe-3 transition-colors hover:bg-[var(--color-surface-hover)] cursor-pointer"
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-label={t('Account menu')}
-          >
-            {user.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={user.avatarUrl}
-                alt=""
-                className="h-7 w-7 rounded-full object-cover"
-              />
-            ) : (
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-bold text-white">
-                {initials || 'A'}
-              </span>
-            )}
-            <span className="hidden text-start sm:block">
-<span className="block text-sm font-medium leading-tight text-[var(--color-text-primary)]">
-              {user.name}
-            </span>
-          </span>
-          <ChevronDown
-              className={`h-4 w-4 text-[var(--color-text-muted)] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-            />
-          </button>
+          <span className="hidden h-5 w-px bg-[var(--color-border)] opacity-60 sm:block" aria-hidden="true" />
+
+          <div ref={ref} className="relative">
+            <button
+              onClick={() => setOpen((v) => !v)}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] transition-colors hover:bg-[var(--color-surface-hover)]"
+              aria-haspopup="menu"
+              aria-expanded={open}
+              aria-label={t('Account menu')}
+            >
+              {user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt=""
+                  className="h-7 w-7 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-bold text-white">
+                  {initials || 'A'}
+                </span>
+              )}
+            </button>
 
           {open && (
             <div
@@ -619,17 +634,6 @@ function WorkspaceTopBar({
                   </p>
                 )}
               </div>
-              {canCreateWorkspace && (
-                <Link
-                  href="/profile/builder"
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] cursor-pointer"
-                >
-                  <User className="h-4 w-4" />
-                  {t('Portfolio Builder')}
-                </Link>
-              )}
               <Link
                 href="/settings"
                 role="menuitem"

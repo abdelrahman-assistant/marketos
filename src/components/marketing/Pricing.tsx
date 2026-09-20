@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Zap, ArrowRight } from 'lucide-react'
 import { Reveal } from './Reveal'
-import { Stagger, StaggerItem } from './Stagger'
+import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
 
@@ -124,14 +124,14 @@ export function Pricing() {
         </div>
       </Reveal>
 
-      <Stagger className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-6 pt-3 sm:grid-cols-2">
-        <StaggerItem className="h-full">
+      <div className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-6 pt-3 sm:grid-cols-2">
+        <FadeUp className="h-full" y={0} scale={0.97} delay={0}>
           <PlanCard plan={FREE_PLAN} />
-        </StaggerItem>
-        <StaggerItem className="h-full">
+        </FadeUp>
+        <FadeUp className="h-full" y={0} scale={0.97} delay={120}>
           <PlanCard plan={proPlan} />
-        </StaggerItem>
-      </Stagger>
+        </FadeUp>
+      </div>
 
       <Reveal delay={250}>
         <p className="mt-8 text-center text-xs text-[var(--color-text-muted)]">

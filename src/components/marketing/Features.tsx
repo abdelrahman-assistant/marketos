@@ -2,7 +2,7 @@
 
 import { LayoutTemplate, Briefcase, Link2 } from 'lucide-react'
 import { Reveal } from './Reveal'
-import { Stagger, StaggerItem } from './Stagger'
+import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
 
@@ -52,9 +52,9 @@ export function Features() {
         </p>
       </Reveal>
 
-      <Stagger className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
-        {PILLARS.map((pillar) => (
-          <StaggerItem key={pillar.id} className="h-full">
+      <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
+        {PILLARS.map((pillar, i) => (
+          <FadeUp key={pillar.id} className="h-full" delay={i * 100}>
             <article
               id={pillar.id}
               className="group flex h-full scroll-mt-24 flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--color-primary)]/30 hover:shadow-[var(--shadow-md)]"
@@ -74,9 +74,9 @@ export function Features() {
                 {t(pillar.descKey)}
               </p>
             </article>
-          </StaggerItem>
+          </FadeUp>
         ))}
-      </Stagger>
+      </div>
     </section>
   )
 }

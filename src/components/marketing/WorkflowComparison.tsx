@@ -13,7 +13,7 @@ import {
   CheckCircle2,
   ArrowDown,
 } from 'lucide-react'
-import { Stagger, StaggerItem } from './Stagger'
+import { SlideIn } from './Animate'
 import { Reveal } from './Reveal'
 import { useI18n } from '@/components/I18nProvider'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
@@ -123,24 +123,24 @@ export function WorkflowComparison() {
         </p>
       </Reveal>
 
-      <Stagger className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <StaggerItem className="h-full">
+      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <SlideIn className="h-full" direction="left" delay={0}>
           <StepChain
             tone="bad"
             title={t('compare.oldTitle')}
             subtitle={t('compare.oldSubtitle')}
             steps={OLD_STEPS}
           />
-        </StaggerItem>
-        <StaggerItem className="h-full">
+        </SlideIn>
+        <SlideIn className="h-full" direction="right" delay={0}>
           <StepChain
             tone="good"
             title={t('compare.newTitle')}
             subtitle={t('compare.newSubtitle')}
             steps={NEW_STEPS}
           />
-        </StaggerItem>
-      </Stagger>
+        </SlideIn>
+      </div>
     </section>
   )
 }
