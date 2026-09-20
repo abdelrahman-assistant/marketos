@@ -1,7 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { Check, Zap, ArrowRight } from 'lucide-react'
+import { Zap, ArrowRight } from 'lucide-react'
 import { Reveal } from './Reveal'
 import { Stagger, StaggerItem } from './Stagger'
 import { useI18n } from '@/components/I18nProvider'
@@ -9,54 +10,21 @@ import type { TranslationKey } from '@/lib/i18n/dictionary'
 
 interface PlanCardData {
   nameKey: TranslationKey
-  priceLabel: string
+  priceKey: TranslationKey
+  suffixKey?: TranslationKey
   priceNoteKey: TranslationKey
-  limitRows: { labelKey: TranslationKey; value: string }[]
-  features: TranslationKey[]
+  descKey: TranslationKey
   ctaKey: TranslationKey
   highlight?: boolean
+  showSaveBadge?: boolean
 }
 
 const FREE_PLAN: PlanCardData = {
   nameKey: 'pricing.free',
-  priceLabel: 'EGP 0',
+  priceKey: 'pricing.freePrice',
   priceNoteKey: 'pricing.freeNote',
-  limitRows: [
-    { labelKey: 'pricing.workspaces', value: '1' },
-    { labelKey: 'pricing.postsPerMonth', value: '30' },
-  ],
-  features: [
-    'compare.strategy',
-    'compare.planning',
-    'pricing.postStudio',
-    'compare.calendar',
-    'pricing.mediaLibrary',
-    'pricing.shareLinks',
-    'pricing.manualPublishing',
-  ],
+  descKey: 'pricing.freePlanDesc',
   ctaKey: 'nav.startFree',
-}
-
-const PRO_PLAN: PlanCardData = {
-  nameKey: 'pricing.pro',
-  priceLabel: '300 EGP',
-  priceNoteKey: 'pricing.proNote',
-  limitRows: [
-    { labelKey: 'pricing.workspaces', value: '5' },
-    { labelKey: 'pricing.postsPerMonth', value: 'unlimited' },
-  ],
-  features: [
-    'compare.strategy',
-    'compare.planning',
-    'pricing.postStudio',
-    'compare.calendar',
-    'pricing.mediaLibrary',
-    'pricing.shareLinks',
-    'pricing.scheduledPublishing',
-    'pricing.prioritySupport',
-  ],
-  ctaKey: 'pricing.goPro',
-  highlight: true,
 }
 
 function PlanCard({ plan }: { plan: PlanCardData }) {
@@ -83,31 +51,18 @@ function PlanCard({ plan }: { plan: PlanCardData }) {
       )}
       <h3 className="text-lg font-bold capitalize text-[var(--color-text-primary)]">{t(plan.nameKey)}</h3>
       <div className="mt-3 flex items-baseline gap-1.5">
-        <span className="text-4xl font-bold tracking-tight text-[var(--color-text-primary)]">{plan.priceLabel}</span>
-        {plan.highlight && <span className="text-sm font-medium text-[var(--color-text-muted)]">{t('pricing.perMonth')}</span>}
+        <span className="text-4xl font-bold tracking-tight text-[var(--color-text-primary)]">{t(plan.priceKey)}</span>
+        {plan.suffixKey && <span className="text-sm font-medium text-[var(--color-text-muted)]">{t(plan.suffixKey)}</span>}
       </div>
       <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t(plan.priceNoteKey)}</p>
-
-      <ul className="mt-6 flex-1 space-y-2.5">
-        {plan.limitRows.map((row) => (
-          <li key={row.labelKey} className="flex items-center gap-2.5 text-sm">
-            <Check className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
-            <span className="text-[var(--color-text-secondary)]">
-              {t(row.labelKey)}:{' '}
-              <span className="font-medium text-[var(--color-text-primary)]">
-                {row.value === 'unlimited' ? t('pricing.unlimited') : row.value}
-              </span>
-            </span>
-          </li>
-        ))}
-        <li className="border-t border-[var(--color-border)] pt-2.5" />
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex items-center gap-2.5 text-sm">
-            <Check className="h-4 w-4 shrink-0 text-[var(--color-success)]" />
-            <span className="text-[var(--color-text-secondary)]">{t(feature)}</span>
-          </li>
-        ))}
-      </ul>
+      {plan.showSaveBadge && (
+        <span className="mt-3 inline-flex w-fit items-center rounded-full bg-[var(--color-success)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-success)]">
+          {t('pricing.save33')}
+        </span>
+      )}
+      <p className="mt-6 flex-1 border-t border-[var(--color-border)] pt-6 text-base font-medium leading-relaxed text-[var(--color-text-secondary)]">
+        {t(plan.descKey)}
+      </p>
 
       <Link
         href="/register"
@@ -126,8 +81,18 @@ function PlanCard({ plan }: { plan: PlanCardData }) {
 
 export function Pricing() {
   const { t } = useI18n()
+  const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly')
+  const proPlan: PlanCardData = {
+    nameKey: 'pricing.pro',
+    priceKey: cycle === 'monthly' ? 'pricing.proMonthlyPrice' : 'pricing.proYearlyPrice',
+    priceNoteKey: cycle === 'monthly' ? 'pricing.proNote' : 'pricing.proYearlyNote',
+    descKey: 'pricing.proPlanDesc',
+    ctaKey: 'pricing.goPro',
+    highlight: true,
+    showSaveBadge: cycle === 'annual',
+  }
   return (
-    <section id="pricing" className="mx-auto max-w-5xl px-4 py-20 sm:px-6 sm:py-28">
+    <section id="pricing" className="mx-auto max-w-5xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="text-center">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">{t('pricing.eyebrow')}</p>
         <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">
@@ -136,6 +101,27 @@ export function Pricing() {
         <p className="mx-auto mt-3 max-w-2xl text-base text-[var(--color-text-secondary)]">
           {t('pricing.subtitle')}
         </p>
+        <div className="mt-8 inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group">
+          <button
+            type="button"
+            onClick={() => setCycle('monthly')}
+            aria-pressed={cycle === 'monthly'}
+            className={`cursor-pointer rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${cycle === 'monthly' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+          >
+            {t('pricing.monthly')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCycle('annual')}
+            aria-pressed={cycle === 'annual'}
+            className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${cycle === 'annual' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+          >
+            {t('pricing.annual')}
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cycle === 'annual' ? 'bg-white/20 text-white' : 'bg-[var(--color-success)]/10 text-[var(--color-success)]'}`}>
+              {t('pricing.save33')}
+            </span>
+          </button>
+        </div>
       </Reveal>
 
       <Stagger className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-6 pt-3 sm:grid-cols-2">
@@ -143,7 +129,7 @@ export function Pricing() {
           <PlanCard plan={FREE_PLAN} />
         </StaggerItem>
         <StaggerItem className="h-full">
-          <PlanCard plan={PRO_PLAN} />
+          <PlanCard plan={proPlan} />
         </StaggerItem>
       </Stagger>
 

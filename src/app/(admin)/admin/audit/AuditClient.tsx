@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { ScrollText, Search, ChevronLeft, ChevronRight, Loader2, User, Shield } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -87,11 +87,13 @@ export function AuditClient({ initialData }: AuditClientProps) {
   return (
     <div className="min-h-screen space-y-6 p-4 lg:p-6" dir="rtl">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">سجل عمليات المشرفين (Audit Log)</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
+          سجل عمليات المشرفين <span translate="no">(Audit Log)</span>
+        </h1>
         <p className="text-sm text-[var(--color-text-muted)]">تتبع جميع الإجراءات الإدارية، تعديلات الخطط، والأنشطة الرقابية.</p>
       </div>
 
-      <Card className="glass-card">
+      <Card className="glass-card shadow-xs">
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto">
@@ -105,7 +107,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                 <button
                   key={b.val}
                   onClick={() => handleActionFilter(b.val)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                     actionFilter === b.val
                       ? 'bg-[var(--color-primary)] text-white'
                       : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
@@ -118,21 +120,21 @@ export function AuditClient({ initialData }: AuditClientProps) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-right">
+            <table className="w-full text-right" aria-label="سجل عمليات المشرفين">
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المشرف</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">نوع الإجراء</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الهدف</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السبب والبيانات</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">التاريخ والوقت</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المشرف</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">نوع الإجراء</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الهدف</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السبب والبيانات</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">التاريخ والوقت</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
                     <td colSpan={5} className="py-12 text-center">
-                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" />
+                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" aria-hidden="true" />
                     </td>
                   </tr>
                 ) : logs.length === 0 ? (
@@ -146,7 +148,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                     <tr key={l.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
                       <td className="px-4 py-3 text-sm">
                         <div className="flex items-center gap-2">
-                          <Shield className="w-4 h-4 text-[var(--color-primary)] shrink-0" />
+                          <Shield className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
                           <div>
                             <p className="font-semibold text-white">{l.admin?.displayName || 'المشرف'}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{l.admin?.email || 'النظام'}</p>
@@ -166,7 +168,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                           <span className="text-xs text-[var(--color-text-muted)]">{l.targetType}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm max-w-xs">
+                      <td className="px-4 py-3 text-sm max-w-xs min-w-0">
                         {l.reason && <p className="font-medium text-white text-xs mb-1">السبب: {l.reason}</p>}
                         {l.metadata && Object.keys(l.metadata).length > 0 && (
                           <p className="font-mono text-[11px] text-[var(--color-text-muted)] truncate">
@@ -174,7 +176,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs text-[var(--color-text-secondary)] whitespace-nowrap">
+                      <td className="px-4 py-3 text-xs text-[var(--color-text-secondary)] whitespace-nowrap tabular-nums">
                         {formatDate(l.createdAt)}
                       </td>
                     </tr>
@@ -185,16 +187,28 @@ export function AuditClient({ initialData }: AuditClientProps) {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4">
-              <p className="text-sm text-[var(--color-text-muted)]">
+            <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
+              <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
                 صفحة {page} من {totalPages} ({total} عملية مسجلة)
               </p>
               <div className="flex gap-2">
-                <Button variant="ghost" onClick={() => loadLogs(page - 1)} disabled={page <= 1 || loading}>
-                  <ChevronRight className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  onClick={() => loadLogs(page - 1)}
+                  disabled={page <= 1 || loading}
+                  aria-label="الصفحة السابقة"
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button variant="ghost" onClick={() => loadLogs(page + 1)} disabled={page >= totalPages || loading}>
-                  <ChevronLeft className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  onClick={() => loadLogs(page + 1)}
+                  disabled={page >= totalPages || loading}
+                  aria-label="الصفحة التالية"
+                  className="h-8 w-8 p-0"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Settings, Check, Edit2, Plus, ExternalLink, Save, Loader2, Sparkles, MessageCircle } from 'lucide-react'
+import { Settings, Edit2, Plus, ExternalLink, Save, Sparkles, MessageCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -38,7 +38,7 @@ interface SettingsClientProps {
 export function SettingsClient({ initialPlans, initialSettings }: SettingsClientProps) {
   const { toast } = useToast()
   const [plans, setPlans] = useState<PlanItem[]>(initialPlans)
-  const [settings, setSettings] = useState<SettingItem[]>(initialSettings)
+  const [settings] = useState<SettingItem[]>(initialSettings)
   const [savingSettings, setSavingSettings] = useState(false)
 
   // Plan Edit State
@@ -166,7 +166,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         throw new Error(err.error || 'فشل حفظ الخطة')
       }
 
-      const data = await res.json()
+      await res.json()
       toast('success', 'تم حفظ الخطة بنجاح')
 
       // Refresh plans
@@ -186,7 +186,9 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
   return (
     <div className="min-h-screen space-y-8 p-4 lg:p-6" dir="rtl">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">إعدادات النظام والخطط</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
+          إعدادات النظام والخطط
+        </h1>
         <p className="text-sm text-[var(--color-text-muted)]">التحكم في باقات الأسعار، وحدود الاستخدام، وقنوات التواصل المباشرة.</p>
       </div>
 
@@ -194,49 +196,48 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[var(--color-primary)]" />
+            <h2 className="text-lg font-bold text-white flex items-center gap-2 text-balance">
+              <Sparkles className="w-5 h-5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
               خطط وباقات الاشتراك
             </h2>
             <p className="text-xs text-[var(--color-text-muted)] mt-1">تعديل أسعار وحدود الباقات الفعالة على المنصة.</p>
           </div>
           {!editingPlanId && (
             <Button variant="primary" onClick={handleStartCreatePlan} className="text-xs">
-              <Plus className="w-4 h-4 ml-1" />
+              <Plus className="w-4 h-4 ml-1 shrink-0" aria-hidden="true" />
               إنشاء خطة جديدة
             </Button>
           )}
         </div>
 
-        <Card className="glass-card overflow-hidden">
+        <Card className="glass-card shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-right">
+            <table className="w-full text-right" aria-label="جدول خطط الاشتراك">
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">اسم الخطة</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السعر الشهري</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السعر السنوي</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">مساحات العمل</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المنشورات/شهر</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">ذكاء اصطناعي/يوم</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المساحة</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">النشر</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
-                  <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الإجراء</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">اسم الخطة</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السعر الشهري</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السعر السنوي</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">مساحات العمل</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المنشورات/شهر</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">ذكاء اصطناعي/يوم</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المساحة</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">النشر</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الإجراء</th>
                 </tr>
               </thead>
               <tbody>
                 {plans.map((p) => {
-                  const isEditing = editingPlanId === p.id
                   return (
                     <tr key={p.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
                       <td className="px-4 py-4 font-bold text-white uppercase">{p.name}</td>
-                      <td className="px-4 py-4 text-sm">{p.priceEgp} ج.م</td>
-                      <td className="px-4 py-4 text-sm">{p.priceEgpAnnual ? `${p.priceEgpAnnual} ج.م` : '—'}</td>
-                      <td className="px-4 py-4 text-sm">{p.workspaceLimit}</td>
-                      <td className="px-4 py-4 text-sm">{p.postsPerMonth}</td>
-                      <td className="px-4 py-4 text-sm">{p.aiGenerationsPerDay}</td>
-                      <td className="px-4 py-4 text-sm">{p.storageMb >= 1024 ? `${Math.round(p.storageMb / 1024)}GB` : `${p.storageMb}MB`}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgp} ج.م</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgpAnnual ? `${p.priceEgpAnnual} ج.م` : '—'}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.workspaceLimit}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.postsPerMonth}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.aiGenerationsPerDay}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.storageMb >= 1024 ? `${Math.round(p.storageMb / 1024)}GB` : `${p.storageMb}MB`}</td>
                       <td className="px-4 py-4 text-sm">{p.hasPublishing ? 'متاح' : 'معطل'}</td>
                       <td className="px-4 py-4">
                         <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${p.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
@@ -244,8 +245,13 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                         </span>
                       </td>
                       <td className="px-4 py-4">
-                        <Button variant="secondary" className="h-8 px-2.5 text-xs" onClick={() => handleStartEditPlan(p)}>
-                          <Edit2 className="w-3.5 h-3.5 ml-1" />
+                        <Button
+                          variant="secondary"
+                          className="h-8 px-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                          onClick={() => handleStartEditPlan(p)}
+                          aria-label={`تعديل خطة ${p.name}`}
+                        >
+                          <Edit2 className="w-3.5 h-3.5 ml-1 shrink-0" aria-hidden="true" />
                           تعديل
                         </Button>
                       </td>
@@ -259,111 +265,155 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
         {/* Plan Edit / Create Drawer Form */}
         {editingPlanId && (
-          <Card className="glass-card border-[var(--color-primary)] p-6 space-y-4">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+          <Card className="glass-card shadow-sm border-[var(--color-primary)] p-6 space-y-4">
+            <h3 className="text-base font-bold text-white flex items-center gap-2 text-balance">
               {isCreatingPlan ? 'إنشاء خطة اشتراك جديدة' : `تعديل الخطة: ${planForm.name}`}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">اسم الخطة (بالإنجليزية)</label>
+                <label htmlFor="plan-name-input" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  اسم الخطة (بالإنجليزية)
+                </label>
                 <input
+                  id="plan-name-input"
+                  name="planName"
                   type="text"
                   value={planForm.name || ''}
                   onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                   placeholder="starter"
+                  autoComplete="off"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">السعر الشهري (ج.م)</label>
+                <label htmlFor="plan-price-monthly" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  السعر الشهري (ج.م)
+                </label>
                 <input
+                  id="plan-price-monthly"
+                  name="priceEgp"
                   type="number"
+                  inputMode="numeric"
                   value={planForm.priceEgp ?? 0}
                   onChange={(e) => setPlanForm({ ...planForm, priceEgp: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">السعر السنوي (ج.م)</label>
+                <label htmlFor="plan-price-annual" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  السعر السنوي (ج.م)
+                </label>
                 <input
+                  id="plan-price-annual"
+                  name="priceEgpAnnual"
                   type="number"
+                  inputMode="numeric"
                   value={planForm.priceEgpAnnual ?? 0}
                   onChange={(e) => setPlanForm({ ...planForm, priceEgpAnnual: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">حد مساحات العمل</label>
+                <label htmlFor="plan-workspace-limit" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  حد مساحات العمل
+                </label>
                 <input
+                  id="plan-workspace-limit"
+                  name="workspaceLimit"
                   type="number"
+                  inputMode="numeric"
                   value={planForm.workspaceLimit ?? 1}
                   onChange={(e) => setPlanForm({ ...planForm, workspaceLimit: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">منشورات شهرياً</label>
+                <label htmlFor="plan-posts-month" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  منشورات شهرياً
+                </label>
                 <input
+                  id="plan-posts-month"
+                  name="postsPerMonth"
                   type="number"
+                  inputMode="numeric"
                   value={planForm.postsPerMonth ?? 30}
                   onChange={(e) => setPlanForm({ ...planForm, postsPerMonth: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">توليد AI يومياً</label>
+                <label htmlFor="plan-ai-daily" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  توليد AI يومياً
+                </label>
                 <input
+                  id="plan-ai-daily"
+                  name="aiGenerationsPerDay"
                   type="number"
+                  inputMode="numeric"
                   value={planForm.aiGenerationsPerDay ?? 50}
                   onChange={(e) => setPlanForm({ ...planForm, aiGenerationsPerDay: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">سعة التخزين (MB)</label>
+                <label htmlFor="plan-storage-mb" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  سعة التخزين (MB)
+                </label>
                 <input
+                  id="plan-storage-mb"
+                  name="storageMb"
                   type="number"
+                  inputMode="numeric"
                   value={planForm.storageMb ?? 500}
                   onChange={(e) => setPlanForm({ ...planForm, storageMb: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-[var(--color-text-muted)] block mb-1">أيام التجربة المجانية</label>
+                <label htmlFor="plan-trial-days" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  أيام التجربة المجانية
+                </label>
                 <input
+                  id="plan-trial-days"
+                  name="trialDays"
                   type="number"
+                  inputMode="numeric"
                   value={planForm.trialDays ?? 0}
                   onChange={(e) => setPlanForm({ ...planForm, trialDays: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-6 pt-2">
-              <label className="flex items-center gap-2 text-sm text-white cursor-pointer">
+              <label htmlFor="plan-has-publishing" className="flex items-center gap-2 text-sm text-white cursor-pointer">
                 <input
+                  id="plan-has-publishing"
+                  name="hasPublishing"
                   type="checkbox"
                   checked={Boolean(planForm.hasPublishing)}
                   onChange={(e) => setPlanForm({ ...planForm, hasPublishing: e.target.checked })}
-                  className="rounded border-[var(--color-border)] w-4 h-4 text-[var(--color-primary)] focus:ring-0"
+                  className="rounded border-[var(--color-border)] w-4 h-4 text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
                 تفعيل النشر التلقائي
               </label>
 
-              <label className="flex items-center gap-2 text-sm text-white cursor-pointer">
+              <label htmlFor="plan-is-active" className="flex items-center gap-2 text-sm text-white cursor-pointer">
                 <input
+                  id="plan-is-active"
+                  name="isActive"
                   type="checkbox"
                   checked={Boolean(planForm.isActive)}
                   onChange={(e) => setPlanForm({ ...planForm, isActive: e.target.checked })}
-                  className="rounded border-[var(--color-border)] w-4 h-4 text-[var(--color-primary)] focus:ring-0"
+                  className="rounded border-[var(--color-border)] w-4 h-4 text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
                 الخطة نشطة ومتاحة للاشتراك
               </label>
@@ -385,26 +435,33 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         {/* تكامل واتساب للترقية */}
-        <Card className="glass-card p-6 space-y-4">
+        <Card className="glass-card shadow-xs p-6 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-              <MessageCircle className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+              <MessageCircle className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">رقم واتساب المباشر للترقية</h3>
+              <h3 className="text-base font-bold text-white text-balance">رقم واتساب المباشر للترقية</h3>
               <p className="text-xs text-[var(--color-text-muted)]">يتم توجيه العملاء إلى هذا الرقم عند الضغط على زر الترقية.</p>
             </div>
           </div>
 
           <div className="space-y-3 pt-2">
             <div>
-              <label className="text-xs text-[var(--color-text-secondary)] block mb-1">رقم الهاتف (مع كود الدولة، مثال: 201000000000)</label>
+              <label htmlFor="whatsapp-number-input" className="text-xs text-[var(--color-text-secondary)] block mb-1">
+                رقم الهاتف (مع كود الدولة، مثال: 201000000000)
+              </label>
               <input
-                type="text"
+                id="whatsapp-number-input"
+                name="whatsapp"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                spellCheck={false}
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
                 placeholder="201000000000"
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white font-mono text-left"
+                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white font-mono text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 dir="ltr"
               />
             </div>
@@ -416,10 +473,10 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   href={`https://wa.me/${whatsappNumber.replace(/\D/g, '')}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline"
+                  className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 >
                   اختبار الرابط
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                 </a>
               </div>
             )}
@@ -427,56 +484,67 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         </Card>
 
         {/* إعدادات الفوترة والمنصة */}
-        <Card className="glass-card p-6 space-y-4">
+        <Card className="glass-card shadow-xs p-6 space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
-              <Settings className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
+              <Settings className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">قواعد النظام والفوترة</h3>
+              <h3 className="text-base font-bold text-white text-balance">قواعد النظام والفوترة</h3>
               <p className="text-xs text-[var(--color-text-muted)]">إعدادات التسجيل، الصيانة، وفترة السماح عند الإلغاء.</p>
             </div>
           </div>
 
           <div className="space-y-4 pt-2">
             <div>
-              <label className="text-xs text-[var(--color-text-secondary)] block mb-1">فترة السماح بعد الإلغاء (بالأيام)</label>
+              <label htmlFor="grace-period-input" className="text-xs text-[var(--color-text-secondary)] block mb-1">
+                فترة السماح بعد الإلغاء (بالأيام)
+              </label>
               <input
+                id="grace-period-input"
+                name="gracePeriod"
                 type="number"
+                inputMode="numeric"
                 value={gracePeriodDays}
                 onChange={(e) => setGracePeriodDays(Number(e.target.value))}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2 text-sm text-white"
+                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               />
             </div>
 
             <div className="space-y-2.5">
-              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
+              <label htmlFor="signups-enabled-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
                 <span className="text-sm text-white">السماح بتسجيل حسابات جديدة</span>
                 <input
+                  id="signups-enabled-toggle"
+                  name="signupsEnabled"
                   type="checkbox"
                   checked={signupsEnabled}
                   onChange={(e) => setSignupsEnabled(e.target.checked)}
-                  className="w-4 h-4 rounded text-[var(--color-primary)]"
+                  className="w-4 h-4 rounded text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </label>
 
-              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
+              <label htmlFor="auto-create-free-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
                 <span className="text-sm text-white">إنشاء اشتراك مجاني تلقائياً لكل مساحة</span>
                 <input
+                  id="auto-create-free-toggle"
+                  name="autoCreateFree"
                   type="checkbox"
                   checked={autoCreateFree}
                   onChange={(e) => setAutoCreateFree(e.target.checked)}
-                  className="w-4 h-4 rounded text-[var(--color-primary)]"
+                  className="w-4 h-4 rounded text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </label>
 
-              <label className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
+              <label htmlFor="maintenance-mode-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
                 <span className="text-sm text-red-400">وضع الصيانة (Maintenance Mode)</span>
                 <input
+                  id="maintenance-mode-toggle"
+                  name="maintenanceMode"
                   type="checkbox"
                   checked={maintenanceMode}
                   onChange={(e) => setMaintenanceMode(e.target.checked)}
-                  className="w-4 h-4 rounded text-red-500"
+                  className="w-4 h-4 rounded text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                 />
               </label>
             </div>
@@ -486,7 +554,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
       <div className="flex justify-end pt-2">
         <Button variant="primary" onClick={handleSaveSettings} loading={savingSettings} className="px-6 py-2.5 text-sm">
-          <Save className="w-4 h-4 ml-2" />
+          <Save className="w-4 h-4 ml-2 shrink-0" aria-hidden="true" />
           حفظ جميع إعدادات النظام
         </Button>
       </div>

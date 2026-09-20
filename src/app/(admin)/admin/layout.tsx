@@ -12,9 +12,17 @@ export default async function AdminLayout({
   if (!(await isAdminUser(user.id))) redirect('/workspace')
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-bg)]">
+    <div className="flex min-h-screen flex-col bg-[var(--color-bg)] md:flex-row">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-50 focus:rounded-[var(--radius-md)] focus:bg-[var(--color-surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--color-text-primary)] focus:shadow-[var(--shadow-md)] focus:ring-2 focus:ring-[var(--color-primary)] focus-visible:outline-none"
+      >
+        Skip to main content
+      </a>
       <AdminSidebar />
-      <main className="flex-1 min-w-0 overflow-x-hidden">{children}</main>
+      <main id="main-content" className="flex-1 min-w-0 overflow-x-hidden">
+        {children}
+      </main>
     </div>
   )
 }

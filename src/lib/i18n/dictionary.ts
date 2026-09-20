@@ -4,17 +4,18 @@ export const en = {
   // Navbar
   'nav.features': 'Features',
   'nav.workflow': 'Workflow',
-  'nav.product': 'Product',
+  'nav.product': 'Tour',
   'nav.pricing': 'Pricing',
   'nav.faq': 'FAQ',
   'nav.login': 'Log in',
   'nav.startFree': 'Start Free',
   'nav.toggleMenu': 'Toggle menu',
-  'nav.home': 'PortfolioHub home',
+  'nav.home': 'MarketOS home',
+  'nav.themeToggle': 'Toggle theme',
 
   // Footer
   'footer.tagline':
-    'The Operating System for Content Teams. Strategy, planning, creation and publishing in one workspace.',
+    'Professional portfolio + organized work — in one subscription. Made for the Egyptian freelancer.',
   'footer.product': 'Product',
   'footer.account': 'Account',
   'footer.legal': 'Legal',
@@ -23,15 +24,18 @@ export const en = {
   'footer.terms': 'Terms of Service',
   'footer.contact': 'Contact Us',
   'footer.dataDeletion': 'Data Deletion',
-  'footer.rights': '© {year} PortfolioHub. All rights reserved.',
+  'footer.rights': '© {year} MarketOS. All rights reserved.',
 
   // Hero
-  'hero.badge': 'PortfolioHub · The Operating System for Content Teams',
-  'hero.title1': 'Run Your Entire Content Workflow',
-  'hero.title2': 'In One Place',
+  'hero.badge': 'The pro freelancer platform',
+  'hero.title1': 'Your pro portfolio + organized work —',
+  'hero.title2': 'in one subscription',
   'hero.subtitle':
-    'Stop switching between Google Docs, Google Sheets, Notion, Canva and Meta Business Suite. Everything inside one workspace.',
-  'hero.watchDemo': 'Watch Demo',
+    'Stop juggling Google Docs, Sheets, Notion, Canva, and WhatsApp threads. Client workspaces, strategy playbooks, live multi-platform previews, and automated scheduling — all in one place.',
+  'hero.subheadline':
+    'Showcase your work to clients like a pro, and keep every project in one place. No clutter, no tool sprawl.',
+  'hero.watchDemo': 'Explore the Platform',
+  'hero.microcopy': 'No credit card · Instant activation · Portfolio ready in 2 minutes',
 
   // TrustBar
   'trust.builtFor': 'Built for',
@@ -45,10 +49,16 @@ export const en = {
   'compare.title2': 'broken',
   'compare.subtitle':
     'Every context switch costs time, files get lost in threads, and deadlines slip through the cracks. There is a better way.',
-  'compare.oldTitle': 'The old way',
-  'compare.oldSubtitle': 'Six tools. Zero connection.',
-  'compare.newTitle': 'One workspace',
+  'compare.oldTitle': 'The old way — scattered tools',
+  'compare.oldSubtitle': 'Five tools. Nothing connected.',
+  'compare.newTitle': 'PortfolioHub — everything in one place',
   'compare.newSubtitle': 'Everything connected, end to end.',
+  'compare.lostInThreads': 'Files lost between chats',
+  'compare.portfolio': 'Professional portfolio',
+  'compare.workspacePerClient': 'A workspace per client',
+  'compare.shareNoLogin': 'Sharing without sign-in',
+  'compare.allInOne': 'Strategy + content + tasks + files',
+  'compare.organizedWork': 'Organized, clear work',
   'compare.docs': 'Google Docs',
   'compare.sheets': 'Google Sheets',
   'compare.notion': 'Notion',
@@ -67,26 +77,37 @@ export const en = {
 
   // Pipeline
   'pipeline.eyebrow': 'The pipeline',
-  'pipeline.title': 'From strategy to analytics, one flow',
+  'pipeline.title': 'From strategy to portfolio, one flow',
   'pipeline.subtitle':
-    'Every stage of your content operation lives in one continuous pipeline. No exports, no hand-offs, no waiting.',
+    'Every stage of your freelance operation lives in one continuous pipeline. No exports, no hand-offs, no waiting.',
   'pipeline.strategyLabel': 'Strategy',
-  'pipeline.strategyDesc': 'Define your brand & goals',
+  'pipeline.strategyDesc': 'Define your goal and brand voice',
   'pipeline.planningLabel': 'Planning',
-  'pipeline.planningDesc': 'Plan the month ahead',
-  'pipeline.contentLabel': 'Content Studio',
-  'pipeline.contentDesc': 'Write & design every post',
+  'pipeline.planningDesc': 'Plan your monthly content',
+  'pipeline.contentLabel': 'Content & review',
+  'pipeline.contentDesc': 'Write, review, and approve with your clients',
   'pipeline.calendarLabel': 'Calendar',
-  'pipeline.calendarDesc': 'Visual scheduling',
+  'pipeline.calendarDesc': 'See all your work on one timeline',
+  'pipeline.portfolioLabel': 'Portfolio',
+  'pipeline.portfolioDesc': 'Turn your best work into a professional showcase',
   'pipeline.publishingLabel': 'Publishing',
   'pipeline.publishingDesc': 'Auto-publish everywhere',
   'pipeline.analyticsLabel': 'Analytics',
   'pipeline.analyticsDesc': 'Measure what works',
 
   // Features
-  'features.eyebrow': 'Modules',
-  'features.title': "Everything your team needs. Nothing it doesn't.",
-  'features.subtitle': 'Ten connected modules that replace a dozen disconnected tools.',
+  'features.eyebrow': '',
+  'features.title': 'Why PortfolioHub?',
+  'features.subtitle': 'Portfolio + organized work, in one place — made for the freelancer.',
+  'pillars.portfolioTitle': 'Professional portfolio',
+  'pillars.portfolioDesc':
+    'Showcase your work on an elegant page with your own domain — in Arabic and English.',
+  'pillars.workspaceTitle': 'A workspace per client',
+  'pillars.workspaceDesc':
+    'Keep every project in its place — strategy, content, tasks, and files.',
+  'pillars.sharingTitle': 'Sharing without sign-in',
+  'pillars.sharingDesc':
+    'Share work with clients straight via link — no account needed.',
   'features.strategyTitle': 'Strategy',
   'features.strategyDesc':
     'A professional content strategy editor with AI assistance, brand pillars, audience profiles and version history.',
@@ -124,24 +145,24 @@ export const en = {
   'showcase.strategyEyebrow': 'Strategy',
   'showcase.strategyItemTitle': 'A professional strategy editor',
   'showcase.strategyItemDesc':
-    'Turn brand voice, audience and goals into a living document your whole team works from. Ask the AI assistant to draft sections, then edit with comments and version history.',
+    'Turn your goals and brand voice into a living doc you and your clients work from.',
   'showcase.strategyPoint1': 'Structured templates & brand pillars',
-  'showcase.strategyPoint2': 'Inline AI drafting and summaries',
+  'showcase.strategyPoint2': 'Goals, audience, and brand voice in one place',
   'showcase.strategyPoint3': 'Comments, versions and share links',
   'showcase.planningEyebrow': 'Planning',
   'showcase.planningItemTitle': 'Monthly content planning that survives Monday',
   'showcase.planningItemDesc':
-    'Set themes, hooks and campaign beats for the month. Every idea flows into the calendar when it is ready — no spreadsheets, no copy-pasting.',
+    "Plan the month's content — ideas, hooks, and dates — everything in its place.",
   'showcase.planningPoint1': 'Weekly theme boards',
-  'showcase.planningPoint2': 'Hooks from ideas to scheduled posts',
+  'showcase.planningPoint2': 'Hooks from idea to weekly plan',
   'showcase.planningPoint3': 'Owners, due dates and status',
   'showcase.contentEyebrow': 'Content Studio',
   'showcase.contentItemTitle': 'The post editor that writes with you',
   'showcase.contentItemDesc':
-    'A rich editor with AI captions, hashtags and hooks, multi-platform previews and a simple review flow. Write once, publish everywhere.',
-  'showcase.contentPoint1': 'Captions, hashtags and hooks with AI',
-  'showcase.contentPoint2': 'Live previews for every platform',
-  'showcase.contentPoint3': 'Send for review, or schedule',
+    'Write and review all your content, and share your clients a direct link for approval.',
+  'showcase.contentPoint1': 'Writing and review in one place',
+  'showcase.contentPoint2': 'Instant preview before sharing',
+  'showcase.contentPoint3': 'Share a direct link for approval',
   'showcase.calendarEyebrow': 'Calendar',
   'showcase.calendarItemTitle': 'Visual scheduling, drag-and-drop done right',
   'showcase.calendarItemDesc':
@@ -158,10 +179,21 @@ export const en = {
   'showcase.workspacePoint3': 'One login for all your studios',
 
   // ComparisonTable
-  'vs.eyebrow': 'Why PortfolioHub',
+  'vs.eyebrow': 'Why MarketOS',
   'vs.title': 'The tools you use today, versus one system',
-  'vs.subtitle': 'PortfolioHub replaces the pile of tabs with a single connected workflow.',
+  'vs.subtitle': 'MarketOS replaces the pile of tabs with a single connected workflow.',
   'vs.traditional': 'Traditional workflow',
+  'vs.scatteredTools': 'Scattered tools',
+  'vs.docsWriting': 'Google Docs for writing',
+  'vs.notionOrg': 'Notion for organizing',
+  'vs.canvaDesign': 'Canva for design',
+  'vs.whatsappClients': 'WhatsApp for client comms',
+  'vs.linkPerThing': 'A different link for everything',
+  'vs.strategyPlanningContent': 'Strategy + planning + content',
+  'vs.tasksFilesCalendar': 'Tasks + files + calendar',
+  'vs.proPortfolio': 'Professional portfolio',
+  'vs.shareViaLink': 'Share with clients via link',
+  'vs.oneLogin': 'Everything under one login',
   'vs.footer': 'One system. One login. One source of truth.',
   'vs.docsNote': 'writing & strategy documents',
   'vs.sheetsNote': 'planning & tracking',
@@ -189,7 +221,7 @@ export const en = {
   'testimonials.demo': 'Demo',
   'testimonials.placeholder': 'Placeholder testimonial',
   'testimonials.quote1':
-    'We used to lose a whole afternoon moving ideas between Docs, Sheets and the Meta scheduler. Now an idea goes from planning to published without leaving PortfolioHub.',
+    'We used to lose a whole afternoon moving ideas between Docs, Sheets and the Meta scheduler. Now an idea goes from planning to published without leaving MarketOS.',
   'testimonials.name1': 'Sara Design Studio',
   'testimonials.role1': 'Freelancer · Demo testimonial',
   'testimonials.quote2':
@@ -200,18 +232,31 @@ export const en = {
     'We manage three clients and two brands. Each workspace stays clean, and approvals happen where the work actually lives — not in a WhatsApp thread.',
   'testimonials.name3': 'Mars Agency',
   'testimonials.role3': 'Agency · Demo testimonial',
+  'socialProof.line':
+    "We're building PortfolioHub for the Egyptian freelancer — join as an early user.",
 
   // Pricing
   'pricing.eyebrow': 'Pricing',
-  'pricing.title': 'Start free. Upgrade when you scale.',
-  'pricing.subtitle': 'The same product on every plan. Pay only for what you outgrow.',
+  'pricing.title': 'Pick the plan that fits you',
+  'pricing.subtitle': 'Start free, move to Pro when your work grows.',
+  'pricing.monthly': 'Monthly',
+  'pricing.annual': 'Annual',
+  'pricing.save33': 'Save 33%',
   'pricing.free': 'Free',
   'pricing.pro': 'Pro',
   'pricing.freePrice': 'EGP 0',
   'pricing.freeNote': 'Free forever · no credit card',
-  'pricing.proPrice': '300 EGP',
+  'pricing.freePlanDesc': 'Basic portfolio + 3 workspaces',
+  'pricing.proMonthlyPrice': '150 EGP/month',
+  'pricing.proYearlyPrice': '1,200 EGP/year',
+  'pricing.proYearlyNote': 'Instead of 1,800 EGP · save 600 EGP',
+  'pricing.proPrice': '99 EGP',
+  'pricing.proAnnualPrice': '1,200 EGP',
   'pricing.perMonth': '/month',
+  'pricing.billedAnnually': '/year',
   'pricing.proNote': 'per month · cancel anytime',
+  'pricing.proAnnualNote': 'billed annually · save 33% · cancel anytime',
+  'pricing.proPlanDesc': 'Full portfolio + 10 workspaces + analytics + all features',
   'pricing.workspaces': 'Workspaces',
   'pricing.postsPerMonth': 'Posts per month',
   'pricing.unlimited': 'Unlimited',
@@ -231,34 +276,44 @@ export const en = {
   'faq.title': 'Frequently asked questions',
   'faq.q1': 'What is PortfolioHub?',
   'faq.a1':
-    'PortfolioHub is an operating system for content teams. It replaces Google Docs, Google Sheets, Notion, Canva and Meta Business Suite with one connected workflow for strategy, planning, creation, scheduling and publishing.',
-  'faq.q2': 'Do I still need Google Docs, Sheets or Notion?',
-  'faq.a2':
-    'No. Strategy documents, monthly plans, statuses and approvals all live inside PortfolioHub. Your team works from one source of truth instead of juggling tabs.',
-  'faq.q3': 'Which platforms can I publish to?',
+    'PortfolioHub is a platform for the Egyptian freelancer — a professional portfolio to showcase your work, plus workspaces to organize client projects. No paying for lots of tools.',
+  'faq.q2': 'Do I need a credit card for the Free plan?',
+  'faq.a2': 'No — the Free plan is free forever, no card needed.',
+  'faq.q3': "What's the difference between Free and Pro?",
   'faq.a3':
-    'PortfolioHub publishes directly to Facebook and Instagram, with more platforms on the way. Every post is prepared in the Content Studio and scheduled from the calendar.',
-  'faq.q4': 'Can my clients and teammates join?',
-  'faq.a4':
-    'Yes. Each workspace has its own team with admin, manager and employee roles. Managers run operations and clients can review without ever needing a second tool.',
-  'faq.q5': 'Is the Free plan really free?',
+    'Free: portfolio + 2 workspaces. Pro (99 EGP/month): advanced portfolio + 5 workspaces + more templates.',
+  'faq.q4': 'Can my clients see the work?',
+  'faq.a4': 'Yes — you share a direct link with them, no account or platform access needed.',
+  'faq.q5': 'Is there automatic social media publishing?',
   'faq.a5':
-    'Yes — no credit card required. The Free plan includes one workspace, 30 posts per month and manual publishing. Upgrade to Pro for unlimited posts, five workspaces and scheduled publishing.',
-  'faq.q6': 'How does AI fit in?',
-  'faq.a6':
-    'The AI assistant writes captions, hooks and hashtags that match your brand voice, drafts strategy sections and suggests improvements — right where you create.',
+    'No — PortfolioHub is an organization and showcase tool, not a publishing tool. You post to social manually.',
+  'faq.q6': 'Can I cancel anytime?',
+  'faq.a6': 'Yes — anytime from settings, with no extra fees.',
   'faq.q7': 'Can I cancel anytime?',
   'faq.a7':
-    'Absolutely. Plans are monthly, there are no contracts, and you can downgrade back to Free whenever you like. Your content is always yours.',
+    'Absolutely. Plans are monthly or annual with no contracts, and you can downgrade back to Free whenever you like. Your content is always yours.',
+
+  // Custom portfolio service
+  'customPortfolio.badge': 'Need a custom portfolio?',
+  'customPortfolio.title': 'Want a portfolio built for you?',
+  'customPortfolio.subtitle':
+    'If you need a fully designed and coded portfolio — without building it yourself — the PortfolioHub team does that.',
+  'customPortfolio.f1': 'A design tailored to your personality and specialty — not a ready template',
+  'customPortfolio.f2': 'Present your work so clients trust you before they contact you',
+  'customPortfolio.f3': 'One link to share anywhere — LinkedIn, WhatsApp, CV',
+  'customPortfolio.cta': 'See the work and order your portfolio',
+  'customPortfolio.microcopy':
+    'You will be taken to the PortfolioHub site specialized in building professional portfolios',
 
   // FinalCta
-  'cta.title': 'Ready to organize your entire content workflow?',
-  'cta.subtitle':
-    'Replace your pile of tools with one workspace. Set up your strategy, plan the month and publish — all in minutes.',
-  'cta.microcopy': 'No credit card required · Cancel anytime',
+  'cta.title': 'Ready to build your professional presence?',
+  'cta.subtitle': 'Subscribe free and launch your portfolio today.',
+  'cta.microcopy': 'No credit card · Instant activation',
 
   // Auth
   'auth.welcomeBack': 'Welcome back',
+  'auth.loginSubtitle': 'Sign in to continue to your marketing workspaces.',
+  'auth.registerSubtitle': 'Create your account and set up your first workspace in minutes.',
   'auth.signInTo': 'Sign in to your {name} workspace',
   'auth.email': 'Email',
   'auth.emailPlaceholder': 'you@example.com',
@@ -357,17 +412,18 @@ export const ar: Record<TranslationKey, string> = {
   // Navbar
   'nav.features': 'المزايا',
   'nav.workflow': 'سير العمل',
-  'nav.product': 'المنتج',
+  'nav.product': 'جولة بالمنتج',
   'nav.pricing': 'الأسعار',
   'nav.faq': 'الأسئلة الشائعة',
   'nav.login': 'تسجيل الدخول',
-  'nav.startFree': 'ابدأ مجانًا',
+  'nav.startFree': 'ابدأ مجاناً',
   'nav.toggleMenu': 'فتح القائمة',
-  'nav.home': 'الصفحة الرئيسية لـ PortfolioHub',
+  'nav.home': 'MarketOS الرئيسية',
+  'nav.themeToggle': 'تبديل المظهر',
 
   // Footer
   'footer.tagline':
-    'نظام التشغيل لفرق المحتوى. الاستراتيجية والتخطيط وإنشاء المحتوى والنشر في مساحة عمل واحدة.',
+    'بورتفوليو احترافي + تنظيم شغل — في اشتراك واحد. معمول للفريلانسر المصري.',
   'footer.product': 'المنتج',
   'footer.account': 'الحساب',
   'footer.legal': 'قانوني',
@@ -376,15 +432,18 @@ export const ar: Record<TranslationKey, string> = {
   'footer.terms': 'شروط الخدمة',
   'footer.contact': 'اتصل بنا',
   'footer.dataDeletion': 'حذف البيانات',
-  'footer.rights': '© {year} PortfolioHub. جميع الحقوق محفوظة.',
+  'footer.rights': '© {year} MarketOS. جميع الحقوق محفوظة.',
 
   // Hero
-  'hero.badge': 'PortfolioHub · نظام التشغيل لفرق المحتوى',
-  'hero.title1': 'أدر سير عمل المحتوى بالكامل',
-  'hero.title2': 'في مكان واحد',
+  'hero.badge': 'منصة الفريلانس المحترف',
+  'hero.title1': 'بورتفوليوك الاحترافي + تنظيم شغلك —',
+  'hero.title2': 'في اشتراك واحد',
   'hero.subtitle':
-    'توقف عن التنقل بين Google Docs وGoogle Sheets وNotion وCanva وMeta Business Suite. كل شيء داخل مساحة عمل واحدة.',
-  'hero.watchDemo': 'شاهد العرض',
+    'تخلص من التشتت بين Google Docs وSheets وNotion وCanva ومحادثات واتساب. مساحات عمل مستقلة لكل عميل، استوديو محتوى مع معاينات حية، وجدولة نشر تلقائية.',
+  'hero.subheadline':
+    'اعرض أعمالك لعملائك باحتراف، ونظّم مشاريعك في مكان واحد. بدون تشتيت، بدون أدوات كتير.',
+  'hero.watchDemo': 'استكشف المنصة',
+  'hero.microcopy': 'بدون بطاقة ائتمان · تفعيل فوري · بورتفوليو جاهز في دقيقتين',
 
   // TrustBar
   'trust.builtFor': 'مصمم لـ',
@@ -398,10 +457,16 @@ export const ar: Record<TranslationKey, string> = {
   'compare.title2': 'مبعثر',
   'compare.subtitle':
     'كل تبديل بين الأدوات يضيع وقتًا، والملفات تضيع في المحادثات، والمواعيد النهائية تفوتك. هناك طريقة أفضل.',
-  'compare.oldTitle': 'الطريقة القديمة',
-  'compare.oldSubtitle': 'ستة أدوات. بلا ربط.',
-  'compare.newTitle': 'مساحة عمل واحدة',
+  'compare.oldTitle': 'الطريقة القديمة — أدوات متفرقة',
+  'compare.oldSubtitle': 'خمس أدوات متفرقة. ولا حاجة مربوطة.',
+  'compare.newTitle': 'PortfolioHub — كل حاجة في مكان',
   'compare.newSubtitle': 'كل شيء مترابط، من البداية للنهاية.',
+  'compare.lostInThreads': 'ملفات مفقودة بين المحادثات',
+  'compare.portfolio': 'بورتفوليو احترافي',
+  'compare.workspacePerClient': 'ورك سبيس لكل عميل',
+  'compare.shareNoLogin': 'مشاركة بدون تسجيل دخول',
+  'compare.allInOne': 'استراتيجية + محتوى + مهام + ملفات',
+  'compare.organizedWork': 'شغل منظم وواضح',
   'compare.docs': 'Google Docs',
   'compare.sheets': 'Google Sheets',
   'compare.notion': 'Notion',
@@ -420,26 +485,37 @@ export const ar: Record<TranslationKey, string> = {
 
   // Pipeline
   'pipeline.eyebrow': 'مسار العمل',
-  'pipeline.title': 'من الاستراتيجية إلى التحليلات، تدفق واحد',
+  'pipeline.title': 'من الاستراتيجية إلى البورتفوليو، تدفق واحد',
   'pipeline.subtitle':
-    'كل مرحلة من مراحل إنتاج المحتوى تعيش في مسار متصل واحد. بلا تصدير، بلا تسليم يدوي، بلا انتظار.',
+    'كل مرحلة من مراحل شغلك كفريلانسر تعيش في مسار متصل واحد. بلا تصدير، بلا تسليم يدوي، بلا انتظار.',
   'pipeline.strategyLabel': 'استراتيجية',
-  'pipeline.strategyDesc': 'حدد علامتك التجارية وأهدافك',
+  'pipeline.strategyDesc': 'حدد هدفك وصوت علامتك',
   'pipeline.planningLabel': 'تخطيط',
-  'pipeline.planningDesc': 'خطط للشهر القادم',
-  'pipeline.contentLabel': 'استوديو المحتوى',
-  'pipeline.contentDesc': 'اكتب وصمم كل منشور',
+  'pipeline.planningDesc': 'خطط محتواك الشهري',
+  'pipeline.contentLabel': 'محتوى ومراجعة',
+  'pipeline.contentDesc': 'اكتب، راجع، واعتمد مع عملاءك',
   'pipeline.calendarLabel': 'التقويم',
-  'pipeline.calendarDesc': 'جدولة مرئية',
+  'pipeline.calendarDesc': 'شوف كل شغلك في خط زمني واحد',
+  'pipeline.portfolioLabel': 'بورتفوليو',
+  'pipeline.portfolioDesc': 'حوّل أحسن شغلك لـ showcase احترافي',
   'pipeline.publishingLabel': 'النشر',
   'pipeline.publishingDesc': 'انشر تلقائيًا في كل مكان',
   'pipeline.analyticsLabel': 'التحليلات',
   'pipeline.analyticsDesc': 'قِس ما ينجح',
 
   // Features
-  'features.eyebrow': 'الوحدات',
-  'features.title': 'كل ما تحتاجه فرقتك. لا أكثر.',
-  'features.subtitle': 'عشر وحدات مترابطة تحل محل عشرة أدوات منفصلة.',
+  'features.eyebrow': '',
+  'features.title': 'ليه PortfolioHub؟',
+  'features.subtitle': 'بورتفوليو + تنظيم شغل، في مكان واحد — معمول مخصوص للفريلانسر.',
+  'pillars.portfolioTitle': 'بورتفوليو احترافي',
+  'pillars.portfolioDesc':
+    'اعرض أعمالك في صفحة أنيقة بدومين خاص بيك — بالعربي والإنجليزي.',
+  'pillars.workspaceTitle': 'ورك سبيس لكل عميل',
+  'pillars.workspaceDesc':
+    'نظّم كل مشروع في مكانه — استراتيجية، محتوى، مهام، وملفات.',
+  'pillars.sharingTitle': 'مشاركة بدون تسجيل دخول',
+  'pillars.sharingDesc':
+    'شارك عملاءك الشغل مباشرة برابط — من غير ما يعملوا حساب.',
   'features.strategyTitle': 'استراتيجية',
   'features.strategyDesc':
     'محرر استراتيجية محتوى احترافي بمساعدة الذكاء الاصطناعي وأسس العلامة التجارية وملفات الجمهور وسجل الإصدارات.',
@@ -477,24 +553,24 @@ export const ar: Record<TranslationKey, string> = {
   'showcase.strategyEyebrow': 'استراتيجية',
   'showcase.strategyItemTitle': 'محرر استراتيجية احترافي',
   'showcase.strategyItemDesc':
-    'حوّل صوت العلامة والجمهور والأهداف إلى وثيقة حية يعمل منها فريقك كله. اطلب من مساعد الذكاء الاصطناعي صياغة الأقسام، ثم حرر مع التعليقات وسجل الإصدارات.',
+    'حوّل أهدافك وصوت علامتك لوثيقة حية يشتغل منها أنت وعملاءك.',
   'showcase.strategyPoint1': 'قوالب منظمة وأسس للعلامة',
-  'showcase.strategyPoint2': 'صياغة وتلخيص بالذكاء الاصطناعي',
+  'showcase.strategyPoint2': 'أهداف وجمهور وصوت علامة في مكان واحد',
   'showcase.strategyPoint3': 'تعليقات وإصدارات وروابط مشاركة',
   'showcase.planningEyebrow': 'تخطيط',
   'showcase.planningItemTitle': 'تخطيط محتوى شهري يدوم بعد يوم الاثنين',
   'showcase.planningItemDesc':
-    'حدد السموز والهووكات وإيقاع الحملات للشهر. كل فكرة تتدفق إلى التقويم عندما تجهز — بلا جداول بيانات وبلا نسخ ولصق.',
+    'خطط محتوى الشهر — أفكار، هووكات، ومواعيد — كل حاجة في مكانها.',
   'showcase.planningPoint1': 'لوحات سموز أسبوعية',
-  'showcase.planningPoint2': 'هووكات من فكرة إلى منشور مجدول',
+  'showcase.planningPoint2': 'هووكات من فكرة إلى خطة أسبوعية',
   'showcase.planningPoint3': 'مسؤولون وتواريخ استحقاق وحالة',
   'showcase.contentEyebrow': 'استوديو المحتوى',
   'showcase.contentItemTitle': 'محرر المنشورات الذي يكتب معك',
   'showcase.contentItemDesc':
-    'محرر غني بتعليقات وهاشتاقات وهووكات بالذكاء الاصطناعي ومعاينات متعددة المنصات وسير مراجعة بسيط. اكتب مرة وانشر في كل مكان.',
-  'showcase.contentPoint1': 'تعليقات وهاشتاقات وهووكات بالذكاء الاصطناعي',
-  'showcase.contentPoint2': 'معاينات حية لكل منصة',
-  'showcase.contentPoint3': 'أرسل للمراجعة أو جدول',
+    'اكتب وراجع كل محتواك، وشارك عملاءك برابط مباشر للموافقة.',
+  'showcase.contentPoint1': 'كتابة ومراجعة في مكان واحد',
+  'showcase.contentPoint2': 'معاينة فورية قبل المشاركة',
+  'showcase.contentPoint3': 'شارك رابط مباشر للموافقة',
   'showcase.calendarEyebrow': 'التقويم',
   'showcase.calendarItemTitle': 'جدولة مرئية بسحب وإفلات كما يجب',
   'showcase.calendarItemDesc':
@@ -511,10 +587,21 @@ export const ar: Record<TranslationKey, string> = {
   'showcase.workspacePoint3': 'تسجيل دخول واحد لجميع الاستوديوهات',
 
   // ComparisonTable
-  'vs.eyebrow': 'لماذا PortfolioHub',
+  'vs.eyebrow': 'لماذا MarketOS',
   'vs.title': 'الأدوات التي تستخدمها اليوم مقابل نظام واحد',
-  'vs.subtitle': 'PortfolioHub يحل محل كومة التبويبات بسير عمل واحد مترابط.',
+  'vs.subtitle': 'MarketOS يحل محل كومة التبويبات بسير عمل واحد مترابط.',
   'vs.traditional': 'سير العمل التقليدي',
+  'vs.scatteredTools': 'الأدوات المتفرقة',
+  'vs.docsWriting': 'Google Docs للكتابة',
+  'vs.notionOrg': 'Notion للتنظيم',
+  'vs.canvaDesign': 'Canva للتصميم',
+  'vs.whatsappClients': 'واتساب للتواصل مع العملاء',
+  'vs.linkPerThing': 'لينك مختلف لكل حاجة',
+  'vs.strategyPlanningContent': 'استراتيجية + تخطيط + محتوى',
+  'vs.tasksFilesCalendar': 'مهام + ملفات + تقويم',
+  'vs.proPortfolio': 'بورتفوليو احترافي',
+  'vs.shareViaLink': 'مشاركة مع العملاء برابط',
+  'vs.oneLogin': 'كل حاجة في تسجيل دخول واحد',
   'vs.footer': 'نظام واحد. تسجيل دخول واحد. مصدر حقيقة واحد.',
   'vs.docsNote': 'الكتابة ووثائق الاستراتيجية',
   'vs.sheetsNote': 'التخطيط والمتابعة',
@@ -542,7 +629,7 @@ export const ar: Record<TranslationKey, string> = {
   'testimonials.demo': 'تجريبي',
   'testimonials.placeholder': 'رأي تجريبي',
   'testimonials.quote1':
-    'كنا نخسر ظهيرة كاملة في نقل الأفكار بين Docs وSheets ومجدول ميتا. الآن تنتقل الفكرة من التخطيط إلى النشر دون مغادرة PortfolioHub.',
+    'كنا نخسر ظهيرة كاملة في نقل الأفكار بين Docs وSheets ومجدول ميتا. الآن تنتقل الفكرة من التخطيط إلى النشر دون مغادرة MarketOS.',
   'testimonials.name1': 'Sara Design Studio',
   'testimonials.role1': 'مستقلة · رأي تجريبي',
   'testimonials.quote2':
@@ -553,18 +640,31 @@ export const ar: Record<TranslationKey, string> = {
     'ندير ثلاثة عملاء وعلامتين. كل مساحة عمل تبقى نظيفة، والموافقات تحدث حيث يعمل المحتوى فعلاً — لا في محادثة واتساب.',
   'testimonials.name3': 'Mars Agency',
   'testimonials.role3': 'وكالة · رأي تجريبي',
+  'socialProof.line':
+    'بنبني PortfolioHub للفريلانسر المصري — انضم من أوائل المستخدمين.',
 
   // Pricing
   'pricing.eyebrow': 'الأسعار',
-  'pricing.title': 'ابدأ مجانًا. رقِّ عند النمو.',
-  'pricing.subtitle': 'نفس المنتج في كل الخطط. ادفع فقط مقابل ما تنمو لتحتاجه.',
+  'pricing.title': 'اختار الباقة المناسبة ليك',
+  'pricing.subtitle': 'ابدأ مجاناً، ولما شغلك يكبر انتقل لبرو.',
+  'pricing.monthly': 'شهري',
+  'pricing.annual': 'سنوي',
+  'pricing.save33': 'وفّر 33%',
   'pricing.free': 'مجاني',
   'pricing.pro': 'برو',
   'pricing.freePrice': '0 ج.م',
   'pricing.freeNote': 'مجاني للأبد · بلا بطاقة ائتمان',
-  'pricing.proPrice': '300 ج.م',
-  'pricing.perMonth': '/شهريًا',
+  'pricing.freePlanDesc': 'بورتفوليو أساسي + 3 ورك سبيس',
+  'pricing.proMonthlyPrice': '150 ج.م/شهر',
+  'pricing.proYearlyPrice': '1,200 ج.م/سنة',
+  'pricing.proYearlyNote': 'بدل 1,800 ج.م · توفير 600 ج.م',
+  'pricing.proPrice': '99 ج.م',
+  'pricing.proAnnualPrice': '1,200 ج.م',
+  'pricing.perMonth': '/شهر',
+  'pricing.billedAnnually': '/سنويًا',
   'pricing.proNote': 'شهريًا · يمكنك الإلغاء في أي وقت',
+  'pricing.proAnnualNote': 'تدفع سنويًا · وفر 33% · يمكنك الإلغاء في أي وقت',
+  'pricing.proPlanDesc': 'بورتفوليو كامل + 10 ورك سبيس + إحصائيات + كل المميزات',
   'pricing.workspaces': 'مساحات العمل',
   'pricing.postsPerMonth': 'منشورات شهريًا',
   'pricing.unlimited': 'غير محدود',
@@ -575,43 +675,53 @@ export const ar: Record<TranslationKey, string> = {
   'pricing.manualPublishing': 'نشر يدوي',
   'pricing.scheduledPublishing': 'نشر مجدول',
   'pricing.prioritySupport': 'دعم ذو أولوية',
-  'pricing.goPro': 'اشترك في برو',
+  'pricing.goPro': 'اشترك في Pro',
   'pricing.customLine': 'الأسعار بالجنيه المصري. تحتاج خطة مخصصة لوكالتك؟',
   'pricing.contactUs': 'اتصل بنا',
 
   // FAQ
   'faq.eyebrow': 'الأسئلة الشائعة',
   'faq.title': 'الأسئلة الأكثر شيوعًا',
-  'faq.q1': 'ما هو PortfolioHub؟',
+  'faq.q1': 'إيه هو PortfolioHub؟',
   'faq.a1':
-    'PortfolioHub نظام تشغيل لفرق المحتوى. يحل محل Google Docs وGoogle Sheets وNotion وCanva وMeta Business Suite بسير عمل واحد مترابط للاستراتيجية والتخطيط وإنشاء المحتوى والجدولة والنشر.',
-  'faq.q2': 'هل ما زلت بحاجة إلى Google Docs أو Sheets أو Notion؟',
-  'faq.a2':
-    'لا. وثائق الاستراتيجية والخطط الشهرية والحالات والموافقات كلها داخل PortfolioHub. فريقك يعمل من مصدر حقيقة واحد بدلاً من التنقل بين التبويبات.',
-  'faq.q3': 'إلى أي منصات يمكنني النشر؟',
+    'PortfolioHub منصة للفريلانسر المصري — بتدي بورتفوليو احترافي عشان تعرض شغلك، ومعاه ورك سبيس لتنظيم مشاريعك مع عملاءك. من غير ما تدفع لأدوات كتير.',
+  'faq.q2': 'هل محتاج بطاقة ائتمان للباقة المجانية؟',
+  'faq.a2': 'لأ، الباقة المجانية مجانية للأبد — بدون بطاقة.',
+  'faq.q3': 'إيه الفرق بين Free وPro؟',
   'faq.a3':
-    'ينشر PortfolioHub مباشرة إلى فيسبوك وإنستغرام، مع المزيد من المنصات قريبًا. كل منشور يُجهز في استوديو المحتوى ويُجدول من التقويم.',
-  'faq.q4': 'هل يمكن لعملائي وزملائي الانضمام؟',
-  'faq.a4':
-    'نعم. كل مساحة عمل لديها فريق خاص بأدوار المدير والموظف. المديرون يديرون العمليات والعملاء يمكنهم المراجعة دون حاجة لأداة ثانية.',
-  'faq.q5': 'هل الخطة المجانية مجانية حقًا؟',
+    'Free: بورتفوليو + 2 ورك سبيس. Pro (99 ج.م/شهر): بورتفوليو متقدم + 5 ورك سبيس + تمبلتات أكتر.',
+  'faq.q4': 'هل عملاءي هيقدروا يشوفوا الشغل؟',
+  'faq.a4': 'آه، بتشاركهم رابط مباشر — من غير ما يعملوا حساب أو يدخلوا البلاتفورم.',
+  'faq.q5': 'هل في نشر تلقائي على السوشيال ميديا؟',
   'faq.a5':
-    'نعم — بلا بطاقة ائتمان. تشمل الخطة المجانية مساحة عمل واحدة و30 منشورًا شهريًا والنشر اليدوي. ارتقِ إلى برو للحصول على منشورات غير محدودة وخمس مساحات عمل ونشر مجدول.',
-  'faq.q6': 'كيف يتناسب الذكاء الاصطناعي هنا؟',
-  'faq.a6':
-    'يكتب مساعد الذكاء الاصطناعي التعليقات والهووكات والهاشتاقات بما يطابق صوت علامتك، ويصيغ أقسام الاستراتيجية ويقترح تحسينات — حيث تعمل مباشرة.',
+    'لأ، PortfolioHub أداة تنظيم وعرض شغل — مش أداة نشر. التنشر على السوشيال بيتم منك يدوياً.',
+  'faq.q6': 'هل أقدر ألغي الاشتراك؟',
+  'faq.a6': 'آه، في أي وقت من الإعدادات — من غير أي رسوم إضافية.',
   'faq.q7': 'هل يمكنني الإلغاء في أي وقت؟',
   'faq.a7':
-    'بالتأكيد. الخطط شهرية ولا توجد عقود، ويمكنك العودة إلى الخطة المجانية متى شئت. المحتوى يظل ملكك دائمًا.',
+    'بالتأكيد. الخطط شهرية أو سنوية بلا عقود، ويمكنك العودة إلى الخطة المجانية متى شئت. المحتوى يظل ملكك دائمًا.',
+
+  // Custom portfolio service
+  'customPortfolio.badge': 'بورتفوليو مخصص؟',
+  'customPortfolio.title': 'عايز بورتفوليو يتبنى على إيدك؟',
+  'customPortfolio.subtitle':
+    'لو محتاج بورتفوليو مصمم ومبرمج بشكل كامل — من غير ما تعمله بنفسك — فريق PortfolioHub بيعمل ده.',
+  'customPortfolio.f1': 'تصميم مخصص لشخصيتك وتخصصك — مش تمبلت جاهز',
+  'customPortfolio.f2': 'عرض شغلك بشكل يخلي العميل يثق فيك قبل ما يكلمك',
+  'customPortfolio.f3': 'رابط واحد تبعته في أي مكان — LinkedIn، واتساب، CV',
+  'customPortfolio.cta': 'شوف الأعمال واطلب بورتفوليوك',
+  'customPortfolio.microcopy':
+    'هتنتقل لموقع PortfolioHub المتخصص في بناء البورتفوليو الاحترافي',
 
   // FinalCta
-  'cta.title': 'مستعد لتنظيم سير عمل المحتوى بالكامل؟',
-  'cta.subtitle':
-    'استبدل كومة أدواتك بمساحة عمل واحدة. جهز استراتيجيتك، خطط للشهر وانشر — كل ذلك في دقائق.',
-  'cta.microcopy': 'لا حاجة لبطاقة ائتمان · يمكنك الإلغاء في أي وقت',
+  'cta.title': 'جاهز تبني حضورك الاحترافي؟',
+  'cta.subtitle': 'اشترك مجاناً وابدأ بورتفوليوك دلوقتي.',
+  'cta.microcopy': 'بدون بطاقة ائتمان · تفعيل فوري',
 
   // Auth
   'auth.welcomeBack': 'مرحبًا بعودتك',
+  'auth.loginSubtitle': 'سجل دخولك لمتابعة إدارة مساحات عملك وعملائك.',
+  'auth.registerSubtitle': 'أنشئ حسابك وجهّز أول مساحة عمل لك في دقائق.',
   'auth.signInTo': 'سجل الدخول إلى مساحة عمل {name}',
   'auth.email': 'البريد الإلكتروني',
   'auth.emailPlaceholder': 'you@example.com',

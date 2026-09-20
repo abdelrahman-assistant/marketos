@@ -6,8 +6,7 @@ import {
   ClipboardList,
   PenSquare,
   CalendarDays,
-  Rocket,
-  TrendingUp,
+  Star,
   ArrowRight,
   ArrowDown,
 } from 'lucide-react'
@@ -20,8 +19,7 @@ const PIPELINE = [
   { id: 'planning', labelKey: 'pipeline.planningLabel', descKey: 'pipeline.planningDesc', icon: ClipboardList },
   { id: 'content', labelKey: 'pipeline.contentLabel', descKey: 'pipeline.contentDesc', icon: PenSquare },
   { id: 'calendar', labelKey: 'pipeline.calendarLabel', descKey: 'pipeline.calendarDesc', icon: CalendarDays },
-  { id: 'publishing', labelKey: 'pipeline.publishingLabel', descKey: 'pipeline.publishingDesc', icon: Rocket },
-  { id: 'analytics', labelKey: 'pipeline.analyticsLabel', descKey: 'pipeline.analyticsDesc', icon: TrendingUp },
+  { id: 'portfolio', labelKey: 'pipeline.portfolioLabel', descKey: 'pipeline.portfolioDesc', icon: Star },
 ] as const
 
 export function Pipeline() {

@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import NextImage from 'next/image'
 import { useI18n } from '@/components/I18nProvider'
+import { usePlatformName } from '@/components/PlatformProvider'
 
 const PLATFORM_COLORS: Record<string, string> = {
   instagram: '#E4405F',
@@ -115,8 +116,9 @@ export function Chrome({
 
 export function SidebarMock({ active = 'workspace', collapsed = false }: { active?: string; collapsed?: boolean }) {
   const { t } = useI18n()
+  const platformName = usePlatformName()
   return (
-    <div className={`flex h-full shrink-0 flex-col border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] ${collapsed ? 'w-11 items-center' : 'w-[168px]'}`}>
+    <div className={`flex h-full shrink-0 flex-col border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] ${collapsed ? 'w-11 items-center' : 'w-[168px]'}`}>
       <div className={`flex items-center gap-2 py-4 ${collapsed ? 'justify-center px-0' : 'px-4'}`}>
         <NextImage
           src="/logo-mark.png"
@@ -126,7 +128,7 @@ export function SidebarMock({ active = 'workspace', collapsed = false }: { activ
           height={24}
           className="h-6 w-6 shrink-0 rounded-[var(--radius-sm)]"
         />
-        {!collapsed && <span className="text-[11px] font-semibold text-[var(--color-text-primary)]">PortfolioHub</span>}
+        {!collapsed && <span className="truncate text-[11px] font-semibold text-[var(--color-text-primary)]">{platformName}</span>}
       </div>
       <nav className="mt-2 flex-1 space-y-0.5 px-2">
         {NAV_ITEMS.map((item) => {
@@ -537,7 +539,7 @@ export function HeroPreview() {
         </div>
       </div>
 
-      <div className="absolute -bottom-8 -right-3 hidden w-48 rotate-2 rounded-[var(--radius-rounded)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-lg)] md:block">
+      <div className="absolute -bottom-8 -right-3 hidden w-48 rotate-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-lg)] md:block">
         <div className="flex items-center justify-between">
           <span className="text-[9px] font-semibold text-[var(--color-text-primary)]">{t('Summer Drop Teaser')}</span>
           <StatusPill label={t('Scheduled')} tone="scheduled" />

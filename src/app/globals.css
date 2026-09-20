@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo+Play:wght@300;400;600;700;900&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -48,7 +49,7 @@
 
   --font-sans: 'Inter', 'SF Pro Display', 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk', 'Inter', sans-serif;
-  --font-arabic: 'Cairo', 'Tajawal', 'Noto Sans Arabic', sans-serif;
+  --font-arabic: 'Cairo Play', 'Tajawal', 'Noto Sans Arabic', sans-serif;
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -146,6 +147,18 @@ html[lang='ar'] [class*='font-sans'],
 html[dir='rtl'] [class*='font-display'],
 html[lang='ar'] [class*='font-display'] {
   font-family: var(--font-arabic), var(--font-sans), sans-serif;
+}
+
+/* Heavy Arabic display headings (Cairo Play 900) */
+html[dir='rtl'] h1,
+html[dir='rtl'] h2,
+html[dir='rtl'] h3,
+html[dir='rtl'] h4,
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3,
+html[lang='ar'] h4 {
+  font-weight: 900;
 }
 
 html[dir='rtl'] input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']),

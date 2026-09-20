@@ -26,6 +26,15 @@ function isUserFacing(pathname: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Never rewrite/redirect static files (public/ assets like
+  // /logo-mark.png, /hero.jpeg, /opengraph.png). Otherwise the subdomain
+  // rewrite below turns them into /u/<host>/... and they 404 whenever the
+  // Host header isn't exactly the base domain (127.0.0.1, LAN IP, alias).
+  if (/\.[a-zA-Z0-9]+$/.test(pathname)) {
+    return NextResponse.next()
+  }
+
   const hostname = request.headers.get('host') || ''
 
   // Subdomain routing for portfolios

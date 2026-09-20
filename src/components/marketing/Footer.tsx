@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { useI18n } from '@/components/I18nProvider'
+import { usePlatformName } from '@/components/PlatformProvider'
 
 const NAV_LINKS = [
   { href: '/#features', key: 'nav.features' },
@@ -21,15 +22,16 @@ const LEGAL_LINKS = [
 
 export function Footer() {
   const { t } = useI18n()
+  const platformName = usePlatformName()
 
   return (
     <footer className="border-t border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="flex flex-col items-center justify-between gap-8 md:flex-row md:items-start">
-          <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
+          <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-start">
             <Link href="/" className="flex items-center gap-2.5">
-              <Image src="/logo-mark.png" alt="PortfolioHub" width={32} height={32} className="h-8 w-8 rounded-[var(--radius-sm)]" />
-              <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">PortfolioHub</span>
+              <Image src="/logo-mark.png" alt={platformName} width={32} height={32} className="h-8 w-8 rounded-[var(--radius-sm)]" />
+              <span className="text-base font-bold tracking-tight text-[var(--color-text-primary)]">{platformName}</span>
             </Link>
             <p className="max-w-xs text-xs leading-relaxed text-[var(--color-text-muted)]">
               {t('footer.tagline')}

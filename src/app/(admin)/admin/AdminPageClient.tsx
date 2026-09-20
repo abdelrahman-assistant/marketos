@@ -7,7 +7,7 @@ import { Drawer } from '@/components/ui/Drawer'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
-import type { AdminStats, AdminUser, AdminWorkspace, AdminSubscription, AdminUserNote, AdminAuditEntry } from '@/lib/actions/admin'
+import type { AdminStats, AdminUser, AdminWorkspace, AdminUserNote, AdminAuditEntry } from '@/lib/actions/admin'
 import { addUserNote, getUserNotes, getAdminAuditLog } from '@/lib/actions/admin'
 import type { Plan } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
@@ -99,6 +99,7 @@ export function AdminPageClient({
   }, [page, search, planFilter])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadUsers()
   }, [loadUsers])
 
@@ -313,71 +314,78 @@ export function AdminPageClient({
   return (
     <div className="min-h-screen space-y-6 p-4 lg:p-6">
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('Admin Dashboard')}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
+          {t('Admin Dashboard')}
+        </h1>
         
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card className="glass-card">
+          <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-                <User className="h-5 w-5" />
+                <User className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Total Users')}</p>
-                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.total_users}</p>
+                <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.total_users}</p>
               </div>
             </div>
           </Card>
 
-          <Card className="glass-card">
+          <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-success)]/10 text-[var(--color-success)]">
-                <CreditCard className="h-5 w-5" />
+                <CreditCard className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Active Subscribers')}</p>
-                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.active_subscribers}</p>
+                <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.active_subscribers}</p>
               </div>
             </div>
           </Card>
 
-          <Card className="glass-card">
+          <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-warning)]/10 text-[var(--color-warning)]">
-                <Building2 className="h-5 w-5" />
+                <Building2 className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Workspaces')}</p>
-                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.total_workspaces}</p>
+                <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.total_workspaces}</p>
               </div>
             </div>
           </Card>
 
-          <Card className="glass-card">
+          <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-                <CreditCard className="h-5 w-5" />
+                <CreditCard className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Revenue')}</p>
-                <p className="text-2xl font-bold text-[var(--color-text-primary)]">{formatCurrency(stats.total_revenue)}</p>
+                <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{formatCurrency(stats.total_revenue)}</p>
               </div>
             </div>
           </Card>
         </div>
       </div>
 
-      <Card className="glass-card">
+      <Card className="glass-card shadow-xs">
         <div className="space-y-4">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <form onSubmit={handleSearch} className="flex-1">
+            <form onSubmit={handleSearch} className="flex-1" aria-label={t('Search users')}>
               <div className="relative">
-                 <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
+                <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" aria-hidden="true" />
                 <input
-                  type="text"
-                  placeholder={t('Search by name or email...')}
+                  id="admin-user-search"
+                  name="search"
+                  type="search"
+                  aria-label={t('Search by name or email')}
+                  placeholder={t('Search by name or email…')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-10 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-offset-0"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-10 py-2.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
             </form>
@@ -385,14 +393,14 @@ export function AdminPageClient({
             <div className="flex items-center gap-2 overflow-x-auto">
               <a
                 href={`/admin/api/export${search ? `?search=${encodeURIComponent(search)}` : ''}${planFilter ? `${search ? '&' : '?'}plan=${encodeURIComponent(planFilter)}` : ''}`}
-                className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] transition-colors"
+                className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
-                <Download className="h-4 w-4 mr-2" />
+                <Download className="h-3.5 w-3.5 mr-1.5 shrink-0" aria-hidden="true" />
                 {t('Export CSV')}
               </a>
               <button
                 onClick={() => handlePlanFilter('')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                   !planFilter 
                     ? 'bg-[var(--color-primary)] text-white' 
                     : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
@@ -404,29 +412,29 @@ export function AdminPageClient({
                 <button
                   key={plan.id}
                   onClick={() => handlePlanFilter(plan.name)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                     planFilter === plan.name
                       ? 'bg-[var(--color-primary)] text-white'
                       : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                   }`}
-                  >
-                    {t(plan.name)}
-                  </button>
+                >
+                  {t(plan.name)}
+                </button>
               ))}
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="w-full text-start" aria-label={t('Users')}>
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('User')}</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Email')}</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Plan')}</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Workspaces')}</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Created')}</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Status')}</th>
-                  <th className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Actions')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('User')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Email')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Plan')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Workspaces')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Created')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Status')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -454,14 +462,17 @@ export function AdminPageClient({
                             <img
                               src={user.avatar_url}
                               alt={user.display_name || t('User')}
-                              className="h-8 w-8 rounded-full object-cover"
+                              width={32}
+                              height={32}
+                              loading="lazy"
+                              className="h-8 w-8 rounded-full object-cover shrink-0"
                             />
                           ) : (
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] text-sm font-medium">
                               {(user.display_name || user.email).charAt(0).toUpperCase()}
                             </div>
                           )}
-                          <span className="text-sm font-medium text-[var(--color-text-primary)]">
+                          <span className="text-sm font-medium text-[var(--color-text-primary)] truncate max-w-[160px]">
                             {user.display_name || user.email.split('@')[0]}
                           </span>
                         </div>
@@ -474,10 +485,10 @@ export function AdminPageClient({
                           {t(user.current_plan)}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">
+                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)] tabular-nums">
                         {user.workspaces_count}
                       </td>
-                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">
+                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)] tabular-nums whitespace-nowrap">
                         {formatDate(user.created_at)}
                       </td>
                       <td className="px-4 py-4">
@@ -489,18 +500,20 @@ export function AdminPageClient({
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => openUserDrawer(user)}
-                            className="p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] rounded-[var(--radius-sm)] transition-colors"
+                            className="p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] rounded-[var(--radius-sm)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] cursor-pointer"
                             title={t('View')}
+                            aria-label={t('View user details')}
                           >
-                            <Eye className="h-4 w-4" />
+                            <Eye className="h-4 w-4" aria-hidden="true" />
                           </button>
                           {user.id !== currentUserId && (
                             <button
                               onClick={() => openDeleteConfirm(user.id)}
-                              className="p-2 text-[var(--color-text-muted)] hover:bg-red-500/10 hover:text-red-500 rounded-[var(--radius-sm)] transition-colors"
+                              className="p-2 text-[var(--color-text-muted)] hover:bg-red-500/10 hover:text-red-500 rounded-[var(--radius-sm)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
                               title={t('Delete')}
+                              aria-label={t('Delete user')}
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -513,8 +526,8 @@ export function AdminPageClient({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4">
-              <p className="text-sm text-[var(--color-text-muted)]">
+            <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
+              <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
                 {t('Showing')} {page} {t('of')} {totalPages} {t('pages (')}{total} {t('total users)')}
               </p>
               <div className="flex items-center gap-2">
@@ -523,10 +536,11 @@ export function AdminPageClient({
                   onClick={() => handlePageChange(page - 1)}
                   disabled={page <= 1}
                   className="h-8 w-8 p-0"
+                  aria-label={t('Previous page')}
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <span className="text-sm text-[var(--color-text-secondary)]">
+                <span className="text-sm text-[var(--color-text-secondary)] tabular-nums">
                   {t('Page')} {page} {t('of')} {totalPages}
                 </span>
                 <Button
@@ -534,8 +548,9 @@ export function AdminPageClient({
                   onClick={() => handlePageChange(page + 1)}
                   disabled={page >= totalPages}
                   className="h-8 w-8 p-0"
+                  aria-label={t('Next page')}
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -550,19 +565,21 @@ export function AdminPageClient({
               {selectedUser.avatar_url ? (
                 <img
                   src={selectedUser.avatar_url}
-                              alt={selectedUser.display_name || t('User')}
-                  className="h-16 w-16 rounded-full object-cover"
+                  alt={selectedUser.display_name || t('User')}
+                  width={64}
+                  height={64}
+                  className="h-16 w-16 rounded-full object-cover shrink-0"
                 />
               ) : (
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] text-2xl font-medium">
                   {(selectedUser.display_name || selectedUser.email).charAt(0).toUpperCase()}
                 </div>
               )}
-              <div>
-                <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">
+              <div className="min-w-0">
+                <h2 className="text-xl font-semibold text-[var(--color-text-primary)] text-balance">
                   {selectedUser.display_name || selectedUser.email.split('@')[0]}
                 </h2>
-                <p className="text-sm text-[var(--color-text-muted)]">{selectedUser.email}</p>
+                <p className="text-sm text-[var(--color-text-muted)] truncate">{selectedUser.email}</p>
               </div>
             </div>
 
@@ -571,24 +588,24 @@ export function AdminPageClient({
                 <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Profile')}</h3>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-[var(--color-text-muted)]" />
+                    <User className="h-4 w-4 text-[var(--color-text-muted)] shrink-0" aria-hidden="true" />
                     <span className="text-sm text-[var(--color-text-secondary)]">
-                             {selectedUser.display_name || t('N/A')}
+                      {selectedUser.display_name || t('N/A')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-[var(--color-text-muted)]" />
-                    <span className="text-sm text-[var(--color-text-secondary)]">{selectedUser.email}</span>
+                    <Mail className="h-4 w-4 text-[var(--color-text-muted)] shrink-0" aria-hidden="true" />
+                    <span className="text-sm text-[var(--color-text-secondary)] truncate">{selectedUser.email}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-[var(--color-text-muted)]" />
-                    <span className="text-sm text-[var(--color-text-secondary)]">
+                    <Calendar className="h-4 w-4 text-[var(--color-text-muted)] shrink-0" aria-hidden="true" />
+                    <span className="text-sm text-[var(--color-text-secondary)] tabular-nums">
                       {t('Created:')} {formatDate(selectedUser.created_at)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-[var(--color-text-muted)]" />
-                    <span className="text-sm text-[var(--color-text-secondary)]">
+                    <Calendar className="h-4 w-4 text-[var(--color-text-muted)] shrink-0" aria-hidden="true" />
+                    <span className="text-sm text-[var(--color-text-secondary)] tabular-nums">
                       {t('Last Login:')} {formatDate(selectedUser.last_login)}
                     </span>
                   </div>
@@ -599,14 +616,14 @@ export function AdminPageClient({
                 <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Subscription')}</h3>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4 text-[var(--color-text-muted)]" />
-                     <span className="text-sm text-[var(--color-text-secondary)]">
-                       {t('Current Plan:')} {t(selectedUser.current_plan)}
-                     </span>
+                    <CreditCard className="h-4 w-4 text-[var(--color-text-muted)] shrink-0" aria-hidden="true" />
+                    <span className="text-sm text-[var(--color-text-secondary)]">
+                      {t('Current Plan:')} {t(selectedUser.current_plan)}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-[var(--color-text-secondary)]">
-                      {t('Status:')} 
+                      {t('Status:')}{' '}
                       <span className={`px-2 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] ${getStatusColor(selectedUser.status)}`}>
                         {selectedUser.status}
                       </span>
@@ -621,14 +638,14 @@ export function AdminPageClient({
                       {selectedUser.subscriptions.map((sub) => (
                         <div
                           key={sub.id}
-                          className="flex items-center justify-between p-2 bg-[var(--color-surface-secondary)] rounded-[var(--radius-sm)]"
+                          className="flex items-center justify-between p-2.5 bg-[var(--color-surface-secondary)] rounded-[var(--radius-sm)]"
                         >
                           <div className="flex items-center gap-2">
                             <span className={`px-2 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] ${getPlanColor(sub.plan_name)}`}>
-                               {t(sub.plan_name)}
+                              {t(sub.plan_name)}
                             </span>
-                            <span className="text-xs text-[var(--color-text-muted)]">
-                               {formatDate(sub.started_at)} - {sub.expires_at ? formatDate(sub.expires_at) : t('No expiry')}
+                            <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
+                              {formatDate(sub.started_at)} - {sub.expires_at ? formatDate(sub.expires_at) : t('No expiry')}
                             </span>
                           </div>
                           <span className={`text-xs font-medium ${getStatusColor(sub.status)}`}>
@@ -648,13 +665,13 @@ export function AdminPageClient({
                     {userWorkspaces.map((workspace) => (
                       <div
                         key={workspace.id}
-                        className="flex items-center justify-between p-2 bg-[var(--color-surface-secondary)] rounded-[var(--radius-sm)]"
+                        className="flex items-center justify-between p-2.5 bg-[var(--color-surface-secondary)] rounded-[var(--radius-sm)]"
                       >
                         <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4 text-[var(--color-text-muted)]" />
-                          <span className="text-sm text-[var(--color-text-secondary)]">{workspace.name}</span>
+                          <Building2 className="h-4 w-4 text-[var(--color-text-muted)] shrink-0" aria-hidden="true" />
+                          <span className="text-sm text-[var(--color-text-secondary)] font-medium">{workspace.name}</span>
                         </div>
-                        <span className="text-xs text-[var(--color-text-muted)]">
+                        <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
                           {formatDate(workspace.created_at)}
                         </span>
                       </div>
@@ -668,12 +685,15 @@ export function AdminPageClient({
               <div className="space-y-3">
                 <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Internal Notes')}</h3>
                 <div className="flex flex-col gap-2">
+                  <label htmlFor="admin-note-input" className="sr-only">{t('Add internal note')}</label>
                   <textarea
+                    id="admin-note-input"
+                    name="note"
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
                     rows={2}
-                    placeholder={t('Add a private note about this user...')}
-                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                    placeholder={t('Add a private note about this user…')}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                   />
                   <div className="flex justify-end">
                     <Button variant="secondary" onClick={handleSaveNote} loading={savingNote} disabled={!noteText.trim()}>
@@ -684,9 +704,9 @@ export function AdminPageClient({
                 {notes.length > 0 ? (
                   <div className="space-y-2">
                     {notes.map((n) => (
-                      <div key={n.id} className="rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2">
+                      <div key={n.id} className="rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2.5">
                         <p className="text-sm text-[var(--color-text-secondary)]">{n.note}</p>
-                        <p className="mt-1 text-xs text-[var(--color-text-muted)]">{formatDate(n.created_at)}</p>
+                        <p className="mt-1 text-xs text-[var(--color-text-muted)] tabular-nums">{formatDate(n.created_at)}</p>
                       </div>
                     ))}
                   </div>
@@ -700,21 +720,21 @@ export function AdminPageClient({
                 {activity.length > 0 ? (
                   <div className="space-y-2">
                     {activity.map((entry) => (
-                      <div key={entry.id} className="flex items-start justify-between gap-3 rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2">
+                      <div key={entry.id} className="flex items-start justify-between gap-3 rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2.5">
                         <div className="min-w-0">
                           <p className="text-sm text-[var(--color-text-secondary)]">
                             <span className="font-medium text-[var(--color-text-primary)]">{t(entry.action)}</span>
                             {entry.reason ? ` — ${entry.reason}` : ''}
                           </p>
                           {entry.metadata && Object.keys(entry.metadata).length > 0 && (
-                            <p className="text-xs text-[var(--color-text-muted)]">
+                            <p className="text-xs text-[var(--color-text-muted)] truncate">
                               {Object.entries(entry.metadata)
                                 .map(([k, v]) => `${k}: ${String(v)}`)
                                 .join(' · ')}
                             </p>
                           )}
                         </div>
-                        <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{formatDate(entry.created_at)}</span>
+                        <span className="shrink-0 text-xs text-[var(--color-text-muted)] tabular-nums">{formatDate(entry.created_at)}</span>
                       </div>
                     ))}
                   </div>
@@ -728,7 +748,7 @@ export function AdminPageClient({
               <>
                 <div className="flex justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
                   <Button variant="secondary" onClick={handleEdit}>
-                    <Edit2 className="h-4 w-4 mr-2" />
+                    <Edit2 className="h-4 w-4 mr-2" aria-hidden="true" />
                     {t('Edit')}
                   </Button>
                 </div>
@@ -741,7 +761,7 @@ export function AdminPageClient({
                       </p>
                     </div>
                     <Button variant="danger" onClick={() => openDeleteConfirm(selectedUser.id)}>
-                      <Trash2 className="h-4 w-4 mr-2" />
+                      <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
                       {t('Delete User')}
                     </Button>
                   </div>
@@ -752,29 +772,38 @@ export function AdminPageClient({
                 <h3 className="text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">{t('Edit User')}</h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Name')}</label>
+                    <label htmlFor="edit-user-name" className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Name')}</label>
                     <input
+                      id="edit-user-name"
+                      name="name"
                       type="text"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                      autoComplete="name"
+                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Email')}</label>
+                    <label htmlFor="edit-user-email" className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Email')}</label>
                     <input
+                      id="edit-user-email"
+                      name="email"
                       type="email"
                       value={editEmail}
                       onChange={(e) => setEditEmail(e.target.value)}
-                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                      autoComplete="email"
+                      spellCheck={false}
+                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Plan')}</label>
+                    <label htmlFor="edit-user-plan" className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">{t('Plan')}</label>
                     <select
+                      id="edit-user-plan"
+                      name="plan"
                       value={editPlan}
                       onChange={(e) => setEditPlan(e.target.value)}
-                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                      className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                     >
                       {plans.map((plan) => (
                         <option key={plan.id} value={plan.name}>
@@ -785,26 +814,28 @@ export function AdminPageClient({
                   </div>
                   {selectedUser && editPlan !== selectedUser.current_plan && (
                     <div>
-                      <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">
+                      <label htmlFor="edit-plan-reason" className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">
                         {t('Reason for change')} <span className="text-red-500">*</span>
                       </label>
                       <textarea
+                        id="edit-plan-reason"
+                        name="reason"
                         value={planReason}
                         onChange={(e) => setPlanReason(e.target.value)}
                         rows={2}
-                        placeholder={t('Explain why the plan is being changed...')}
-                        className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                        placeholder={t('Explain why the plan is being changed…')}
+                        className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                       />
                     </div>
                   )}
                 </div>
                 <div className="flex justify-end gap-3 pt-4">
                   <Button variant="ghost" onClick={handleCancelEdit} disabled={saving}>
-                    <X className="h-4 w-4 mr-2" />
+                    <X className="h-4 w-4 mr-2" aria-hidden="true" />
                     {t('Cancel')}
                   </Button>
                   <Button onClick={handleSave} loading={saving}>
-                    <Check className="h-4 w-4 mr-2" />
+                    <Check className="h-4 w-4 mr-2" aria-hidden="true" />
                     {t('Save Changes')}
                   </Button>
                 </div>

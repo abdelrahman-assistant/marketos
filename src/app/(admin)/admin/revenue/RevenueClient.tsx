@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { CreditCard, CheckCircle2, Clock, XCircle, Plus, ChevronLeft, ChevronRight, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -79,6 +79,15 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
   const [grantCycle, setGrantCycle] = useState<'monthly' | 'annual'>('monthly')
   const [grantReason, setGrantReason] = useState('')
   const [grantLoading, setGrantLoading] = useState(false)
+
+  useEffect(() => {
+    if (!grantModalOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setGrantModalOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [grantModalOpen])
 
   const loadPayments = useCallback(async (page = paymentsPage, status = paymentStatus) => {
     setLoading(true)
@@ -181,82 +190,102 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
   const getPaymentStatusBadge = (status: string) => {
     switch (status) {
       case 'completed':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"><CheckCircle2 className="w-3 h-3" /> مكتمل</span>
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" /> مكتمل
+          </span>
+        )
       case 'pending':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20"><Clock className="w-3 h-3" /> معلّق</span>
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20">
+            <Clock className="w-3 h-3 shrink-0" aria-hidden="true" /> معلّق
+          </span>
+        )
       case 'failed':
-        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-500/10 text-red-500 border border-red-500/20"><XCircle className="w-3 h-3" /> فاشل</span>
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-500/10 text-red-500 border border-red-500/20">
+            <XCircle className="w-3 h-3 shrink-0" aria-hidden="true" /> فاشل
+          </span>
+        )
       default:
-        return <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-zinc-500/10 text-zinc-400 border border-zinc-500/20">{status}</span>
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-zinc-500/10 text-zinc-400 border border-zinc-500/20">
+            {status}
+          </span>
+        )
     }
   }
 
   return (
     <div className="min-h-screen space-y-6 p-4 lg:p-6" dir="rtl">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">الإيرادات والاشتراكات</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
+          الإيرادات والاشتراكات
+        </h1>
         <p className="text-sm text-[var(--color-text-muted)]">متابعة الدفعات النقدية، سجل العمليات، وإدارة التراخيص والاشتراكات اليدوية.</p>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="glass-card">
+        <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
-              <CreditCard className="h-5 w-5" />
+              <CreditCard className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">إجمالي الإيرادات</p>
-              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{formatCurrency(stats.totalRevenue)}</p>
+              <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{formatCurrency(stats.totalRevenue)}</p>
             </div>
           </div>
         </Card>
 
-        <Card className="glass-card">
+        <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
-              <Sparkles className="h-5 w-5" />
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">اشتراكات نشطة</p>
-              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.activeCount}</p>
+              <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.activeCount}</p>
             </div>
           </div>
         </Card>
 
-        <Card className="glass-card">
+        <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
-              <Clock className="h-5 w-5" />
+              <Clock className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">فترة تجريبية</p>
-              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.trialCount}</p>
+              <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.trialCount}</p>
             </div>
           </div>
         </Card>
 
-        <Card className="glass-card">
+        <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
-              <XCircle className="h-5 w-5" />
+              <XCircle className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">عمليات فاشلة</p>
-              <p className="text-2xl font-bold text-[var(--color-text-primary)]">{stats.failedCount}</p>
+              <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.failedCount}</p>
             </div>
           </div>
         </Card>
       </div>
 
       {/* Main Table Card */}
-      <Card className="glass-card">
+      <Card className="glass-card shadow-xs">
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--color-border)] pb-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" role="tablist" aria-label="أقسام الإيرادات">
               <button
+                role="tab"
+                aria-selected={activeTab === 'payments'}
                 onClick={() => setActiveTab('payments')}
-                className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors ${
+                className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                   activeTab === 'payments'
                     ? 'bg-[var(--color-primary)] text-white'
                     : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
@@ -265,8 +294,10 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                 سجل المدفوعات
               </button>
               <button
+                role="tab"
+                aria-selected={activeTab === 'subscriptions'}
                 onClick={() => setActiveTab('subscriptions')}
-                className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors ${
+                className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                   activeTab === 'subscriptions'
                     ? 'bg-[var(--color-primary)] text-white'
                     : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
@@ -282,7 +313,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                 onClick={() => setGrantModalOpen(true)}
                 className="inline-flex items-center gap-2"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
                 منح اشتراك يدوي
               </Button>
             )}
@@ -298,8 +329,8 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                       setPaymentStatus(st)
                       loadPayments(1, st)
                     }}
-                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
-                      paymentStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+                      paymentStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                     }`}
                   >
                     {st === '' ? 'الكل' : st === 'completed' ? 'مكتمل' : st === 'pending' ? 'معلق' : 'فاشل'}
@@ -308,22 +339,22 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-right">
+                <table className="w-full text-right" aria-label="سجل المدفوعات">
                   <thead>
                     <tr className="border-b border-[var(--color-border)]">
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المبلغ</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">التاريخ</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المبلغ</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">التاريخ</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loading ? (
                       <tr>
                         <td colSpan={6} className="py-12 text-center">
-                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" />
+                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" aria-hidden="true" />
                         </td>
                       </tr>
                     ) : payments.length === 0 ? (
@@ -340,10 +371,10 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                             <p className="text-xs text-[var(--color-text-muted)]">{p.user.email}</p>
                           </td>
                           <td className="px-4 py-4 text-sm font-semibold capitalize text-white">{p.planName || '—'}</td>
-                          <td className="px-4 py-4 text-sm font-bold text-white">{formatCurrency(p.amountEgp)}</td>
+                          <td className="px-4 py-4 text-sm font-bold text-white tabular-nums">{formatCurrency(p.amountEgp)}</td>
                           <td className="px-4 py-4">{getPaymentStatusBadge(p.status)}</td>
                           <td className="px-4 py-4 text-xs font-mono text-[var(--color-text-muted)] uppercase">{p.provider}</td>
-                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{formatDate(p.createdAt)}</td>
+                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)] tabular-nums whitespace-nowrap">{formatDate(p.createdAt)}</td>
                         </tr>
                       ))
                     )}
@@ -352,14 +383,28 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               </div>
 
               {paymentsTotalPages > 1 && (
-                <div className="flex items-center justify-between pt-4">
-                  <p className="text-sm text-[var(--color-text-muted)]">صفحة {paymentsPage} من {paymentsTotalPages}</p>
+                <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
+                  <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
+                    صفحة {paymentsPage} من {paymentsTotalPages} ({paymentsTotal} عملية دفع)
+                  </p>
                   <div className="flex gap-2">
-                    <Button variant="ghost" onClick={() => loadPayments(paymentsPage - 1)} disabled={paymentsPage <= 1}>
-                      <ChevronRight className="h-4 w-4" />
+                    <Button
+                      variant="ghost"
+                      onClick={() => loadPayments(paymentsPage - 1)}
+                      disabled={paymentsPage <= 1}
+                      aria-label="الصفحة السابقة"
+                      className="h-8 w-8 p-0"
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" onClick={() => loadPayments(paymentsPage + 1)} disabled={paymentsPage >= paymentsTotalPages}>
-                      <ChevronLeft className="h-4 w-4" />
+                    <Button
+                      variant="ghost"
+                      onClick={() => loadPayments(paymentsPage + 1)}
+                      disabled={paymentsPage >= paymentsTotalPages}
+                      aria-label="الصفحة التالية"
+                      className="h-8 w-8 p-0"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -375,8 +420,8 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                       setSubStatus(st)
                       loadSubscriptions(1, st)
                     }}
-                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
-                      subStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+                      subStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                     }`}
                   >
                     {st === '' ? 'الكل' : st === 'active' ? 'نشط' : st === 'trial' ? 'تجريبي' : st === 'canceled' ? 'ملغي' : 'منتهي'}
@@ -385,22 +430,22 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-right">
+                <table className="w-full text-right" aria-label="قائمة الاشتراكات">
                   <thead>
                     <tr className="border-b border-[var(--color-border)]">
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">البداية</th>
-                      <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الانتهاء</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">البداية</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الانتهاء</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loading ? (
                       <tr>
                         <td colSpan={6} className="py-12 text-center">
-                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" />
+                          <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" aria-hidden="true" />
                         </td>
                       </tr>
                     ) : subscriptions.length === 0 ? (
@@ -425,8 +470,8 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                             </span>
                           </td>
                           <td className="px-4 py-4 text-xs font-mono text-[var(--color-text-muted)] uppercase">{s.paymentProvider || 'manual'}</td>
-                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{formatDate(s.startedAt)}</td>
-                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{formatDate(s.expiresAt)}</td>
+                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)] tabular-nums whitespace-nowrap">{formatDate(s.startedAt)}</td>
+                          <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)] tabular-nums whitespace-nowrap">{formatDate(s.expiresAt)}</td>
                         </tr>
                       ))
                     )}
@@ -435,14 +480,28 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               </div>
 
               {subsTotalPages > 1 && (
-                <div className="flex items-center justify-between pt-4">
-                  <p className="text-sm text-[var(--color-text-muted)]">صفحة {subsPage} من {subsTotalPages}</p>
+                <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
+                  <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
+                    صفحة {subsPage} من {subsTotalPages} ({subsTotal} اشتراك)
+                  </p>
                   <div className="flex gap-2">
-                    <Button variant="ghost" onClick={() => loadSubscriptions(subsPage - 1)} disabled={subsPage <= 1}>
-                      <ChevronRight className="h-4 w-4" />
+                    <Button
+                      variant="ghost"
+                      onClick={() => loadSubscriptions(subsPage - 1)}
+                      disabled={subsPage <= 1}
+                      aria-label="الصفحة السابقة"
+                      className="h-8 w-8 p-0"
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" onClick={() => loadSubscriptions(subsPage + 1)} disabled={subsPage >= subsTotalPages}>
-                      <ChevronLeft className="h-4 w-4" />
+                    <Button
+                      variant="ghost"
+                      onClick={() => loadSubscriptions(subsPage + 1)}
+                      disabled={subsPage >= subsTotalPages}
+                      aria-label="الصفحة التالية"
+                      className="h-8 w-8 p-0"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -454,35 +513,48 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
 
       {/* Grant Manual Subscription Modal */}
       {grantModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overscroll-contain"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="grant-modal-title"
+        >
           <div className="w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-2xl space-y-4">
-            <h3 className="text-lg font-bold text-[var(--color-text-primary)]">منح اشتراك يدوي (خطة Pro)</h3>
+            <h3 id="grant-modal-title" className="text-lg font-bold text-[var(--color-text-primary)] text-balance">
+              منح اشتراك يدوي (خطة Pro)
+            </h3>
             <p className="text-sm text-[var(--color-text-muted)]">
               استخدم هذا الخيار لتفعيل اشتراك لمستخدم بعد إتمام التحويل عبر إنستاباي أو فودافون كاش / واتساب.
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">البريد الإلكتروني للمستخدم *</label>
+                <label htmlFor="grant-user-email" className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">
+                  البريد الإلكتروني للمستخدم *
+                </label>
                 <input
+                  id="grant-user-email"
+                  name="email"
                   type="email"
                   placeholder="user@example.com"
                   value={grantUserEmail}
                   onChange={(e) => setGrantUserEmail(e.target.value)}
-                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  autoComplete="email"
+                  spellCheck={false}
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">دورة الفوترة *</label>
+                <span className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">دورة الفوترة *</span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setGrantCycle('monthly')}
-                    className={`py-2 text-xs font-bold rounded-xl border transition-all ${
+                    className={`py-2 text-xs font-bold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                       grantCycle === 'monthly'
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-white'
-                        : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
+                        : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
                   >
                     شهري (150 جنيه)
@@ -490,10 +562,10 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                   <button
                     type="button"
                     onClick={() => setGrantCycle('annual')}
-                    className={`py-2 text-xs font-bold rounded-xl border transition-all ${
+                    className={`py-2 text-xs font-bold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                       grantCycle === 'annual'
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-white'
-                        : 'border-[var(--color-border)] text-[var(--color-text-muted)]'
+                        : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
                   >
                     سنوي (1,200 جنيه)
@@ -502,13 +574,17 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">سبب المنح / رقم العملية</label>
+                <label htmlFor="grant-reason" className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">
+                  سبب المنح / رقم العملية
+                </label>
                 <input
+                  id="grant-reason"
+                  name="reason"
                   type="text"
                   placeholder="مثال: تحويل إنستاباي رقم #987654"
                   value={grantReason}
                   onChange={(e) => setGrantReason(e.target.value)}
-                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
             </div>

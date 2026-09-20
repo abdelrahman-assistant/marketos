@@ -2,18 +2,14 @@
 
 import {
   FileText,
-  Table,
   StickyNote,
   Palette,
-  Smartphone,
   MessageCircle,
   FolderX,
-  AlertTriangle,
-  Target,
-  ClipboardList,
-  PenSquare,
-  CalendarDays,
-  Rocket,
+  LayoutTemplate,
+  Briefcase,
+  Link2,
+  Layers,
   CheckCircle2,
   ArrowDown,
 } from 'lucide-react'
@@ -24,37 +20,19 @@ import type { TranslationKey } from '@/lib/i18n/dictionary'
 
 const OLD_STEPS: { icon: React.ElementType; key: TranslationKey; danger?: boolean }[] = [
   { icon: FileText, key: 'compare.docs' },
-  { icon: Table, key: 'compare.sheets' },
   { icon: StickyNote, key: 'compare.notion' },
   { icon: Palette, key: 'compare.canva' },
-  { icon: Smartphone, key: 'compare.meta' },
   { icon: MessageCircle, key: 'compare.whatsapp' },
-  { icon: FolderX, key: 'compare.lostFiles', danger: true },
-  { icon: AlertTriangle, key: 'compare.missedDeadlines', danger: true },
+  { icon: FolderX, key: 'compare.lostInThreads', danger: true },
 ]
 
 const NEW_STEPS: { icon: React.ElementType; key: TranslationKey; done?: boolean }[] = [
-  { icon: LayoutDashboardIcon, key: 'compare.oneWorkspace' },
-  { icon: Target, key: 'compare.strategy' },
-  { icon: ClipboardList, key: 'compare.planning' },
-  { icon: PenSquare, key: 'compare.contentStudio' },
-  { icon: CalendarDays, key: 'compare.calendar' },
-  { icon: Rocket, key: 'compare.publishing' },
-  { icon: CheckCircle2, key: 'compare.done', done: true },
+  { icon: LayoutTemplate, key: 'compare.portfolio' },
+  { icon: Briefcase, key: 'compare.workspacePerClient' },
+  { icon: Link2, key: 'compare.shareNoLogin' },
+  { icon: Layers, key: 'compare.allInOne' },
+  { icon: CheckCircle2, key: 'compare.organizedWork', done: true },
 ]
-
-function LayoutDashboardIcon() {
-  return (
-    <span className="flex h-3.5 w-3.5 items-center justify-center">
-      <span className="grid grid-cols-2 gap-0.5">
-        <span className="h-1.5 w-1.5 rounded-[2px] bg-current" />
-        <span className="h-1.5 w-1.5 rounded-[2px] bg-current opacity-60" />
-        <span className="h-1.5 w-1.5 rounded-[2px] bg-current opacity-60" />
-        <span className="h-1.5 w-1.5 rounded-[2px] bg-current" />
-      </span>
-    </span>
-  )
-}
 
 function StepChain({
   steps,

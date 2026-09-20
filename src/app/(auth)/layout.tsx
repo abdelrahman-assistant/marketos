@@ -1,6 +1,9 @@
 import { redirectIfAuthenticated } from '@/lib/guards'
+import { getPlatformName } from '@/lib/platform'
 import Link from 'next/link'
-import { Globe } from 'lucide-react'
+import Image from 'next/image'
+import { LanguageToggle } from '@/components/marketing/LanguageToggle'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default async function AuthLayout({
   children,
@@ -8,33 +11,39 @@ export default async function AuthLayout({
   children: React.ReactNode
 }) {
   await redirectIfAuthenticated()
+  const platformName = await getPlatformName()
+
   return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: `
-        @import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=swap');
-        .auth-layout { font-family: 'Alexandria', sans-serif !important; direction: rtl; }
-      `}} />
-      <div className="auth-layout flex min-h-[100dvh] flex-col bg-[#050505] selection:bg-white/20 selection:text-white">
-        
-        {/* Ambient Glow */}
-        <div className="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-blue-500/15 blur-[120px] rounded-[100%] pointer-events-none" />
+    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-[var(--color-page)]">
+      {/* Ambient glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-32 left-1/2 h-72 w-[36rem] max-w-full -translate-x-1/2 rounded-full bg-[var(--color-primary)] opacity-10 blur-[100px]"
+      />
 
-        {/* Minimal Header */}
-        <header className="absolute top-0 left-0 right-0 p-8 flex justify-center items-center z-50">
-          <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <Globe className="w-5 h-5 text-white" strokeWidth={1.5} />
-            </div>
-            <span className="text-white font-semibold text-xl tracking-tight">PortfolioHub</span>
-          </Link>
-        </header>
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-5 sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5">
+          <Image
+            src="/logo-mark.png"
+            alt={platformName}
+            width={32}
+            height={32}
+            priority
+            className="h-8 w-8 rounded-[var(--radius-md)] shadow-[var(--shadow-sm)]"
+          />
+          <span className="font-display text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">
+            {platformName}
+          </span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <LanguageToggle />
+          <ThemeToggle />
+        </div>
+      </header>
 
-        <main className="relative flex flex-1 items-center justify-center px-4 py-24 z-10">
-          <div className="w-full max-w-md relative">
-            {children}
-          </div>
-        </main>
-      </div>
-    </>
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
+        <div className="w-full max-w-md">{children}</div>
+      </main>
+    </div>
   )
 }
