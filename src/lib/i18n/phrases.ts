@@ -105,6 +105,8 @@ export const phrases: Record<string, string> = {
   'days ago': 'أيام مضت',
 
   // --- Navigation & workspace chrome ---
+  'Work': 'العمل',
+  'Workspace Settings': 'إعدادات مساحة العمل',
   'Workspaces': 'مساحات العمل',
   'Workspace': 'مساحة العمل',
   'Workspace name': 'اسم مساحة العمل',
@@ -723,6 +725,19 @@ export const phrases: Record<string, string> = {
 
   // --- SWOT ---
   'SWOT Analysis': 'تحليل SWOT',
+  'SWOT': 'تحليل SWOT',
+  'Strengths': 'نقاط القوة',
+  'Weaknesses': 'نقاط الضعف',
+  'Opportunities': 'الفرص',
+  'Threats': 'التهديدات',
+  'Internal · Positive': 'داخلي · إيجابي',
+  'Internal · Negative': 'داخلي · سلبي',
+  'External · Positive': 'خارجي · إيجابي',
+  'External · Negative': 'خارجي · سلبي',
+  'Add your first Strengths point': 'أضف أول نقطة قوة',
+  'Add your first Weaknesses point': 'أضف أول نقطة ضعف',
+  'Add your first Opportunities point': 'أضف أول فرصة',
+  'Add your first Threats point': 'أضف أول تهديد',
   'Board': 'اللوحة',
   'Add card': 'إضافة بطاقة',
   'Edit card': 'تعديل البطاقة',

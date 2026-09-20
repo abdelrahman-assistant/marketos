@@ -70,7 +70,7 @@ export function SwotColumn({
           </span>
           <span className="text-xs text-[var(--color-text-muted)]">{cards.length}</span>
           <span className="hidden text-[10px] uppercase tracking-wide text-[var(--color-text-muted)] xl:inline">
-            {meta.hint}
+            {t(meta.hint)}
           </span>
         </div>
         {canEdit && !adding && (
@@ -100,9 +100,9 @@ export function SwotColumn({
         {empty && !adding && (
           <div className="flex flex-col items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-3 py-8 text-center">
              <p className={`mb-1 text-lg font-semibold ${meta.accent}`}>{t(meta.label)}</p>
-             <p className="mb-3 text-xs text-[var(--color-text-muted)]">
-               {t('Add your first')} {t(meta.label)} {t('point')}
-             </p>
+              <p className="mb-3 text-xs text-[var(--color-text-muted)]">
+                {t(`Add your first ${meta.label} point`)}
+              </p>
             {canEdit && (
               <button
                 onClick={() => setAdding(true)}

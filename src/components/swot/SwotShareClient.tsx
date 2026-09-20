@@ -152,7 +152,7 @@ export function SwotShareClient({
                     </span>
                     <span className="text-xs text-[var(--color-text-muted)]">{list.length}</span>
                     <span className="hidden text-[10px] uppercase tracking-wide text-[var(--color-text-muted)] xl:inline">
-                      {meta.hint}
+                      {t(meta.hint)}
                     </span>
                   </div>
                 </div>
