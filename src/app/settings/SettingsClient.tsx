@@ -6,7 +6,6 @@ import { useTheme } from 'next-themes'
 import {
   User,
   CreditCard,
-  Globe,
   Check,
   CheckCircle,
   Upload,
@@ -15,7 +14,6 @@ import {
   Moon,
   Laptop,
   Sparkles,
-  Share2,
   XCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -26,7 +24,6 @@ import { useI18n } from '@/components/I18nProvider'
 import {
   updateAccountPersonalInfo,
   changeAccountPassword,
-  joinPublishingWaitlist,
 } from '@/lib/actions/settings'
 import { cancelSubscription, reactivateSubscription } from '@/lib/actions/billing'
 import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
@@ -52,12 +49,11 @@ interface SettingsClientProps {
   usageStats: UsageStatsData
 }
 
-type TabId = 'account' | 'plan' | 'publishing'
+type TabId = 'account' | 'plan'
 
 const tabs: { id: TabId; label: string; icon: typeof User }[] = [
   { id: 'account', label: 'Account', icon: User },
   { id: 'plan', label: 'Plan & Billing', icon: CreditCard },
-  { id: 'publishing', label: 'Publishing', icon: Globe },
 ]
 
 export default function SettingsClient({
@@ -91,11 +87,6 @@ export default function SettingsClient({
   const [cancelling, setCancelling] = useState(false)
   const [reactivating, setReactivating] = useState(false)
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
-
-  // Publishing Tab - Waitlist State
-  const [waitlistEmail, setWaitlistEmail] = useState(user.email)
-  const [joiningWaitlist, setJoiningWaitlist] = useState(false)
-  const [waitlistSuccess, setWaitlistSuccess] = useState(false)
 
   const currentPlanName = current.plan.name.toLowerCase()
 
@@ -239,30 +230,6 @@ export default function SettingsClient({
       toast('error', err instanceof Error ? err.message : t('Failed to reactivate subscription'))
     } finally {
       setReactivating(false)
-    }
-  }
-
-  // Handler: Waitlist submission
-  const handleJoinWaitlist = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!waitlistEmail || !waitlistEmail.includes('@')) {
-      toast('error', t('Please enter a valid email address'))
-      return
-    }
-
-    setJoiningWaitlist(true)
-    try {
-      const res = await joinPublishingWaitlist(waitlistEmail)
-      if (res?.error) {
-        toast('error', res.error)
-      } else {
-        setWaitlistSuccess(true)
-        toast('success', t("You're on the list!"))
-      }
-    } catch {
-      toast('error', t('Failed to join waitlist'))
-    } finally {
-      setJoiningWaitlist(false)
     }
   }
 
@@ -844,63 +811,6 @@ export default function SettingsClient({
         </div>
       )}
 
-      {/* ── TAB 3: Publishing (REDESIGN) ── */}
-      {activeTab === 'publishing' && (
-        <div className="space-y-8">
-          {/* Hero section */}
-          <Card className="p-8 text-center sm:p-12">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
-              <Globe className="h-8 w-8" />
-            </div>
-
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/20 px-3.5 py-1 text-xs font-semibold text-[var(--color-primary)] mb-4">
-              <Share2 className="h-3.5 w-3.5" />
-              <span>{t('Coming Soon')}</span>
-            </div>
-
-            <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl max-w-xl mx-auto">
-              {t('Connect Social Media for Each Brand')}
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[var(--color-text-muted)]">
-              {t('Link different social accounts to each workspace — manage Instagram, Facebook, TikTok, LinkedIn and more, all from one place. Each brand gets its own connected accounts.')}
-            </p>
-          </Card>
-
-          {/* Early Access Waitlist section */}
-          <Card className="p-6 sm:p-8">
-            <div className="max-w-md mx-auto text-center">
-              <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
-                {t('Get Early Access')}
-              </h3>
-              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                {t('Be the first to know when social publishing launches.')}
-              </p>
-
-              {waitlistSuccess ? (
-                <div className="mt-6 flex items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-success)]/10 border border-[var(--color-success)]/20 p-4 text-sm font-semibold text-[var(--color-success)]">
-                  <CheckCircle className="h-5 w-5 shrink-0" />
-                  <span>{t("You're on the list!")}</span>
-                </div>
-              ) : (
-                <form onSubmit={handleJoinWaitlist} className="mt-5 flex flex-col sm:flex-row gap-2.5">
-                  <Input
-                    type="email"
-                    value={waitlistEmail}
-                    onChange={(e) => setWaitlistEmail(e.target.value)}
-                    placeholder={t('name@company.com')}
-                    required
-                    className="flex-1"
-                  />
-                  <Button type="submit" variant="primary" loading={joiningWaitlist} className="shrink-0">
-                    {t('Join Waitlist')}
-                  </Button>
-                </form>
-              )}
-            </div>
-          </Card>
-        </div>
-      )}
     </div>
   )
 }

@@ -36,11 +36,9 @@ model User {
   portfolioProfile          UserProfile?
   ownedWorkspaces           Workspace[]          @relation("WorkspaceOwner")
   memberships               WorkspaceMember[]
-  aiUsageLogs               AiUsageLog[]
   subscriptions             Subscription[]
   payments                  Payment[]
   fcmTokens                 FcmToken[]
-  connectedAccounts         ConnectedAccount[]
   adminAuditLogs            AdminAuditLog[]      @relation("AdminAuditAdmin")
   adminAuditTargets         AdminAuditLog[]      @relation("AdminAuditTarget")
   adminUserNotesAdmin       AdminUserNote[]      @relation("AdminNoteAdmin")
@@ -134,8 +132,6 @@ model Workspace {
   tasks             Task[]
   campaigns         Campaign[]
   sharedLinks       SharedLink[]
-  publishLogs       PublishLog[]
-  connectedAccounts ConnectedAccount[]
   strategyTemplates StrategyTemplate[]
   planningItems     PlanningItem[]
   subscriptions     Subscription[]
@@ -195,7 +191,6 @@ model Content {
   shares      ContentShare[]
   comments    ContentComment[]
   versions    ContentVersion[]
-  publishLogs PublishLog[]
 
   @@index([workspaceId])
   @@map("content")
@@ -562,29 +557,6 @@ model Lead {
 // INTEGRATIONS & MEDIA
 // ============================================================
 
-model ConnectedAccount {
-  id             String    @id @default(uuid())
-  workspaceId    String    @map("workspace_id")
-  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  userId         String    @map("user_id")
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  platform       String
-  accountName    String    @map("account_name")
-  accountId      String    @map("account_id")
-  accessToken    String    @map("access_token")
-  refreshToken   String?   @map("refresh_token")
-  tokenExpiresAt DateTime? @map("token_expires_at")
-  status         String
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
-
-  publishLogs PublishLog[]
-
-  @@unique([platform, accountId])
-  @@index([workspaceId])
-  @@map("connected_accounts")
-}
-
 model FcmToken {
   id        String   @id @default(uuid())
   userId    String   @map("user_id")
@@ -594,26 +566,6 @@ model FcmToken {
 
   @@index([userId])
   @@map("fcm_tokens")
-}
-
-model PublishLog {
-  id                String     @id @default(uuid())
-  contentId         String?    @map("content_id")
-  content           Content?   @relation(fields: [contentId], references: [id], onDelete: SetNull)
-  connectedAccountId String?   @map("connected_account_id")
-  connectedAccount  ConnectedAccount? @relation(fields: [connectedAccountId], references: [id], onDelete: SetNull)
-  workspaceId       String?    @map("workspace_id")
-  workspace         Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
-  status            String
-  platformPostId    String?    @map("platform_post_id")
-  platformPostUrl   String?    @map("platform_post_url")
-  errorMessage      String?    @map("error_message")
-  attemptedAt       DateTime   @map("attempted_at")
-  publishedAt       DateTime?  @map("published_at")
-
-  @@index([contentId])
-  @@index([connectedAccountId])
-  @@map("publish_logs")
 }
 
 model Media {
@@ -668,10 +620,8 @@ model Plan {
   priceEgpAnnual       Int?      @map("price_egp_annual")
   workspaceLimit       Int       @map("workspace_limit")
   postsPerMonth        Int       @map("posts_per_month")
-  aiGenerationsPerDay  Int       @map("ai_generations_per_day")
   storageMb            Int       @map("storage_mb")
-  hasPublishing        Boolean   @map("has_publishing")
-  isActive             Boolean   @default(true) @map("is_active")
+  isActive             Boolean   @default(true)   @map("is_active")
   trialDays            Int       @map("trial_days")
   sortOrder            Int       @map("sort_order")
   features             Json?
@@ -763,24 +713,6 @@ model SystemSetting {
 
   @@index([key])
   @@map("system_settings")
-}
-
-model AiUsageLog {
-  id           String   @id @default(uuid())
-  userId       String   @map("user_id")
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workspaceId  String?  @map("workspace_id")
-  feature      String
-  inputTokens  Int      @map("input_tokens")
-  outputTokens Int      @map("output_tokens")
-  totalTokens  Int      @map("total_tokens")
-  model        String?
-  createdAt    DateTime @default(now()) @map("created_at")
-
-  @@index([userId])
-  @@index([workspaceId])
-  @@index([createdAt])
-  @@map("ai_usage_logs")
 }
 
 model AdminAuditLog {

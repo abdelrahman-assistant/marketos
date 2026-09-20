@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  ArrowLeft, Share2, Download, Sparkles, Clock,
+  ArrowLeft, Share2, Download, Clock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -14,14 +14,12 @@ import { getShareLink, createShareLink, toggleShareLink } from '@/lib/actions/sh
 import type { SharedLink } from '@/types'
 import {
   listSwotCards, createSwotCard, updateSwotCard, softDeleteSwotCard,
-  reorderSwotCards, moveSwotCard, exportSwotCards, generateStrategyFromSwot,
+  reorderSwotCards, moveSwotCard, exportSwotCards,
 } from '@/lib/actions/swot'
 import type { SwotCard as SwotCardType, SwotCategory } from '@/types'
 import { SwotColumn } from './SwotColumn'
 import { SwotInsightsPanel } from './SwotInsightsPanel'
-import { SwotGenerateDialog } from './SwotGenerateDialog'
 import type { SwotFormValues } from './SwotCardForm'
-import { wsStrategyPath } from '@/lib/workspace-paths'
 import type { WorkspaceRole } from '@/types/roles'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -69,8 +67,6 @@ export function SwotBoard({
   const [dragging, setDragging] = useState(false)
   const [deleteFor, setDeleteFor] = useState<SwotCardType | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [generateOpen, setGenerateOpen] = useState(false)
-  const [generating, setGenerating] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
 
   const toShareLink = (row: SharedLink): ShareDialogLink => ({
@@ -154,7 +150,6 @@ export function SwotBoard({
 
   const completedBoards = CATEGORY_ORDER.filter((cat) => counts[cat] > 0).length
   const completionPct = Math.round((completedBoards / 4) * 100)
-  const ready = completedBoards === 4
   const highPriorityCount = cards.filter((c) => c.priority === 'high').length
   const recentlyUpdated = useMemo(
     () =>
@@ -294,20 +289,6 @@ export function SwotBoard({
     }
   }, [workspaceId, toast])
 
-  const handleGenerate = useCallback(async () => {
-    setGenerating(true)
-    try {
-      const result = await generateStrategyFromSwot(workspaceId)
-      setGenerateOpen(false)
-      toast('success', t('Brand strategy generated'))
-      router.push(wsStrategyPath(workspaceId, result.strategyId))
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : t('Generation failed'))
-    } finally {
-      setGenerating(false)
-    }
-  }, [workspaceId, router, toast])
-
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
@@ -352,16 +333,6 @@ export function SwotBoard({
             <Download className="h-4 w-4" />
             {t('Export')}
           </Button>
-
-          <Button
-            variant="primary"
-            className="h-10"
-            disabled={!ready}
-            onClick={() => setGenerateOpen(true)}
-          >
-            <Sparkles className="h-4 w-4" />
-            {t('Generate Strategy')}
-          </Button>
         </div>
       </div>
 
@@ -394,10 +365,8 @@ export function SwotBoard({
         <SwotInsightsPanel
           counts={counts}
           completionPct={completionPct}
-          ready={ready}
           highPriorityCount={highPriorityCount}
           recentlyUpdated={recentlyUpdated}
-          onGenerate={() => setGenerateOpen(true)}
         />
       </div>
 
@@ -409,14 +378,6 @@ export function SwotBoard({
         title={t('Remove card')}
         message={`Remove "${deleteFor?.title || 'This card'}" from the board? This can't be undone.`}
         confirmLabel={t('Remove')}
-      />
-
-      <SwotGenerateDialog
-        open={generateOpen}
-        onClose={() => setGenerateOpen(false)}
-        counts={counts}
-        generating={generating}
-        onConfirm={handleGenerate}
       />
 
       <ShareDialog

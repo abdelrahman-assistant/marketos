@@ -1,7 +1,5 @@
 'use client'
 
-import { Sparkles, CheckCircle2 } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
 import type { SwotCategory } from '@/types'
 import { categoryMeta } from './swot-meta'
 import { useI18n } from '@/components/I18nProvider'
@@ -10,19 +8,15 @@ import { useI18n } from '@/components/I18nProvider'
 export interface SwotInsightsPanelProps {
   counts: Record<SwotCategory, number>
   completionPct: number
-  ready: boolean
   highPriorityCount: number
   recentlyUpdated: string[]
-  onGenerate: () => void
 }
 
 export function SwotInsightsPanel({
   counts,
   completionPct,
-  ready,
   highPriorityCount,
   recentlyUpdated,
-  onGenerate,
 }: SwotInsightsPanelProps) {
   const { t } = useI18n()
   const cats: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
@@ -55,7 +49,7 @@ export function SwotInsightsPanel({
           />
         </div>
         <p className="mt-1 text-[10px] text-[var(--color-text-muted)]">
-          {ready ? t('All four boards have cards — ready to generate.') : t('Add at least one card to each board.')}
+          {t('Add at least one card to each board.')}
         </p>
       </div>
 
@@ -88,23 +82,6 @@ export function SwotInsightsPanel({
         </div>
       </div>
 
-      <div className="mt-5 border-t border-[var(--color-border)] pt-4">
-        <Button
-          variant="primary"
-          className="w-full"
-          disabled={!ready}
-          onClick={onGenerate}
-        >
-          <Sparkles className="h-4 w-4" />
-          {t('Generate Brand Strategy')}
-        </Button>
-        {!ready && (
-          <p className="mt-2 flex items-start gap-1 text-[11px] leading-relaxed text-[var(--color-text-muted)]">
-            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0" />
-            {t('Add at least one card to each of the four boards to unlock.')}
-          </p>
-        )}
-      </div>
     </aside>
   )
 }

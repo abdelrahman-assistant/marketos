@@ -124,14 +124,10 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
 
   const ids = workspaces.map((w) => w.id)
 
-  const [contentRows, platformRows, memberRows, taskRows] = await Promise.all([
+  const [contentRows, memberRows, taskRows] = await Promise.all([
     prisma.content.findMany({
       where: { workspaceId: { in: ids }, deletedAt: null },
       select: { workspaceId: true, updatedAt: true, createdAt: true },
-    }),
-    prisma.connectedAccount.findMany({
-      where: { workspaceId: { in: ids } },
-      select: { workspaceId: true, platform: true },
     }),
     prisma.workspaceMember.findMany({
       where: { workspaceId: { in: ids }, acceptedAt: { not: null } },
@@ -161,10 +157,6 @@ export async function getWorkspaceManagementData(): Promise<WorkspaceManagementD
   }
 
   const platformsByWorkspace = new Map<string, Set<string>>()
-  for (const p of platformRows) {
-    if (!platformsByWorkspace.has(p.workspaceId)) platformsByWorkspace.set(p.workspaceId, new Set())
-    platformsByWorkspace.get(p.workspaceId)!.add(p.platform)
-  }
 
   const tasksByWorkspace = new Map<string, number>()
   for (const t of taskRows) {

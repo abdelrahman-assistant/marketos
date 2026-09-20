@@ -112,9 +112,7 @@ export interface Plan {
   price_egp_annual?: number | null
   workspace_limit: number
   posts_per_month: number
-  ai_generations_per_day: number
   storage_mb: number
-  has_publishing: boolean
   is_active: boolean
   trial_days: number
   sort_order: number
@@ -189,32 +187,6 @@ export interface Lead {
   email: string
   plan_name: string
   created_at: string
-}
-
-export interface ConnectedAccount {
-  id: string
-  workspace_id: string
-  platform: 'facebook' | 'instagram' | 'x' | 'tiktok'
-  account_name: string
-  account_id: string
-  access_token: string
-  refresh_token: string | null
-  token_expires_at: string | null
-  status: 'connected' | 'expired' | 'revoked'
-  created_at: string
-  updated_at: string
-}
-
-export interface PublishLog {
-  id: string
-  content_id: string
-  connected_account_id: string
-  status: 'queued' | 'publishing' | 'published' | 'failed'
-  platform_post_id: string | null
-  platform_post_url: string | null
-  error_message: string | null
-  attempted_at: string
-  published_at: string | null
 }
 
 export interface Campaign {

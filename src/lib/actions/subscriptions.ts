@@ -13,7 +13,6 @@ export interface WorkspacePlanInfo {
   usage: {
     workspaces: number
     postsThisMonth: number
-    aiToday: number
     storageMb: number
   }
 }
@@ -133,16 +132,14 @@ async function buildPlanInfo(sub: SubWithPlan, workspaceId: string): Promise<Wor
     storageMb += (c.mediaUrls?.length || 0) * 2
   }
 
-  return {
+    return {
     plan: mapPlan({
       id: plan.id,
       name: plan.name,
       priceEgp: 0,
       workspaceLimit: 0,
       postsPerMonth: 0,
-      aiGenerationsPerDay: 0,
       storageMb: 0,
-      hasPublishing: false,
       isActive: true,
       trialDays: 0,
       sortOrder: 0,
@@ -153,7 +150,7 @@ async function buildPlanInfo(sub: SubWithPlan, workspaceId: string): Promise<Wor
     } as never),
     subscription,
     features,
-    usage: { workspaces: workspaces || 1, postsThisMonth: monthPosts, aiToday: 0, storageMb },
+    usage: { workspaces: workspaces || 1, postsThisMonth: monthPosts, storageMb },
   }
 }
 

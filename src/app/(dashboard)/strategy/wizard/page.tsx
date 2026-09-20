@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Check, Sparkles, Loader2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
@@ -13,7 +13,7 @@ import type { Strategy } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 
 
-const stepLabels = ['Brand Info', 'Goals & Audience', 'Brand Voice', 'AI Review']
+const stepLabels = ['Brand Info', 'Goals & Audience', 'Brand Voice']
 
 const industries = [
   'Technology', 'Healthcare', 'Finance', 'Education', 'Real Estate',
@@ -54,8 +54,6 @@ export default function WizardPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<WizardData>(defaultData)
-  const [aiReview, setAiReview] = useState<string[]>([])
-  const [aiLoading, setAiLoading] = useState(false)
   const [completing, setCompleting] = useState(false)
 
   useEffect(() => {
@@ -125,7 +123,7 @@ export default function WizardPage() {
     setError(null)
     try {
       await saveStep(currentData)
-      setStep((s) => Math.min(s + 1, 3))
+      setStep((s) => Math.min(s + 1, 2))
     } catch {
       // error is set by saveStep via state
     }
@@ -133,31 +131,6 @@ export default function WizardPage() {
 
   const goBack = () => {
     setStep((s) => Math.max(s - 1, 0))
-  }
-
-  const handleGenerateReview = async () => {
-    setAiLoading(true)
-    setError(null)
-
-    await new Promise((r) => setTimeout(r, 800))
-
-    const tone = data.brand_voice.tone || 'professional'
-    const values = data.brand_voice.values.length > 0
-      ? data.brand_voice.values.join(', ')
-      : 'quality, innovation'
-
-    const reviews = [
-      data.brand_name
-        ? `${data.brand_name} operates in the ${data.industry || 'marketing'} industry. ${data.description || 'Their focus is on delivering value to their audience.'} Their primary goal is ${data.goals.primary || 'brand awareness'}.`
-        : t('Your brand will be defined here once you complete your strategy.'),
-      data.audience.demographics
-        ? `Your target audience is: ${data.audience.demographics}. ${data.audience.painPoints ? `They struggle with: ${data.audience.painPoints}.` : ''} Your content should address these pain points directly.`
-        : t('Your audience profile will appear here once you define your target audience.'),
-      `Your brand voice is ${tone} with core values: ${values}. ${data.brand_voice.messagingStyle ? `Messaging style: ${data.brand_voice.messagingStyle}.` : ''} All content should reflect this tone and these values consistently.`,
-    ]
-
-    setAiReview(reviews)
-    setAiLoading(false)
   }
 
   const handleComplete = async () => {
@@ -199,7 +172,6 @@ export default function WizardPage() {
       case 0: return data.brand_name.trim().length > 0 && data.industry.length > 0
       case 1: return data.goals.primary.trim().length > 0
       case 2: return data.brand_voice.tone.length > 0
-      case 3: return true
       default: return true
     }
   }
@@ -450,90 +422,6 @@ export default function WizardPage() {
           </div>
         )}
 
-        {step === 3 && (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-[var(--color-text-primary)]">
-                {t('AI Review')}
-              </h2>
-              <Button
-                variant="secondary"
-                onClick={handleGenerateReview}
-                loading={aiLoading}
-                disabled={aiLoading}
-              >
-                <Sparkles className="h-4 w-4" />
-                {t('Generate Review')}
-              </Button>
-            </div>
-
-            {aiLoading && (
-              <div className="space-y-4">
-                <Skeleton className="h-24 w-full rounded-[var(--radius-md)]" />
-                <Skeleton className="h-24 w-full rounded-[var(--radius-md)]" />
-                <Skeleton className="h-24 w-full rounded-[var(--radius-md)]" />
-              </div>
-            )}
-
-            {!aiLoading && aiReview.length > 0 && (
-              <div className="space-y-4">
-                <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-4">
-                  <h3 className="text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    {t('Brand Summary')}
-                  </h3>
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    {aiReview[0] || t('AI-generated brand summary will appear here.')}
-                  </p>
-                </div>
-                <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-4">
-                  <h3 className="text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    {t('Audience Summary')}
-                  </h3>
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    {aiReview[1] || t('AI-generated audience summary will appear here.')}
-                  </p>
-                </div>
-                <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-4">
-                  <h3 className="text-sm font-semibold text-[var(--color-text-primary)] mb-2">
-                    {t('Voice Guide')}
-                  </h3>
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    {aiReview[2] || t('AI-generated voice guide will appear here.')}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {!aiLoading && aiReview.length === 0 && (
-              <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-8 text-center">
-                <Sparkles className="h-8 w-8 mx-auto mb-3 text-[var(--color-text-muted)]" />
-                <p className="text-sm text-[var(--color-text-muted)]">
-                  {t('Click &quot;Generate Review&quot; to see an AI summary of your brand, audience, and voice.')}
-                </p>
-              </div>
-            )}
-
-            {strategyId && (
-              <div className="pt-4 border-t border-[var(--color-border)]">
-                <Button
-                  variant="primary"
-                  onClick={handleComplete}
-                  loading={completing}
-                  className="w-full"
-                >
-                  {completing ? (
-                    t('Completing...')
-                  ) : (
-                    <>
-                      <Check className="h-4 w-4" />
-                      {t('Complete Strategy')}
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
       </Card>
 
       <div className="flex items-center justify-between mt-6">
@@ -553,7 +441,7 @@ export default function WizardPage() {
               {t('Saving...')}
             </span>
           )}
-          {step < 3 && (
+          {step < 2 ? (
             <Button
               variant="primary"
               onClick={goNext}
@@ -561,6 +449,16 @@ export default function WizardPage() {
             >
               {t('Next')}
               <ArrowRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={handleComplete}
+              loading={completing}
+              disabled={!canGoNext() || !strategyId}
+            >
+              <Check className="h-4 w-4" />
+              {t('Complete Strategy')}
             </Button>
           )}
         </div>

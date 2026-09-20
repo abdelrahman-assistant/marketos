@@ -326,21 +326,6 @@ export function StrategyMock({ tall = false }: { tall?: boolean }) {
               </div>
             </div>
           </div>
-          <div className="hidden w-40 shrink-0 flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-primary-light)]/30 p-2.5 md:flex">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="h-3 w-3 text-[var(--color-primary)]" />
-              <span className="text-[9px] font-semibold text-[var(--color-primary)]">{t('AI Assistant')}</span>
-            </div>
-            <div className="rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-2 text-[8px] leading-snug text-[var(--color-text-secondary)]">
-              {t('Based on your brand tone, suggest 3 hooks for the launch post in two weeks.')}
-            </div>
-            <div className="rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-2 py-1 text-center text-[8px] font-medium text-white">
-              {t('Generate 3 hooks')}
-            </div>
-            <div className="mt-auto rounded-[var(--radius-sm)] bg-[var(--color-surface)] p-2 text-[8px] leading-snug text-[var(--color-text-muted)]">
-              {t('Word count 1,240 · Meets SEO target')}
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -517,27 +502,6 @@ export function HeroPreview() {
           </div>
         </div>
       </Chrome>
-
-      <div className="absolute -left-4 -top-6 hidden w-52 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-lg)] md:block">
-        <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-            <Sparkles className="h-3 w-3" />
-          </span>
-          <div className="leading-none">
-            <p className="text-[9px] font-semibold text-[var(--color-text-primary)]">{t('AI suggested')}</p>
-            <p className="mt-0.5 text-[8px] text-[var(--color-text-muted)]">{t('{n} hooks on brand', { n: 3 })}</p>
-          </div>
-        </div>
-        <p className="mt-2 rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2 text-[8px] leading-snug text-[var(--color-text-secondary)]">
-           {t('“Too good to scroll past. The collection drops Friday.”')}
-         </p>
-        <div className="mt-2 flex items-center justify-between">
-          <StatusPill label={t('Market-ready')} tone="published" />
-          <span className="flex items-center gap-1 text-[8px] font-medium text-[var(--color-primary)]">
-            {t('Use')} <CheckCircle2 className="h-2.5 w-2.5" />
-          </span>
-        </div>
-      </div>
 
       <div className="absolute -bottom-8 -right-3 hidden w-48 rotate-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-lg)] md:block">
         <div className="flex items-center justify-between">

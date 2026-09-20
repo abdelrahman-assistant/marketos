@@ -5,7 +5,6 @@ import type { Prisma } from '@prisma/client'
 import { requireUser, requireWorkspaceAccess } from '@/lib/actions/members'
 import { prisma } from '@/lib/prisma'
 import { mapSwotCard as toSwotCard } from '@/lib/mappers'
-import { generateAiSuggestions } from '@/lib/ai/service'
 import type { SwotCard, SwotCategory, SwotPriority } from '@/types'
 
 const CATEGORIES: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
@@ -329,29 +328,6 @@ export async function generateStrategyFromSwot(workspaceId: string): Promise<Gen
         'Review this strategy monthly against the SWOT board and update both.',
       ]),
     ],
-  }
-
-  const summaryText = cards
-    .map((c) => `[${SWOT_CATEGORY_LABELS[c.category]}] ${c.title}: ${c.description} (priority: ${c.priority})`)
-    .join('\n')
-
-  let aiNotes: string[] | null = null
-  try {
-    const ai = await generateAiSuggestions({
-      brandContext: '',
-      contentDraft: summaryText,
-      title: title,
-      platform: 'strategy',
-      actionType: 'strategy',
-    })
-    aiNotes = ai.suggestions
-  } catch {
-    aiNotes = null
-  }
-
-  if (aiNotes && aiNotes.length > 0) {
-    doc.content.push(heading(2, 'AI Insights'))
-    doc.content.push(bulletList(aiNotes))
   }
 
   const displayName = user.displayName || user.email?.split('@')[0] || 'Owner'

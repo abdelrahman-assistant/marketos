@@ -589,18 +589,6 @@ export function WorkspaceSettingsClient({
                             <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
                             <span>{t('Marketing Calendar & Media Library')}</span>
                           </li>
-                          <li className="flex items-center gap-2">
-                            <Check
-                              className={`h-3.5 w-3.5 ${
-                                plan.has_publishing
-                                  ? 'text-[var(--color-success)]'
-                                  : 'text-[var(--color-text-muted)] opacity-40'
-                              }`}
-                            />
-                            <span className={plan.has_publishing ? '' : 'text-[var(--color-text-muted)] line-through'}>
-                              {t('Automated Publishing')}
-                            </span>
-                          </li>
                         </ul>
                       </div>
 

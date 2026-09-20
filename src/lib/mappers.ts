@@ -3,8 +3,6 @@ import type {
   ContentItem as PrismaContentItem,
   Workspace as PrismaWorkspace,
   Campaign as PrismaCampaign,
-  ConnectedAccount as PrismaConnectedAccount,
-  PublishLog as PrismaPublishLog,
   SharedLink as PrismaSharedLink,
   Plan as PrismaPlan,
   Subscription as PrismaSubscription,
@@ -25,8 +23,6 @@ import type {
   Content,
   ContentItem,
   Campaign,
-  ConnectedAccount,
-  PublishLog,
   SharedLink,
   Plan,
   Subscription,
@@ -119,36 +115,6 @@ export function mapCampaign(c: PrismaCampaign): Campaign {
   }
 }
 
-export function mapConnectedAccount(a: PrismaConnectedAccount): ConnectedAccount {
-  return {
-    id: a.id,
-    workspace_id: a.workspaceId,
-    platform: a.platform as ConnectedAccount['platform'],
-    account_name: a.accountName,
-    account_id: a.accountId,
-    access_token: a.accessToken,
-    refresh_token: a.refreshToken,
-    token_expires_at: a.tokenExpiresAt ? a.tokenExpiresAt.toISOString() : null,
-    status: a.status as ConnectedAccount['status'],
-    created_at: a.createdAt.toISOString(),
-    updated_at: a.updatedAt.toISOString(),
-  }
-}
-
-export function mapPublishLog(p: PrismaPublishLog): PublishLog {
-  return {
-    id: p.id,
-    content_id: p.contentId ?? '',
-    connected_account_id: p.connectedAccountId ?? '',
-    status: p.status as PublishLog['status'],
-    platform_post_id: p.platformPostId,
-    platform_post_url: p.platformPostUrl,
-    error_message: p.errorMessage,
-    attempted_at: p.attemptedAt.toISOString(),
-    published_at: p.publishedAt ? p.publishedAt.toISOString() : null,
-  }
-}
-
 export function mapSharedLink(s: PrismaSharedLink): SharedLink {
   return {
     id: s.id,
@@ -167,9 +133,7 @@ export function mapPlan(p: PrismaPlan): Plan {
     price_egp_annual: p.priceEgpAnnual ?? null,
     workspace_limit: p.workspaceLimit,
     posts_per_month: p.postsPerMonth,
-    ai_generations_per_day: p.aiGenerationsPerDay,
     storage_mb: p.storageMb,
-    has_publishing: p.hasPublishing,
     is_active: p.isActive,
     trial_days: p.trialDays,
     sort_order: p.sortOrder,

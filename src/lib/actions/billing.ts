@@ -5,8 +5,6 @@ import { requireUser } from '@/lib/actions/auth'
 import { prisma } from '@/lib/prisma'
 import { mapPlan } from '@/lib/mappers'
 import type { Plan, Subscription, Content } from '@/types'
-import type { AiInput, AiOutput } from '@/lib/ai/types'
-import { generateAiSuggestions } from '@/lib/ai/service'
 
 export interface CurrentPlanInfo {
   plan: Plan
@@ -14,7 +12,6 @@ export interface CurrentPlanInfo {
   usage: {
     workspaces: number
     postsThisMonth: number
-    aiToday: number
     storageMb: number
   }
 }
@@ -59,7 +56,6 @@ async function computeUsage(user: { id: string }) {
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString()
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
 
   const userWorkspaces = await prisma.workspace.findMany({
     where: { ownerId: user.id, deletedAt: null },
@@ -72,11 +68,10 @@ async function computeUsage(user: { id: string }) {
   })
 
   let monthPosts: { id: string }[] = []
-  let todayUpdates: { id: string }[] = []
   let allContent: { mediaUrls: string[] | null }[] = []
 
   if (workspaceIds.length > 0) {
-    const [monthRes, todayRes, contentRes] = await Promise.all([
+    const [monthRes, contentRes] = await Promise.all([
       prisma.content.findMany({
         where: {
           workspaceId: { in: workspaceIds },
@@ -86,16 +81,11 @@ async function computeUsage(user: { id: string }) {
         select: { id: true },
       }),
       prisma.content.findMany({
-        where: { workspaceId: { in: workspaceIds }, updatedAt: { gte: new Date(todayStart) } },
-        select: { id: true },
-      }),
-      prisma.content.findMany({
         where: { workspaceId: { in: workspaceIds } },
         select: { mediaUrls: true },
       }),
     ])
     monthPosts = monthRes
-    todayUpdates = todayRes
     allContent = contentRes
   }
 
@@ -104,7 +94,6 @@ async function computeUsage(user: { id: string }) {
   return {
     workspaces: workspaces || 0,
     postsThisMonth: (monthPosts as Content[])?.length || 0,
-    aiToday: todayUpdates.length,
     storageMb: totalStorage,
   }
 }
@@ -132,9 +121,7 @@ export async function getCurrentPlanInfo(): Promise<CurrentPlanInfo> {
         price_egp: 0,
         workspace_limit: 3,
         posts_per_month: 30,
-        ai_generations_per_day: 50,
         storage_mb: 500,
-        has_publishing: false,
         is_active: true,
         trial_days: 0,
         sort_order: 0,
@@ -161,7 +148,7 @@ export async function getCurrentPlanInfo(): Promise<CurrentPlanInfo> {
           amount_egp: 0,
           deleted_at: null,
         },
-        usage: { workspaces: 0, postsThisMonth: 0, aiToday: 0, storageMb: 0 },
+        usage: { workspaces: 0, postsThisMonth: 0, storageMb: 0 },
       }
     }
 
@@ -175,7 +162,7 @@ export async function getCurrentPlanInfo(): Promise<CurrentPlanInfo> {
     return {
       plan: mapPlan(freePlan),
       subscription: toSubscriptionType(newSub),
-      usage: { workspaces: 0, postsThisMonth: 0, aiToday: 0, storageMb: 0 },
+      usage: { workspaces: 0, postsThisMonth: 0, storageMb: 0 },
     }
   }
 
@@ -201,12 +188,6 @@ export async function createLead(email: string, planName: string) {
   await requireUser()
 
   await prisma.lead.create({ data: { email, planName } })
-}
-
-export async function checkAiGenerationLimit(): Promise<{ allowed: boolean; remaining: number; limit: number }> {
-  const { plan, usage } = await getCurrentPlanInfo()
-  const remaining = Math.max(0, plan.ai_generations_per_day - usage.aiToday)
-  return { allowed: remaining > 0, remaining, limit: plan.ai_generations_per_day }
 }
 
 export async function checkWorkspaceCreationLimit(): Promise<{ allowed: boolean; limit: number; current: number }> {
@@ -242,30 +223,6 @@ export async function checkMonthlyPostLimit(workspaceId: string): Promise<{ allo
   return { allowed, limit, used }
 }
 
-export async function checkPublishingAllowed(): Promise<boolean> {
-  const { plan } = await getCurrentPlanInfo()
-  return plan.has_publishing
-}
-
-import { logAiUsage } from './ai-usage'
-
-export async function generateAiWithLimit(input: AiInput & { workspaceId?: string }): Promise<{ output: AiOutput | null; error?: string; quota: { allowed: boolean; remaining: number; limit: number } }> {
-  const quota = await checkAiGenerationLimit()
-  if (!quota.allowed) {
-    return { output: null, quota, error: `AI generation limit reached (${quota.remaining}/${quota.limit} remaining today). Upgrade your plan for more.` }
-  }
-
-  try {
-    const output = await generateAiSuggestions(input)
-    if (input.workspaceId) {
-      const { user } = await requireUser()
-      logAiUsage(user.id, input.workspaceId, 1, input.actionType)
-    }
-    return { output, quota }
-  } catch (err) {
-    return { output: null, quota, error: err instanceof Error ? err.message : 'AI generation failed' }
-  }
-}
 
 export async function cancelSubscription() {
   const { user } = await requireUser()

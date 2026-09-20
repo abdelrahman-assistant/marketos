@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, Save, AlertCircle, PanelRight, CheckCircle, RotateCcw,
-  MessageSquare, Sparkles, Link2, Copy, X, Eye, Loader2, FileDown,
+  MessageSquare, Link2, Copy, X, Eye, Loader2, FileDown,
   FileText, FileCode2, Printer, FileType2, Share2, ExternalLink,
   LayoutTemplate,
 } from 'lucide-react'
@@ -33,7 +33,6 @@ import {
   StrategyMetaSidebar, metaFromStrategy, formatRelativeTime,
   type StrategyMeta,
 } from './StrategyMetaSidebar'
-import { AiAssistantPanel } from './AiAssistantPanel'
 import type { TextSelectionData } from './StrategyEditor'
 import { useI18n, tStatic } from '@/components/I18nProvider'
 
@@ -83,7 +82,6 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [shareLoading, setShareLoading] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
-  const [aiOpen, setAiOpen] = useState(false)
   const [presenceNames, setPresenceNames] = useState<string[]>([])
   const [templateModal, setTemplateModal] = useState(false)
   const [templateName, setTemplateName] = useState('')
@@ -435,42 +433,6 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     }
   }
 
-  const aiText = useMemo(() => {
-    if (selection) return selection.text
-    const walk = (node: Record<string, unknown> | undefined | null): string[] => {
-      if (!node) return []
-      const out: string[] = []
-      const walkNode = (n: Record<string, unknown>, depth: number) => {
-        if (n.type === 'text') {
-          out.push(String(n.text ?? ''))
-          return
-        }
-        const children = (n.content as Record<string, unknown>[] | undefined) ?? []
-        if (children.length > 0 && n.type !== 'text') {
-          if (out.length > 0 && !out[out.length - 1].endsWith('\n')) out.push('')
-          children.forEach((c) => walkNode(c, depth + 1))
-        }
-      }
-      walkNode(node, 0)
-      return out
-    }
-    return walk(doc).join(' ').trim().slice(0, 6000)
-  }, [doc, selection])
-
-  const handleAiInsert = useCallback(
-    (text: string) => {
-      const editor = editorRef.current
-      if (!editor) return
-      const sel = selectionRef.current
-      if (sel) {
-        editor.chain().focus().insertContentAt({ from: sel.from, to: sel.to }, text, { updateSelection: true }).run()
-      } else {
-        editor.chain().focus().insertContentAt(editor.state.doc.content.size, `\n\n${text}`).run()
-      }
-    },
-    [],
-  )
-
   if (!workspaceId || !strategy) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -603,10 +565,6 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
               </span>
             )}
           </div>
-
-          <Button variant="ghost" className="h-9 px-2.5" onClick={() => setAiOpen((v) => !v)} title={t('AI Assistant')}>
-            <Sparkles className={`h-4 w-4 ${aiOpen ? 'text-[var(--color-primary)]' : ''}`} />
-          </Button>
 
           <Button variant="ghost" className="h-9 px-2.5" onClick={handleShare} loading={shareLoading} title={t('Share')}>
             <Link2 className="h-4 w-4" />
@@ -748,16 +706,6 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             </div>
           )}
 
-          {aiOpen && (
-            <div className="fixed bottom-4 right-4 z-50 h-[520px] w-[340px] max-w-[calc(100vw-2rem)]">
-              <AiAssistantPanel
-                text={aiText}
-                meta={meta}
-                onClose={() => setAiOpen(false)}
-                onInsert={handleAiInsert}
-              />
-            </div>
-          )}
         </main>
 
         {sidebarOpen && (

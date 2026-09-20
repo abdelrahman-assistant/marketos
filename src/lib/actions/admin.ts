@@ -306,9 +306,7 @@ export async function getAllPlans(): Promise<Plan[]> {
     price_egp_annual: p.priceEgpAnnual ?? null,
     workspace_limit: p.workspaceLimit,
     posts_per_month: p.postsPerMonth,
-    ai_generations_per_day: p.aiGenerationsPerDay,
     storage_mb: p.storageMb,
-    has_publishing: p.hasPublishing,
     is_active: p.isActive,
     trial_days: p.trialDays,
     sort_order: p.sortOrder,
@@ -597,10 +595,8 @@ export async function deleteUser(userId: string): Promise<{ error?: string }> {
     await prisma.content.updateMany({ where: { assignedTo: userId }, data: { assignedTo: null } })
     await prisma.content.updateMany({ where: { reviewerId: userId }, data: { reviewerId: null } })
 
-    await prisma.connectedAccount.deleteMany({ where: { userId } })
     await prisma.subscription.deleteMany({ where: { userId } })
     await prisma.payment.deleteMany({ where: { userId } })
-    await prisma.aiUsageLog.deleteMany({ where: { userId } })
     await prisma.fcmToken.deleteMany({ where: { userId } })
     await prisma.referral.deleteMany({ where: { OR: [{ userId }, { referredBy: userId }] } })
     await prisma.adminUserNote.deleteMany({ where: { userId } })
@@ -1012,9 +1008,7 @@ export async function getAdminAllPlans() {
     priceEgpAnnual: p.priceEgpAnnual ?? null,
     workspaceLimit: p.workspaceLimit,
     postsPerMonth: p.postsPerMonth,
-    aiGenerationsPerDay: p.aiGenerationsPerDay,
     storageMb: p.storageMb,
-    hasPublishing: p.hasPublishing,
     isActive: p.isActive,
     trialDays: p.trialDays,
     sortOrder: p.sortOrder,
@@ -1032,9 +1026,7 @@ export async function upsertPlan(
     priceEgpAnnual?: number | null
     workspaceLimit: number
     postsPerMonth: number
-    aiGenerationsPerDay: number
     storageMb: number
-    hasPublishing: boolean
     isActive: boolean
     trialDays: number
     features?: Record<string, unknown>
@@ -1047,9 +1039,7 @@ export async function upsertPlan(
     priceEgpAnnual: data.priceEgpAnnual ?? null,
     workspaceLimit: data.workspaceLimit,
     postsPerMonth: data.postsPerMonth,
-    aiGenerationsPerDay: data.aiGenerationsPerDay,
     storageMb: data.storageMb,
-    hasPublishing: data.hasPublishing,
     isActive: data.isActive,
     trialDays: data.trialDays,
     features: data.features ? (data.features as Prisma.InputJsonValue) : Prisma.JsonNull,

@@ -26,8 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const name = await getPlatformName()
   const tagline = 'Marketing Workspace for Content Creators'
   const title = `${name} — ${tagline}`
-  const description =
-    'Plan, write, schedule, and publish social media content with AI-powered tools. The operating system for marketing teams.'
+  const description = 'منصة البورتفوليو وتنظيم الشغل للفريلانسر المصري'
 
   return {
     metadataBase: new URL(getAppUrl()),

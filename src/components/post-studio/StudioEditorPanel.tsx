@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import { MediaUpload } from '@/components/MediaUpload'
 import { PlatformTile, PLATFORM_BRANDS, PLATFORM_ORDER } from '@/components/platform-icons'
-import { validateContentLength } from '@/lib/meta/client'
+import { validateContentLength } from '@/lib/utils/content'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 

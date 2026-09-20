@@ -61,7 +61,7 @@ export function StudioPreviewPanel({
                 <button
                   key={p}
                   type="button"
-                  title={`${brand.label}${isSelected ? ' (Selected for publishing)' : ''}`}
+                  title={`${brand.label}${isSelected ? ' (Selected)' : ''}`}
                   onClick={() => onPlatformChange(p)}
                   aria-label={`Preview on ${brand.label}`}
                   aria-pressed={active}

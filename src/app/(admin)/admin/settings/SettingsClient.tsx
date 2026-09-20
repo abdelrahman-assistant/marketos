@@ -13,9 +13,7 @@ interface PlanItem {
   priceEgpAnnual: number | null
   workspaceLimit: number
   postsPerMonth: number
-  aiGenerationsPerDay: number
   storageMb: number
-  hasPublishing: boolean
   isActive: boolean
   trialDays: number
   sortOrder: number
@@ -121,9 +119,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       priceEgpAnnual: 0,
       workspaceLimit: 1,
       postsPerMonth: 30,
-      aiGenerationsPerDay: 50,
       storageMb: 500,
-      hasPublishing: false,
       isActive: true,
       trialDays: 0,
       features: {},
@@ -147,9 +143,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         priceEgpAnnual: Number(planForm.priceEgpAnnual) || 0,
         workspaceLimit: Number(planForm.workspaceLimit) || 1,
         postsPerMonth: Number(planForm.postsPerMonth) || 0,
-        aiGenerationsPerDay: Number(planForm.aiGenerationsPerDay) || 0,
         storageMb: Number(planForm.storageMb) || 0,
-        hasPublishing: Boolean(planForm.hasPublishing),
         isActive: Boolean(planForm.isActive),
         trialDays: Number(planForm.trialDays) || 0,
         features: planForm.features || {},
@@ -220,9 +214,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السعر السنوي</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">مساحات العمل</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المنشورات/شهر</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">ذكاء اصطناعي/يوم</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المساحة</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">النشر</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الإجراء</th>
                 </tr>
@@ -236,9 +228,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                       <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgpAnnual ? `${p.priceEgpAnnual} ج.م` : '—'}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.workspaceLimit}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.postsPerMonth}</td>
-                      <td className="px-4 py-4 text-sm tabular-nums">{p.aiGenerationsPerDay}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.storageMb >= 1024 ? `${Math.round(p.storageMb / 1024)}GB` : `${p.storageMb}MB`}</td>
-                      <td className="px-4 py-4 text-sm">{p.hasPublishing ? 'متاح' : 'معطل'}</td>
                       <td className="px-4 py-4">
                         <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${p.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
                           {p.isActive ? 'نشطة' : 'معطلة'}
@@ -348,21 +338,6 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               </div>
 
               <div>
-                <label htmlFor="plan-ai-daily" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  توليد AI يومياً
-                </label>
-                <input
-                  id="plan-ai-daily"
-                  name="aiGenerationsPerDay"
-                  type="number"
-                  inputMode="numeric"
-                  value={planForm.aiGenerationsPerDay ?? 50}
-                  onChange={(e) => setPlanForm({ ...planForm, aiGenerationsPerDay: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                />
-              </div>
-
-              <div>
                 <label htmlFor="plan-storage-mb" className="text-xs text-[var(--color-text-muted)] block mb-1">
                   سعة التخزين (MB)
                 </label>
@@ -394,18 +369,6 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
             </div>
 
             <div className="flex items-center gap-6 pt-2">
-              <label htmlFor="plan-has-publishing" className="flex items-center gap-2 text-sm text-white cursor-pointer">
-                <input
-                  id="plan-has-publishing"
-                  name="hasPublishing"
-                  type="checkbox"
-                  checked={Boolean(planForm.hasPublishing)}
-                  onChange={(e) => setPlanForm({ ...planForm, hasPublishing: e.target.checked })}
-                  className="rounded border-[var(--color-border)] w-4 h-4 text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                />
-                تفعيل النشر التلقائي
-              </label>
-
               <label htmlFor="plan-is-active" className="flex items-center gap-2 text-sm text-white cursor-pointer">
                 <input
                   id="plan-is-active"

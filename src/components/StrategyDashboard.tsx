@@ -75,7 +75,7 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
         <EmptyState
           icon={Target}
           title={t('Welcome! Let\'s build your marketing strategy.')}
-          description="Define your brand, goals, and audience to unlock smarter AI suggestions."
+          description="Define your brand, goals, and audience to build your strategy."
         />
         <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
           <Link href="/strategy/quick-start">
@@ -119,7 +119,7 @@ export function StrategyDashboard({ workspaceId }: StrategyDashboardProps) {
                 {t('Strategy in progress')}
               </h3>
               <p className="text-sm text-[var(--color-text-muted)]">
-                {t('Continue where you left off to unlock smarter AI suggestions.')}
+                {t('Continue where you left off to complete your strategy.')}
               </p>
             </div>
           </div>
