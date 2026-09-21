@@ -169,7 +169,71 @@ export async function GET(request: NextRequest) {
           },
         })
 
+        // Trigger 5 — subscription expired: FCM (awaited; timing doesn't matter in cron)
+        try {
+          const { sendFcmToUser } = await import('@/lib/fcm/send')
+          const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+          await sendFcmToUser(sub.userId, FCM_MESSAGES.SUBSCRIPTION_EXPIRED())
+        } catch (err) {
+          console.error('[FCM] expired notification failed:', err)
+        }
+
         results.push({ id: sub.id, action: 'expired' })
+      }
+    }
+
+    // Triggers 3 & 4 — subscription expiring in 5 / 3 days: FCM bands.
+    // Adapted to the real schema (expiresAt / eventType / createdBy).
+    // Separate fcm_expiry_*_sent events dedupe FCM independently from email
+    // warnings. Awaiting is fine in cron.
+    const { sendFcmToUser: sendExpiryFcm } = await import('@/lib/fcm/send').catch(() => ({
+      sendFcmToUser: null as null | ((userId: string, n: { title: string; body: string }) => Promise<void>),
+    }))
+    const { FCM_MESSAGES: EXPIRY_MESSAGES } = await import('@/lib/fcm/messages').catch(() => ({
+      FCM_MESSAGES: null as null | typeof import('@/lib/fcm/messages')['FCM_MESSAGES'],
+    }))
+    const { formatDateArUTC } = await import('@/lib/format-date')
+    const DAY_MS = 24 * 60 * 60 * 1000
+    const fcmBands = [
+      { days: 5, eventType: 'fcm_expiry_5_sent', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_5 },
+      { days: 3, eventType: 'fcm_expiry_3_sent', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_3 },
+    ] as const
+
+    if (sendExpiryFcm && EXPIRY_MESSAGES) {
+      for (const { days, eventType, message } of fcmBands) {
+        const bandStart = new Date(now.getTime() + (days - 1) * DAY_MS)
+        const bandEnd = new Date(now.getTime() + days * DAY_MS)
+        const expiring = await prisma.subscription.findMany({
+          where: {
+            status: 'active',
+            expiresAt: { gte: bandStart, lte: bandEnd },
+            NOT: { events: { some: { eventType } } },
+          },
+          select: { id: true, userId: true, expiresAt: true },
+        })
+
+        for (const sub of expiring) {
+          if (!sub.expiresAt) continue
+          try {
+            await sendExpiryFcm(
+              sub.userId,
+              message(formatDateArUTC(sub.expiresAt)),
+            )
+            await prisma.subscriptionEvent.create({
+              data: {
+                subscriptionId: sub.id,
+                eventType,
+                fromStatus: 'active',
+                toStatus: 'active',
+                createdBy: sub.userId,
+                metadata: { reason: `fcm_expiring_in_${days}_days` },
+              },
+            })
+            results.push({ id: sub.id, action: eventType })
+          } catch (err) {
+            console.error('[FCM] expiry-band notification failed:', err)
+          }
+        }
       }
     }
 

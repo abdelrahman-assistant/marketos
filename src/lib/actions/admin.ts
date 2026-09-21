@@ -1233,6 +1233,19 @@ export async function activateManualSubscription(
     },
   })
 
+  // Trigger 2 — subscription activated (fire-and-forget, never breaks activation)
+  try {
+    const { sendFcmToUser } = await import('@/lib/fcm/send')
+    const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+    const { formatDateArUTC } = await import('@/lib/format-date')
+    sendFcmToUser(
+      userId,
+      FCM_MESSAGES.SUBSCRIPTION_ACTIVATED('Pro', formatDateArUTC(endDate)),
+    ).catch(() => {})
+  } catch {
+    // FCM must never break activation
+  }
+
   revalidatePath('/admin')
   revalidatePath('/admin/analytics')
   return { success: true }
@@ -1351,6 +1364,16 @@ export async function extendManualSubscription(
       note: note ?? null,
     },
   })
+
+  // Trigger 6 — subscription renewed (fire-and-forget, never breaks extension)
+  try {
+    const { sendFcmToUser } = await import('@/lib/fcm/send')
+    const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+    const { formatDateArUTC } = await import('@/lib/format-date')
+    sendFcmToUser(userId, FCM_MESSAGES.SUBSCRIPTION_RENEWED(formatDateArUTC(newEnd))).catch(() => {})
+  } catch {
+    // FCM must never break extension
+  }
 
   revalidatePath('/admin')
   return { success: true }

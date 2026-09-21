@@ -71,7 +71,7 @@ export interface CreateContentData {
 }
 
 export async function createContent(workspaceId: string, data: CreateContentData = {}) {
-  await requireWorkspaceOwner(workspaceId)
+  const { user } = await requireWorkspaceOwner(workspaceId)
 
   const limitCheck = await checkMonthlyPostLimit(workspaceId)
   if (!limitCheck.allowed) {
@@ -106,6 +106,12 @@ export async function createContent(workspaceId: string, data: CreateContentData
 
   revalidatePath('/content')
   revalidatePath('/calendar')
+
+  // Trigger 13 — content assigned on create (fire-and-forget, never breaks save)
+  if (inserted.assignedTo) {
+    notifyContentAssigned(inserted.assignedTo, user.id, workspaceId, inserted.title).catch(() => {})
+  }
+
   return toContent(inserted)
 }
 
@@ -184,7 +190,7 @@ export async function updateContent(id: string, updates: Partial<Content>) {
 
   const content = await prisma.content.findUnique({
     where: { id },
-    select: { id: true, workspaceId: true, status: true, assignedTo: true },
+    select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true },
   })
   if (!content) throw new Error('Content not found')
 
@@ -228,6 +234,14 @@ export async function updateContent(id: string, updates: Partial<Content>) {
 
   await prisma.content.update({ where: { id }, data })
 
+  // Trigger 13 — content reassigned (fire-and-forget, never breaks save)
+  if (updates.assigned_to !== undefined) {
+    const nextAssignee = (updates.assigned_to as string | null) || null
+    if (nextAssignee && nextAssignee !== content.assignedTo) {
+      notifyContentAssigned(nextAssignee, user.id, content.workspaceId, content.title).catch(() => {})
+    }
+  }
+
   if (safe.status && safe.status !== content.status) {
     const planningStatusMap: Record<string, string> = {
       draft: 'draft',
@@ -256,6 +270,22 @@ async function assertAssigneeIsMember(workspaceId: string, assigneeId: string) {
     select: { id: true },
   })
   if (!member) throw new Error('Assignee must be a member of this workspace')
+}
+
+// FCM helper (fire-and-forget; caller attaches .catch(() => {})).
+async function notifyContentAssigned(
+  assigneeId: string,
+  actorId: string,
+  workspaceId: string,
+  title: string,
+): Promise<void> {
+  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
+  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+  const [assignerName, workspaceName] = await Promise.all([
+    getNotifyName(actorId),
+    getNotifyWorkspaceName(workspaceId),
+  ])
+  await sendFcmToUser(assigneeId, FCM_MESSAGES.CONTENT_ASSIGNED(title, assignerName, workspaceName))
 }
 
 export async function softDeleteContent(id: string) {

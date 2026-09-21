@@ -8,6 +8,7 @@ import { canTransition, isContentStatus, type ContentStatus } from '@/lib/conten
 interface ContentRow {
   id: string
   workspace_id: string
+  title: string
   status: string
   assigned_to: string | null
   reviewer_id: string | null
@@ -22,13 +23,14 @@ export interface ContentWorkflowResult {
 async function loadContent(id: string): Promise<ContentRow> {
   const content = await prisma.content.findUnique({
     where: { id },
-    select: { id: true, workspaceId: true, status: true, assignedTo: true, reviewerId: true },
+    select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true, reviewerId: true },
   })
 
   if (!content) throw new Error('Content not found')
   return {
     id: content.id,
     workspace_id: content.workspaceId,
+    title: content.title,
     status: content.status,
     assigned_to: content.assignedTo,
     reviewer_id: content.reviewerId,
@@ -86,7 +88,20 @@ async function transition(
 }
 
 export async function submitContentForReview(contentId: string): Promise<ContentWorkflowResult> {
-  return transition(contentId, 'in_review', { submitted_for_review_at: new Date().toISOString() }, 'manager_or_assignee')
+  const result = await transition(contentId, 'in_review', { submitted_for_review_at: new Date().toISOString() }, 'manager_or_assignee')
+
+  // Trigger 10 — content sent for review: notify reviewer (fire-and-forget)
+  try {
+    const { user } = await requireUser()
+    const content = await loadContent(contentId)
+    if (content.reviewer_id) {
+      notifyReviewRequested(content, user.id).catch(() => {})
+    }
+  } catch {
+    // FCM must never break the workflow transition
+  }
+
+  return result
 }
 
 export async function requestContentChanges(
@@ -117,6 +132,12 @@ export async function requestContentChanges(
     },
   })
 
+  // Trigger 12 — changes requested: notify assignee (author substitute;
+  // Content has no authorId column). Fire-and-forget.
+  if (content.assigned_to) {
+    notifyReviewDecision(content, user.id, 'changes').catch(() => {})
+  }
+
   revalidatePath('/content')
   revalidatePath('/planning')
   return { success: true, content_id: contentId, status: 'changes_requested' } satisfies ContentWorkflowResult
@@ -145,6 +166,12 @@ export async function approveContent(contentId: string): Promise<ContentWorkflow
     },
   })
 
+  // Trigger 11 — content approved: notify assignee (author substitute).
+  // Fire-and-forget.
+  if (content.assigned_to) {
+    notifyReviewDecision(content, user.id, 'approved').catch(() => {})
+  }
+
   revalidatePath('/content')
   revalidatePath('/planning')
   return { success: true, content_id: contentId, status: 'approved' } satisfies ContentWorkflowResult
@@ -171,14 +198,48 @@ export async function getReviewQueue(workspaceId: string): Promise<ContentRow[]>
 
   const rows = await prisma.content.findMany({
     where,
-    select: { id: true, workspaceId: true, status: true, assignedTo: true, reviewerId: true },
+    select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true, reviewerId: true },
   })
 
   return rows.map((c) => ({
     id: c.id,
     workspace_id: c.workspaceId,
+    title: c.title,
     status: c.status,
     assigned_to: c.assignedTo,
     reviewer_id: c.reviewerId,
   }))
+}
+
+// ============================================================
+// FCM notification helpers (fire-and-forget; callers attach
+// .catch(() => {}) so a failed push never breaks the workflow).
+// ============================================================
+
+async function notifyReviewRequested(content: ContentRow, authorId: string): Promise<void> {
+  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
+  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+  const [authorName, workspaceName] = await Promise.all([
+    getNotifyName(authorId),
+    getNotifyWorkspaceName(content.workspace_id),
+  ])
+  await sendFcmToUser(
+    content.reviewer_id as string,
+    FCM_MESSAGES.CONTENT_SENT_FOR_REVIEW(content.title, authorName, workspaceName),
+  )
+}
+
+async function notifyReviewDecision(
+  content: ContentRow,
+  reviewerId: string,
+  decision: 'approved' | 'changes',
+): Promise<void> {
+  const { sendFcmToUser, getNotifyName } = await import('@/lib/fcm/send')
+  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+  const reviewerName = await getNotifyName(reviewerId)
+  const message =
+    decision === 'approved'
+      ? FCM_MESSAGES.CONTENT_APPROVED(content.title, reviewerName)
+      : FCM_MESSAGES.CONTENT_CHANGES_REQUESTED(content.title, reviewerName)
+  await sendFcmToUser(content.assigned_to as string, message)
 }

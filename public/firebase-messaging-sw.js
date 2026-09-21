@@ -13,9 +13,12 @@ firebase.initializeApp({
 const messaging = firebase.messaging()
 
 messaging.onBackgroundMessage((payload) => {
-  const { title, body } = payload.notification
-  self.registration.showNotification(title, {
-    body,
-    icon: '/icons/icon-192x192.png'
-  })
+  console.log('[SW] background message:', payload)
+  self.registration.showNotification(
+    (payload.notification && payload.notification.title) || 'PortfolioHub',
+    {
+      body: (payload.notification && payload.notification.body) || '',
+      icon: '/icons/icon-192x192.png',
+    }
+  )
 })

@@ -148,6 +148,11 @@ export async function createTask(workspaceId: string, input: TaskInput): Promise
     select: TASK_SELECT,
   })
 
+  // Trigger 7 — task assigned on create (fire-and-forget, never breaks save)
+  if (created.assignedToId) {
+    notifyTaskAssigned(created.assignedToId, user.id, workspaceId, created.title).catch(() => {})
+  }
+
   revalidatePath('/dashboard')
   return mapTask(created)
 }
@@ -194,6 +199,34 @@ export async function updateTask(id: string, input: Partial<TaskInput>): Promise
     data: updates,
     select: TASK_SELECT,
   })
+
+  // Trigger 7 — task reassigned (fire-and-forget, never breaks save)
+  if (input.assignee_id !== undefined) {
+    const nextAssignee = input.assignee_id || null
+    if (nextAssignee && nextAssignee !== task.assignedToId) {
+      notifyTaskAssigned(nextAssignee, user.id, task.workspaceId, updated.title).catch(() => {})
+    }
+  }
+
+  // Trigger 8 — task due date changed: notify effective assignee.
+  // (Task has no priority column, so due-date is the tracked change.)
+  if (input.due_date !== undefined) {
+    const prevDue = task.dueDate ? task.dueDate.toISOString().slice(0, 10) : null
+    const nextDue = input.due_date ? new Date(input.due_date).toISOString().slice(0, 10) : null
+    if (prevDue !== nextDue) {
+      const effectiveAssignee =
+        input.assignee_id !== undefined ? input.assignee_id || null : updated.assignedToId
+      if (effectiveAssignee) {
+        notifyTaskUpdated(updated.title, user.id, effectiveAssignee).catch(() => {})
+      }
+    }
+  }
+
+  // Trigger 9 — task completed ('done'): notify owner + admins/managers (not the actor)
+  if (input.status === 'done' && task.status !== 'done') {
+    notifyTaskCompleted(task.workspaceId, updated.title, user.id).catch(() => {})
+  }
+
   revalidatePath('/dashboard')
   return mapTask(updated)
 }
@@ -222,4 +255,63 @@ async function assertAssigneeIsMember(workspaceId: string, assigneeId: string | 
     select: { id: true },
   })
   if (!member) throw new Error('Assignee must be a member of this workspace')
+}
+
+// ============================================================
+// FCM notification helpers (fire-and-forget; must never throw
+// into the main task actions — callers attach .catch(() => {})).
+// ============================================================
+
+async function notifyTaskAssigned(
+  assigneeId: string,
+  actorId: string,
+  workspaceId: string,
+  title: string,
+): Promise<void> {
+  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
+  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+  const [assignerName, workspaceName] = await Promise.all([
+    getNotifyName(actorId),
+    getNotifyWorkspaceName(workspaceId),
+  ])
+  await sendFcmToUser(assigneeId, FCM_MESSAGES.TASK_ASSIGNED(title, assignerName, workspaceName))
+}
+
+async function notifyTaskUpdated(
+  title: string,
+  actorId: string,
+  assigneeId: string,
+): Promise<void> {
+  const { sendFcmToUser, getNotifyName } = await import('@/lib/fcm/send')
+  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+  const updaterName = await getNotifyName(actorId)
+  await sendFcmToUser(assigneeId, FCM_MESSAGES.TASK_UPDATED(title, updaterName))
+}
+
+async function notifyTaskCompleted(
+  workspaceId: string,
+  title: string,
+  actorId: string,
+): Promise<void> {
+  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
+  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
+  const [members, ws, completedByName, workspaceName] = await Promise.all([
+    prisma.workspaceMember.findMany({
+      where: { workspaceId, acceptedAt: { not: null }, role: { in: ['admin', 'manager'] } },
+      select: { userId: true },
+    }),
+    prisma.workspace.findUnique({ where: { id: workspaceId }, select: { ownerId: true } }),
+    getNotifyName(actorId),
+    getNotifyWorkspaceName(workspaceId),
+  ])
+  const ids = new Set<string>()
+  if (ws?.ownerId && ws.ownerId !== actorId) ids.add(ws.ownerId)
+  for (const m of members) {
+    if (m.userId && m.userId !== actorId) ids.add(m.userId)
+  }
+  await Promise.allSettled(
+    [...ids].map((id) =>
+      sendFcmToUser(id, FCM_MESSAGES.TASK_COMPLETED(title, completedByName, workspaceName)),
+    ),
+  )
 }

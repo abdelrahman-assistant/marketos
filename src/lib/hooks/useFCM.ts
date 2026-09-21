@@ -9,14 +9,26 @@ export function useFCM() {
         const messaging = await getMessagingInstance()
         if (!messaging) return
 
-        const permission = await Notification.requestPermission()
-        if (permission !== 'granted') return
+        const { isSupported, getToken, onMessage } = await import('firebase/messaging')
 
-        const { getToken, onMessage } = await import('firebase/messaging')
+        const supported = await isSupported()
+        if (!supported) {
+          console.log('[FCM] not supported in this browser')
+          return
+        }
+
+        console.log('[FCM] permission:', Notification.permission)
+        const permission = await Notification.requestPermission()
+        if (permission !== 'granted') {
+          console.log('[FCM] permission denied or dismissed')
+          return
+        }
+
         const token = await getToken(messaging, {
-          vapidKey: "BFSggqnG-rimD80EsrlwuROEDmcqlA_U8Y_hU6p88ImquelaQ6-87iqe9EZK0JMqQaanY2afgJ7x3DMIw6lkSsQ"
+          vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
         })
 
+        console.log('[FCM] token received:', !!token)
         if (!token) return
 
         await fetch('/api/fcm', {
@@ -27,10 +39,16 @@ export function useFCM() {
 
         onMessage(messaging, (payload) => {
           console.log('Foreground message:', payload)
-          // handle foreground notification here
+          // Show notification manually when app is in foreground
+          if (payload.notification) {
+            new Notification(payload.notification.title || 'PortfolioHub', {
+              body: payload.notification.body,
+              icon: '/icons/icon-192x192.png',
+            })
+          }
         })
       } catch (err) {
-        console.error('FCM init error:', err)
+        console.error('[FCM] error:', err)
       }
     }
     init()

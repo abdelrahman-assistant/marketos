@@ -1,5 +1,6 @@
 import { requireUser } from '@/lib/guards'
 import { VerifyEmailBanner, VerifiedToast } from '@/components/VerifyEmailBanner'
+import { FcmInitializer } from '@/components/FcmInitializer'
 
 export default async function WorkspaceLayout({
   children,
@@ -11,6 +12,7 @@ export default async function WorkspaceLayout({
     <>
       <VerifyEmailBanner emailVerified={user.emailVerified} />
       <VerifiedToast />
+      <FcmInitializer />
       {children}
     </>
   )
