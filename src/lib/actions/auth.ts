@@ -4,13 +4,14 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getServerLang, pick } from '@/lib/i18n/server'
-import { getSiteUrl, getSafeRedirect } from '@/lib/urls'
+import { getSiteUrl, getAppUrl, getSafeRedirect } from '@/lib/urls'
 import {
   createUser,
   verifyPassword,
   updatePassword as updateUserPassword,
   createSession,
   deleteSession,
+  createEmailVerificationToken,
   createPasswordResetToken,
   validatePasswordResetToken,
   deletePasswordResetToken,
@@ -75,6 +76,21 @@ export async function signup(_prevState: { error?: string; success?: string } | 
   const token = await createSession(user.id)
   await setSessionCookie(token, !!user.isAdmin)
 
+  // Transactional emails (never break signup on failure)
+  try {
+    const { sendVerifyEmail, sendOwnerNewUser } = await import('@/lib/resend/send')
+    const verifyToken = await createEmailVerificationToken(user.id)
+    const siteUrl = getAppUrl()
+    await sendVerifyEmail(email, metadata.display_name, `${siteUrl}/api/verify-email?token=${verifyToken}`)
+    await sendOwnerNewUser({
+      userName: metadata.display_name,
+      userEmail: email,
+      registeredAt: new Date().toISOString(),
+    })
+  } catch (err) {
+    console.error('[email] signup emails failed:', err)
+  }
+
   const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace')
   revalidatePath('/', 'layout')
   redirect(redirectTarget)
@@ -120,7 +136,18 @@ export async function resetPassword(_prevState: { error?: string; success?: stri
     return { error: pick(await getServerLang(), 'Email is required', 'البريد الإلكتروني مطلوب') }
   }
 
-  await createPasswordResetToken(email)
+  const resetToken = await createPasswordResetToken(email)
+
+  const resetUser = await getUserByEmail(email)
+  if (resetUser) {
+    try {
+      const { sendResetPassword } = await import('@/lib/resend/send')
+      const name = resetUser.displayName || email.split('@')[0]
+      await sendResetPassword(email, name, `${getAppUrl()}/update-password?token=${resetToken}`)
+    } catch (err) {
+      console.error('[email] reset-password email failed:', err)
+    }
+  }
 
   return { success: pick(await getServerLang(), 'Check your email for the reset link', 'تحقق من بريدك الإلكتروني للحصول على رابط إعادة التعيين') }
 }

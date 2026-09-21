@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
+import { getCurrentUser } from '@/lib/auth'
 import type { Plan } from '@/types'
 
 export interface AdminUser {
@@ -382,7 +383,7 @@ export async function updateUserPlan(
     : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
 
   const amountEgp = billingCycle === 'annual'
-    ? (plan.priceEgpAnnual ?? 1200)
+    ? (plan.priceEgpAnnual ?? 999)
     : plan.priceEgp
 
   const newSub = await prisma.subscription.create({
@@ -1113,4 +1114,244 @@ export async function adminGrantManualSubscription(
   if (!plan) throw new Error('Plan not found')
 
   return updateUserPlan(userId, plan.id, reason, adminId, billingCycle)
+}
+
+// ============================================================
+// MANUAL SUBSCRIPTION MANAGEMENT (WhatsApp flow)
+// Schema note: Subscription uses startedAt/expiresAt + paymentProvider/
+// paymentId/amountEgp; events use eventType; audit uses action/reason/metadata.
+// ============================================================
+
+async function requireAdminSession() {
+  const user = await getCurrentUser()
+  if (!user) return { error: 'Unauthorized' as const, adminId: null as string | null }
+  const admin = await isAdminUser(user.id)
+  if (!admin) return { error: 'Forbidden' as const, adminId: null as string | null }
+  return { error: null as string | null, adminId: user.id as string }
+}
+
+export interface ManualSubscriptionInput {
+  cycle: 'monthly' | 'annual'
+  startDate: string | Date
+  endDate: string | Date
+  note?: string
+}
+
+export async function activateManualSubscription(
+  userId: string,
+  data: ManualSubscriptionInput,
+): Promise<{ success?: boolean; error?: string }> {
+  const { error, adminId } = await requireAdminSession()
+  if (error || !adminId) return { error }
+
+  const startDate = new Date(data.startDate)
+  const endDate = new Date(data.endDate)
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+    return { error: 'Invalid start or end date' }
+  }
+  if (endDate <= startDate) {
+    return { error: 'End date must be after start date' }
+  }
+
+  const plan =
+    (await prisma.plan.findFirst({ where: { name: 'pro', isActive: true } })) ||
+    (await prisma.plan.findFirst({ where: { name: 'pro' } }))
+  if (!plan) return { error: 'Pro plan not found' }
+
+  const now = new Date()
+  const existingActive = await prisma.subscription.findMany({
+    where: { userId, status: 'active', deletedAt: null },
+    select: { id: true, status: true, planId: true },
+  })
+  for (const sub of existingActive) {
+    await prisma.subscription.update({
+      where: { id: sub.id },
+      data: { status: 'canceled', canceledAt: now, deletedAt: now },
+    })
+    await prisma.subscriptionEvent.create({
+      data: {
+        subscriptionId: sub.id,
+        eventType: 'canceled',
+        fromStatus: 'active',
+        toStatus: 'canceled',
+        fromPlanId: sub.planId,
+        toPlanId: plan.id,
+        createdBy: adminId,
+        metadata: { reason: 'replaced_by_manual_activation', adminId },
+      },
+    })
+  }
+
+  const amountEgp = data.cycle === 'annual' ? (plan.priceEgpAnnual ?? 999) : plan.priceEgp
+
+  const newSub = await prisma.subscription.create({
+    data: {
+      userId,
+      planId: plan.id,
+      status: 'active',
+      startedAt: startDate,
+      expiresAt: endDate,
+      paymentProvider: 'manual',
+      paymentId: `manual_${Date.now()}`,
+      amountEgp,
+    },
+  })
+
+  await prisma.subscriptionEvent.create({
+    data: {
+      subscriptionId: newSub.id,
+      eventType: 'created',
+      fromStatus: null,
+      toStatus: 'active',
+      fromPlanId: null,
+      toPlanId: plan.id,
+      createdBy: adminId,
+      metadata: {
+        manual: true,
+        provider: 'manual',
+        cycle: data.cycle,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        note: data.note ?? null,
+      },
+    },
+  })
+
+  await logAudit({
+    adminId,
+    action: 'MANUAL_SUBSCRIPTION_ACTIVATED',
+    targetType: 'user',
+    targetUserId: userId,
+    reason: data.note?.trim() ? data.note.trim() : null,
+    metadata: {
+      cycle: data.cycle,
+      startDate: startDate.toISOString(),
+      endDate: endDate.toISOString(),
+      note: data.note ?? null,
+      planId: plan.id,
+      subscriptionId: newSub.id,
+    },
+  })
+
+  revalidatePath('/admin')
+  revalidatePath('/admin/analytics')
+  return { success: true }
+}
+
+export async function cancelManualSubscription(
+  userId: string,
+  note?: string,
+): Promise<{ success?: boolean; error?: string }> {
+  const { error, adminId } = await requireAdminSession()
+  if (error || !adminId) return { error }
+
+  const sub = await prisma.subscription.findFirst({
+    where: { userId, status: 'active', deletedAt: null },
+    orderBy: { startedAt: 'desc' },
+    select: { id: true, planId: true, status: true },
+  })
+  if (!sub) return { error: 'No active subscription found' }
+
+  const now = new Date()
+  await prisma.subscription.update({
+    where: { id: sub.id },
+    data: { status: 'canceled', canceledAt: now, expiresAt: now },
+  })
+
+  await prisma.subscriptionEvent.create({
+    data: {
+      subscriptionId: sub.id,
+      eventType: 'canceled',
+      fromStatus: 'active',
+      toStatus: 'canceled',
+      fromPlanId: sub.planId,
+      toPlanId: sub.planId,
+      createdBy: adminId,
+      metadata: { reason: 'manual_cancel', manual: true, note: note ?? null, adminId },
+    },
+  })
+
+  await logAudit({
+    adminId,
+    action: 'MANUAL_SUBSCRIPTION_CANCELED',
+    targetType: 'user',
+    targetUserId: userId,
+    reason: note?.trim() ? note.trim() : null,
+    metadata: { subscriptionId: sub.id, note: note ?? null },
+  })
+
+  revalidatePath('/admin')
+  return { success: true }
+}
+
+export async function extendManualSubscription(
+  userId: string,
+  days: number,
+  note?: string,
+  customEndDate?: string,
+): Promise<{ success?: boolean; error?: string }> {
+  const { error, adminId } = await requireAdminSession()
+  if (error || !adminId) return { error }
+
+  const sub = await prisma.subscription.findFirst({
+    where: { userId, status: { in: ['active', 'canceled'] }, deletedAt: null },
+    orderBy: { startedAt: 'desc' },
+    select: { id: true, planId: true, status: true, expiresAt: true, startedAt: true },
+  })
+  if (!sub) return { error: 'No subscription found to extend' }
+
+  let newEnd: Date
+  if (customEndDate) {
+    newEnd = new Date(customEndDate)
+    if (Number.isNaN(newEnd.getTime())) return { error: 'Invalid custom end date' }
+  } else {
+    if (!Number.isFinite(days) || days <= 0) return { error: 'Extension days must be positive' }
+    const base = sub.expiresAt && sub.expiresAt > new Date() ? sub.expiresAt : new Date()
+    newEnd = new Date(base.getTime() + days * 24 * 60 * 60 * 1000)
+  }
+
+  const fromStatus = sub.status
+  await prisma.subscription.update({
+    where: { id: sub.id },
+    data: { status: 'active', expiresAt: newEnd, canceledAt: null },
+  })
+
+  await prisma.subscriptionEvent.create({
+    data: {
+      subscriptionId: sub.id,
+      eventType: 'extended',
+      fromStatus,
+      toStatus: 'active',
+      fromPlanId: sub.planId,
+      toPlanId: sub.planId,
+      createdBy: adminId,
+      metadata: {
+        reason: 'manual_extend',
+        manual: true,
+        days: customEndDate ? null : days,
+        customEndDate: customEndDate ?? null,
+        newEndDate: newEnd.toISOString(),
+        note: note ?? null,
+        adminId,
+      },
+    },
+  })
+
+  await logAudit({
+    adminId,
+    action: 'MANUAL_SUBSCRIPTION_EXTENDED',
+    targetType: 'user',
+    targetUserId: userId,
+    reason: note?.trim() ? note.trim() : null,
+    metadata: {
+      subscriptionId: sub.id,
+      days: customEndDate ? null : days,
+      customEndDate: customEndDate ?? null,
+      newEndDate: newEnd.toISOString(),
+      note: note ?? null,
+    },
+  })
+
+  revalidatePath('/admin')
+  return { success: true }
 }

@@ -23,6 +23,10 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { TeamPage } from '@/components/members/TeamPage'
+import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
+import { formatDateArUTC } from '@/lib/format-date'
+import type { SubscriptionSettings } from '@/lib/subscription-settings'
+import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings'
 import {
   updateWorkspaceSettings,
   archiveWorkspace,
@@ -54,6 +58,9 @@ interface WorkspaceSettingsClientProps {
   subscription?: Subscription | null
   role: WorkspaceRole | null
   initialTab?: SettingsTabId
+  subscriptionSettings?: SubscriptionSettings
+  userName?: string
+  userEmail?: string
 }
 
 const THEME_COLORS: { value: string; label: string }[] = [
@@ -75,12 +82,17 @@ export function WorkspaceSettingsClient({
   subscription,
   role,
   initialTab = 'general',
+  subscriptionSettings,
+  userName,
+  userEmail,
 }: WorkspaceSettingsClientProps) {
   const { t } = useI18n()
   const { toast } = useToast()
   const router = useRouter()
 
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab)
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly')
+  const subSettings = subscriptionSettings ?? SUBSCRIPTION_SETTINGS_DEFAULTS
 
   // General Tab State
   const [name, setName] = useState(workspace.name)
@@ -93,7 +105,6 @@ export function WorkspaceSettingsClient({
   const logoInputRef = useRef<HTMLInputElement>(null)
 
   // Billing Tab State
-  const [subscribing, setSubscribing] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [reactivating, setReactivating] = useState(false)
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
@@ -156,28 +167,6 @@ export function WorkspaceSettingsClient({
       toast('error', t('Failed to save settings'))
     } finally {
       setSavingGeneral(false)
-    }
-  }
-
-  // Handle Subscribe / Upgrade
-  const handleSubscribe = async (planName: string) => {
-    setSubscribing(planName)
-    try {
-      const res = await fetch('/api/payments/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: planName, billingCycle: 'monthly' }),
-      })
-      const data = await res.json()
-      if (data.checkoutUrl) {
-        window.location.assign(data.checkoutUrl)
-      } else {
-        toast('error', data.error || t('Failed to initiate payment'))
-      }
-    } catch {
-      toast('error', t('Failed to process request'))
-    } finally {
-      setSubscribing(null)
     }
   }
 
@@ -464,7 +453,7 @@ export function WorkspaceSettingsClient({
 
         {/* ── TAB 2: Billing ── */}
         {activeTab === 'billing' && (
-          <div className="space-y-6">
+          <div className="space-y-6" dir="rtl">
             {/* Current Plan Overview */}
             <Card className="p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -485,6 +474,37 @@ export function WorkspaceSettingsClient({
                       ? t('Free forever tier')
                       : `${currentPlan.plan.price_egp} EGP / ${t('month')}`}
                   </p>
+                  {(() => {
+                    const isFree = currentPlan.plan.name === 'free'
+                    const expiresAt = subscription?.expires_at ? new Date(subscription.expires_at) : null
+                    const isActive = subscription?.status === 'active' && (!expiresAt || expiresAt > new Date())
+                    if (isFree) {
+                      return (
+                        <p className="mt-2 text-sm font-medium text-[var(--color-text-secondary)]">
+                          أنت على الباقة المجانية
+                        </p>
+                      )
+                    }
+                    if (isActive && expiresAt) {
+                      return (
+                        <p className="mt-2 text-sm font-medium text-emerald-500">
+                          اشتراكك Pro نشط حتى {formatDateArUTC(expiresAt)}
+                        </p>
+                      )
+                    }
+                    if (isActive) {
+                      return (
+                        <p className="mt-2 text-sm font-medium text-emerald-500">
+                          اشتراكك Pro نشط
+                        </p>
+                      )
+                    }
+                    return (
+                      <p className="mt-2 text-sm font-medium text-[var(--color-danger)]">
+                        اشتراكك انتهى — جدد دلوقتي
+                      </p>
+                    )
+                  })()}
                 </div>
 
                 {subscription && currentPlan.plan.name !== 'free' && (
@@ -539,12 +559,43 @@ export function WorkspaceSettingsClient({
 
             {/* Plans Comparison */}
             <div>
-              <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-4">
-                {t('Available Plans')}
-              </h2>
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                  {t('Available Plans')}
+                </h2>
+                <div className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group" aria-label="دورة الفوترة">
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('monthly')}
+                    aria-pressed={billingCycle === 'monthly'}
+                    className={`cursor-pointer rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'monthly' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+                  >
+                    شهري
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('annual')}
+                    aria-pressed={billingCycle === 'annual'}
+                    className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'annual' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+                  >
+                    سنوي
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${billingCycle === 'annual' ? 'bg-white/20 text-white' : 'bg-[var(--color-success)]/10 text-[var(--color-success)]'}`}>
+                      وفّر {subSettings.annualSavings}%
+                    </span>
+                  </button>
+                </div>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 {allPlans.map((plan) => {
                   const isCurrent = currentPlan.plan.name === plan.name
+                  const displayPrice =
+                    plan.name === 'pro'
+                      ? billingCycle === 'monthly'
+                        ? `${subSettings.monthlyPrice} EGP`
+                        : `${subSettings.annualPrice} EGP`
+                      : plan.price_egp === 0
+                        ? t('Free')
+                        : `${plan.price_egp} EGP`
                   return (
                     <Card
                       key={plan.id}
@@ -563,11 +614,11 @@ export function WorkspaceSettingsClient({
                         </h3>
                         <div className="mt-2 mb-4">
                           <span className="text-3xl font-extrabold text-[var(--color-text-primary)]">
-                            {plan.price_egp === 0 ? t('Free') : `${plan.price_egp} EGP`}
+                            {displayPrice}
                           </span>
                           {plan.price_egp > 0 && (
                             <span className="text-xs text-[var(--color-text-muted)] ms-1">
-                              / {t('month')}
+                              / {billingCycle === 'monthly' ? subSettings.monthlyLabel : subSettings.annualLabel}
                             </span>
                           )}
                         </div>
@@ -598,14 +649,22 @@ export function WorkspaceSettingsClient({
                             {t('Current Plan')}
                           </Button>
                         ) : plan.name !== 'free' ? (
-                          <Button
-                            variant="primary"
-                            className="w-full"
-                            loading={subscribing === plan.name}
-                            onClick={() => handleSubscribe(plan.name)}
-                          >
-                            {t('Upgrade to')} {plan.name}
-                          </Button>
+                          <div>
+                            <SubscribeWhatsAppButton
+                              billingCycle={billingCycle}
+                              isLoggedIn={true}
+                              whatsappNumber={subSettings.whatsappNumber}
+                              monthlyPrice={subSettings.monthlyPrice}
+                              annualPrice={subSettings.annualPrice}
+                              annualSavings={subSettings.annualSavings}
+                              userName={userName}
+                              userEmail={userEmail}
+                              label="اشترك الآن عبر واتساب ←"
+                            />
+                            <p className="mt-2 text-center text-xs text-[var(--color-text-muted)]">
+                              سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك
+                            </p>
+                          </div>
                         ) : (
                           <Button variant="secondary" className="w-full" disabled>
                             {t('Default Plan')}

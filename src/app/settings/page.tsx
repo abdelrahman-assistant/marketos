@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
+import { getSubscriptionSettings } from '@/lib/subscription-settings'
 import SettingsClient from './SettingsClient'
 
 export default async function SettingsPage() {
@@ -12,7 +13,7 @@ export default async function SettingsPage() {
   startOfMonth.setDate(1)
   startOfMonth.setHours(0, 0, 0, 0)
 
-  const [current, profile, userWorkspaces] = await Promise.all([
+  const [current, profile, userWorkspaces, subscriptionSettings] = await Promise.all([
     getCurrentPlanInfo(),
     prisma.profile.findUnique({
       where: { userId: user.id },
@@ -22,6 +23,7 @@ export default async function SettingsPage() {
       where: { ownerId: user.id, deletedAt: null },
       select: { id: true },
     }),
+    getSubscriptionSettings(),
   ])
 
   const workspaceIds = userWorkspaces.map((w) => w.id)
@@ -41,6 +43,7 @@ export default async function SettingsPage() {
     email: user.email,
     displayName: profile?.displayName || user.displayName || '',
     avatarUrl: profile?.avatarUrl || user.avatarUrl || '',
+    emailVerified: user.emailVerified,
   }
 
   const usageStats = {
@@ -54,6 +57,9 @@ export default async function SettingsPage() {
       subscription={current.subscription}
       user={userData}
       usageStats={usageStats}
+      subscriptionSettings={subscriptionSettings}
+      userName={userData.displayName || user.email.split('@')[0]}
+      userEmail={user.email}
     />
   )
 }

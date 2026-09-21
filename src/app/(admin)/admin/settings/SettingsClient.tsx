@@ -49,6 +49,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
   const getSettingValue = (key: string, defaultVal: unknown) => {
     const s = settings.find((item) => item.key === key)
     if (!s || s.value === null || s.value === undefined) return defaultVal
+    if (typeof s.value === 'string' || typeof s.value === 'number') return s.value
     if (typeof s.value === 'object' && s.value !== null) {
       const obj = s.value as Record<string, unknown>
       if ('number' in obj) return obj.number
@@ -56,12 +57,17 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       if ('days' in obj) return obj.days
       if ('pct' in obj) return obj.pct
       if ('name' in obj) return obj.name
+      if ('price' in obj) return obj.price
+      if ('label' in obj) return obj.label
+      if ('value' in obj) return obj.value
     }
     return s.value
   }
 
   const [whatsappNumber, setWhatsappNumber] = useState<string>(
-    String(getSettingValue('whatsapp.upgrade_number', '') || '')
+    String(
+      getSettingValue('WHATSAPP_NUMBER', getSettingValue('whatsapp.upgrade_number', '')) || '',
+    ),
   )
   const [gracePeriodDays, setGracePeriodDays] = useState<number>(
     Number(getSettingValue('billing.grace_period_days', 7))
@@ -75,12 +81,31 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
   const [autoCreateFree, setAutoCreateFree] = useState<boolean>(
     Boolean(getSettingValue('subscription.auto_create_free', true))
   )
+  const [monthlyPrice, setMonthlyPrice] = useState<string>(
+    String(getSettingValue('PLAN_PRO_MONTHLY_PRICE', '150') || '150')
+  )
+  const [annualPrice, setAnnualPrice] = useState<string>(
+    String(getSettingValue('PLAN_PRO_ANNUAL_PRICE', '999') || '999')
+  )
+  const [annualSavings, setAnnualSavings] = useState<string>(
+    String(
+      getSettingValue(
+        'PLAN_PRO_ANNUAL_SAVINGS',
+        getSettingValue('billing.annual_discount_pct', '44'),
+      ) || '44',
+    )
+  )
 
   const handleSaveSettings = async () => {
     setSavingSettings(true)
     try {
       const updates = [
+        { key: 'WHATSAPP_NUMBER', value: { number: whatsappNumber.trim() } },
+        // legacy mirror so older readers keep working
         { key: 'whatsapp.upgrade_number', value: { number: whatsappNumber.trim() } },
+        { key: 'PLAN_PRO_MONTHLY_PRICE', value: { price: monthlyPrice.trim() } },
+        { key: 'PLAN_PRO_ANNUAL_PRICE', value: { price: annualPrice.trim() } },
+        { key: 'PLAN_PRO_ANNUAL_SAVINGS', value: { pct: annualSavings.trim() } },
         { key: 'billing.grace_period_days', value: { days: gracePeriodDays } },
         { key: 'signups_enabled', value: { enabled: signupsEnabled } },
         { key: 'maintenance_mode', value: { enabled: maintenanceMode } },
@@ -393,6 +418,106 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
           </Card>
         )}
       </div>
+
+      {/* قسم إعدادات الاشتراك والتواصل (يدوي عبر واتساب) */}
+      <Card className="glass-card shadow-xs p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+            <MessageCircle className="w-5 h-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-white text-balance">إعدادات الاشتراك والتواصل</h3>
+            <p className="text-xs text-[var(--color-text-muted)]">رقم الواتساب وأسعار باقة Pro المعروضة في صفحة الأسعار وداخل التطبيق.</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="sub-whatsapp-number" className="text-xs text-[var(--color-text-secondary)] block mb-1">
+              رقم الواتساب (WHATSAPP_NUMBER)
+            </label>
+            <input
+              id="sub-whatsapp-number"
+              name="subscriptionWhatsapp"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              spellCheck={false}
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value)}
+              placeholder="201223789179"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white font-mono text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              dir="ltr"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sub-monthly-price" className="text-xs text-[var(--color-text-secondary)] block mb-1">
+              سعر الباقة الشهرية بالجنيه (PLAN_PRO_MONTHLY_PRICE)
+            </label>
+            <input
+              id="sub-monthly-price"
+              name="subscriptionMonthlyPrice"
+              type="text"
+              inputMode="numeric"
+              value={monthlyPrice}
+              onChange={(e) => setMonthlyPrice(e.target.value)}
+              placeholder="150"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              dir="ltr"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sub-annual-price" className="text-xs text-[var(--color-text-secondary)] block mb-1">
+              سعر الباقة السنوية بالجنيه (PLAN_PRO_ANNUAL_PRICE)
+            </label>
+            <input
+              id="sub-annual-price"
+              name="subscriptionAnnualPrice"
+              type="text"
+              inputMode="numeric"
+              value={annualPrice}
+              onChange={(e) => setAnnualPrice(e.target.value)}
+              placeholder="999"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              dir="ltr"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sub-annual-savings" className="text-xs text-[var(--color-text-secondary)] block mb-1">
+              نسبة التوفير السنوي % (PLAN_PRO_ANNUAL_SAVINGS)
+            </label>
+            <input
+              id="sub-annual-savings"
+              name="subscriptionAnnualSavings"
+              type="text"
+              inputMode="numeric"
+              value={annualSavings}
+              onChange={(e) => setAnnualSavings(e.target.value)}
+              placeholder="33"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              dir="ltr"
+            />
+          </div>
+
+          {whatsappNumber && (
+            <div className="sm:col-span-2 p-3 bg-[var(--color-surface-secondary)] rounded-xl flex items-center justify-between text-xs">
+              <span className="text-[var(--color-text-muted)] font-mono">wa.me/{whatsappNumber.replace(/\D/g, '')}</span>
+              <a
+                href={`https://wa.me/${whatsappNumber.replace(/\D/g, '')}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              >
+                اختبار الرابط
+                <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+          )}
+        </div>
+      </Card>
 
       {/* القسم الثاني: إعدادات النظام وتكامل واتساب */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

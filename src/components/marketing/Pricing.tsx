@@ -6,7 +6,17 @@ import { Zap, ArrowRight } from 'lucide-react'
 import { Reveal } from './Reveal'
 import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
+import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
+import type { SubscriptionSettings } from '@/lib/subscription-settings'
+import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
+
+interface PricingProps {
+  isLoggedIn?: boolean
+  subscriptionSettings?: SubscriptionSettings
+  userName?: string
+  userEmail?: string
+}
 
 interface PlanCardData {
   nameKey: TranslationKey
@@ -27,7 +37,7 @@ const FREE_PLAN: PlanCardData = {
   ctaKey: 'nav.startFree',
 }
 
-function PlanCard({ plan }: { plan: PlanCardData }) {
+function PlanCard({ plan, cta }: { plan: PlanCardData; cta?: React.ReactNode }) {
   const { t } = useI18n()
   return (
     <div
@@ -64,24 +74,32 @@ function PlanCard({ plan }: { plan: PlanCardData }) {
         {t(plan.descKey)}
       </p>
 
-      <Link
-        href="/register"
-        className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3 text-sm font-medium transition-all active:translate-y-px ${
-          plan.highlight
-            ? 'bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] text-white shadow-[0_8px_24px_rgba(0,102,204,0.25)] hover:shadow-[0_12px_32px_rgba(0,102,204,0.35)]'
-            : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-        }`}
-      >
-        {t(plan.ctaKey)}
-        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
-      </Link>
+      {cta ?? (
+        <Link
+          href="/register"
+          className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3 text-sm font-medium transition-all active:translate-y-px ${
+            plan.highlight
+              ? 'bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] text-white shadow-[0_8px_24px_rgba(0,102,204,0.25)] hover:shadow-[0_12px_32px_rgba(0,102,204,0.35)]'
+              : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+          }`}
+        >
+          {t(plan.ctaKey)}
+          <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
+        </Link>
+      )}
     </div>
   )
 }
 
-export function Pricing() {
+export function Pricing({
+  isLoggedIn = false,
+  subscriptionSettings,
+  userName,
+  userEmail,
+}: PricingProps = {}) {
   const { t } = useI18n()
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly')
+  const settings = subscriptionSettings ?? SUBSCRIPTION_SETTINGS_DEFAULTS
   const proPlan: PlanCardData = {
     nameKey: 'pricing.pro',
     priceKey: cycle === 'monthly' ? 'pricing.proMonthlyPrice' : 'pricing.proYearlyPrice',
@@ -129,7 +147,27 @@ export function Pricing() {
           <PlanCard plan={FREE_PLAN} />
         </FadeUp>
         <FadeUp className="h-full" y={0} scale={0.97} delay={120}>
-          <PlanCard plan={proPlan} />
+          <PlanCard
+            plan={proPlan}
+            cta={
+              <div className="mt-8" dir="rtl">
+                <SubscribeWhatsAppButton
+                  billingCycle={cycle}
+                  isLoggedIn={isLoggedIn}
+                  whatsappNumber={settings.whatsappNumber}
+                  monthlyPrice={settings.monthlyPrice}
+                  annualPrice={settings.annualPrice}
+                  annualSavings={settings.annualSavings}
+                  userName={userName}
+                  userEmail={userEmail}
+                  label="اشترك الآن عبر واتساب ←"
+                />
+                <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
+                  سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك
+                </p>
+              </div>
+            }
+          />
         </FadeUp>
       </div>
 

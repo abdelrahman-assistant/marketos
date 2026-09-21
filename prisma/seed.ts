@@ -50,6 +50,7 @@ async function main() {
     {
       name: 'pro',
       priceEgp: 150,
+      priceEgpAnnual: 999,
       workspaceLimit: 10,
       postsPerMonth: 500,
       storageMb: 10240,
@@ -118,9 +119,45 @@ async function main() {
     },
     {
       key: 'billing.annual_discount_pct',
-      value: { pct: 33 },
+      value: { pct: 44 },
       type: 'json',
       description: 'Annual discount percentage',
+    },
+    {
+      key: 'WHATSAPP_NUMBER',
+      value: { number: '201223789179' },
+      type: 'json',
+      description: 'WhatsApp number for manual Pro subscription requests',
+    },
+    {
+      key: 'PLAN_PRO_MONTHLY_PRICE',
+      value: { price: '150' },
+      type: 'json',
+      description: 'Pro plan monthly price in EGP',
+    },
+    {
+      key: 'PLAN_PRO_ANNUAL_PRICE',
+      value: { price: '999' },
+      type: 'json',
+      description: 'Pro plan annual price in EGP',
+    },
+    {
+      key: 'PLAN_PRO_ANNUAL_SAVINGS',
+      value: { pct: '44' },
+      type: 'json',
+      description: 'Pro plan annual savings percentage',
+    },
+    {
+      key: 'PLAN_PRO_MONTHLY_LABEL',
+      value: { label: 'شهري' },
+      type: 'json',
+      description: 'Pro plan monthly billing label',
+    },
+    {
+      key: 'PLAN_PRO_ANNUAL_LABEL',
+      value: { label: 'سنوي' },
+      type: 'json',
+      description: 'Pro plan annual billing label',
     },
   ]
 

@@ -1,16 +1,12 @@
 import {
-  BarChart3,
   Calendar,
   ClipboardList,
-  CreditCard,
   FileText,
   FolderOpen,
   LayoutDashboard,
   Layers,
   PenSquare,
   Settings,
-  ShieldCheck,
-  SquareUser,
   Target,
   Users,
   type LucideIcon,
@@ -45,21 +41,6 @@ export interface NavGroup {
   label: string
   items: NavItem[]
 }
-
-// Organization-level (dashboard) navigation — legacy global sidebar.
-export const GLOBAL_NAV_ITEMS: NavItem[] = [
-  { href: '/workspace', label: 'Workspaces', icon: LayoutDashboard, requiredCapability: 'workspace:manage' },
-  { href: '/swot', label: 'SWOT', icon: Layers },
-  { href: '/content', label: 'Content', icon: PenSquare },
-  { href: '/calendar', label: 'Calendar', icon: Calendar },
-  { href: '/strategy', label: 'Strategy', icon: Target },
-  { href: '/planning', label: 'Planning', icon: ClipboardList },
-  { href: '/media', label: 'Files', icon: FolderOpen },
-  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/plans', label: 'Plans', icon: CreditCard, requiredCapability: 'workspace:manage' },
-  { href: '/settings', label: 'Settings', icon: Settings, requiredCapability: 'workspace:manage' },
-  { href: '/admin', label: 'Admin', icon: ShieldCheck, requiresPlatformAdmin: true },
-]
 
 // Workspace-level navigation — the sidebar inside /workspace/{id}.
 export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
@@ -109,20 +90,6 @@ export const WORKSPACE_MODULE_MIN_ROLE: Record<string, WorkspaceRole | null> = {
   settings: 'admin',
   'settings/billing': 'admin',
   members: 'manager',
-}
-
-export function getGlobalNavItems(
-  role: WorkspaceRole | null | undefined,
-  options: { platformAdmin?: boolean } = {},
-): NavItem[] {
-  // A user without a workspace context (or an admin) keeps the full
-  // organization navigation. Managers and Employees get the filtered scope.
-  const effectiveRole = role === null || role === undefined ? 'admin' : role
-  return GLOBAL_NAV_ITEMS.filter((item) => {
-    if (item.requiresPlatformAdmin && !options.platformAdmin) return false
-    if (item.requiredCapability) return hasPermission(effectiveRole, item.requiredCapability)
-    return true
-  })
 }
 
 export function getWorkspaceNavGroups(role: WorkspaceRole | null | undefined): NavGroup[] {

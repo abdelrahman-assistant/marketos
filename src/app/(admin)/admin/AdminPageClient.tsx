@@ -1,14 +1,15 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
-import { Eye, Trash2, Search, ChevronLeft, ChevronRight, Edit2, X, Check, User, Mail, Calendar, CreditCard, Building2, Loader2, Download } from 'lucide-react'
+import { Eye, Trash2, Search, ChevronLeft, ChevronRight, Edit2, X, Check, User, Mail, Calendar, CreditCard, Building2, Loader2, Download, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Drawer } from '@/components/ui/Drawer'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import type { AdminStats, AdminUser, AdminWorkspace, AdminUserNote, AdminAuditEntry } from '@/lib/actions/admin'
-import { addUserNote, getUserNotes, getAdminAuditLog } from '@/lib/actions/admin'
+import { addUserNote, getUserNotes, getAdminAuditLog, activateManualSubscription, cancelManualSubscription, extendManualSubscription } from '@/lib/actions/admin'
+import { formatDateArUTC } from '@/lib/format-date'
 import type { Plan } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -75,6 +76,21 @@ export function AdminPageClient({
   const [noteText, setNoteText] = useState('')
   const [savingNote, setSavingNote] = useState(false)
   const [planReason, setPlanReason] = useState('')
+
+  // Manual subscription management modal state
+  const [subModalUser, setSubModalUser] = useState<AdminUser | null>(null)
+  const [subCycle, setSubCycle] = useState<'monthly' | 'annual'>('monthly')
+  const [subStart, setSubStart] = useState('')
+  const [subEnd, setSubEnd] = useState('')
+  const [subEndTouched, setSubEndTouched] = useState(false)
+  const [subNote, setSubNote] = useState('')
+  const [subSaving, setSubSaving] = useState(false)
+  const [subCancelling, setSubCancelling] = useState(false)
+  const [confirmCancelSub, setConfirmCancelSub] = useState(false)
+  const [extendDays, setExtendDays] = useState<30 | 365 | 'custom'>(30)
+  const [extendCustomDate, setExtendCustomDate] = useState('')
+  const [extendNote, setExtendNote] = useState('')
+  const [extending, setExtending] = useState(false)
 
   const loadUsers = useCallback(async () => {
     setLoading(true)
@@ -276,6 +292,167 @@ export function AdminPageClient({
     }
   }
 
+  const toDateInput = (d: Date) => d.toISOString().slice(0, 10)
+  const addDaysStr = (dateStr: string, days: number) => {
+    const d = new Date(dateStr)
+    if (Number.isNaN(d.getTime())) return ''
+    return toDateInput(new Date(d.getTime() + days * 24 * 60 * 60 * 1000))
+  }
+
+  const openSubModal = (user: AdminUser) => {
+    const today = toDateInput(new Date())
+    setSubModalUser(user)
+    setSubCycle('monthly')
+    setSubStart(today)
+    setSubEnd(addDaysStr(today, 30))
+    setSubEndTouched(false)
+    setSubNote('')
+    setConfirmCancelSub(false)
+    setExtendDays(30)
+    setExtendCustomDate('')
+    setExtendNote('')
+  }
+
+  const closeSubModal = () => {
+    setSubModalUser(null)
+    setConfirmCancelSub(false)
+  }
+
+  const handleCycleChange = (cycle: 'monthly' | 'annual') => {
+    setSubCycle(cycle)
+    if (!subEndTouched && subStart) {
+      setSubEnd(addDaysStr(subStart, cycle === 'annual' ? 365 : 30))
+    }
+  }
+
+  const handleStartChange = (v: string) => {
+    setSubStart(v)
+    if (!subEndTouched && v) {
+      setSubEnd(addDaysStr(v, subCycle === 'annual' ? 365 : 30))
+    }
+  }
+
+  const getActiveSub = (user: AdminUser) =>
+    user.subscriptions.find((s) => s.status === 'active') || null
+
+  const getLatestProSub = (user: AdminUser) => {
+    const pros = user.subscriptions.filter((s) => s.plan_name === 'pro')
+    return pros.length > 0 ? pros[0] : null
+  }
+
+  const inferCycleLabel = (startedAt: string, expiresAt: string | null) => {
+    if (!expiresAt) return 'شهري'
+    const ms = new Date(expiresAt).getTime() - new Date(startedAt).getTime()
+    return ms > 60 * 24 * 60 * 60 * 1000 ? 'سنوي' : 'شهري'
+  }
+
+  // Deterministic UTC formatter — toLocaleDateString('ar-EG') differs
+  // between Node (SSR) and browsers and breaks hydration.
+  const formatDateAr = (dateString: string | null) => formatDateArUTC(dateString)
+
+  const renderSubBadge = (user: AdminUser) => {
+    const active = getActiveSub(user)
+    if (active && active.plan_name === 'pro') {
+      return (
+        <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] bg-emerald-500/10 text-emerald-500">
+          🟢 Pro نشط — حتى {formatDateAr(active.expires_at)}
+        </span>
+      )
+    }
+    const latestPro = getLatestProSub(user)
+    if (latestPro) {
+      return (
+        <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] bg-amber-500/10 text-amber-500">
+          🟡 Pro منتهي — منذ {formatDateAr(latestPro.expires_at)}
+        </span>
+      )
+    }
+    return (
+      <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] bg-zinc-500/10 text-zinc-400">
+        ⚪ مجاني
+      </span>
+    )
+  }
+
+  const handleActivateSub = async () => {
+    if (!subModalUser) return
+    if (!subStart || !subEnd) {
+      toast('error', 'حدد تاريخ البداية والنهاية')
+      return
+    }
+    setSubSaving(true)
+    try {
+      const res = await activateManualSubscription(subModalUser.id, {
+        cycle: subCycle,
+        startDate: new Date(subStart),
+        endDate: new Date(subEnd),
+        note: subNote.trim() || undefined,
+      })
+      if (res.error) {
+        toast('error', res.error)
+      } else {
+        toast('success', 'تم تفعيل الاشتراك')
+        closeSubModal()
+        loadUsers()
+      }
+    } catch (err) {
+      console.error('Failed to activate subscription:', err)
+      toast('error', 'فشل تفعيل الاشتراك')
+    } finally {
+      setSubSaving(false)
+    }
+  }
+
+  const handleCancelSub = async () => {
+    if (!subModalUser) return
+    setSubCancelling(true)
+    try {
+      const res = await cancelManualSubscription(subModalUser.id, subNote.trim() || undefined)
+      if (res.error) {
+        toast('error', res.error)
+      } else {
+        toast('success', 'تم إلغاء الاشتراك')
+        setConfirmCancelSub(false)
+        closeSubModal()
+        loadUsers()
+      }
+    } catch (err) {
+      console.error('Failed to cancel subscription:', err)
+      toast('error', 'فشل إلغاء الاشتراك')
+    } finally {
+      setSubCancelling(false)
+    }
+  }
+
+  const handleExtendSub = async () => {
+    if (!subModalUser) return
+    if (extendDays === 'custom' && !extendCustomDate) {
+      toast('error', 'حدد التاريخ المخصص')
+      return
+    }
+    setExtending(true)
+    try {
+      const res = await extendManualSubscription(
+        subModalUser.id,
+        extendDays === 'custom' ? 0 : extendDays,
+        extendNote.trim() || undefined,
+        extendDays === 'custom' ? extendCustomDate : undefined,
+      )
+      if (res.error) {
+        toast('error', res.error)
+      } else {
+        toast('success', 'تم تمديد الاشتراك')
+        closeSubModal()
+        loadUsers()
+      }
+    } catch (err) {
+      console.error('Failed to extend subscription:', err)
+      toast('error', 'فشل تمديد الاشتراك')
+    } finally {
+      setExtending(false)
+    }
+  }
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-EG', {
       style: 'currency',
@@ -431,6 +608,7 @@ export function AdminPageClient({
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('User')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Email')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Plan')}</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">الاشتراك</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Workspaces')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Created')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Status')}</th>
@@ -440,13 +618,13 @@ export function AdminPageClient({
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center">
+                    <td colSpan={8} className="px-4 py-8 text-center">
                       <Loader2 className="h-6 w-6 animate-spin mx-auto text-[var(--color-text-muted)]" />
                     </td>
                   </tr>
                 ) : users.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-[var(--color-text-muted)]">
+                    <td colSpan={8} className="px-4 py-8 text-center text-[var(--color-text-muted)]">
                       {t('No users found')}
                     </td>
                   </tr>
@@ -485,6 +663,9 @@ export function AdminPageClient({
                           {t(user.current_plan)}
                         </span>
                       </td>
+                      <td className="px-4 py-4">
+                        {renderSubBadge(user)}
+                      </td>
                       <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)] tabular-nums">
                         {user.workspaces_count}
                       </td>
@@ -505,6 +686,14 @@ export function AdminPageClient({
                             aria-label={t('View user details')}
                           >
                             <Eye className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            onClick={() => openSubModal(user)}
+                            className="p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-primary)] rounded-[var(--radius-sm)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] cursor-pointer"
+                            title="إدارة الاشتراك"
+                            aria-label="إدارة الاشتراك"
+                          >
+                            <Wallet className="h-4 w-4" aria-hidden="true" />
                           </button>
                           {user.id !== currentUserId && (
                             <button
@@ -855,6 +1044,181 @@ export function AdminPageClient({
         variant="danger"
         loading={deleting}
       />
+
+      {/* إدارة الاشتراك اليدوي */}
+      {subModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs" dir="rtl">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
+                إدارة الاشتراك — {subModalUser.display_name || subModalUser.email}
+              </h3>
+              <button
+                onClick={closeSubModal}
+                className="p-1.5 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
+                aria-label="إغلاق"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Current subscription status */}
+            <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] p-4 space-y-2 text-sm">
+              {(() => {
+                const active = getActiveSub(subModalUser)
+                if (!active) {
+                  const latest = subModalUser.subscriptions[0]
+                  return (
+                    <>
+                      <p className="text-[var(--color-text-secondary)]">الباقة: <strong className="text-[var(--color-text-primary)]">مجاني</strong></p>
+                      <p className="text-[var(--color-text-secondary)]">الحالة: <strong className="text-[var(--color-text-primary)]">free</strong></p>
+                      {latest && (
+                        <p className="text-xs text-[var(--color-text-muted)]">
+                          آخر اشتراك: {latest.plan_name} ({latest.status})
+                        </p>
+                      )}
+                    </>
+                  )
+                }
+                return (
+                  <>
+                    <p className="text-[var(--color-text-secondary)]">الباقة: <strong className="text-[var(--color-text-primary)]">{active.plan_name}</strong></p>
+                    <p className="text-[var(--color-text-secondary)]">الحالة: <strong className="text-[var(--color-text-primary)]">{active.status}</strong></p>
+                    <p className="text-[var(--color-text-secondary)] tabular-nums">تاريخ البداية: {formatDateAr(active.started_at)}</p>
+                    <p className="text-[var(--color-text-secondary)] tabular-nums">تاريخ النهاية: {formatDateAr(active.expires_at)}</p>
+                    <p className="text-[var(--color-text-secondary)]">دورة الفوترة: <strong className="text-[var(--color-text-primary)]">{inferCycleLabel(active.started_at, active.expires_at)}</strong></p>
+                  </>
+                )
+              })()}
+            </div>
+
+            {/* تفعيل اشتراك Pro يدوي */}
+            <div className="mt-5 space-y-3">
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">تفعيل اشتراك Pro يدوي</h4>
+              <div>
+                <label htmlFor="sub-cycle" className="block text-xs text-[var(--color-text-muted)] mb-1">نوع الاشتراك</label>
+                <select
+                  id="sub-cycle"
+                  value={subCycle}
+                  onChange={(e) => handleCycleChange(e.target.value as 'monthly' | 'annual')}
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                >
+                  <option value="monthly">شهري (30 يوم)</option>
+                  <option value="annual">سنوي (365 يوم)</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="sub-start" className="block text-xs text-[var(--color-text-muted)] mb-1">تاريخ البداية</label>
+                  <input
+                    id="sub-start"
+                    type="date"
+                    value={subStart}
+                    onChange={(e) => handleStartChange(e.target.value)}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="sub-end" className="block text-xs text-[var(--color-text-muted)] mb-1">تاريخ النهاية</label>
+                  <input
+                    id="sub-end"
+                    type="date"
+                    value={subEnd}
+                    onChange={(e) => { setSubEnd(e.target.value); setSubEndTouched(true) }}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="sub-note" className="block text-xs text-[var(--color-text-muted)] mb-1">ملاحظة داخلية (اختياري)</label>
+                <textarea
+                  id="sub-note"
+                  value={subNote}
+                  onChange={(e) => setSubNote(e.target.value)}
+                  rows={2}
+                  placeholder="مثال: تم الدفع عبر واتساب…"
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                />
+              </div>
+              <Button variant="primary" onClick={handleActivateSub} loading={subSaving} className="w-full">
+                تفعيل الاشتراك
+              </Button>
+            </div>
+
+            {/* تمديد الاشتراك */}
+            <div className="mt-5 space-y-3 border-t border-[var(--color-border)] pt-5">
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">تمديد الاشتراك</h4>
+              <div className="flex items-center gap-2" role="group" aria-label="خيارات التمديد">
+                <button
+                  type="button"
+                  onClick={() => setExtendDays(30)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors cursor-pointer ${extendDays === 30 ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'}`}
+                >
+                  +30 يوم
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExtendDays(365)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors cursor-pointer ${extendDays === 365 ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'}`}
+                >
+                  +365 يوم
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExtendDays('custom')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors cursor-pointer ${extendDays === 'custom' ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'}`}
+                >
+                  تاريخ مخصص
+                </button>
+              </div>
+              {extendDays === 'custom' && (
+                <div>
+                  <label htmlFor="extend-custom-date" className="block text-xs text-[var(--color-text-muted)] mb-1">تاريخ النهاية الجديد</label>
+                  <input
+                    id="extend-custom-date"
+                    type="date"
+                    value={extendCustomDate}
+                    onChange={(e) => setExtendCustomDate(e.target.value)}
+                    className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  />
+                </div>
+              )}
+              <div>
+                <label htmlFor="extend-note" className="block text-xs text-[var(--color-text-muted)] mb-1">ملاحظة (اختياري)</label>
+                <input
+                  id="extend-note"
+                  type="text"
+                  value={extendNote}
+                  onChange={(e) => setExtendNote(e.target.value)}
+                  placeholder="سبب التمديد…"
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                />
+              </div>
+              <Button variant="secondary" onClick={handleExtendSub} loading={extending} className="w-full">
+                تمديد
+              </Button>
+            </div>
+
+            {/* إلغاء الاشتراك */}
+            <div className="mt-5 border-t border-[var(--color-border)] pt-5">
+              {confirmCancelSub ? (
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" onClick={() => setConfirmCancelSub(false)} disabled={subCancelling} className="flex-1">
+                    تراجع
+                  </Button>
+                  <Button variant="danger" onClick={handleCancelSub} loading={subCancelling} className="flex-1">
+                    تأكيد الإلغاء
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="danger" onClick={() => setConfirmCancelSub(true)} className="w-full">
+                  إلغاء الاشتراك
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

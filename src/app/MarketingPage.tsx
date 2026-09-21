@@ -11,6 +11,14 @@ import { CustomPortfolio } from '@/components/marketing/CustomPortfolio'
 import { Faq } from '@/components/marketing/Faq'
 import { FinalCta } from '@/components/marketing/FinalCta'
 import { Footer } from '@/components/marketing/Footer'
+import type { SubscriptionSettings } from '@/lib/subscription-settings'
+
+interface MarketingPageProps {
+  isLoggedIn?: boolean
+  subscriptionSettings?: SubscriptionSettings
+  userName?: string
+  userEmail?: string
+}
 
 /**
  * Public marketing homepage (logged-out `/`).
@@ -18,7 +26,12 @@ import { Footer } from '@/components/marketing/Footer'
  * benefits → differentiation → trust → pricing → objections → CTA.
  * All sections reuse the design-system tokens (light/dark + RTL aware).
  */
-export function MarketingPage() {
+export function MarketingPage({
+  isLoggedIn = false,
+  subscriptionSettings,
+  userName,
+  userEmail,
+}: MarketingPageProps = {}) {
   return (
     <div className="min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)] antialiased">
       <a
@@ -37,7 +50,12 @@ export function MarketingPage() {
         <Features />
         <ComparisonTable />
         <Testimonials />
-        <Pricing />
+        <Pricing
+          isLoggedIn={isLoggedIn}
+          subscriptionSettings={subscriptionSettings}
+          userName={userName}
+          userEmail={userEmail}
+        />
         <CustomPortfolio />
         <Faq />
         <FinalCta />

@@ -327,7 +327,28 @@ export async function inviteMember(
 
   revalidatePath('/settings')
 
-  return { sentByEmail: false, inviteUrl: `${getSiteUrl()}/accept-invite?token=${invite.inviteToken}` }
+  const inviteUrl = `${getSiteUrl()}/accept-invite?token=${invite.inviteToken}`
+
+  // Invitation email (never break the invite on failure)
+  try {
+    const ws = await prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: { name: true },
+    })
+    const { sendWorkspaceInvite } = await import('@/lib/resend/send')
+    const inviterName = user.displayName || user.email?.split('@')[0] || ''
+    await sendWorkspaceInvite(normalizedEmail, {
+      inviteeName: normalizedEmail.split('@')[0],
+      inviterName,
+      workspaceName: ws?.name || '',
+      role,
+      url: inviteUrl,
+    })
+  } catch (err) {
+    console.error('[email] workspace invite failed:', err)
+  }
+
+  return { sentByEmail: false, inviteUrl }
 }
 
 export async function assignManagerToWorkspace(workspaceId: string, email: string): Promise<InviteMemberResult> {

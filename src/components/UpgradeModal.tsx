@@ -52,7 +52,7 @@ export function UpgradeModal({
           <Button variant="secondary" className="flex-1" onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Link href="/plans" className="flex-1">
+          <Link href="/settings" className="flex-1">
             <Button variant="primary" className="w-full">
               {t('Upgrade')}
             </Button>

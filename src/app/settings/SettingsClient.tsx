@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import {
@@ -25,8 +25,12 @@ import {
   updateAccountPersonalInfo,
   changeAccountPassword,
 } from '@/lib/actions/settings'
+import { resendVerificationEmail } from '@/lib/actions/resend-verification'
 import { cancelSubscription, reactivateSubscription } from '@/lib/actions/billing'
 import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
+import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
+import type { SubscriptionSettings } from '@/lib/subscription-settings'
+import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Subscription } from '@/types'
 
@@ -35,6 +39,7 @@ export interface UserAccountData {
   email: string
   displayName: string
   avatarUrl: string
+  emailVerified: boolean
 }
 
 export interface UsageStatsData {
@@ -47,13 +52,81 @@ interface SettingsClientProps {
   subscription: Subscription | null
   user: UserAccountData
   usageStats: UsageStatsData
+  subscriptionSettings?: SubscriptionSettings
+  userName?: string
+  userEmail?: string
+}
+
+function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
+  const { toast } = useToast()
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const id = setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => clearTimeout(id)
+  }, [cooldown])
+
+  const handleResend = async () => {
+    if (sending || cooldown > 0) return
+    setSending(true)
+    try {
+      const res = await resendVerificationEmail()
+      if (res?.error) {
+        toast('error', res.error)
+      } else {
+        setSent(true)
+        setCooldown(60)
+        toast('success', '✅ اتبعت! تحقق من بريدك الوارد.')
+      }
+    } catch {
+      toast('error', 'حصل خطأ، حاول تاني')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <Card className="p-6">
+      <div dir="rtl" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+            تأكيد البريد الإلكتروني
+          </h2>
+          {emailVerified ? (
+            <p className="mt-1 text-sm text-[var(--color-success)]">✅ بريدك الإلكتروني متأكد</p>
+          ) : (
+            <p className="mt-1 text-sm text-[var(--color-warning)]">⚠️ بريدك الإلكتروني لسه متأكدش</p>
+          )}
+        </div>
+        {!emailVerified && (
+          <Button
+            variant="secondary"
+            onClick={handleResend}
+            disabled={sending || cooldown > 0}
+            className="shrink-0"
+          >
+            {sent
+              ? '✅ اتبعت! تحقق من بريدك الوارد.'
+              : sending
+                ? 'جاري الإرسال...'
+                : cooldown > 0
+                  ? `إرسال رابط التأكيد مرة أخرى (${cooldown})`
+                  : 'إرسال رابط التأكيد مرة أخرى'}
+          </Button>
+        )}
+      </div>
+    </Card>
+  )
 }
 
 type TabId = 'account' | 'plan'
 
 const tabs: { id: TabId; label: string; icon: typeof User }[] = [
-  { id: 'account', label: 'Account', icon: User },
-  { id: 'plan', label: 'Plan & Billing', icon: CreditCard },
+  { id: 'account', label: 'الحساب', icon: User },
+  { id: 'plan', label: 'الباقة والاشتراك', icon: CreditCard },
 ]
 
 export default function SettingsClient({
@@ -61,6 +134,9 @@ export default function SettingsClient({
   subscription,
   user,
   usageStats,
+  subscriptionSettings,
+  userName,
+  userEmail,
 }: SettingsClientProps) {
   const { t, lang, setLang } = useI18n()
   const { toast } = useToast()
@@ -68,6 +144,19 @@ export default function SettingsClient({
   const router = useRouter()
 
   const [activeTab, setActiveTab] = useState<TabId>('account')
+  // Hydration guard: next-themes resolves `theme` on the client (localStorage),
+  // which can differ from SSR (defaultTheme="light"). Render with the server
+  // value until mounted so hydration output matches exactly.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+  const activeTheme = mounted ? theme : 'light'
+
+  // Plan & Billing: monthly/annual toggle — static initial value so
+  // server and client render identically.
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly')
+  const subSettings = subscriptionSettings ?? SUBSCRIPTION_SETTINGS_DEFAULTS
 
   // Account Tab - Personal Info State
   const [displayName, setDisplayName] = useState(user.displayName)
@@ -83,7 +172,6 @@ export default function SettingsClient({
   const [savingPassword, setSavingPassword] = useState(false)
 
   // Plan & Billing Tab State
-  const [subscribing, setSubscribing] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [reactivating, setReactivating] = useState(false)
   const [showCancelConfirm, setShowCancelConfirm] = useState(false)
@@ -182,28 +270,6 @@ export default function SettingsClient({
     }
   }
 
-  // Handler: Upgrade Plan
-  const handleSubscribe = async (planName: string) => {
-    setSubscribing(planName)
-    try {
-      const res = await fetch('/api/payments/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: planName, billingCycle: 'monthly' }),
-      })
-      const data = await res.json()
-      if (data.checkoutUrl) {
-        window.location.assign(data.checkoutUrl)
-      } else {
-        toast('error', data.error || t('Failed to initiate payment'))
-      }
-    } catch {
-      toast('error', t('Failed to process payment'))
-    } finally {
-      setSubscribing(null)
-    }
-  }
-
   // Handler: Cancel Subscription
   const handleCancel = async () => {
     setCancelling(true)
@@ -233,30 +299,29 @@ export default function SettingsClient({
     }
   }
 
-  // Calculate usage percentages
-  const maxWorkspaces = currentPlanName === 'agency' ? Infinity : currentPlanName === 'pro' ? 5 : 1
-  const workspacesPercent = maxWorkspaces === Infinity
-    ? Math.min(100, usageStats.workspacesUsed * 10)
-    : Math.min(100, Math.round((usageStats.workspacesUsed / maxWorkspaces) * 100))
+  // Usage limits come from the plan catalog (Free: 3 workspaces / 30 posts,
+  // Pro: 10 workspaces / unlimited posts).
+  const maxWorkspaces = current.plan.workspace_limit
+  const workspacesPercent = Math.min(100, Math.round((usageStats.workspacesUsed / Math.max(1, maxWorkspaces)) * 100))
 
-  const maxPosts = currentPlanName === 'agency' || currentPlanName === 'pro' ? Infinity : 30
+  const maxPosts = currentPlanName === 'pro' ? Infinity : current.plan.posts_per_month
   const postsPercent = maxPosts === Infinity
     ? Math.min(100, usageStats.postsThisMonth * 2)
-    : Math.min(100, Math.round((usageStats.postsThisMonth / maxPosts) * 100))
+    : Math.min(100, Math.round((usageStats.postsThisMonth / Math.max(1, maxPosts)) * 100))
 
   const userInitials = (displayName || user.displayName || user.email.split('@')[0] || 'U')
     .slice(0, 2)
     .toUpperCase()
 
   return (
-    <div className="mx-auto w-full max-w-[860px]">
+    <div className="mx-auto w-full max-w-[860px]" dir="rtl">
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-          {t('Settings')}
+          الإعدادات
         </h1>
         <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-          {t('Manage your personal profile, subscription plans, and publishing access.')}
+          إدارة حسابك الشخصي وخطة اشتراكك
         </p>
       </div>
 
@@ -276,7 +341,7 @@ export default function SettingsClient({
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span>{t(tab.label)}</span>
+              <span>{tab.label}</span>
             </button>
           )
         })}
@@ -285,6 +350,7 @@ export default function SettingsClient({
       {/* ── TAB 1: Account (NEW) ── */}
       {activeTab === 'account' && (
         <div className="space-y-8">
+          <EmailVerificationCard emailVerified={user.emailVerified} />
           {/* GROUP 1: Personal Info */}
           <Card className="p-6">
             <h2 className="text-base font-semibold text-[var(--color-text-primary)] mb-1">
@@ -485,7 +551,7 @@ export default function SettingsClient({
                     type="button"
                     onClick={() => setTheme('light')}
                     className={`flex items-center justify-center gap-1.5 h-10 rounded-[var(--radius-md)] border text-xs font-semibold transition-colors cursor-pointer ${
-                      theme === 'light'
+                      activeTheme === 'light'
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
                         : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
@@ -498,7 +564,7 @@ export default function SettingsClient({
                     type="button"
                     onClick={() => setTheme('dark')}
                     className={`flex items-center justify-center gap-1.5 h-10 rounded-[var(--radius-md)] border text-xs font-semibold transition-colors cursor-pointer ${
-                      theme === 'dark'
+                      activeTheme === 'dark'
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
                         : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
@@ -511,7 +577,7 @@ export default function SettingsClient({
                     type="button"
                     onClick={() => setTheme('system')}
                     className={`flex items-center justify-center gap-1.5 h-10 rounded-[var(--radius-md)] border text-xs font-semibold transition-colors cursor-pointer ${
-                      theme === 'system'
+                      activeTheme === 'system'
                         ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
                         : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
@@ -526,11 +592,36 @@ export default function SettingsClient({
         </div>
       )}
 
-      {/* ── TAB 2: Plan & Billing (REDESIGN) ── */}
+      {/* ── TAB 2: Plan & Billing ── */}
       {activeTab === 'plan' && (
         <div className="space-y-8">
-          {/* 3 Plan Cards Side-by-Side */}
-          <div className="grid gap-5 sm:grid-cols-3 items-stretch">
+          {/* Monthly / Annual toggle */}
+          <div className="flex justify-center">
+            <div className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group" aria-label="دورة الفوترة">
+              <button
+                type="button"
+                onClick={() => setBillingCycle('monthly')}
+                aria-pressed={billingCycle === 'monthly'}
+                className={`cursor-pointer rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'monthly' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+              >
+                شهري
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle('annual')}
+                aria-pressed={billingCycle === 'annual'}
+                className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'annual' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
+              >
+                سنوي
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${billingCycle === 'annual' ? 'bg-white/20 text-white' : 'bg-[var(--color-success)]/10 text-[var(--color-success)]'}`}>
+                  وفّر {subSettings.annualSavings}%
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Free + Pro Plans Side-by-Side */}
+          <div className="grid gap-5 sm:grid-cols-2 items-stretch">
             {/* 1. Free Plan */}
             <Card
               className={`relative flex flex-col justify-between p-5 ${
@@ -539,33 +630,30 @@ export default function SettingsClient({
             >
               <div>
                 <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
-                  {t('Free')}
+                  مجاني
                 </h3>
                 <div className="mt-2 mb-4">
                   <span className="text-3xl font-extrabold text-[var(--color-text-primary)]">
-                    0 EGP
-                  </span>
-                  <span className="text-xs text-[var(--color-text-muted)] ms-1">
-                    / {t('month')}
+                    0 ج.م
                   </span>
                 </div>
 
                 <ul className="space-y-2.5 text-xs text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-4">
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>1</strong> {t('Workspace')}</span>
+                    <span><strong>3</strong> ورك سبيس</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>30</strong> {t('Posts/month')}</span>
+                    <span>بورتفوليو أساسي</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>1</strong> {t('Portfolio')}</span>
+                    <span><strong>30</strong> محتوى/شهر</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>1</strong> {t('Team member')}</span>
+                    <span>عضو واحد</span>
                   </li>
                 </ul>
               </div>
@@ -576,7 +664,7 @@ export default function SettingsClient({
                   className="w-full"
                   disabled
                 >
-                  {currentPlanName === 'free' ? t('Current Plan') : t('Free Plan')}
+                  {currentPlanName === 'free' ? 'باقتك الحالية' : 'مجاني'}
                 </Button>
               </div>
             </Card>
@@ -585,41 +673,45 @@ export default function SettingsClient({
             <Card className="relative flex flex-col justify-between p-5 border-2 border-[var(--color-primary)] shadow-md">
               {/* Most Popular Badge */}
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[var(--color-primary)] px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
-                {t('Most Popular')}
+                الأكثر شعبية
               </div>
 
               <div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold text-[var(--color-primary)] flex items-center gap-1.5">
                     <Sparkles className="h-4 w-4" />
-                    {t('Pro')}
+                    برو
                   </h3>
                 </div>
-                <div className="mt-2 mb-4">
+                <div className="mt-2 mb-1">
                   <span className="text-3xl font-extrabold text-[var(--color-text-primary)]">
-                    149 EGP
-                  </span>
-                  <span className="text-xs text-[var(--color-text-muted)] ms-1">
-                    / {t('month')}
+                    {billingCycle === 'monthly'
+                      ? `${subSettings.monthlyPrice} ج.م/شهر`
+                      : `${subSettings.annualPrice} ج.م/سنة`}
                   </span>
                 </div>
+                {billingCycle === 'annual' && (
+                  <span className="inline-flex w-fit items-center rounded-full bg-[var(--color-success)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-success)]">
+                    وفّر {subSettings.annualSavings}%
+                  </span>
+                )}
 
-                <ul className="space-y-2.5 text-xs text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-4">
+                <ul className="mt-4 space-y-2.5 text-xs text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-4">
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>5</strong> {t('Workspaces')}</span>
+                    <span><strong>10</strong> ورك سبيس</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>{t('Unlimited')}</strong> {t('Posts/month')}</span>
+                    <span>بورتفوليو كامل</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>3</strong> {t('Portfolios')}</span>
+                    <span>محتوى غير محدود</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>10</strong> {t('Team members')}</span>
+                    <span><strong>10</strong> أعضاء</span>
                   </li>
                 </ul>
               </div>
@@ -627,74 +719,25 @@ export default function SettingsClient({
               <div className="mt-6 pt-4 border-t border-[var(--color-border)]">
                 {currentPlanName === 'pro' ? (
                   <Button variant="secondary" className="w-full" disabled>
-                    {t('Current Plan')}
+                    باقتك الحالية
                   </Button>
                 ) : (
-                  <Button
-                    variant="primary"
-                    className="w-full"
-                    loading={subscribing === 'pro'}
-                    onClick={() => handleSubscribe('pro')}
-                  >
-                    {t('Upgrade to Pro')}
-                  </Button>
-                )}
-              </div>
-            </Card>
-
-            {/* 3. Agency Plan */}
-            <Card
-              className={`relative flex flex-col justify-between p-5 ${
-                currentPlanName === 'agency' ? 'border-2 border-[var(--color-primary)]' : ''
-              }`}
-            >
-              <div>
-                <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
-                  {t('Agency')}
-                </h3>
-                <div className="mt-2 mb-4">
-                  <span className="text-3xl font-extrabold text-[var(--color-text-primary)]">
-                    299 EGP
-                  </span>
-                  <span className="text-xs text-[var(--color-text-muted)] ms-1">
-                    / {t('month')}
-                  </span>
-                </div>
-
-                <ul className="space-y-2.5 text-xs text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-4">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>{t('Unlimited')}</strong> {t('Workspaces')}</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>{t('Unlimited')}</strong> {t('Posts/month')}</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>{t('Unlimited')}</strong> {t('Portfolios')}</span>
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>{t('Unlimited')}</strong> {t('Team members')}</span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-[var(--color-border)]">
-                {currentPlanName === 'agency' ? (
-                  <Button variant="secondary" className="w-full" disabled>
-                    {t('Current Plan')}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    className="w-full"
-                    loading={subscribing === 'agency'}
-                    onClick={() => handleSubscribe('agency')}
-                  >
-                    {t('Upgrade to Agency')}
-                  </Button>
+                  <div>
+                    <SubscribeWhatsAppButton
+                      billingCycle={billingCycle}
+                      isLoggedIn={true}
+                      whatsappNumber={subSettings.whatsappNumber}
+                      monthlyPrice={subSettings.monthlyPrice}
+                      annualPrice={subSettings.annualPrice}
+                      annualSavings={subSettings.annualSavings}
+                      userName={userName}
+                      userEmail={userEmail}
+                      label="اشترك الآن عبر واتساب ←"
+                    />
+                    <p className="mt-2 text-center text-xs text-[var(--color-text-muted)]">
+                      سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك
+                    </p>
+                  </div>
                 )}
               </div>
             </Card>
@@ -703,7 +746,7 @@ export default function SettingsClient({
           {/* Current Usage Stats (Progress Bars) */}
           <Card className="p-6">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-5">
-              {t('Current Usage')}
+              الاستخدام الحالي
             </h3>
 
             <div className="space-y-5">
@@ -711,7 +754,7 @@ export default function SettingsClient({
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-semibold text-[var(--color-text-primary)]">
-                    {t('Workspaces Used')}
+                    ورك سبيس مستخدمة
                   </span>
                   <span className="text-[var(--color-text-muted)]">
                     {usageStats.workspacesUsed} / {maxWorkspaces === Infinity ? t('Unlimited') : maxWorkspaces}
@@ -729,7 +772,7 @@ export default function SettingsClient({
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-semibold text-[var(--color-text-primary)]">
-                    {t('Posts This Month')}
+                    محتوى هذا الشهر
                   </span>
                   <span className="text-[var(--color-text-muted)]">
                     {usageStats.postsThisMonth} / {maxPosts === Infinity ? t('Unlimited') : maxPosts}

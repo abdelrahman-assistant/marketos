@@ -30,7 +30,14 @@ export async function POST(request: NextRequest) {
 
     const existingSub = await prisma.subscription.findFirst({
       where: { paymentId, paymentProvider: 'paymob' },
-      select: { id: true, status: true, planId: true, userId: true },
+      select: {
+        id: true,
+        status: true,
+        planId: true,
+        userId: true,
+        plan: { select: { name: true } },
+        user: { select: { email: true, displayName: true } },
+      },
     })
 
     if (!existingSub) {
@@ -89,6 +96,33 @@ export async function POST(request: NextRequest) {
             completedAt: now,
           },
         })
+      }
+
+      // Confirmation emails (never break the webhook on failure)
+      try {
+        const { sendSubscriptionConfirmed, sendOwnerPayment } = await import('@/lib/resend/send')
+        const payerEmail = existingSub.user?.email
+        if (payerEmail) {
+          const payerName = existingSub.user?.displayName || payerEmail.split('@')[0]
+          const planName = existingSub.plan?.name || 'Pro'
+          const amount = amountEgp !== null ? `${amountEgp} EGP` : '—'
+          const nextBillingDate = expiresAt.toISOString().slice(0, 10)
+          await sendSubscriptionConfirmed(payerEmail, {
+            name: payerName,
+            plan: planName,
+            amount,
+            nextBillingDate,
+          })
+          await sendOwnerPayment({
+            userName: payerName,
+            userEmail: payerEmail,
+            amount,
+            plan: planName,
+            paidAt: now.toISOString(),
+          })
+        }
+      } catch (err) {
+        console.error('[email] subscription confirmation failed:', err)
       }
     } else {
       await prisma.subscription.updateMany({

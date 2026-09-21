@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
 import { getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
 import { getWorkspaceModuleMinRole } from '@/lib/navigation'
+import { getSubscriptionSettings } from '@/lib/subscription-settings'
 import {
   WorkspaceSettingsClient,
   type SettingsTabId,
@@ -23,7 +24,7 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
   )
   if (!access) redirect(`/workspace/${id}/dashboard`)
 
-  const [workspace, role, currentPlan, allPlans] = await Promise.all([
+  const [workspace, role, currentPlan, allPlans, subscriptionSettings] = await Promise.all([
     prisma.workspace.findUnique({
       where: { id, deletedAt: null },
       select: {
@@ -40,6 +41,7 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
     getWorkspaceRole(id),
     getCurrentPlanInfo(),
     getPlans(),
+    getSubscriptionSettings(),
   ])
 
   if (!workspace) notFound()
@@ -67,6 +69,9 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
       subscription={currentPlan.subscription}
       role={role}
       initialTab={initialTab}
+      subscriptionSettings={subscriptionSettings}
+      userName={access.user.displayName || access.user.email.split('@')[0]}
+      userEmail={access.user.email}
     />
   )
 }

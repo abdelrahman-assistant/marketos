@@ -10,7 +10,11 @@ export const metadata = {
 
 export default async function PortfolioBuilderPage() {
   const user = await requireUser()
-  
+
+  if (!user.emailVerified) {
+    redirect('/profile/builder/verify-required')
+  }
+
   let profile
   try {
     profile = await getOrCreateProfile()
