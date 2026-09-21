@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/guards'
 import { prisma } from '@/lib/prisma'
 import { getWorkspaceManagementData } from '@/lib/actions/workspace'
+import { getUnreadCount } from '@/lib/actions/notifications'
 import { WorkspaceManager, type WorkspaceUser } from './WorkspaceManager'
 
 export const metadata = {
@@ -17,6 +18,7 @@ export default async function WorkspacesPage() {
   })
 
   const workspaces = await getWorkspaceManagementData()
+  const unreadCount = await getUnreadCount()
 
   const isAdmin = workspaces.some((w) => w.is_owner)
 
@@ -44,5 +46,5 @@ export default async function WorkspacesPage() {
     avatarUrl: profile?.avatarUrl || user.avatarUrl || null,
   }
 
-  return <WorkspaceManager initialWorkspaces={workspaces} user={workspaceUser} canCreateWorkspace={canCreateWorkspace} />
+  return <WorkspaceManager initialWorkspaces={workspaces} user={workspaceUser} canCreateWorkspace={canCreateWorkspace} unreadCount={unreadCount} />
 }

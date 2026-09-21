@@ -1241,6 +1241,9 @@ export async function activateManualSubscription(
     sendFcmToUser(
       userId,
       FCM_MESSAGES.SUBSCRIPTION_ACTIVATED('Pro', formatDateArUTC(endDate)),
+      undefined,
+      'SUBSCRIPTION_ACTIVATED',
+      '/settings'
     ).catch(() => {})
   } catch {
     // FCM must never break activation
@@ -1370,7 +1373,13 @@ export async function extendManualSubscription(
     const { sendFcmToUser } = await import('@/lib/fcm/send')
     const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
     const { formatDateArUTC } = await import('@/lib/format-date')
-    sendFcmToUser(userId, FCM_MESSAGES.SUBSCRIPTION_RENEWED(formatDateArUTC(newEnd))).catch(() => {})
+    sendFcmToUser(
+      userId,
+      FCM_MESSAGES.SUBSCRIPTION_RENEWED(formatDateArUTC(newEnd)),
+      undefined,
+      'SUBSCRIPTION_RENEWED',
+      '/settings'
+    ).catch(() => {})
   } catch {
     // FCM must never break extension
   }

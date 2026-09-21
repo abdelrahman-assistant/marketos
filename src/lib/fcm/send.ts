@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma'
+import { createNotification } from '@/lib/notifications/create'
+import type { NotificationType } from '@/lib/notifications/create'
 
 // Firebase Admin is initialized lazily (not at module import) so a missing
 // package or missing env never crashes the importing server action / route.
@@ -28,9 +30,21 @@ export async function sendFcmToUser(
   userId: string,
   notification: { title: string; body: string },
   data?: Record<string, string>,
+  inAppType?: NotificationType,
+  inAppLink?: string,
 ): Promise<void> {
   try {
     if (!userId) return
+
+    if (inAppType) {
+      createNotification({
+        userId,
+        type: inAppType,
+        title: notification.title,
+        body: notification.body,
+        link: inAppLink,
+      }).catch(() => {})
+    }
     const tokens = await prisma.fcmToken.findMany({
       where: { userId },
       select: { token: true },
@@ -61,6 +75,8 @@ export async function sendFcmToUser(
 export async function sendFcmToOwner(
   notification: { title: string; body: string },
   data?: Record<string, string>,
+  inAppType?: NotificationType,
+  inAppLink?: string,
 ): Promise<void> {
   try {
     const ownerEmail = process.env.OWNER_EMAIL
@@ -72,7 +88,7 @@ export async function sendFcmToOwner(
     })
     if (!owner) return
 
-    await sendFcmToUser(owner.id, notification, data)
+    await sendFcmToUser(owner.id, notification, data, inAppType, inAppLink)
   } catch (err) {
     console.error('[FCM] sendFcmToOwner failed:', err)
   }

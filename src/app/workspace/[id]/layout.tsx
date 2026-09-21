@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { requireWorkspaceAccess } from '@/lib/actions/members'
 import { prisma } from '@/lib/prisma'
+import { getUnreadCount } from '@/lib/actions/notifications'
 import { WorkspaceShell } from '@/components/workspace/WorkspaceShell'
 import type { ShellWorkspace } from '@/components/workspace/WorkspaceSidebar'
 import type { ShellUser } from '@/components/workspace/WorkspaceHeader'
@@ -17,7 +18,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   if (!access) redirect('/workspace')
   const { user, role } = access
 
-  const [workspace, profile] = await Promise.all([
+  const [workspace, profile, unreadCount] = await Promise.all([
     prisma.workspace.findUnique({
       where: { id },
       select: {
@@ -34,6 +35,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
       where: { userId: user.id },
       select: { displayName: true, avatarUrl: true },
     }),
+    getUnreadCount(),
   ])
 
   if (!workspace || workspace.deletedAt) redirect('/workspace')
@@ -53,7 +55,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   }
 
   return (
-    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role}>
+    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role} unreadCount={unreadCount}>
       {children}
     </WorkspaceShell>
   )

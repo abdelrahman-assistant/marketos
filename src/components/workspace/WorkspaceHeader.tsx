@@ -13,6 +13,7 @@ import { ROLE_LABELS } from '@/types/roles'
 import type { WorkspaceRole } from '@/types/roles'
 import type { ShellWorkspace } from './WorkspaceSidebar'
 import { useI18n } from '@/components/I18nProvider'
+import { NotificationBell } from '@/components/NotificationBell'
 
 export interface ShellUser {
   name: string
@@ -42,12 +43,14 @@ export function WorkspaceHeader({
   workspace,
   user,
   role,
+  unreadCount = 0,
   onMenuToggle = () => {},
   pageTitleOverride,
 }: {
   workspace: ShellWorkspace
   user: ShellUser
   role?: WorkspaceRole | null
+  unreadCount?: number
   onMenuToggle?: () => void
   pageTitleOverride?: string
 }) {
@@ -274,6 +277,8 @@ export function WorkspaceHeader({
 
         {/* Separator */}
         <div className="h-5 w-px bg-[var(--color-border)] dark:bg-[rgba(255,255,255,0.12)]" aria-hidden="true" />
+
+        <NotificationBell initialCount={unreadCount} />
 
         {/* User avatar button: circular, 36px, shows initials or photo */}
         <div ref={userRef} className="relative flex shrink-0 items-center">

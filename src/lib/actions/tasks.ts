@@ -217,7 +217,7 @@ export async function updateTask(id: string, input: Partial<TaskInput>): Promise
       const effectiveAssignee =
         input.assignee_id !== undefined ? input.assignee_id || null : updated.assignedToId
       if (effectiveAssignee) {
-        notifyTaskUpdated(updated.title, user.id, effectiveAssignee).catch(() => {})
+        notifyTaskUpdated(updated.title, user.id, effectiveAssignee, task.workspaceId).catch(() => {})
       }
     }
   }
@@ -274,18 +274,31 @@ async function notifyTaskAssigned(
     getNotifyName(actorId),
     getNotifyWorkspaceName(workspaceId),
   ])
-  await sendFcmToUser(assigneeId, FCM_MESSAGES.TASK_ASSIGNED(title, assignerName, workspaceName))
+  await sendFcmToUser(
+    assigneeId,
+    FCM_MESSAGES.TASK_ASSIGNED(title, assignerName, workspaceName),
+    undefined,
+    'TASK_ASSIGNED',
+    `/workspace/${workspaceId}/tasks`
+  )
 }
 
 async function notifyTaskUpdated(
   title: string,
   actorId: string,
   assigneeId: string,
+  workspaceId: string,
 ): Promise<void> {
   const { sendFcmToUser, getNotifyName } = await import('@/lib/fcm/send')
   const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
   const updaterName = await getNotifyName(actorId)
-  await sendFcmToUser(assigneeId, FCM_MESSAGES.TASK_UPDATED(title, updaterName))
+  await sendFcmToUser(
+    assigneeId,
+    FCM_MESSAGES.TASK_UPDATED(title, updaterName),
+    undefined,
+    'TASK_UPDATED',
+    `/workspace/${workspaceId}/tasks`
+  )
 }
 
 async function notifyTaskCompleted(
@@ -311,7 +324,13 @@ async function notifyTaskCompleted(
   }
   await Promise.allSettled(
     [...ids].map((id) =>
-      sendFcmToUser(id, FCM_MESSAGES.TASK_COMPLETED(title, completedByName, workspaceName)),
+      sendFcmToUser(
+        id,
+        FCM_MESSAGES.TASK_COMPLETED(title, completedByName, workspaceName),
+        undefined,
+        'TASK_COMPLETED',
+        `/workspace/${workspaceId}/tasks`
+      ),
     ),
   )
 }

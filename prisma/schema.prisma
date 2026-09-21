@@ -39,6 +39,7 @@ model User {
   subscriptions             Subscription[]
   payments                  Payment[]
   fcmTokens                 FcmToken[]
+  notifications             Notification[]
   adminAuditLogs            AdminAuditLog[]      @relation("AdminAuditAdmin")
   adminAuditTargets         AdminAuditLog[]      @relation("AdminAuditTarget")
   adminUserNotesAdmin       AdminUserNote[]      @relation("AdminNoteAdmin")
@@ -566,6 +567,22 @@ model FcmToken {
 
   @@index([userId])
   @@map("fcm_tokens")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  link      String?
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notifications")
 }
 
 model Media {

@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { UpgradeModal } from '@/components/UpgradeModal'
+import { NotificationBell } from '@/components/NotificationBell'
 import { useMounted } from '@/lib/hooks/useMounted'
 import { useStoredState } from '@/lib/hooks/useStoredState'
 import { signout } from '@/lib/actions/auth'
@@ -501,10 +502,12 @@ function WorkspaceTopBar({
   user,
   canCreateWorkspace = false,
   workspaceId,
+  unreadCount = 0,
 }: {
   user: WorkspaceUser
   canCreateWorkspace?: boolean
   workspaceId?: string | null
+  unreadCount?: number
 }) {
   const { t, lang, setLang } = useI18n()
   const router = useRouter()
@@ -595,6 +598,8 @@ function WorkspaceTopBar({
           </button>
 
           <span className="hidden h-5 w-px bg-[var(--color-border)] opacity-60 sm:block" aria-hidden="true" />
+
+          <NotificationBell initialCount={unreadCount} />
 
           <div ref={ref} className="relative">
             <button
@@ -799,10 +804,12 @@ export function WorkspaceManager({
   initialWorkspaces,
   user,
   canCreateWorkspace,
+  unreadCount = 0,
 }: {
   initialWorkspaces: WorkspaceManagementData[]
   user: WorkspaceUser
   canCreateWorkspace: boolean
+  unreadCount?: number
 }) {
   const { t } = useI18n()
   const { toast } = useToast()
@@ -1029,6 +1036,7 @@ export function WorkspaceManager({
         user={user}
         canCreateWorkspace={canCreateWorkspace}
         workspaceId={workspaces[0]?.id}
+        unreadCount={unreadCount}
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">

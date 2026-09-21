@@ -109,7 +109,7 @@ export async function createContent(workspaceId: string, data: CreateContentData
 
   // Trigger 13 — content assigned on create (fire-and-forget, never breaks save)
   if (inserted.assignedTo) {
-    notifyContentAssigned(inserted.assignedTo, user.id, workspaceId, inserted.title).catch(() => {})
+    notifyContentAssigned(inserted.assignedTo, user.id, workspaceId, inserted.id, inserted.title).catch(() => {})
   }
 
   return toContent(inserted)
@@ -238,7 +238,7 @@ export async function updateContent(id: string, updates: Partial<Content>) {
   if (updates.assigned_to !== undefined) {
     const nextAssignee = (updates.assigned_to as string | null) || null
     if (nextAssignee && nextAssignee !== content.assignedTo) {
-      notifyContentAssigned(nextAssignee, user.id, content.workspaceId, content.title).catch(() => {})
+      notifyContentAssigned(nextAssignee, user.id, content.workspaceId, id, content.title).catch(() => {})
     }
   }
 
@@ -277,6 +277,7 @@ async function notifyContentAssigned(
   assigneeId: string,
   actorId: string,
   workspaceId: string,
+  contentId: string,
   title: string,
 ): Promise<void> {
   const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
@@ -285,7 +286,13 @@ async function notifyContentAssigned(
     getNotifyName(actorId),
     getNotifyWorkspaceName(workspaceId),
   ])
-  await sendFcmToUser(assigneeId, FCM_MESSAGES.CONTENT_ASSIGNED(title, assignerName, workspaceName))
+  await sendFcmToUser(
+    assigneeId,
+    FCM_MESSAGES.CONTENT_ASSIGNED(title, assignerName, workspaceName),
+    undefined,
+    'CONTENT_ASSIGNED',
+    `/workspace/${workspaceId}/content/${contentId}` // Need to pass contentId down
+  )
 }
 
 export async function softDeleteContent(id: string) {

@@ -1,0 +1,1250 @@
+diff --git a/package.json b/package.json
+index ca0774d..1f8cffc 100644
+--- a/package.json
++++ b/package.json
+@@ -64,6 +64,7 @@
+     "@tiptap/starter-kit": "^3.29.2",
+     "bcryptjs": "^2.4.3",
+     "firebase": "^12.18.0",
++    "firebase-admin": "^14.4.0",
+     "framer-motion": "^12.43.0",
+     "ioredis": "^6.0.0",
+     "jose": "^5.10.0",
+diff --git a/prisma/migrations/20260921064120_add_notifications/migration.sql b/prisma/migrations/20260921064120_add_notifications/migration.sql
+new file mode 100644
+index 0000000..e26c227
+--- /dev/null
++++ b/prisma/migrations/20260921064120_add_notifications/migration.sql
+@@ -0,0 +1,22 @@
++-- CreateTable
++CREATE TABLE "notifications" (
++    "id" TEXT NOT NULL,
++    "user_id" TEXT NOT NULL,
++    "type" TEXT NOT NULL,
++    "title" TEXT NOT NULL,
++    "body" TEXT NOT NULL,
++    "link" TEXT,
++    "is_read" BOOLEAN NOT NULL DEFAULT false,
++    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
++
++    CONSTRAINT "notifications_pkey" PRIMARY KEY ("id")
++);
++
++-- CreateIndex
++CREATE INDEX "notifications_user_id_is_read_idx" ON "notifications"("user_id", "is_read");
++
++-- CreateIndex
++CREATE INDEX "notifications_user_id_created_at_idx" ON "notifications"("user_id", "created_at");
++
++-- AddForeignKey
++ALTER TABLE "notifications" ADD CONSTRAINT "notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 4ef2829..879ccf6 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -39,6 +39,7 @@ model User {
+   subscriptions             Subscription[]
+   payments                  Payment[]
+   fcmTokens                 FcmToken[]
++  notifications             Notification[]
+   adminAuditLogs            AdminAuditLog[]      @relation("AdminAuditAdmin")
+   adminAuditTargets         AdminAuditLog[]      @relation("AdminAuditTarget")
+   adminUserNotesAdmin       AdminUserNote[]      @relation("AdminNoteAdmin")
+@@ -568,6 +569,22 @@ model FcmToken {
+   @@map("fcm_tokens")
+ }
+ 
++model Notification {
++  id        String   @id @default(cuid())
++  userId    String   @map("user_id")
++  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++  type      String
++  title     String
++  body      String
++  link      String?
++  isRead    Boolean  @default(false) @map("is_read")
++  createdAt DateTime @default(now()) @map("created_at")
++
++  @@index([userId, isRead])
++  @@index([userId, createdAt])
++  @@map("notifications")
++}
++
+ model Media {
+   id           String    @id @default(uuid())
+   workspaceId  String    @map("workspace_id")
+diff --git a/public/firebase-messaging-sw.js b/public/firebase-messaging-sw.js
+index 9c22ccd..d2215fd 100644
+--- a/public/firebase-messaging-sw.js
++++ b/public/firebase-messaging-sw.js
+@@ -13,9 +13,12 @@ firebase.initializeApp({
+ const messaging = firebase.messaging()
+ 
+ messaging.onBackgroundMessage((payload) => {
+-  const { title, body } = payload.notification
+-  self.registration.showNotification(title, {
+-    body,
+-    icon: '/icons/icon-192x192.png'
+-  })
++  console.log('[SW] background message:', payload)
++  self.registration.showNotification(
++    (payload.notification && payload.notification.title) || 'PortfolioHub',
++    {
++      body: (payload.notification && payload.notification.body) || '',
++      icon: '/icons/icon-192x192.png',
++    }
++  )
+ })
+diff --git a/src/app/api/cron/check-expired/route.ts b/src/app/api/cron/check-expired/route.ts
+index 09625cc..19f2e9c 100644
+--- a/src/app/api/cron/check-expired/route.ts
++++ b/src/app/api/cron/check-expired/route.ts
+@@ -169,10 +169,83 @@ export async function GET(request: NextRequest) {
+           },
+         })
+ 
++        // Trigger 5 — subscription expired: FCM (awaited; timing doesn't matter in cron)
++        try {
++          const { sendFcmToUser } = await import('@/lib/fcm/send')
++          const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++          await sendFcmToUser(
++            sub.userId,
++            FCM_MESSAGES.SUBSCRIPTION_EXPIRED(),
++            undefined,
++            'SUBSCRIPTION_EXPIRED',
++            '/settings'
++          )
++        } catch (err) {
++          console.error('[FCM] expired notification failed:', err)
++        }
++
+         results.push({ id: sub.id, action: 'expired' })
+       }
+     }
+ 
++    // Triggers 3 & 4 — subscription expiring in 5 / 3 days: FCM bands.
++    // Adapted to the real schema (expiresAt / eventType / createdBy).
++    // Separate fcm_expiry_*_sent events dedupe FCM independently from email
++    // warnings. Awaiting is fine in cron.
++    const { sendFcmToUser: sendExpiryFcm } = await import('@/lib/fcm/send').catch(() => ({
++      sendFcmToUser: null as null | ((userId: string, n: { title: string; body: string }, data?: Record<string, string>, type?: string, link?: string) => Promise<void>),
++    }))
++    const { FCM_MESSAGES: EXPIRY_MESSAGES } = await import('@/lib/fcm/messages').catch(() => ({
++      FCM_MESSAGES: null as null | typeof import('@/lib/fcm/messages')['FCM_MESSAGES'],
++    }))
++    const { formatDateArUTC } = await import('@/lib/format-date')
++    const DAY_MS = 24 * 60 * 60 * 1000
++    const fcmBands = [
++      { days: 5, eventType: 'fcm_expiry_5_sent', type: 'SUBSCRIPTION_EXPIRING_5', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_5 },
++      { days: 3, eventType: 'fcm_expiry_3_sent', type: 'SUBSCRIPTION_EXPIRING_3', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_3 },
++    ] as const
++
++    if (sendExpiryFcm && EXPIRY_MESSAGES) {
++      for (const { days, eventType, type, message } of fcmBands) {
++        const bandStart = new Date(now.getTime() + (days - 1) * DAY_MS)
++        const bandEnd = new Date(now.getTime() + days * DAY_MS)
++        const expiring = await prisma.subscription.findMany({
++          where: {
++            status: 'active',
++            expiresAt: { gte: bandStart, lte: bandEnd },
++            NOT: { events: { some: { eventType } } },
++          },
++          select: { id: true, userId: true, expiresAt: true },
++        })
++
++        for (const sub of expiring) {
++          if (!sub.expiresAt) continue
++          try {
++            await sendExpiryFcm(
++              sub.userId,
++              message(formatDateArUTC(sub.expiresAt)),
++              undefined,
++              type,
++              '/settings'
++            )
++            await prisma.subscriptionEvent.create({
++              data: {
++                subscriptionId: sub.id,
++                eventType,
++                fromStatus: 'active',
++                toStatus: 'active',
++                createdBy: sub.userId,
++                metadata: { reason: `fcm_expiring_in_${days}_days` },
++              },
++            })
++            results.push({ id: sub.id, action: eventType })
++          } catch (err) {
++            console.error('[FCM] expiry-band notification failed:', err)
++          }
++        }
++      }
++    }
++
+     return NextResponse.json({ processed: results.length, results })
+   } catch (err) {
+     console.error('Check-expired error:', err)
+diff --git a/src/app/workspace/[id]/layout.tsx b/src/app/workspace/[id]/layout.tsx
+index b3526b0..0996029 100644
+--- a/src/app/workspace/[id]/layout.tsx
++++ b/src/app/workspace/[id]/layout.tsx
+@@ -1,6 +1,7 @@
+ import { redirect } from 'next/navigation'
+ import { requireWorkspaceAccess } from '@/lib/actions/members'
+ import { prisma } from '@/lib/prisma'
++import { getUnreadCount } from '@/lib/actions/notifications'
+ import { WorkspaceShell } from '@/components/workspace/WorkspaceShell'
+ import type { ShellWorkspace } from '@/components/workspace/WorkspaceSidebar'
+ import type { ShellUser } from '@/components/workspace/WorkspaceHeader'
+@@ -17,7 +18,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
+   if (!access) redirect('/workspace')
+   const { user, role } = access
+ 
+-  const [workspace, profile] = await Promise.all([
++  const [workspace, profile, unreadCount] = await Promise.all([
+     prisma.workspace.findUnique({
+       where: { id },
+       select: {
+@@ -34,6 +35,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
+       where: { userId: user.id },
+       select: { displayName: true, avatarUrl: true },
+     }),
++    getUnreadCount(),
+   ])
+ 
+   if (!workspace || workspace.deletedAt) redirect('/workspace')
+@@ -53,7 +55,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
+   }
+ 
+   return (
+-    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role}>
++    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role} unreadCount={unreadCount}>
+       {children}
+     </WorkspaceShell>
+   )
+diff --git a/src/app/workspace/layout.tsx b/src/app/workspace/layout.tsx
+index eedac71..5600966 100644
+--- a/src/app/workspace/layout.tsx
++++ b/src/app/workspace/layout.tsx
+@@ -1,5 +1,6 @@
+ import { requireUser } from '@/lib/guards'
+ import { VerifyEmailBanner, VerifiedToast } from '@/components/VerifyEmailBanner'
++import { FcmInitializer } from '@/components/FcmInitializer'
+ 
+ export default async function WorkspaceLayout({
+   children,
+@@ -11,6 +12,7 @@ export default async function WorkspaceLayout({
+     <>
+       <VerifyEmailBanner emailVerified={user.emailVerified} />
+       <VerifiedToast />
++      <FcmInitializer />
+       {children}
+     </>
+   )
+diff --git a/src/components/NotificationBell.tsx b/src/components/NotificationBell.tsx
+new file mode 100644
+index 0000000..edb98c9
+--- /dev/null
++++ b/src/components/NotificationBell.tsx
+@@ -0,0 +1,162 @@
++'use client'
++
++import { useState, useEffect, useRef } from 'react'
++import { Bell } from 'lucide-react'
++import { getNotifications, getUnreadCount, markAsRead, markAllAsRead } from '@/lib/actions/notifications'
++import { useRouter } from 'next/navigation'
++
++type Notification = {
++  id: string
++  title: string
++  body: string
++  link?: string | null
++  isRead: boolean
++  createdAt: string
++}
++
++export function NotificationBell({ initialCount = 0 }: { initialCount: number }) {
++  const [open, setOpen] = useState(false)
++  const [notifications, setNotifications] = useState<Notification[]>([])
++  const [unreadCount, setUnreadCount] = useState(initialCount)
++  const [loading, setLoading] = useState(false)
++  const ref = useRef<HTMLDivElement>(null)
++  const router = useRouter()
++
++  // Polling unread count every 30 seconds
++  useEffect(() => {
++    const interval = setInterval(async () => {
++      if (!open) {
++        const count = await getUnreadCount()
++        setUnreadCount(count)
++      }
++    }, 30000)
++    return () => clearInterval(interval)
++  }, [open])
++
++  // Close on outside click
++  useEffect(() => {
++    function handleClick(e: MouseEvent) {
++      if (ref.current && !ref.current.contains(e.target as Node)) {
++        setOpen(false)
++      }
++    }
++    document.addEventListener('mousedown', handleClick)
++    return () => document.removeEventListener('mousedown', handleClick)
++  }, [])
++
++  async function handleOpen() {
++    if (open) {
++      setOpen(false)
++      return
++    }
++    setOpen(true)
++    setLoading(true)
++    const data = await getNotifications()
++    setNotifications(data)
++    setUnreadCount(0)
++    setLoading(false)
++    await markAllAsRead()
++  }
++
++  async function handleNotificationClick(n: Notification) {
++    if (!n.isRead) {
++      await markAsRead(n.id)
++    }
++    setOpen(false)
++    if (n.link) router.push(n.link)
++  }
++
++  function timeAgo(dateString: string) {
++    const diff = Date.now() - new Date(dateString).getTime()
++    const mins = Math.floor(diff / 60000)
++    if (mins < 1) return 'الآن'
++    if (mins < 60) return `منذ ${mins} دقيقة`
++    const hours = Math.floor(mins / 60)
++    if (hours < 24) return `منذ ${hours} ساعة`
++    return `منذ ${Math.floor(hours / 24)} يوم`
++  }
++
++  return (
++    <div ref={ref} className="relative" dir="rtl">
++      {/* Bell Button */}
++      <button
++        onClick={handleOpen}
++        aria-label="الإشعارات"
++        className="relative flex items-center justify-center h-9 w-9 rounded-full hover:bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
++      >
++        <Bell aria-hidden="true" className="w-5 h-5" />
++        {unreadCount > 0 && (
++          <span className="absolute top-0 right-0 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
++            {unreadCount > 9 ? '9+' : unreadCount}
++          </span>
++        )}
++      </button>
++
++      {/* Dropdown */}
++      {open && (
++        <div className="absolute top-[calc(100%+0.5rem)] left-0 mt-2 w-[320px] sm:w-[380px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] z-50 overflow-hidden">
++          {/* Header */}
++          <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
++            <span className="text-sm font-bold text-[var(--color-text-primary)]">الإشعارات</span>
++            {notifications.some((n) => !n.isRead) && (
++              <button
++                onClick={() => {
++                  setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
++                }}
++                className="text-xs font-medium text-[var(--color-primary)] hover:underline"
++              >
++                تحديد الكل كمقروء
++              </button>
++            )}
++          </div>
++
++          {/* List */}
++          <div className="max-h-[60vh] overflow-y-auto overscroll-contain">
++            {loading ? (
++              <div className="py-12 text-center text-sm text-[var(--color-text-muted)] flex flex-col items-center gap-3">
++                <div className="w-5 h-5 border-2 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin"></div>
++                جاري التحميل...
++              </div>
++            ) : notifications.length === 0 ? (
++              <div className="py-12 text-center flex flex-col items-center gap-3">
++                <div className="w-12 h-12 rounded-full bg-[var(--color-surface-secondary)] flex items-center justify-center">
++                  <Bell className="w-6 h-6 text-[var(--color-text-muted)]" aria-hidden="true" />
++                </div>
++                <p className="text-sm font-medium text-[var(--color-text-secondary)]">لا توجد إشعارات</p>
++              </div>
++            ) : (
++              <div className="flex flex-col">
++                {notifications.map((n) => (
++                  <button
++                    key={n.id}
++                    onClick={() => handleNotificationClick(n)}
++                    className={`w-full text-right px-4 py-3.5 hover:bg-[var(--color-surface-secondary)] transition-colors border-b border-[var(--color-border)] last:border-0 ${
++                      !n.isRead ? 'bg-[var(--color-primary)]/5' : ''
++                    }`}
++                  >
++                    <div className="flex items-start gap-3">
++                      {!n.isRead && (
++                        <span className="mt-1.5 w-2 h-2 rounded-full bg-[var(--color-primary)] shrink-0 shadow-[0_0_8px_rgba(0,102,204,0.4)]" />
++                      )}
++                      <div className={!n.isRead ? '' : 'mr-5'}>
++                        <p className={`text-sm leading-snug ${!n.isRead ? 'font-semibold text-[var(--color-text-primary)]' : 'font-medium text-[var(--color-text-secondary)]'}`}>
++                          {n.title}
++                        </p>
++                        <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed line-clamp-2">
++                          {n.body}
++                        </p>
++                        <p className="text-[10px] text-[var(--color-text-muted)] mt-2 font-medium">
++                          {timeAgo(n.createdAt)}
++                        </p>
++                      </div>
++                    </div>
++                  </button>
++                ))}
++              </div>
++            )}
++          </div>
++        </div>
++      )}
++    </div>
++  )
++}
+diff --git a/src/components/workspace/WorkspaceHeader.tsx b/src/components/workspace/WorkspaceHeader.tsx
+index 83fb46b..e476697 100644
+--- a/src/components/workspace/WorkspaceHeader.tsx
++++ b/src/components/workspace/WorkspaceHeader.tsx
+@@ -13,6 +13,7 @@ import { ROLE_LABELS } from '@/types/roles'
+ import type { WorkspaceRole } from '@/types/roles'
+ import type { ShellWorkspace } from './WorkspaceSidebar'
+ import { useI18n } from '@/components/I18nProvider'
++import { NotificationBell } from '@/components/NotificationBell'
+ 
+ export interface ShellUser {
+   name: string
+@@ -42,12 +43,14 @@ export function WorkspaceHeader({
+   workspace,
+   user,
+   role,
++  unreadCount = 0,
+   onMenuToggle = () => {},
+   pageTitleOverride,
+ }: {
+   workspace: ShellWorkspace
+   user: ShellUser
+   role?: WorkspaceRole | null
++  unreadCount?: number
+   onMenuToggle?: () => void
+   pageTitleOverride?: string
+ }) {
+@@ -246,6 +249,8 @@ export function WorkspaceHeader({
+ 
+       {/* ──────────────── Right Side ──────────────── */}
+       <div className="flex shrink-0 items-center gap-2">
++        <NotificationBell initialCount={unreadCount} />
++
+         {/* Dark/Light mode toggle: icon button, 36px circle, subtle border */}
+         <button
+           type="button"
+diff --git a/src/components/workspace/WorkspaceShell.tsx b/src/components/workspace/WorkspaceShell.tsx
+index 9ddc858..ec36e7f 100644
+--- a/src/components/workspace/WorkspaceShell.tsx
++++ b/src/components/workspace/WorkspaceShell.tsx
+@@ -11,10 +11,11 @@ export interface WorkspaceShellProps {
+   workspace: ShellWorkspace
+   user: ShellUser
+   role?: WorkspaceRole | null
++  unreadCount?: number
+   children: React.ReactNode
+ }
+ 
+-export function WorkspaceShell({ workspace, user, role, children }: WorkspaceShellProps) {
++export function WorkspaceShell({ workspace, user, role, unreadCount = 0, children }: WorkspaceShellProps) {
+   const [mobileOpen, setMobileOpen] = useState(false)
+   const pathname = usePathname() ?? ''
+ 
+@@ -41,6 +42,7 @@ export function WorkspaceShell({ workspace, user, role, children }: WorkspaceShe
+           workspace={workspace}
+           user={user}
+           role={role}
++          unreadCount={unreadCount}
+           onMenuToggle={() => setMobileOpen(true)}
+         />
+         <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-clip">
+diff --git a/src/lib/actions/admin.ts b/src/lib/actions/admin.ts
+index 13a836e..0c30177 100644
+--- a/src/lib/actions/admin.ts
++++ b/src/lib/actions/admin.ts
+@@ -1233,6 +1233,22 @@ export async function activateManualSubscription(
+     },
+   })
+ 
++  // Trigger 2 — subscription activated (fire-and-forget, never breaks activation)
++  try {
++    const { sendFcmToUser } = await import('@/lib/fcm/send')
++    const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++    const { formatDateArUTC } = await import('@/lib/format-date')
++    sendFcmToUser(
++      userId,
++      FCM_MESSAGES.SUBSCRIPTION_ACTIVATED('Pro', formatDateArUTC(endDate)),
++      undefined,
++      'SUBSCRIPTION_ACTIVATED',
++      '/settings'
++    ).catch(() => {})
++  } catch {
++    // FCM must never break activation
++  }
++
+   revalidatePath('/admin')
+   revalidatePath('/admin/analytics')
+   return { success: true }
+@@ -1352,6 +1368,22 @@ export async function extendManualSubscription(
+     },
+   })
+ 
++  // Trigger 6 — subscription renewed (fire-and-forget, never breaks extension)
++  try {
++    const { sendFcmToUser } = await import('@/lib/fcm/send')
++    const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++    const { formatDateArUTC } = await import('@/lib/format-date')
++    sendFcmToUser(
++      userId,
++      FCM_MESSAGES.SUBSCRIPTION_RENEWED(formatDateArUTC(newEnd)),
++      undefined,
++      'SUBSCRIPTION_RENEWED',
++      '/settings'
++    ).catch(() => {})
++  } catch {
++    // FCM must never break extension
++  }
++
+   revalidatePath('/admin')
+   return { success: true }
+ }
+diff --git a/src/lib/actions/auth.ts b/src/lib/actions/auth.ts
+index 0425d73..148dc0a 100644
+--- a/src/lib/actions/auth.ts
++++ b/src/lib/actions/auth.ts
+@@ -91,6 +91,21 @@ export async function signup(_prevState: { error?: string; success?: string } |
+     console.error('[email] signup emails failed:', err)
+   }
+ 
++  // Trigger 1 — new user registered: notify owner (fire-and-forget, never breaks signup)
++  try {
++    const { sendFcmToOwner } = await import('@/lib/fcm/send')
++    const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++    const newUserName = user.displayName || metadata.display_name || email.split('@')[0]
++    sendFcmToOwner(
++      FCM_MESSAGES.NEW_USER_REGISTERED(newUserName, email),
++      undefined,
++      'NEW_USER_REGISTERED',
++      '/admin'
++    ).catch(() => {})
++  } catch {
++    // FCM must never break signup
++  }
++
+   const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace')
+   revalidatePath('/', 'layout')
+   redirect(redirectTarget)
+diff --git a/src/lib/actions/content-workflow.ts b/src/lib/actions/content-workflow.ts
+index 4a7fa5a..2729970 100644
+--- a/src/lib/actions/content-workflow.ts
++++ b/src/lib/actions/content-workflow.ts
+@@ -8,6 +8,7 @@ import { canTransition, isContentStatus, type ContentStatus } from '@/lib/conten
+ interface ContentRow {
+   id: string
+   workspace_id: string
++  title: string
+   status: string
+   assigned_to: string | null
+   reviewer_id: string | null
+@@ -22,13 +23,14 @@ export interface ContentWorkflowResult {
+ async function loadContent(id: string): Promise<ContentRow> {
+   const content = await prisma.content.findUnique({
+     where: { id },
+-    select: { id: true, workspaceId: true, status: true, assignedTo: true, reviewerId: true },
++    select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true, reviewerId: true },
+   })
+ 
+   if (!content) throw new Error('Content not found')
+   return {
+     id: content.id,
+     workspace_id: content.workspaceId,
++    title: content.title,
+     status: content.status,
+     assigned_to: content.assignedTo,
+     reviewer_id: content.reviewerId,
+@@ -86,7 +88,20 @@ async function transition(
+ }
+ 
+ export async function submitContentForReview(contentId: string): Promise<ContentWorkflowResult> {
+-  return transition(contentId, 'in_review', { submitted_for_review_at: new Date().toISOString() }, 'manager_or_assignee')
++  const result = await transition(contentId, 'in_review', { submitted_for_review_at: new Date().toISOString() }, 'manager_or_assignee')
++
++  // Trigger 10 — content sent for review: notify reviewer (fire-and-forget)
++  try {
++    const { user } = await requireUser()
++    const content = await loadContent(contentId)
++    if (content.reviewer_id) {
++      notifyReviewRequested(content, user.id).catch(() => {})
++    }
++  } catch {
++    // FCM must never break the workflow transition
++  }
++
++  return result
+ }
+ 
+ export async function requestContentChanges(
+@@ -117,6 +132,12 @@ export async function requestContentChanges(
+     },
+   })
+ 
++  // Trigger 12 — changes requested: notify assignee (author substitute;
++  // Content has no authorId column). Fire-and-forget.
++  if (content.assigned_to) {
++    notifyReviewDecision(content, user.id, 'changes').catch(() => {})
++  }
++
+   revalidatePath('/content')
+   revalidatePath('/planning')
+   return { success: true, content_id: contentId, status: 'changes_requested' } satisfies ContentWorkflowResult
+@@ -145,6 +166,12 @@ export async function approveContent(contentId: string): Promise<ContentWorkflow
+     },
+   })
+ 
++  // Trigger 11 — content approved: notify assignee (author substitute).
++  // Fire-and-forget.
++  if (content.assigned_to) {
++    notifyReviewDecision(content, user.id, 'approved').catch(() => {})
++  }
++
+   revalidatePath('/content')
+   revalidatePath('/planning')
+   return { success: true, content_id: contentId, status: 'approved' } satisfies ContentWorkflowResult
+@@ -171,14 +198,57 @@ export async function getReviewQueue(workspaceId: string): Promise<ContentRow[]>
+ 
+   const rows = await prisma.content.findMany({
+     where,
+-    select: { id: true, workspaceId: true, status: true, assignedTo: true, reviewerId: true },
++    select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true, reviewerId: true },
+   })
+ 
+   return rows.map((c) => ({
+     id: c.id,
+     workspace_id: c.workspaceId,
++    title: c.title,
+     status: c.status,
+     assigned_to: c.assignedTo,
+     reviewer_id: c.reviewerId,
+   }))
+ }
++
++// ============================================================
++// FCM notification helpers (fire-and-forget; callers attach
++// .catch(() => {}) so a failed push never breaks the workflow).
++// ============================================================
++
++async function notifyReviewRequested(content: ContentRow, authorId: string): Promise<void> {
++  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
++  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++  const [authorName, workspaceName] = await Promise.all([
++    getNotifyName(authorId),
++    getNotifyWorkspaceName(content.workspace_id),
++  ])
++  await sendFcmToUser(
++    content.reviewer_id as string,
++    FCM_MESSAGES.CONTENT_SENT_FOR_REVIEW(content.title, authorName, workspaceName),
++    undefined,
++    'CONTENT_SENT_FOR_REVIEW',
++    `/workspace/${content.workspace_id}/content/${content.id}`
++  )
++}
++
++async function notifyReviewDecision(
++  content: ContentRow,
++  reviewerId: string,
++  decision: 'approved' | 'changes',
++): Promise<void> {
++  const { sendFcmToUser, getNotifyName } = await import('@/lib/fcm/send')
++  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++  const reviewerName = await getNotifyName(reviewerId)
++  const message =
++    decision === 'approved'
++      ? FCM_MESSAGES.CONTENT_APPROVED(content.title, reviewerName)
++      : FCM_MESSAGES.CONTENT_CHANGES_REQUESTED(content.title, reviewerName)
++  await sendFcmToUser(
++    content.assigned_to as string,
++    message,
++    undefined,
++    decision === 'approved' ? 'CONTENT_APPROVED' : 'CONTENT_CHANGES_REQUESTED',
++    `/workspace/${content.workspace_id}/content/${content.id}`
++  )
++}
+diff --git a/src/lib/actions/content.ts b/src/lib/actions/content.ts
+index 2f6c163..ffa0169 100644
+--- a/src/lib/actions/content.ts
++++ b/src/lib/actions/content.ts
+@@ -71,7 +71,7 @@ export interface CreateContentData {
+ }
+ 
+ export async function createContent(workspaceId: string, data: CreateContentData = {}) {
+-  await requireWorkspaceOwner(workspaceId)
++  const { user } = await requireWorkspaceOwner(workspaceId)
+ 
+   const limitCheck = await checkMonthlyPostLimit(workspaceId)
+   if (!limitCheck.allowed) {
+@@ -106,6 +106,12 @@ export async function createContent(workspaceId: string, data: CreateContentData
+ 
+   revalidatePath('/content')
+   revalidatePath('/calendar')
++
++  // Trigger 13 — content assigned on create (fire-and-forget, never breaks save)
++  if (inserted.assignedTo) {
++    notifyContentAssigned(inserted.assignedTo, user.id, workspaceId, inserted.id, inserted.title).catch(() => {})
++  }
++
+   return toContent(inserted)
+ }
+ 
+@@ -184,7 +190,7 @@ export async function updateContent(id: string, updates: Partial<Content>) {
+ 
+   const content = await prisma.content.findUnique({
+     where: { id },
+-    select: { id: true, workspaceId: true, status: true, assignedTo: true },
++    select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true },
+   })
+   if (!content) throw new Error('Content not found')
+ 
+@@ -228,6 +234,14 @@ export async function updateContent(id: string, updates: Partial<Content>) {
+ 
+   await prisma.content.update({ where: { id }, data })
+ 
++  // Trigger 13 — content reassigned (fire-and-forget, never breaks save)
++  if (updates.assigned_to !== undefined) {
++    const nextAssignee = (updates.assigned_to as string | null) || null
++    if (nextAssignee && nextAssignee !== content.assignedTo) {
++      notifyContentAssigned(nextAssignee, user.id, content.workspaceId, id, content.title).catch(() => {})
++    }
++  }
++
+   if (safe.status && safe.status !== content.status) {
+     const planningStatusMap: Record<string, string> = {
+       draft: 'draft',
+@@ -258,6 +272,29 @@ async function assertAssigneeIsMember(workspaceId: string, assigneeId: string) {
+   if (!member) throw new Error('Assignee must be a member of this workspace')
+ }
+ 
++// FCM helper (fire-and-forget; caller attaches .catch(() => {})).
++async function notifyContentAssigned(
++  assigneeId: string,
++  actorId: string,
++  workspaceId: string,
++  contentId: string,
++  title: string,
++): Promise<void> {
++  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
++  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++  const [assignerName, workspaceName] = await Promise.all([
++    getNotifyName(actorId),
++    getNotifyWorkspaceName(workspaceId),
++  ])
++  await sendFcmToUser(
++    assigneeId,
++    FCM_MESSAGES.CONTENT_ASSIGNED(title, assignerName, workspaceName),
++    undefined,
++    'CONTENT_ASSIGNED',
++    `/workspace/${workspaceId}/content/${contentId}` // Need to pass contentId down
++  )
++}
++
+ export async function softDeleteContent(id: string) {
+   await requireContentOwner(id)
+ 
+diff --git a/src/lib/actions/notifications.ts b/src/lib/actions/notifications.ts
+new file mode 100644
+index 0000000..2f10b62
+--- /dev/null
++++ b/src/lib/actions/notifications.ts
+@@ -0,0 +1,59 @@
++'use server'
++
++import { prisma } from '@/lib/prisma'
++import { getCurrentUser } from '@/lib/auth'
++import { revalidatePath } from 'next/cache'
++
++// Get notifications for current user (latest 20)
++export async function getNotifications() {
++  const user = await getCurrentUser()
++  if (!user) return []
++
++  const notifications = await prisma.notification.findMany({
++    where: { userId: user.id },
++    orderBy: { createdAt: 'desc' },
++    take: 20,
++  })
++  
++  return notifications.map(n => ({
++    ...n,
++    createdAt: n.createdAt.toISOString()
++  }))
++}
++
++// Get unread count
++export async function getUnreadCount() {
++  const user = await getCurrentUser()
++  if (!user) return 0
++
++  return prisma.notification.count({
++    where: { userId: user.id, isRead: false },
++  })
++}
++
++// Mark one as read
++export async function markAsRead(notificationId: string) {
++  const user = await getCurrentUser()
++  if (!user) return
++
++  await prisma.notification.updateMany({
++    where: { id: notificationId, userId: user.id },
++    data: { isRead: true },
++  })
++  
++  // Fire and forget revalidate
++  revalidatePath('/', 'layout')
++}
++
++// Mark all as read
++export async function markAllAsRead() {
++  const user = await getCurrentUser()
++  if (!user) return
++
++  await prisma.notification.updateMany({
++    where: { userId: user.id, isRead: false },
++    data: { isRead: true },
++  })
++  
++  revalidatePath('/', 'layout')
++}
+diff --git a/src/lib/actions/tasks.ts b/src/lib/actions/tasks.ts
+index fb970d9..829ff51 100644
+--- a/src/lib/actions/tasks.ts
++++ b/src/lib/actions/tasks.ts
+@@ -148,6 +148,11 @@ export async function createTask(workspaceId: string, input: TaskInput): Promise
+     select: TASK_SELECT,
+   })
+ 
++  // Trigger 7 — task assigned on create (fire-and-forget, never breaks save)
++  if (created.assignedToId) {
++    notifyTaskAssigned(created.assignedToId, user.id, workspaceId, created.title).catch(() => {})
++  }
++
+   revalidatePath('/dashboard')
+   return mapTask(created)
+ }
+@@ -194,6 +199,34 @@ export async function updateTask(id: string, input: Partial<TaskInput>): Promise
+     data: updates,
+     select: TASK_SELECT,
+   })
++
++  // Trigger 7 — task reassigned (fire-and-forget, never breaks save)
++  if (input.assignee_id !== undefined) {
++    const nextAssignee = input.assignee_id || null
++    if (nextAssignee && nextAssignee !== task.assignedToId) {
++      notifyTaskAssigned(nextAssignee, user.id, task.workspaceId, updated.title).catch(() => {})
++    }
++  }
++
++  // Trigger 8 — task due date changed: notify effective assignee.
++  // (Task has no priority column, so due-date is the tracked change.)
++  if (input.due_date !== undefined) {
++    const prevDue = task.dueDate ? task.dueDate.toISOString().slice(0, 10) : null
++    const nextDue = input.due_date ? new Date(input.due_date).toISOString().slice(0, 10) : null
++    if (prevDue !== nextDue) {
++      const effectiveAssignee =
++        input.assignee_id !== undefined ? input.assignee_id || null : updated.assignedToId
++      if (effectiveAssignee) {
++        notifyTaskUpdated(updated.title, user.id, effectiveAssignee, task.workspaceId).catch(() => {})
++      }
++    }
++  }
++
++  // Trigger 9 — task completed ('done'): notify owner + admins/managers (not the actor)
++  if (input.status === 'done' && task.status !== 'done') {
++    notifyTaskCompleted(task.workspaceId, updated.title, user.id).catch(() => {})
++  }
++
+   revalidatePath('/dashboard')
+   return mapTask(updated)
+ }
+@@ -223,3 +256,81 @@ async function assertAssigneeIsMember(workspaceId: string, assigneeId: string |
+   })
+   if (!member) throw new Error('Assignee must be a member of this workspace')
+ }
++
++// ============================================================
++// FCM notification helpers (fire-and-forget; must never throw
++// into the main task actions — callers attach .catch(() => {})).
++// ============================================================
++
++async function notifyTaskAssigned(
++  assigneeId: string,
++  actorId: string,
++  workspaceId: string,
++  title: string,
++): Promise<void> {
++  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
++  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++  const [assignerName, workspaceName] = await Promise.all([
++    getNotifyName(actorId),
++    getNotifyWorkspaceName(workspaceId),
++  ])
++  await sendFcmToUser(
++    assigneeId,
++    FCM_MESSAGES.TASK_ASSIGNED(title, assignerName, workspaceName),
++    undefined,
++    'TASK_ASSIGNED',
++    `/workspace/${workspaceId}/tasks`
++  )
++}
++
++async function notifyTaskUpdated(
++  title: string,
++  actorId: string,
++  assigneeId: string,
++  workspaceId: string,
++): Promise<void> {
++  const { sendFcmToUser, getNotifyName } = await import('@/lib/fcm/send')
++  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++  const updaterName = await getNotifyName(actorId)
++  await sendFcmToUser(
++    assigneeId,
++    FCM_MESSAGES.TASK_UPDATED(title, updaterName),
++    undefined,
++    'TASK_UPDATED',
++    `/workspace/${workspaceId}/tasks`
++  )
++}
++
++async function notifyTaskCompleted(
++  workspaceId: string,
++  title: string,
++  actorId: string,
++): Promise<void> {
++  const { sendFcmToUser, getNotifyName, getNotifyWorkspaceName } = await import('@/lib/fcm/send')
++  const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
++  const [members, ws, completedByName, workspaceName] = await Promise.all([
++    prisma.workspaceMember.findMany({
++      where: { workspaceId, acceptedAt: { not: null }, role: { in: ['admin', 'manager'] } },
++      select: { userId: true },
++    }),
++    prisma.workspace.findUnique({ where: { id: workspaceId }, select: { ownerId: true } }),
++    getNotifyName(actorId),
++    getNotifyWorkspaceName(workspaceId),
++  ])
++  const ids = new Set<string>()
++  if (ws?.ownerId && ws.ownerId !== actorId) ids.add(ws.ownerId)
++  for (const m of members) {
++    if (m.userId && m.userId !== actorId) ids.add(m.userId)
++  }
++  await Promise.allSettled(
++    [...ids].map((id) =>
++      sendFcmToUser(
++        id,
++        FCM_MESSAGES.TASK_COMPLETED(title, completedByName, workspaceName),
++        undefined,
++        'TASK_COMPLETED',
++        `/workspace/${workspaceId}/tasks`
++      ),
++    ),
++  )
++}
+diff --git a/src/lib/fcm/messages.ts b/src/lib/fcm/messages.ts
+new file mode 100644
+index 0000000..e01a821
+--- /dev/null
++++ b/src/lib/fcm/messages.ts
+@@ -0,0 +1,61 @@
++export const FCM_MESSAGES = {
++  // Auth
++  NEW_USER_REGISTERED: (userName: string, userEmail: string) => ({
++    title: '👤 مستخدم جديد',
++    body: `${userName} (${userEmail}) سجّل في PortfolioHub`,
++  }),
++
++  // Billing
++  SUBSCRIPTION_ACTIVATED: (planName: string, endDate: string) => ({
++    title: '🎉 اشتراكك اتفعّل!',
++    body: `اشتراكك في ${planName} نشط حتى ${endDate}`,
++  }),
++  SUBSCRIPTION_EXPIRING_5: (endDate: string) => ({
++    title: '⏰ اشتراكك هينتهي قريب',
++    body: `باقي 5 أيام على انتهاء اشتراكك (${endDate}) — جدّد دلوقتي`,
++  }),
++  SUBSCRIPTION_EXPIRING_3: (endDate: string) => ({
++    title: '⚠️ اشتراكك هينتهي بعد 3 أيام',
++    body: `اشتراكك Pro هينتهي ${endDate} — تواصل معنا للتجديد`,
++  }),
++  SUBSCRIPTION_EXPIRED: () => ({
++    title: '❌ انتهى اشتراكك',
++    body: 'اشتراكك Pro انتهى. تواصل معنا لتجديد اشتراكك والاستمرار في استخدام كل المميزات',
++  }),
++  SUBSCRIPTION_RENEWED: (endDate: string) => ({
++    title: '✅ تم تجديد اشتراكك',
++    body: `اشتراكك Pro اتجدد بنجاح حتى ${endDate}`,
++  }),
++
++  // Tasks
++  TASK_ASSIGNED: (taskTitle: string, assignerName: string, workspaceName: string) => ({
++    title: '📋 اتكلفت بمهمة جديدة',
++    body: `${assignerName} كلّفك بـ "${taskTitle}" في ${workspaceName}`,
++  }),
++  TASK_UPDATED: (taskTitle: string, updaterName: string) => ({
++    title: '✏️ مهمتك اتعدّلت',
++    body: `${updaterName} عدّل تفاصيل "${taskTitle}"`,
++  }),
++  TASK_COMPLETED: (taskTitle: string, completedByName: string, workspaceName: string) => ({
++    title: '✅ مهمة اتكملت',
++    body: `${completedByName} أكمل "${taskTitle}" في ${workspaceName}`,
++  }),
++
++  // Content
++  CONTENT_SENT_FOR_REVIEW: (contentTitle: string, authorName: string, workspaceName: string) => ({
++    title: '👀 محتوى ينتظر مراجعتك',
++    body: `${authorName} بعت "${contentTitle}" للمراجعة في ${workspaceName}`,
++  }),
++  CONTENT_APPROVED: (contentTitle: string, reviewerName: string) => ({
++    title: '✅ محتواك اتوافق عليه',
++    body: `${reviewerName} وافق على "${contentTitle}" — جاهز للنشر`,
++  }),
++  CONTENT_CHANGES_REQUESTED: (contentTitle: string, reviewerName: string) => ({
++    title: '🔄 محتواك محتاج تعديل',
++    body: `${reviewerName} طلب تعديلات على "${contentTitle}"`,
++  }),
++  CONTENT_ASSIGNED: (contentTitle: string, assignerName: string, workspaceName: string) => ({
++    title: '📝 اتكلفت بمحتوى جديد',
++    body: `${assignerName} كلّفك بكتابة "${contentTitle}" في ${workspaceName}`,
++  }),
++}
+diff --git a/src/lib/fcm/send.ts b/src/lib/fcm/send.ts
+new file mode 100644
+index 0000000..2bc8298
+--- /dev/null
++++ b/src/lib/fcm/send.ts
+@@ -0,0 +1,120 @@
++import { prisma } from '@/lib/prisma'
++import { createNotification } from '@/lib/notifications/create'
++import type { NotificationType } from '@/lib/notifications/create'
++
++// Firebase Admin is initialized lazily (not at module import) so a missing
++// package or missing env never crashes the importing server action / route.
++// Install: npm install firebase-admin + set FIREBASE_* env (see .env.example).
++async function getMessagingSafe() {
++  try {
++    const projectId = process.env.FIREBASE_PROJECT_ID
++    const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
++    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n')
++    if (!projectId || !clientEmail || !privateKey) return null
++
++    const [{ initializeApp, getApps, cert }, { getMessaging }] = await Promise.all([
++      import('firebase-admin/app'),
++      import('firebase-admin/messaging'),
++    ])
++    const app = getApps().length
++      ? getApps()[0]
++      : initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) })
++    return getMessaging(app)
++  } catch (err) {
++    console.error('[FCM] init failed:', err)
++    return null
++  }
++}
++
++export async function sendFcmToUser(
++  userId: string,
++  notification: { title: string; body: string },
++  data?: Record<string, string>,
++  inAppType?: NotificationType,
++  inAppLink?: string,
++): Promise<void> {
++  try {
++    if (!userId) return
++
++    if (inAppType) {
++      createNotification({
++        userId,
++        type: inAppType,
++        title: notification.title,
++        body: notification.body,
++        link: inAppLink,
++      }).catch(() => {})
++    }
++    const tokens = await prisma.fcmToken.findMany({
++      where: { userId },
++      select: { token: true },
++    })
++    if (!tokens.length) return
++
++    const messaging = await getMessagingSafe()
++    if (!messaging) return
++
++    await Promise.allSettled(
++      tokens.map(({ token }) =>
++        messaging.send({
++          token,
++          notification,
++          ...(data ? { data } : {}),
++          android: { priority: 'high' as const },
++          webpush: {
++            notification: { ...notification, icon: '/icons/icon-192x192.png' },
++          },
++        }),
++      ),
++    )
++  } catch (err) {
++    console.error('[FCM] sendFcmToUser failed:', err)
++  }
++}
++
++export async function sendFcmToOwner(
++  notification: { title: string; body: string },
++  data?: Record<string, string>,
++  inAppType?: NotificationType,
++  inAppLink?: string,
++): Promise<void> {
++  try {
++    const ownerEmail = process.env.OWNER_EMAIL
++    if (!ownerEmail) return
++
++    const owner = await prisma.user.findUnique({
++      where: { email: ownerEmail },
++      select: { id: true },
++    })
++    if (!owner) return
++
++    await sendFcmToUser(owner.id, notification, data, inAppType, inAppLink)
++  } catch (err) {
++    console.error('[FCM] sendFcmToOwner failed:', err)
++  }
++}
++
++/** Display name for notifications: profile → user → email prefix. Never throws. */
++export async function getNotifyName(userId: string): Promise<string> {
++  try {
++    const [profile, user] = await Promise.all([
++      prisma.profile.findUnique({ where: { userId }, select: { displayName: true } }),
++      prisma.user.findUnique({ where: { id: userId }, select: { displayName: true, email: true } }),
++    ])
++    return (
++      profile?.displayName || user?.displayName || user?.email?.split('@')[0] || 'مستخدم'
++    )
++  } catch {
++    return 'مستخدم'
++  }
++}
++
++/** Workspace name for notifications. Never throws. */
++export async function getNotifyWorkspaceName(workspaceId: string): Promise<string> {
++  try {
++    const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { name: true } })
++    return ws?.name || 'مساحة العمل'
++  } catch {
++    return 'مساحة العمل'
++  }
++}
+diff --git a/src/lib/hooks/useFCM.ts b/src/lib/hooks/useFCM.ts
+index 7cf93d7..03ba7b9 100644
+--- a/src/lib/hooks/useFCM.ts
++++ b/src/lib/hooks/useFCM.ts
+@@ -9,14 +9,26 @@ export function useFCM() {
+         const messaging = await getMessagingInstance()
+         if (!messaging) return
+ 
++        const { isSupported, getToken, onMessage } = await import('firebase/messaging')
++
++        const supported = await isSupported()
++        if (!supported) {
++          console.log('[FCM] not supported in this browser')
++          return
++        }
++
++        console.log('[FCM] permission:', Notification.permission)
+         const permission = await Notification.requestPermission()
+-        if (permission !== 'granted') return
++        if (permission !== 'granted') {
++          console.log('[FCM] permission denied or dismissed')
++          return
++        }
+ 
+-        const { getToken, onMessage } = await import('firebase/messaging')
+         const token = await getToken(messaging, {
+-          vapidKey: "BFSggqnG-rimD80EsrlwuROEDmcqlA_U8Y_hU6p88ImquelaQ6-87iqe9EZK0JMqQaanY2afgJ7x3DMIw6lkSsQ"
++          vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+         })
+ 
++        console.log('[FCM] token received:', !!token)
+         if (!token) return
+ 
+         await fetch('/api/fcm', {
+@@ -27,10 +39,16 @@ export function useFCM() {
+ 
+         onMessage(messaging, (payload) => {
+           console.log('Foreground message:', payload)
+-          // handle foreground notification here
++          // Show notification manually when app is in foreground
++          if (payload.notification) {
++            new Notification(payload.notification.title || 'PortfolioHub', {
++              body: payload.notification.body,
++              icon: '/icons/icon-192x192.png',
++            })
++          }
+         })
+       } catch (err) {
+-        console.error('FCM init error:', err)
++        console.error('[FCM] error:', err)
+       }
+     }
+     init()
+diff --git a/src/lib/notifications/create.ts b/src/lib/notifications/create.ts
+new file mode 100644
+index 0000000..3d255b8
+--- /dev/null
++++ b/src/lib/notifications/create.ts
+@@ -0,0 +1,38 @@
++import { prisma as db } from '@/lib/prisma'
++
++export type NotificationType =
++  | 'NEW_USER_REGISTERED'
++  | 'SUBSCRIPTION_ACTIVATED'
++  | 'SUBSCRIPTION_EXPIRING_5'
++  | 'SUBSCRIPTION_EXPIRING_3'
++  | 'SUBSCRIPTION_EXPIRED'
++  | 'SUBSCRIPTION_RENEWED'
++  | 'TASK_ASSIGNED'
++  | 'TASK_UPDATED'
++  | 'TASK_COMPLETED'
++  | 'CONTENT_SENT_FOR_REVIEW'
++  | 'CONTENT_APPROVED'
++  | 'CONTENT_CHANGES_REQUESTED'
++  | 'CONTENT_ASSIGNED'
++
++export async function createNotification({
++  userId,
++  type,
++  title,
++  body,
++  link,
++}: {
++  userId: string
++  type: NotificationType
++  title: string
++  body: string
++  link?: string
++}) {
++  try {
++    await db.notification.create({
++      data: { userId, type, title, body, link },
++    })
++  } catch (err) {
++    console.error('[Notifications] createNotification failed:', err)
++  }
++}

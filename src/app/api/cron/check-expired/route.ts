@@ -173,7 +173,13 @@ export async function GET(request: NextRequest) {
         try {
           const { sendFcmToUser } = await import('@/lib/fcm/send')
           const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
-          await sendFcmToUser(sub.userId, FCM_MESSAGES.SUBSCRIPTION_EXPIRED())
+          await sendFcmToUser(
+            sub.userId,
+            FCM_MESSAGES.SUBSCRIPTION_EXPIRED(),
+            undefined,
+            'SUBSCRIPTION_EXPIRED',
+            '/settings'
+          )
         } catch (err) {
           console.error('[FCM] expired notification failed:', err)
         }
@@ -187,7 +193,7 @@ export async function GET(request: NextRequest) {
     // Separate fcm_expiry_*_sent events dedupe FCM independently from email
     // warnings. Awaiting is fine in cron.
     const { sendFcmToUser: sendExpiryFcm } = await import('@/lib/fcm/send').catch(() => ({
-      sendFcmToUser: null as null | ((userId: string, n: { title: string; body: string }) => Promise<void>),
+      sendFcmToUser: null as null | ((userId: string, n: { title: string; body: string }, data?: Record<string, string>, type?: string, link?: string) => Promise<void>),
     }))
     const { FCM_MESSAGES: EXPIRY_MESSAGES } = await import('@/lib/fcm/messages').catch(() => ({
       FCM_MESSAGES: null as null | typeof import('@/lib/fcm/messages')['FCM_MESSAGES'],
@@ -195,12 +201,12 @@ export async function GET(request: NextRequest) {
     const { formatDateArUTC } = await import('@/lib/format-date')
     const DAY_MS = 24 * 60 * 60 * 1000
     const fcmBands = [
-      { days: 5, eventType: 'fcm_expiry_5_sent', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_5 },
-      { days: 3, eventType: 'fcm_expiry_3_sent', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_3 },
+      { days: 5, eventType: 'fcm_expiry_5_sent', type: 'SUBSCRIPTION_EXPIRING_5', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_5 },
+      { days: 3, eventType: 'fcm_expiry_3_sent', type: 'SUBSCRIPTION_EXPIRING_3', message: EXPIRY_MESSAGES?.SUBSCRIPTION_EXPIRING_3 },
     ] as const
 
     if (sendExpiryFcm && EXPIRY_MESSAGES) {
-      for (const { days, eventType, message } of fcmBands) {
+      for (const { days, eventType, type, message } of fcmBands) {
         const bandStart = new Date(now.getTime() + (days - 1) * DAY_MS)
         const bandEnd = new Date(now.getTime() + days * DAY_MS)
         const expiring = await prisma.subscription.findMany({
@@ -218,6 +224,9 @@ export async function GET(request: NextRequest) {
             await sendExpiryFcm(
               sub.userId,
               message(formatDateArUTC(sub.expiresAt)),
+              undefined,
+              type,
+              '/settings'
             )
             await prisma.subscriptionEvent.create({
               data: {

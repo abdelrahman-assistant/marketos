@@ -11,10 +11,11 @@ export interface WorkspaceShellProps {
   workspace: ShellWorkspace
   user: ShellUser
   role?: WorkspaceRole | null
+  unreadCount?: number
   children: React.ReactNode
 }
 
-export function WorkspaceShell({ workspace, user, role, children }: WorkspaceShellProps) {
+export function WorkspaceShell({ workspace, user, role, unreadCount = 0, children }: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = usePathname() ?? ''
 
@@ -41,6 +42,7 @@ export function WorkspaceShell({ workspace, user, role, children }: WorkspaceShe
           workspace={workspace}
           user={user}
           role={role}
+          unreadCount={unreadCount}
           onMenuToggle={() => setMobileOpen(true)}
         />
         <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-clip">

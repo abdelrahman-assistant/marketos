@@ -226,6 +226,9 @@ async function notifyReviewRequested(content: ContentRow, authorId: string): Pro
   await sendFcmToUser(
     content.reviewer_id as string,
     FCM_MESSAGES.CONTENT_SENT_FOR_REVIEW(content.title, authorName, workspaceName),
+    undefined,
+    'CONTENT_SENT_FOR_REVIEW',
+    `/workspace/${content.workspace_id}/content/${content.id}`
   )
 }
 
@@ -241,5 +244,11 @@ async function notifyReviewDecision(
     decision === 'approved'
       ? FCM_MESSAGES.CONTENT_APPROVED(content.title, reviewerName)
       : FCM_MESSAGES.CONTENT_CHANGES_REQUESTED(content.title, reviewerName)
-  await sendFcmToUser(content.assigned_to as string, message)
+  await sendFcmToUser(
+    content.assigned_to as string,
+    message,
+    undefined,
+    decision === 'approved' ? 'CONTENT_APPROVED' : 'CONTENT_CHANGES_REQUESTED',
+    `/workspace/${content.workspace_id}/content/${content.id}`
+  )
 }

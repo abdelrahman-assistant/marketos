@@ -96,7 +96,12 @@ export async function signup(_prevState: { error?: string; success?: string } | 
     const { sendFcmToOwner } = await import('@/lib/fcm/send')
     const { FCM_MESSAGES } = await import('@/lib/fcm/messages')
     const newUserName = user.displayName || metadata.display_name || email.split('@')[0]
-    sendFcmToOwner(FCM_MESSAGES.NEW_USER_REGISTERED(newUserName, email)).catch(() => {})
+    sendFcmToOwner(
+      FCM_MESSAGES.NEW_USER_REGISTERED(newUserName, email),
+      undefined,
+      'NEW_USER_REGISTERED',
+      '/admin'
+    ).catch(() => {})
   } catch {
     // FCM must never break signup
   }
