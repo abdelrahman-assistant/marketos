@@ -130,7 +130,7 @@ export function PlanningLibraryClient({
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to load planning documents'))
     }
-  }, [workspaceId, toast])
+  }, [workspaceId, toast, t])
 
   const handleCreate = useCallback(
     async (data: {
@@ -162,7 +162,7 @@ export function PlanningLibraryClient({
         setCreating(false)
       }
     },
-    [workspaceId, router, toast],
+    [workspaceId, router, toast, t],
   )
 
   const handleDuplicate = useCallback(
@@ -175,7 +175,7 @@ export function PlanningLibraryClient({
         toast('error', err instanceof Error ? err.message : t('Failed to duplicate'))
       }
     },
-    [refresh, toast],
+    [refresh, toast, t],
   )
 
   const handleRename = useCallback(async () => {
@@ -191,7 +191,7 @@ export function PlanningLibraryClient({
     } finally {
       setRenaming(false)
     }
-  }, [renameFor, refresh, toast])
+  }, [renameFor, refresh, toast, t])
 
   const handleDelete = useCallback(async () => {
     if (!deleteFor) return
@@ -206,7 +206,7 @@ export function PlanningLibraryClient({
     } finally {
       setDeleting(false)
     }
-  }, [deleteFor, toast])
+  }, [deleteFor, toast, t])
 
   const monthYear = (d: { month: number | null; year: number | null }) => {
     if (d.month && d.year) return `${t(MONTH_NAMES[d.month - 1])} ${d.year}`

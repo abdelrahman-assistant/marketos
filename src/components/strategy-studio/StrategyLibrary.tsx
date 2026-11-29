@@ -123,7 +123,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     } finally {
       setTemplatesLoading(false)
     }
-  }, [workspaceId, toast])
+  }, [workspaceId, toast, t])
 
   const filtered = useMemo(() => {
     let list = strategies
@@ -200,7 +200,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
       toast('error', err instanceof Error ? err.message : t('Import failed'))
       setCreating(false)
     }
-  }, [workspaceId, parsedDoc, importText, importName, newLogo, router, toast])
+  }, [workspaceId, parsedDoc, importText, importName, newLogo, router, toast, t])
 
   const handleFile = useCallback(
     (file: File) => {
@@ -239,7 +239,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         toast('error', err instanceof Error ? err.message : t('Archive failed'))
       }
     },
-    [applyStatus, toast],
+    [applyStatus, toast, t],
   )
 
   const handleRestore = useCallback(
@@ -252,7 +252,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         toast('error', err instanceof Error ? err.message : t('Restore failed'))
       }
     },
-    [applyStatus, toast],
+    [applyStatus, toast, t],
   )
 
   const handleDelete = useCallback(async () => {
@@ -268,7 +268,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     } finally {
       setDeleting(false)
     }
-  }, [deleteFor, toast])
+  }, [deleteFor, toast, t])
 
   if (error) {
     return (

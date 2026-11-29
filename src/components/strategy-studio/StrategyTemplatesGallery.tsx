@@ -48,7 +48,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
     } finally {
       setLoading(false)
     }
-  }, [workspaceId, toast])
+  }, [workspaceId, toast, t])
 
   useEffect(() => {
     if (!menuFor) return
@@ -80,7 +80,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
         setUsingId(null)
       }
     },
-    [workspaceId, router, toast],
+    [workspaceId, router, toast, t],
   )
 
   const handleDuplicate = useCallback(
@@ -93,7 +93,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
         toast('error', err instanceof Error ? err.message : t('Duplicate failed'))
       }
     },
-    [toast, load],
+    [toast, load, t],
   )
 
   const handleDelete = useCallback(
@@ -106,7 +106,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
         toast('error', err instanceof Error ? err.message : t('Delete failed'))
       }
     },
-    [toast, load],
+    [toast, load, t],
   )
 
   const handleFavorite = useCallback(
@@ -118,7 +118,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
         toast('error', err instanceof Error ? err.message : t('Failed to update favorite'))
       }
     },
-    [toast],
+    [toast, t],
   )
 
   const handleExport = useCallback(
@@ -137,7 +137,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
         toast('error', err instanceof Error ? err.message : t('Export failed'))
       }
     },
-    [toast],
+    [toast, t],
   )
 
   const handleImportFile = useCallback(
@@ -160,7 +160,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
         toast('error', err instanceof Error ? err.message : t('Import failed'))
       }
     },
-    [workspaceId, toast, load],
+    [workspaceId, toast, load, t],
   )
 
   return (

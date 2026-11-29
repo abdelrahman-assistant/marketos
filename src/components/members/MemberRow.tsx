@@ -47,7 +47,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
       toast('error', err instanceof Error ? err.message : 'Failed to remove member')
       setRemoving(false)
     }
-  }, [workspaceId, member.id, toast, onUpdate])
+  }, [workspaceId, member.id, toast, onUpdate, t])
 
   const handleRoleChange = useCallback(async (newRole: WorkspaceRole) => {
     setChanging(true)
@@ -59,7 +59,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
       toast('error', err instanceof Error ? err.message : 'Failed to change role')
       setChanging(false)
     }
-  }, [workspaceId, member.id, toast, onUpdate])
+  }, [workspaceId, member.id, toast, onUpdate, t])
 
   const handleResetPassword = useCallback(async () => {
     const newPassword = window.prompt(t('Enter a new password (at least 6 characters)'))
@@ -73,7 +73,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
       toast('error', err instanceof Error ? err.message : 'Failed to reset password')
       setResetting(false)
     }
-  }, [workspaceId, member.id, toast, onUpdate])
+  }, [workspaceId, member.id, toast, onUpdate, t])
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">

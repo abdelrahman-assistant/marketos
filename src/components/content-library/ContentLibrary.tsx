@@ -69,7 +69,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
     return () => {
       cancelled = true
     }
-  }, [workspaceId, fetchAll])
+  }, [workspaceId, fetchAll, t])
 
   const handleRealtimeInsert = useCallback((payload: Record<string, unknown>) => {
     const item = payload as unknown as Content
@@ -102,7 +102,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
     } catch {
       toast('error', t('Failed to create content'))
     }
-  }, [workspaceId, router, toast])
+  }, [workspaceId, router, toast, t])
 
   const handleDelete = useCallback(
     async (id: string) => {
@@ -121,7 +121,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
         toast('error', t('Failed to delete post'))
       }
     },
-    [toast],
+    [toast, t],
   )
 
   const loadContentShareLink = useCallback(async (contentId: string): Promise<ShareDialogLink | null> => {

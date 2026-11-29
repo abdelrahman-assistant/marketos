@@ -47,7 +47,7 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
     } finally {
       setLoading(false)
     }
-  }, [email, workspaceId, toast])
+  }, [email, workspaceId, toast, t])
 
   const handleCopy = useCallback(async () => {
     if (inviteUrl) {

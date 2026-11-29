@@ -65,7 +65,7 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
     } finally {
       setLoading(false)
     }
-  }, [email, role, workspaceId, toast])
+  }, [email, role, workspaceId, toast, t])
 
   const handleCopy = useCallback(async () => {
     if (inviteUrl) {

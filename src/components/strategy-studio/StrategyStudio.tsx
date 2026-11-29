@@ -185,7 +185,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to save'))
     }
-  }, [persistData, toast])
+  }, [persistData, toast, t])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -242,7 +242,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         setStatusSaving(false)
       }
     },
-    [strategyId, refreshVersions, toast],
+    [strategyId, refreshVersions, toast, t],
   )
 
   const handleSaveDraft = useCallback(async () => {
@@ -257,7 +257,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
       setSaving(false)
     }
   }, [
-    strategyId, router, toast, saveNow, workspaceId,
+    strategyId, router, toast, saveNow, workspaceId, t,
   ])
 
   const handleSave = useCallback(async () => {
@@ -270,7 +270,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     } finally {
       setSavingNow(false)
     }
-  }, [saveNow, toast])
+  }, [saveNow, toast, t])
 
   const handleRestore = useCallback(
     async (version: StrategyVersion) => {
@@ -291,7 +291,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         setRestoringId(null)
       }
     },
-    [strategyId, refreshVersions, toast],
+    [strategyId, refreshVersions, toast, t],
   )
 
   const handleViewVersion = useCallback((v: StrategyVersion) => {
@@ -323,7 +323,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         setCommentingId(null)
       }
     },
-    [strategyId, refreshComments, toast],
+    [strategyId, refreshComments, toast, t],
   )
 
   const handleResolveComment = useCallback(
@@ -335,7 +335,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         toast('error', err instanceof Error ? err.message : t('Failed to update comment'))
       }
     },
-    [refreshComments, toast],
+    [refreshComments, toast, t],
   )
 
   const handleDeleteComment = useCallback(
@@ -347,7 +347,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
         toast('error', err instanceof Error ? err.message : t('Failed to delete comment'))
       }
     },
-    [refreshComments, toast],
+    [refreshComments, toast, t],
   )
 
   const handleShare = useCallback(async () => {
@@ -361,7 +361,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     } finally {
       setShareLoading(false)
     }
-  }, [strategyId, toast])
+  }, [strategyId, toast, t])
 
   const handleRevokeShare = useCallback(async () => {
     if (!shareUrl) return
@@ -376,7 +376,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     } finally {
       setShareLoading(false)
     }
-  }, [shareUrl, strategyId, toast])
+  }, [shareUrl, strategyId, toast, t])
 
   const exportMarkdown = useCallback(() => {
     const md = editorRef.current?.getMarkdown?.() ?? ''

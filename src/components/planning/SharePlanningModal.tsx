@@ -54,7 +54,7 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
     } finally {
       setLoading(false)
     }
-  }, [documentId, toast])
+  }, [documentId, toast, t])
 
   const handleRevoke = useCallback(async () => {
     if (!documentId) return
@@ -69,7 +69,7 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
     } finally {
       setLoading(false)
     }
-  }, [documentId, toast])
+  }, [documentId, toast, t])
 
   const handleCopy = useCallback(() => {
     if (!link) return

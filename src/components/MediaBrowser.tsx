@@ -34,7 +34,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
     } finally {
       setLoading(false)
     }
-  }, [workspaceId])
+  }, [workspaceId, t])
 
    
   useEffect(() => {

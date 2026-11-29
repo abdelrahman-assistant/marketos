@@ -71,7 +71,7 @@ export function MediaUpload({
     } finally {
       setUploading(false)
     }
-  }, [workspaceId, onUploaded, toast, imagesOnly, allowFiles])
+  }, [workspaceId, onUploaded, toast, imagesOnly, allowFiles, t])
 
   const handleFiles = useCallback(async (files: FileList | File[]) => {
     const list = Array.from(files)
@@ -89,7 +89,7 @@ export function MediaUpload({
     if (list.length > 1) {
       toast('success', t('{count} files uploaded', { count: list.length }))
     }
-  }, [handleFile, toast])
+  }, [handleFile, toast, t])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()

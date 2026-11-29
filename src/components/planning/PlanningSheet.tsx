@@ -625,7 +625,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to add row'))
     }
-  }, [document.id, startEditing, toast])
+  }, [document.id, startEditing, toast, t])
 
   const handleDeleteRow = useCallback(async () => {
     if (!deleteFor) return
@@ -640,7 +640,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
     } finally {
       setDeleting(false)
     }
-  }, [deleteFor, toast])
+  }, [deleteFor, toast, t])
 
   const createContentFromRow = useCallback(
     async (item: PlanningItem) => {
@@ -678,7 +678,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
         setCreatingContent(false)
       }
     },
-    [workspaceId, router, toast, flushNow],
+    [workspaceId, router, toast, flushNow, t],
   )
 
   const handleAddToCalendar = useCallback(
@@ -705,7 +705,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
         setAddingToCalendar(false)
       }
     },
-    [router, toast, workspaceId],
+    [router, toast, workspaceId, t],
   )
 
   const handleDuplicateRow = useCallback(
@@ -718,7 +718,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
       toast('error', err instanceof Error ? err.message : t('Failed to duplicate row'))
       }
     },
-    [toast],
+    [toast, t],
   )
 
   const clearFilters = useCallback(() => {
@@ -768,7 +768,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
       const next = Math.min(COL_MAX, Math.max(80, widest + pad))
       setColWidths((prev) => ({ ...prev, [key]: next }))
     },
-    [items, setColWidths],
+    [items, setColWidths, t],
   )
 
   const documentSubtitle = [

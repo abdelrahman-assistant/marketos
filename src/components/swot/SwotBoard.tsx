@@ -109,7 +109,7 @@ export function SwotBoard({
     } finally {
       setRetrying(false)
     }
-  }, [workspaceId])
+  }, [workspaceId, t])
 
   const handleRealtimeInsert = useCallback((payload: Record<string, unknown>) => {
     const card = payload as unknown as SwotCardType
@@ -181,7 +181,7 @@ export function SwotBoard({
         throw err
       }
     },
-    [workspaceId, toast],
+    [workspaceId, toast, t],
   )
 
   const handleDelete = useCallback(async () => {
@@ -197,7 +197,7 @@ export function SwotBoard({
     } finally {
       setDeleting(false)
     }
-  }, [deleteFor, toast])
+  }, [deleteFor, toast, t])
 
   const applyDrop = useCallback(
     (cardId: string, targetCategory: SwotCategory, insertIndex: number) => {
@@ -243,7 +243,7 @@ export function SwotBoard({
       }
       sync()
     },
-    [workspaceId, toast, refresh],
+    [workspaceId, toast, refresh, t],
   )
 
   const handleDropBefore = useCallback(
@@ -287,7 +287,7 @@ export function SwotBoard({
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Export failed'))
     }
-  }, [workspaceId, toast])
+  }, [workspaceId, toast, t])
 
   if (error) {
     return (

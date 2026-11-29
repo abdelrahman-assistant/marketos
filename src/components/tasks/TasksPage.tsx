@@ -82,7 +82,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
     getWorkspaceMembers(workspaceId)
       .then(setMembers)
       .catch(() => {})
-  }, [workspaceId, toast])
+  }, [workspaceId, toast, t])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

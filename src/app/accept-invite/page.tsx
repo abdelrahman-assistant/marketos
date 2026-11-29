@@ -39,7 +39,7 @@ function AcceptInviteGate({ token }: { token: string | null }) {
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [token, t])
 
   const handleAccept = useCallback(async () => {
     setAccepting(true)
@@ -59,7 +59,7 @@ function AcceptInviteGate({ token }: { token: string | null }) {
       }
       setAccepting(false)
     }
-  }, [token, router])
+  }, [token, router, t])
 
   if (state.status === 'accepted') {
     return (

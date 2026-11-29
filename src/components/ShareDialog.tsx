@@ -91,7 +91,7 @@ export function ShareDialog({
     } finally {
       setLoading(false)
     }
-  }, [createLink, toast])
+  }, [createLink, toast, t])
 
   const handleCopy = useCallback(() => {
     if (!link) return
@@ -112,7 +112,7 @@ export function ShareDialog({
     } finally {
       setLoading(false)
     }
-  }, [link, setEnabled, toast])
+  }, [link, setEnabled, toast, t])
 
   const handleRevoke = useCallback(async () => {
     if (!revokeLink) return
@@ -126,7 +126,7 @@ export function ShareDialog({
     } finally {
       setLoading(false)
     }
-  }, [revokeLink, toast])
+  }, [revokeLink, toast, t])
 
   if (!open) return null
 
