@@ -1,21 +1,16 @@
 'use server'
 
-import { requireUser, requireWorkspaceAccess } from '@/lib/actions/auth'
-import { prisma } from '@/lib/prisma'
-import { mapMediaItem } from '@/lib/mappers'
-import { destroyCloudinaryAsset } from '@/lib/cloudinary'
+
+import { rpc } from '@/lib/api-client'
+import type * as H from '@/api/handlers/media'
 import type { MediaItem } from '@/types'
+import type { DeleteMediaOutcome } from '@/api/handlers/media'
+export type { DeleteMediaOutcome } from '@/api/handlers/media'
+type R<F> = F extends (...a: never[]) => Promise<infer T> ? T : never
 
 export async function getMedia(workspaceId: string): Promise<MediaItem[]> {
-  await requireWorkspaceAccess(workspaceId)
-  await requireUser()
-
-  const rows = await prisma.media.findMany({
-    where: { workspaceId, deletedAt: null },
-    orderBy: { createdAt: 'desc' },
-  })
-
-  return rows.map(mapMediaItem)
+  const result = await rpc<R<typeof H.getMedia>>('media', 'getMedia', workspaceId)
+  return result
 }
 
 export async function createMedia(
@@ -30,123 +25,32 @@ export async function createMedia(
     height: number | null
   },
 ): Promise<MediaItem> {
-  await requireWorkspaceAccess(workspaceId)
-  await requireUser()
-
-  const media = await prisma.media.create({
-    data: {
-      workspaceId,
-      cloudinaryId: data.cloudinary_id,
-      url: data.url,
-      filename: data.filename,
-      mimeType: data.mime_type,
-      sizeBytes: data.size_bytes,
-      width: data.width,
-      height: data.height,
-      altText: '',
-    },
-  })
-
-  return mapMediaItem(media)
+  const result = await rpc<R<typeof H.createMedia>>('media', 'createMedia', workspaceId, data)
+  return result
 }
 
 export async function deleteMedia(id: string, workspaceId: string): Promise<void> {
-  await requireWorkspaceAccess(workspaceId, 'manager')
-  await requireUser()
-
-  const rows = await prisma.media.findMany({
-    where: { id, workspaceId, deletedAt: null },
-    select: { cloudinaryId: true },
-  })
-
-  if (rows.length) {
-    await destroyCloudinaryAsset(rows[0].cloudinaryId)
-  }
-
-  await prisma.media.update({
-    where: { id },
-    data: { deletedAt: new Date() },
-  })
+  const result = await rpc<R<typeof H.deleteMedia>>('media', 'deleteMedia', id, workspaceId)
+  return result
 }
 
 export async function getMediaById(id: string): Promise<MediaItem | null> {
-  await requireUser()
-
-  const media = await prisma.media.findUnique({ where: { id } })
-  if (!media) return null
-
-  await requireWorkspaceAccess(media.workspaceId)
-  return mapMediaItem(media)
+  const result = await rpc<R<typeof H.getMediaById>>('media', 'getMediaById', id)
+  return result
 }
 
 export async function deleteMediaBatch(ids: string[], workspaceId: string): Promise<void> {
-  await requireWorkspaceAccess(workspaceId, 'manager')
-  await requireUser()
-
-  const rows = await prisma.media.findMany({
-    where: { id: { in: ids }, workspaceId, deletedAt: null },
-    select: { id: true, cloudinaryId: true },
-  })
-
-  if (rows.length) {
-    await Promise.all(rows.map((row) => destroyCloudinaryAsset(row.cloudinaryId)))
-  }
-
-  await prisma.media.updateMany({
-    where: { id: { in: ids }, workspaceId },
-    data: { deletedAt: new Date() },
-  })
+  const result = await rpc<R<typeof H.deleteMediaBatch>>('media', 'deleteMediaBatch', ids, workspaceId)
+  return result
 }
 
-/**
- * How many live posts in this workspace still reference a media URL.
- * Posts store media URLs as plain strings, so we scan those references
- * before ever destroying a Cloudinary asset.
- */
 export async function countMediaReferences(workspaceId: string, url: string): Promise<number> {
-  await requireWorkspaceAccess(workspaceId)
-  await requireUser()
-  const rows = await prisma.content.findMany({
-    where: { workspaceId, deletedAt: null },
-    select: { mediaUrls: true },
-  })
-  return rows.filter((row) => row.mediaUrls.includes(url)).length
+  const result = await rpc<R<typeof H.countMediaReferences>>('media', 'countMediaReferences', workspaceId, url)
+  return result
 }
 
-export interface DeleteMediaOutcome {
-  deleted: boolean
-  preserved: boolean
-  references: number
-}
-
-/**
- * Reference-safe delete for the Files Library.
- *
- * - Always removes the file from the library (soft delete, matching the
- *   existing pattern).
- * - The Cloudinary asset is destroyed only when nothing in the workspace
- *   still references its URL. Referenced files are kept alive so existing
- *   posts / portfolios are never broken.
- */
 export async function deleteMediaSafe(id: string, workspaceId: string): Promise<DeleteMediaOutcome> {
-  await requireWorkspaceAccess(workspaceId, 'manager')
-  await requireUser()
-
-  const media = await prisma.media.findFirst({ where: { id, workspaceId, deletedAt: null } })
-  if (!media) {
-    return { deleted: false, preserved: false, references: 0 }
-  }
-
-  const references = await countMediaReferences(workspaceId, media.url)
-  const preserved = references > 0
-  if (!preserved) {
-    await destroyCloudinaryAsset(media.cloudinaryId)
-  }
-
-  await prisma.media.update({
-    where: { id },
-    data: { deletedAt: new Date() },
-  })
-
-  return { deleted: true, preserved, references }
+  const result = await rpc<R<typeof H.deleteMediaSafe>>('media', 'deleteMediaSafe', id, workspaceId)
+  return result
 }
+

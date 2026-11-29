@@ -1,8 +1,53 @@
 import Fastify from 'fastify'
 import { getCtx } from './context'
 import { getHandler, registerHandlers } from './rpc'
+import { billingHandlers } from './handlers/billing'
+import { calendarHandlers } from './handlers/calendar'
+import { campaignHandlers } from './handlers/campaign'
+import { contentLibraryHandlers } from './handlers/content-library'
+import { contentSharesHandlers } from './handlers/content-shares'
+import { contentWorkflowHandlers } from './handlers/content-workflow'
+import { contentHandlers } from './handlers/content'
+import { dashboardHandlers } from './handlers/dashboard'
+import { mediaHandlers } from './handlers/media'
+import { mediaFileHandlers } from './handlers/mediaFile'
+import { notificationHandlers } from './handlers/notifications'
+import { planningDocumentsHandlers } from './handlers/planning-documents'
+import { planningHandlers } from './handlers/planning'
+import { referralsHandlers } from './handlers/referrals'
+import { settingsHandlers } from './handlers/settings'
+import { strategyCommentsHandlers } from './handlers/strategy-comments'
+import { strategySharesHandlers } from './handlers/strategy-shares'
+import { strategyTemplatesHandlers } from './handlers/strategy-templates'
+import { strategyHandlers } from './handlers/strategy'
+import { subscriptionsHandlers } from './handlers/subscriptions'
+import { swotHandlers } from './handlers/swot'
+import { tasksHandlers } from './handlers/tasks'
 import { workspaceHandlers } from './handlers/workspace'
 
+
+registerHandlers('billing', billingHandlers)
+registerHandlers('calendar', calendarHandlers)
+registerHandlers('campaign', campaignHandlers)
+registerHandlers('content-library', contentLibraryHandlers)
+registerHandlers('content-shares', contentSharesHandlers)
+registerHandlers('content-workflow', contentWorkflowHandlers)
+registerHandlers('content', contentHandlers)
+registerHandlers('dashboard', dashboardHandlers)
+registerHandlers('media', mediaHandlers)
+registerHandlers('mediaFile', mediaFileHandlers)
+registerHandlers('notifications', notificationHandlers)
+registerHandlers('planning-documents', planningDocumentsHandlers)
+registerHandlers('planning', planningHandlers)
+registerHandlers('referrals', referralsHandlers)
+registerHandlers('settings', settingsHandlers)
+registerHandlers('strategy-comments', strategyCommentsHandlers)
+registerHandlers('strategy-shares', strategySharesHandlers)
+registerHandlers('strategy-templates', strategyTemplatesHandlers)
+registerHandlers('strategy', strategyHandlers)
+registerHandlers('subscriptions', subscriptionsHandlers)
+registerHandlers('swot', swotHandlers)
+registerHandlers('tasks', tasksHandlers)
 registerHandlers('workspace', workspaceHandlers)
 
 const app = Fastify({ logger: process.env.NODE_ENV !== 'production' })

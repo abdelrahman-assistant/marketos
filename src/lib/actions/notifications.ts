@@ -1,59 +1,25 @@
 'use server'
 
-import { prisma } from '@/lib/prisma'
-import { getCurrentUser } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
+import type { Notification as DbNotification } from '@prisma/client'
+import { rpc } from '@/lib/api-client'
 
-// Get notifications for current user (latest 20)
+type NotificationDto = Omit<DbNotification, 'createdAt'> & { createdAt: string }
+
 export async function getNotifications() {
-  const user = await getCurrentUser()
-  if (!user) return []
-
-  const notifications = await prisma.notification.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: 'desc' },
-    take: 20,
-  })
-  
-  return notifications.map(n => ({
-    ...n,
-    createdAt: n.createdAt.toISOString()
-  }))
+  return rpc<NotificationDto[]>('notifications', 'getNotifications')
 }
 
-// Get unread count
 export async function getUnreadCount() {
-  const user = await getCurrentUser()
-  if (!user) return 0
-
-  return prisma.notification.count({
-    where: { userId: user.id, isRead: false },
-  })
+  return rpc<number>('notifications', 'getUnreadCount')
 }
 
-// Mark one as read
 export async function markAsRead(notificationId: string) {
-  const user = await getCurrentUser()
-  if (!user) return
-
-  await prisma.notification.updateMany({
-    where: { id: notificationId, userId: user.id },
-    data: { isRead: true },
-  })
-  
-  // Fire and forget revalidate
+  await rpc('notifications', 'markAsRead', notificationId)
   revalidatePath('/', 'layout')
 }
 
-// Mark all as read
 export async function markAllAsRead() {
-  const user = await getCurrentUser()
-  if (!user) return
-
-  await prisma.notification.updateMany({
-    where: { userId: user.id, isRead: false },
-    data: { isRead: true },
-  })
-  
+  await rpc('notifications', 'markAllAsRead')
   revalidatePath('/', 'layout')
 }

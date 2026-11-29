@@ -1,52 +1,25 @@
 'use server'
 
-import { prisma } from '@/lib/prisma'
-import { getUserByEmail } from '@/lib/auth'
-import { requireUser } from '@/lib/actions/auth'
-import crypto from 'crypto'
 
-export interface Referral {
-  id: string
-  workspace_id: string
-  referred_email: string | null
-  signup_completed: boolean
-  created_at: string
-}
+import { rpc } from '@/lib/api-client'
+import type * as H from '@/api/handlers/referrals'
+
+import type { Referral } from '@/api/handlers/referrals'
+export type { Referral } from '@/api/handlers/referrals'
+type R<F> = F extends (...a: never[]) => Promise<infer T> ? T : never
 
 export async function createReferral(referrerRef: string, _referredEmail?: string) {
-  const { user } = await requireUser()
-  const referredUserId = user.id
-
-  let referredById: string | null = null
-  if (referrerRef) {
-    const byEmail = await getUserByEmail(referrerRef)
-    if (byEmail) {
-      referredById = byEmail.id
-    } else {
-      const byCode = await prisma.referral.findFirst({
-        where: { code: referrerRef },
-        select: { userId: true },
-      })
-      if (byCode) referredById = byCode.userId
-    }
-  }
-
-  await prisma.referral.create({
-    data: {
-      userId: referredUserId,
-      code: crypto.randomUUID(),
-      referredBy: referredById,
-      status: 'pending',
-    },
-  })
+  const result = await rpc<R<typeof H.createReferral>>('referrals', 'createReferral', referrerRef, _referredEmail)
+  return result
 }
 
 export async function getReferrals(_workspaceId: string): Promise<Referral[]> {
-  // The new Referral model is user-scoped (referral codes), not workspace-scoped,
-  // so a workspace listing cannot be mapped directly. Returns empty.
-  return []
+  const result = await rpc<R<typeof H.getReferrals>>('referrals', 'getReferrals', _workspaceId)
+  return result
 }
 
 export async function getReferralCount(_workspaceId: string): Promise<number> {
-  return 0
+  const result = await rpc<R<typeof H.getReferralCount>>('referrals', 'getReferralCount', _workspaceId)
+  return result
 }
+
