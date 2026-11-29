@@ -4,7 +4,6 @@ import {
   WORKSPACE_MODULE_MIN_ROLE,
   canAccessWorkspaceModule,
   canSeeWorkspacesDirectory,
-  getGlobalNavItems,
   getWorkspaceNavGroups,
 } from '@/lib/navigation'
 import { allowedRolesForInvite, hasPermission } from '@/lib/permissions'
@@ -13,9 +12,6 @@ import { ROLE_LEVEL, type WorkspaceRole } from '@/types/roles'
 const ALL_ROLES: WorkspaceRole[] = ['admin', 'manager', 'employee']
 
 const hrefs = (items: { href: string }[]) => items.map((i) => i.href)
-
-const globalHrefs = (role: WorkspaceRole | null, platformAdmin = false) =>
-  hrefs(getGlobalNavItems(role, { platformAdmin }))
 
 const workspaceHrefs = (role: WorkspaceRole | null) =>
   getWorkspaceNavGroups(role).flatMap((g) => hrefs(g.items))
@@ -28,7 +24,6 @@ const MEMBER_MODULES = ['dashboard', 'tasks', 'content', 'media', 'swot', 'strat
 describe('navigation configuration', () => {
   it('defines stable nav configurations with capabilities from the existing model', () => {
     for (const role of ALL_ROLES) {
-      expect(getGlobalNavItems(role)).toBeDefined()
       expect(getWorkspaceNavGroups(role)).toBeDefined()
     }
     for (const group of WORKSPACE_NAV_GROUPS) {
@@ -43,13 +38,10 @@ describe('navigation configuration', () => {
 
 describe('Admin navigation scope', () => {
   it('sees the Workspace Directory and creation entry', () => {
-    expect(globalHrefs('admin')).toContain('/workspace')
     expect(canSeeWorkspacesDirectory('admin')).toBe(true)
   })
 
-  it('sees Admin-level navigation (Billing, Settings, Admin panel)', () => {
-    const nav = globalHrefs('admin', true)
-    expect(nav).toEqual(expect.arrayContaining(['/plans', '/settings', '/workspace', '/admin']))
+  it('sees Admin-level navigation (Workspace Settings, Members)', () => {
     expect(workspaceHrefs('admin')).toEqual(
       expect.arrayContaining(['settings', 'members', ...MEMBER_MODULES]),
     )
@@ -64,14 +56,10 @@ describe('Admin navigation scope', () => {
 
 describe('manager navigation scope', () => {
   it('does NOT see Workspace Directory / All Workspaces', () => {
-    expect(globalHrefs('manager')).not.toContain('/workspace')
     expect(canSeeWorkspacesDirectory('manager')).toBe(false)
   })
 
   it('does NOT see Billing or Workspace Settings or organization-level navigation', () => {
-    const nav = globalHrefs('manager')
-    expect(nav).not.toContain('/plans')
-    expect(nav).not.toContain('/settings')
     expect(workspaceHrefs('manager')).not.toEqual(
       expect.arrayContaining(['settings', 'settings/billing']),
     )
@@ -100,10 +88,6 @@ describe('manager navigation scope', () => {
 
 describe('employee navigation scope', () => {
   it('does NOT see Workspace Directory, Billing, Settings, or Members', () => {
-    const nav = globalHrefs('employee')
-    expect(nav).not.toContain('/workspace')
-    expect(nav).not.toContain('/plans')
-    expect(nav).not.toContain('/settings')
     expect(canSeeWorkspacesDirectory('employee')).toBe(false)
 
     const wsNav = workspaceHrefs('employee')

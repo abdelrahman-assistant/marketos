@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getServerLang, pick } from '@/lib/i18n/server'
+import { actionAllowed } from '@/lib/action-rate-limit'
 import { getSiteUrl, getAppUrl, getSafeRedirect } from '@/lib/urls'
 import {
   createUser,
@@ -57,6 +58,9 @@ export async function signup(_prevState: { error?: string; success?: string } | 
 
   if (!email || !password) {
     return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
+  }
+  if (!actionAllowed(email)) {
+    return { error: pick(await getServerLang(), 'Too many attempts. Please try again later.', 'محاولات كثيرة. حاول مرة أخرى لاحقاً.') }
   }
 
   if (password.length < 6) {
@@ -119,6 +123,10 @@ export async function login(_prevState: { error?: string; success?: string } | u
     return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
   }
 
+  if (!actionAllowed(email)) {
+    return { error: pick(await getServerLang(), 'Too many attempts. Please try again later.', 'محاولات كثيرة. حاول مرة أخرى لاحقاً.') }
+  }
+
   const user = await getUserByEmail(email)
   if (!user || !user.passwordHash) {
     return { error: pick(await getServerLang(), 'Invalid email or password', 'البريد الإلكتروني أو كلمة المرور غير صحيحة') }
@@ -149,6 +157,10 @@ export async function resetPassword(_prevState: { error?: string; success?: stri
 
   if (!email) {
     return { error: pick(await getServerLang(), 'Email is required', 'البريد الإلكتروني مطلوب') }
+  }
+
+  if (!actionAllowed(email)) {
+    return { error: pick(await getServerLang(), 'Too many attempts. Please try again later.', 'محاولات كثيرة. حاول مرة أخرى لاحقاً.') }
   }
 
   const resetToken = await createPasswordResetToken(email)

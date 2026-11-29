@@ -86,7 +86,7 @@ export default async function ShareStrategyPage({ params }: Props) {
     <div className="min-h-screen">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\u003c") }}
       />
       <ShareStrategyClient
         slug={slug}
