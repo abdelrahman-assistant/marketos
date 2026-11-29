@@ -55,7 +55,7 @@ services:
       CRON_SECRET: ${CRON_SECRET}
       NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-MarketOS}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://marktos.online}
-      API_INTERNAL_URL: http://api:4000
+      API_INTERNAL_URL: http://marketos-api:4000
     networks:
       - appnet
       - proxy
