@@ -3,6 +3,9 @@ import { ArrowLeft } from 'lucide-react'
 import { requireUser } from '@/lib/guards'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
+// Authenticated section: always render per-request (session + fresh data).
+export const dynamic = 'force-dynamic'
+
 export default async function SettingsLayout({
   children,
 }: {

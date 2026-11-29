@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@prisma/client'
 import { getCurrentUser } from '@/lib/auth'
@@ -986,6 +986,7 @@ export async function updateSystemSetting(
     update: { value: value as Prisma.InputJsonValue },
     create: { key, value: value as Prisma.InputJsonValue, type: 'json' }
   })
+  revalidateTag('subscription-settings', 'max')
   await logAudit({
     adminId,
     action: 'setting_updated',

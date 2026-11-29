@@ -3,6 +3,9 @@ import { isAdminUser } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
 
+// Authenticated section: always render per-request (session + fresh data).
+export const dynamic = 'force-dynamic'
+
 export default async function AdminLayout({
   children,
 }: {

@@ -10,7 +10,6 @@ import { getServerLang } from '@/lib/i18n/server'
 import { getAppUrl } from '@/lib/urls'
 import './globals.css'
 
-export const dynamic = 'force-dynamic'
 
 const inter = Inter({
   subsets: ['latin'],

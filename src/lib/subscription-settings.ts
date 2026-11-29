@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 
 export interface SubscriptionSettings {
@@ -42,7 +43,8 @@ function extractString(value: unknown, keys: string[], fallback: string): string
  * Never hardcodes values — falls back to seed defaults only when a key is missing.
  * Supports both the new UPPER_SNAKE keys and legacy dot-notation keys.
  */
-export async function getSubscriptionSettings(): Promise<SubscriptionSettings> {
+export const getSubscriptionSettings = unstable_cache(
+  async (): Promise<SubscriptionSettings> => {
   try {
     const rows = await prisma.systemSetting.findMany({
       where: {
@@ -101,4 +103,7 @@ export async function getSubscriptionSettings(): Promise<SubscriptionSettings> {
   } catch {
     return { ...SUBSCRIPTION_SETTINGS_DEFAULTS }
   }
-}
+  },
+  ['subscription-settings'],
+  { revalidate: 300, tags: ['subscription-settings'] },
+)

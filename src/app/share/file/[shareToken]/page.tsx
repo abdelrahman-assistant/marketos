@@ -5,6 +5,10 @@ import { getPlatformName } from '@/lib/platform'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 import { FileShareClient } from './FileShareClient'
 
+// Public page: cache the rendered route for 60s (ISR) instead of
+// rendering on every hit; content edits reappear within a minute.
+export const revalidate = 60
+
 interface Props {
   params: Promise<{ shareToken: string }>
 }

@@ -7,6 +7,10 @@ import { getAppUrl } from '@/lib/urls'
 import { SwotShareClient } from '@/components/swot/SwotShareClient'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
+// Public page: cache the rendered route for 60s (ISR) instead of
+// rendering on every hit; content edits reappear within a minute.
+export const revalidate = 60
+
 interface Props {
   params: Promise<{ slug: string }>
 }

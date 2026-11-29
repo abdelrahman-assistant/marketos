@@ -4,6 +4,10 @@ import { Metadata } from 'next'
 import { ProjectPageView } from './ProjectPageView'
 import { TrackBeacon } from '@/components/portfolio/TrackBeacon'
 
+// Public page: cache the rendered route for 60s (ISR) instead of
+// rendering on every hit; content edits reappear within a minute.
+export const revalidate = 60
+
 export async function generateMetadata({ params }: { params: Promise<{ username: string; slug: string }> }): Promise<Metadata> {
   const { username, slug } = await params
   const projectPage = await prisma.projectPage.findFirst({

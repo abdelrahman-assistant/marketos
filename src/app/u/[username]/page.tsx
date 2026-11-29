@@ -4,6 +4,10 @@ import { ClassicTemplate } from '@/components/portfolio/templates/ClassicTemplat
 import { TrackBeacon } from '@/components/portfolio/TrackBeacon'
 import { Metadata } from 'next'
 
+// Public page: cache the rendered route for 60s (ISR) instead of
+// rendering on every hit; content edits reappear within a minute.
+export const revalidate = 60
+
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params
   const profile = await prisma.userProfile.findUnique({
