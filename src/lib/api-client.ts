@@ -56,11 +56,13 @@ export interface RouteResult {
  */
 export async function proxyRoute(name: string, request: Request): Promise<Response> {
   let body: unknown = null
+  let rawBody = ''
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    body = await request.json().catch(() => null)
+    rawBody = await request.text()
+    try { body = JSON.parse(rawBody) } catch { body = null }
   }
   const query = Object.fromEntries(new URL(request.url).searchParams.entries())
-  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body, headers: { authorization: request.headers.get('authorization') || '' } })
+  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body, rawBody, headers: { authorization: request.headers.get('authorization') || '', hmac: request.headers.get('hmac') || request.headers.get('x-hmac') || '' } })
   if (result.redirect) return Response.redirect(result.redirect, 307)
   return Response.json(result.json ?? null, { status: result.status })
 }

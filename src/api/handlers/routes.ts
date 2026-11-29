@@ -20,6 +20,7 @@ const SITE_URL = () => (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.onli
 const route = (fn: (ctx: ApiCtx | null, req: RouteReq) => Promise<RouteRes>) => fn as unknown as Handler
 
 export const routesHandlers: Record<string, Handler> = {
+  paymentsWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.paymob(ctx as never, req as never)) as unknown as Handler,
   cronCheckExpired: (async (ctx: unknown, req: unknown) => (await import('./cron')).cronHandlers.checkExpired(ctx as never, req as never)) as unknown as Handler,
   verifyEmail: route(async (_ctx, req) => {
     const siteUrl = SITE_URL()
