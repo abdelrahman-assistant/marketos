@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Layers,
   PenSquare,
+  Plug,
   Settings,
   Target,
   Users,
@@ -78,6 +79,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   {
     label: 'Settings',
     items: [
+      { href: 'connect', label: 'Connect Accounts', icon: Plug },
       { href: 'settings', label: 'Workspace Settings', icon: Settings, requiredCapability: 'workspace:settings' },
     ],
   },

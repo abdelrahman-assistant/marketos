@@ -25,6 +25,9 @@ import { PlatformTile, PLATFORM_BRANDS, PLATFORM_ORDER } from '@/components/plat
 import { validateContentLength } from '@/lib/utils/content'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
+import { useToast } from '@/components/ui/Toast'
+import { scheduleSocialPost } from '@/lib/actions/social'
+import Link from 'next/link'
 
 export const captionLimits: Record<string, number> = {
   facebook: 63206,
@@ -56,6 +59,8 @@ export function isVideoUrl(url: string): boolean {
 
 interface StudioEditorPanelProps {
   workspaceId: string
+  availablePlatforms: string[]
+  accounts: { id: string; network: string; handle: string; status: string }[]
   title: string
   onTitleChange: (value: string) => void
   caption: string
@@ -77,6 +82,8 @@ interface StudioEditorPanelProps {
 
 export function StudioEditorPanel({
   workspaceId,
+  availablePlatforms,
+  accounts,
   title,
   onTitleChange,
   caption,
@@ -96,6 +103,17 @@ export function StudioEditorPanel({
   disabled,
 }: StudioEditorPanelProps) {
   const { t } = useI18n()
+  const { toast } = useToast()
+  const [publishing, setPublishing] = useState(false)
+  const publishNow = async () => {
+    const acc = accounts.find((a) => a.network === 'bluesky' && a.status === 'active')
+    if (!acc || !caption.trim()) return toast('error', t('Write the post and pick a time'))
+    setPublishing(true)
+    try {
+      await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor: new Date().toISOString() })
+      toast('success', t('Post scheduled'))
+    } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } finally { setPublishing(false) }
+  }
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [showHooksDrawer, setShowHooksDrawer] = useState(false)
@@ -146,7 +164,7 @@ export function StudioEditorPanel({
   }
 
   const selectAllPlatforms = () => {
-    onPlatformsChange([...PLATFORM_ORDER])
+    onPlatformsChange(PLATFORM_ORDER.filter((x) => availablePlatforms.includes(x)))
   }
 
   const clearPlatforms = () => {
@@ -275,7 +293,7 @@ export function StudioEditorPanel({
               <span>{t('Publishing Channels')}</span>
             </h2>
             <span className="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-text-secondary)]">
-              {platforms.length} {t('selected')}
+              {platforms.filter((x) => availablePlatforms.includes(x)).length} {t('selected')}
             </span>
           </div>
 
@@ -302,7 +320,7 @@ export function StudioEditorPanel({
 
         {/* Platform selection grid */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" data-qa="platform-grid">
-          {PLATFORM_ORDER.map((p) => {
+          {PLATFORM_ORDER.filter((x) => availablePlatforms.includes(x)).map((p) => {
             const selected = platforms.includes(p)
             const isPreviewActive = activePlatform === p
             const brand = PLATFORM_BRANDS[p]
@@ -372,6 +390,19 @@ export function StudioEditorPanel({
                 ))}
               </ul>
             </div>
+          </div>
+        )}
+        {availablePlatforms.length === 0 && (
+          <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-4 text-sm text-[var(--color-text-muted)]">
+            {t('No connected accounts yet.')}{' '}
+            <Link href={`/workspace/${workspaceId}/connect`} className="font-semibold text-[var(--color-primary)] hover:underline">{t('Connect Accounts')}</Link>
+          </div>
+        )}
+        {platforms.includes('bluesky') && availablePlatforms.includes('bluesky') && !disabled && (
+          <div className="mt-3 flex justify-end">
+            <button type="button" onClick={publishNow} disabled={publishing || !caption.trim()} className="cursor-pointer rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
+              {publishing ? '...' : t('Publish now')}
+            </button>
           </div>
         )}
       </section>
@@ -449,7 +480,7 @@ export function StudioEditorPanel({
 
         {/* Small Platform Icon Tabs at top of this card */}
         <div className="flex items-center gap-1.5 p-1 rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)]/50 border border-[var(--color-border)] mb-3 overflow-x-auto">
-          {PLATFORM_ORDER.map((p) => {
+          {PLATFORM_ORDER.filter((x) => availablePlatforms.includes(x)).map((p) => {
             const isSelected = platforms.includes(p)
             const isActive = activePlatform === p
             const brand = PLATFORM_BRANDS[p]

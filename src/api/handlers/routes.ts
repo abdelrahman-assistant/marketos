@@ -34,7 +34,7 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: url.toString() }
     } catch (e) {
       console.error('[bluesky] start failed', e)
-      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/settings?tab=connect&error=1` }
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect&error=1` }
     }
   }),
   blueskyCallback: route(async (ctx, req) => {
@@ -61,10 +61,10 @@ export const routesHandlers: Record<string, Handler> = {
         create: { userId, workspaceId, network: 'bluesky', handle: handle.toLowerCase(), externalId: did, secretEnc },
         update: { externalId: did, secretEnc, status: 'active' },
       })
-      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/settings?tab=connect&connected=bluesky` }
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect&connected=bluesky` }
     } catch (e) {
       console.error('[bluesky] callback failed', e)
-      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/settings?tab=connect&error=1` : `${SITE_URL()}/workspace` }
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect&error=1` : `${SITE_URL()}/workspace` }
     }
   }),
   paymentsWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.paymob(ctx as never, req as never)) as unknown as Handler,

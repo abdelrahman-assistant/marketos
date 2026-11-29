@@ -25,8 +25,8 @@ export interface Content {
   workspace_id: string
   title: string
   caption: string
-  platform: 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads'
-  platforms: ('instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads')[]
+  platform: 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads' | 'bluesky'
+  platforms: ('instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads' | 'bluesky')[]
   status: 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'ready'
   campaign_id: string | null
   media_urls: string[]

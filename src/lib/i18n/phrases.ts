@@ -1662,6 +1662,8 @@ export const phrases: Record<string, string> = {
   "Profile photo uploaded": "تم رفع الصورة الشخصية",
   "Public Holidays": "الإجازات الرسمية",
   "Publishing Channels": "قنوات النشر",
+  "Publish now": "انشر الآن",
+  "No connected accounts yet.": "لسه مفيش حسابات مربوطة.",
   "Reconnect needed": "محتاج إعادة ربط",
   "Add another": "إضافة حساب آخر",
   "Connect Accounts": "ربط الحسابات",

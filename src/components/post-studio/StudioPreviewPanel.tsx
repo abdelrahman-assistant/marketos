@@ -18,6 +18,7 @@ interface StudioPreviewPanelProps {
   caption: string
   mediaUrls: string[]
   selectedPlatforms?: string[]
+  availablePlatforms?: string[]
   previewTheme?: 'light' | 'dark'
   onToggleTheme?: () => void
   brandName?: string
@@ -31,6 +32,7 @@ export function StudioPreviewPanel({
   caption,
   mediaUrls,
   selectedPlatforms = [],
+  availablePlatforms,
   previewTheme = 'dark',
   onToggleTheme,
   brandName = 'MarketOS',
@@ -52,7 +54,7 @@ export function StudioPreviewPanel({
             className="flex flex-wrap items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/60 p-0.5 shadow-xs"
             data-qa="preview-tabs"
           >
-            {PLATFORM_ORDER.map((p) => {
+            {PLATFORM_ORDER.filter((p) => !availablePlatforms || availablePlatforms.includes(p)).map((p) => {
               const active = platform === p
               const isSelected = selectedPlatforms.includes(p)
               const brand = PLATFORM_BRANDS[p]
@@ -160,7 +162,7 @@ export function StudioPreviewPanel({
                     brandHandle={brandHandle}
                   />
                 )}
-                {platform === 'x' && (
+                {(platform === 'x' || platform === 'bluesky') && (
                   <XPreview
                     caption={caption}
                     mediaUrls={mediaUrls}
@@ -222,7 +224,7 @@ export function StudioPreviewPanel({
                   brandHandle={brandHandle}
                 />
               )}
-              {platform === 'x' && (
+              {(platform === 'x' || platform === 'bluesky') && (
                 <XPreview
                   caption={caption}
                   mediaUrls={mediaUrls}

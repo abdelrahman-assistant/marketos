@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { StudioHeader } from './StudioHeader'
+import { getSocialState } from '@/lib/actions/social'
 import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
@@ -63,6 +64,12 @@ export function PostStudio({
   const [activePlatform, setActivePlatform] = useState<string>(
     content?.platforms?.[0] ?? content?.platform ?? 'instagram',
   )
+  const [socialAccounts, setSocialAccounts] = useState<{ id: string; network: string; handle: string; status: string }[]>([])
+  useEffect(() => {
+    if (!workspaceId) return
+    getSocialState(workspaceId).then((st) => setSocialAccounts(st.accounts)).catch(() => {})
+  }, [workspaceId])
+  const availablePlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active').map((a) => a.network))]
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
   const [assignedTo, setAssignedTo] = useState<string | null>(content?.assigned_to ?? null)
@@ -404,13 +411,15 @@ export function PostStudio({
         >
           <StudioEditorPanel
             workspaceId={workspaceId}
+            availablePlatforms={availablePlatforms}
+            accounts={socialAccounts}
             title={title}
             onTitleChange={setTitle}
             caption={caption}
             onCaptionChange={setCaption}
             platforms={platforms}
             onPlatformsChange={handlePlatformsChange}
-            activePreviewPlatform={activePlatform}
+            activePreviewPlatform={availablePlatforms.includes(activePlatform) ? activePlatform : (availablePlatforms[0] ?? activePlatform)}
             onActivePreviewPlatformChange={handleActivePlatform}
             mediaUrls={mediaUrls}
             onAppendMedia={appendMedia}
@@ -447,7 +456,8 @@ export function PostStudio({
           }`}
         >
           <StudioPreviewPanel
-            platform={activePlatform}
+            availablePlatforms={availablePlatforms}
+            platform={availablePlatforms.includes(activePlatform) ? activePlatform : (availablePlatforms[0] ?? activePlatform)}
             onPlatformChange={handleActivePlatform}
             title={title}
             caption={caption}
