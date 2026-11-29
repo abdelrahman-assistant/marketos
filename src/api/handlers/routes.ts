@@ -1,0 +1,102 @@
+import { prisma } from '@/lib/prisma'
+import { validateEmailVerificationToken, verifyUserEmail } from '../auth-core'
+import { createPaymentIntent } from '@/lib/payments/paymob'
+import type { ApiCtx } from '../context'
+import type { Handler } from '../rpc'
+
+interface RouteReq {
+  method: string
+  query: Record<string, string>
+  body: Record<string, unknown> | null
+}
+interface RouteRes {
+  status: number
+  json?: unknown
+  redirect?: string
+}
+
+const SITE_URL = () => (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online').replace(/\/$/, '')
+
+const route = (fn: (ctx: ApiCtx | null, req: RouteReq) => Promise<RouteRes>) => fn as unknown as Handler
+
+export const routesHandlers: Record<string, Handler> = {
+  verifyEmail: route(async (_ctx, req) => {
+    const siteUrl = SITE_URL()
+    const token = req.query.token || ''
+    if (!token) return { status: 307, redirect: `${siteUrl}/login` }
+    const userId = await validateEmailVerificationToken(token)
+    if (!userId) return { status: 307, redirect: `${siteUrl}/login` }
+    await verifyUserEmail(userId)
+    try {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true } })
+      if (user?.email) {
+        const { sendWelcomeEmail } = await import('@/lib/resend/send')
+        const name = user.displayName || user.email.split('@')[0]
+        await sendWelcomeEmail(user.email, name, `${siteUrl}/workspace`)
+      }
+    } catch (err) {
+      console.error('[email] welcome email failed:', err)
+    }
+    return { status: 307, redirect: `${siteUrl}/workspace?verified=true` }
+  }),
+
+  publicContent: route(async (_ctx, req) => {
+    const { slug, start, end } = (req.body ?? {}) as { slug?: string; start?: string; end?: string }
+    if (!slug || !start || !end) return { status: 400, json: { error: 'Missing parameters' } }
+    const link = await prisma.sharedLink.findFirst({ where: { slug, isActive: true }, select: { workspaceId: true } })
+    if (!link) return { status: 403, json: { error: 'Invalid or disabled share link' } }
+    const rows = await prisma.content.findMany({
+      where: { workspaceId: link.workspaceId, deletedAt: null, plannedAt: { gte: new Date(start), lt: new Date(end) } },
+      orderBy: { plannedAt: 'asc' },
+      select: { id: true, title: true, caption: true, platform: true, platforms: true, mediaUrls: true, plannedAt: true, scheduledAt: true, publishedAt: true, status: true, createdAt: true, updatedAt: true },
+    })
+    return {
+      status: 200,
+      json: rows.map((c) => ({
+        id: c.id, title: c.title, caption: c.caption, platform: c.platform, platforms: c.platforms, media_urls: c.mediaUrls,
+        planned_at: c.plannedAt ? c.plannedAt.toISOString() : null,
+        scheduled_at: c.scheduledAt ? c.scheduledAt.toISOString() : null,
+        published_at: c.publishedAt ? c.publishedAt.toISOString() : null,
+        status: c.status, created_at: c.createdAt.toISOString(), updated_at: c.updatedAt.toISOString(),
+      })),
+    }
+  }),
+
+  fcmRegister: route(async (ctx, req) => {
+    if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }
+    const token = typeof req.body?.token === 'string' ? req.body.token : ''
+    if (!token) return { status: 400, json: { error: 'Missing token' } }
+    await prisma.fcmToken.upsert({ where: { token }, update: { userId: ctx.user.id }, create: { token, userId: ctx.user.id } })
+    return { status: 200, json: { ok: true } }
+  }),
+
+  paymentsCreate: route(async (ctx, req) => {
+    try {
+      if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }
+      const user = ctx.user
+      const planName = (req.body?.planName as string) || ''
+      const planRow = await prisma.plan.findFirst({ where: { name: planName, isActive: true, deletedAt: null } })
+      if (!planRow) return { status: 400, json: { error: 'Invalid plan' } }
+      const { checkoutUrl, paymentId } = await createPaymentIntent(
+        planName,
+        user.email ?? undefined,
+        user.displayName ?? user.email?.split('@')[0] ?? 'User',
+      )
+      const existing = await prisma.subscription.findFirst({ where: { userId: user.id, status: { in: ['active', 'pending'] } } })
+      if (existing) {
+        await prisma.subscription.update({
+          where: { id: existing.id },
+          data: { planId: planRow.id, status: 'pending', paymentProvider: 'paymob', paymentId },
+        })
+      } else {
+        await prisma.subscription.create({
+          data: { userId: user.id, planId: planRow.id, status: 'pending', paymentProvider: 'paymob', paymentId },
+        })
+      }
+      return { status: 200, json: { checkoutUrl } }
+    } catch (err) {
+      console.error('Payment creation error:', err)
+      return { status: 500, json: { error: err instanceof Error ? err.message : 'Payment failed' } }
+    }
+  }),
+}

@@ -43,3 +43,24 @@ export async function rpcPublic<T = unknown>(module: string, fn: string, ...args
   if (!res.ok) throw new Error(data.error || `API error ${res.status}`)
   return data.result as T
 }
+
+export interface RouteResult {
+  status: number
+  json?: unknown
+  redirect?: string
+}
+
+/**
+ * Forward a Next route handler's request to the API's route handler of the
+ * same name. The API owns the logic; this returns the equivalent response.
+ */
+export async function proxyRoute(name: string, request: Request): Promise<Response> {
+  let body: unknown = null
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    body = await request.json().catch(() => null)
+  }
+  const query = Object.fromEntries(new URL(request.url).searchParams.entries())
+  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body })
+  if (result.redirect) return Response.redirect(result.redirect, 307)
+  return Response.json(result.json ?? null, { status: result.status })
+}
