@@ -200,7 +200,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
       >
         <div className="max-w-[1200px] mx-auto px-6 sm:px-12">
           <div className="flex items-center justify-between">
-            <p className="text-[15px] text-white/70">© {new Date().getFullYear()} · Developed with PortfolioHub</p>
+            <p className="text-[15px] text-white/70">© {new Date().getFullYear()} · Developed with MarketOS</p>
           </div>
         </div>
       </footer>

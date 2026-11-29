@@ -9,7 +9,7 @@
 
 ## 1. Platform Identity
 
-- **Product name:** PortfolioHub (dynamic via `platform.name` system setting, defaults to `PortfolioHub`)
+- **Product name:** MarketOS (dynamic via `platform.name` system setting, defaults to `MarketOS`)
 - **Positioning:** Professional portfolio + client work organization in one subscription —
   "بورتفوليوك الاحترافي + تنظيم شغلك — في اشتراك واحد"
 - **Target user:** Egyptian / MENA freelancer (content writer, designer, marketer) managing

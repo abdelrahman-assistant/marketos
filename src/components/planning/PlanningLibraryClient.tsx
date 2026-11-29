@@ -525,7 +525,7 @@ function CreatePlanningModal({
             <input
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
-              placeholder={t('e.g. PortfolioHub')}
+              placeholder={t('e.g. MarketOS')}
               className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
             />
           </div>

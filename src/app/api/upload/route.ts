@@ -76,7 +76,7 @@ async function handleImageUpload(
   const formData = new FormData()
   formData.append('file', dataUri)
   formData.append('upload_preset', UPLOAD_PRESET)
-  formData.append('folder', `portfoliohub/${userId}`)
+  formData.append('folder', `marketos/${userId}`)
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
     method: 'POST',

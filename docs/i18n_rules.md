@@ -1,6 +1,6 @@
 # Arabic Localization Rules (READ FULLY)
 
-You are localizing a Next.js SaaS (MarketOS / PortfolioHub) to Arabic. An i18n system already exists; your job is to WRAP every user-facing English string with the translation function. Do NOT edit the translation dictionaries.
+You are localizing a Next.js SaaS (MarketOS / MarketOS) to Arabic. An i18n system already exists; your job is to WRAP every user-facing English string with the translation function. Do NOT edit the translation dictionaries.
 
 ## How the system works
 - Client components call `const { t } = useI18n()` (import from `@/components/I18nProvider`).
@@ -24,7 +24,7 @@ Every user-facing English string: JSX text, `placeholder=`, `aria-label=`, `titl
 - If a file already has `'use client'`, just import useI18n and use it.
 
 ## Do NOT wrap
-Brand name "PortfolioHub", other proper nouns that must stay, URLs, email addresses, code snippets, technical identifiers, DB column names, and user-generated content VALUES (e.g. an actual post title typed by a user). But wrap the UI LABELS around them. When unsure, wrap it — wrapping a non-user-facing string is harmless; leaving a user-facing one untranslated is a bug.
+Brand name "MarketOS", other proper nouns that must stay, URLs, email addresses, code snippets, technical identifiers, DB column names, and user-generated content VALUES (e.g. an actual post title typed by a user). But wrap the UI LABELS around them. When unsure, wrap it — wrapping a non-user-facing string is harmless; leaving a user-facing one untranslated is a bug.
 
 ## Terminology (be consistent)
 Tasks=المهام, Task=مهمة, Content=المحتوى, Media=الوسائط, SWOT=تحليل SWOT, Strategy=الاستراتيجية, Planning=التخطيط, Calendar=التقويم, Members=الأعضاء, Workspace=مساحة العمل, Settings=الإعدادات, Billing=الفوترة, Campaigns=الحملات, Status=الحالة, Priority=الأولوية, Dashboard=لوحة التحكم, Create=إنشاء, Edit=تعديل, Delete=حذف, Save=حفظ, Cancel=إلغاء, Search=بحث, Filter=تصفية, Loading=جارٍ التحميل, Confirm=تأكيد, Close=إغلاق, View=عرض, Share=مشاركة, Publish=نشر, Schedule=جدولة, Preview=معاينة, Details=التفاصيل, Active=نشط, Inactive=غير نشط, Draft=مسودة, Published=منشور, Scheduled=مجدول, In review=قيد المراجعة, Completed=مكتمل, Open=مفتوح, Overdue=متأخر.

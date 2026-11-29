@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   if (!profile) return { title: 'Not Found' }
 
   return {
-    title: `${profile.displayName || profile.username} | PortfolioHub`,
+    title: `${profile.displayName || profile.username} | MarketOS`,
     description: profile.bio || `Check out the professional portfolio of ${profile.displayName || profile.username}`,
   }
 }

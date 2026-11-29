@@ -2,7 +2,7 @@ export const FCM_MESSAGES = {
   // Auth
   NEW_USER_REGISTERED: (userName: string, userEmail: string) => ({
     title: '👤 مستخدم جديد',
-    body: `${userName} (${userEmail}) سجّل في PortfolioHub`,
+    body: `${userName} (${userEmail}) سجّل في MarketOS`,
   }),
 
   // Billing

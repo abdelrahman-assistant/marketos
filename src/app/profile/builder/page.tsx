@@ -5,7 +5,7 @@ import { requireUser } from '@/lib/guards'
 import { redirect } from 'next/navigation'
 
 export const metadata = {
-  title: 'Portfolio Builder | PortfolioHub',
+  title: 'Portfolio Builder | MarketOS',
 }
 
 export default async function PortfolioBuilderPage() {

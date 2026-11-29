@@ -3,7 +3,7 @@ import { requireUser } from '@/lib/guards'
 import { VerifyRequiredCard } from './VerifyRequiredCard'
 
 export const metadata = {
-  title: 'تأكيد الإيميل مطلوب | PortfolioHub',
+  title: 'تأكيد الإيميل مطلوب | MarketOS',
 }
 
 function maskEmail(email: string): string {

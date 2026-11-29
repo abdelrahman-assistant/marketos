@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import type { Lang } from './dictionary'
 import { lookupPhrase } from './phrases'
 
-const COOKIE_KEY = 'portfoliohub-lang'
+const COOKIE_KEY = 'marketos-lang'
 
 /** Read the active language from the cookie (mirrored by the client provider). */
 export async function getServerLang(): Promise<Lang> {

@@ -833,7 +833,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
               {/* 4. Thin horizontal divider (use --border-color variable) */}
               <div className="w-full max-w-xl mx-auto border-t border-[var(--border-color)] my-6 opacity-60" />
 
-              {/* 5. Small muted text: "© {year} · Developed with PortfolioHub" */}
+              {/* 5. Small muted text: "© {year} · Developed with MarketOS" */}
               <div className="text-center text-xs text-[var(--color-text-muted)] opacity-80">
                 © {new Date().getFullYear()} · Developed with{' '}
                 <a
@@ -842,7 +842,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                   rel="noreferrer"
                   className="hover:text-[var(--color-primary)] transition-colors underline"
                 >
-                  PortfolioHub
+                  MarketOS
                 </a>
               </div>
             </div>

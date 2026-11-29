@@ -13,7 +13,7 @@ export function OwnerNewUserTemplate({
     <div dir="rtl" style={{ fontFamily: 'Arial, sans-serif', maxWidth: 560, margin: '0 auto', backgroundColor: '#ffffff' }}>
       {/* Header */}
       <div style={{ backgroundColor: '#0f172a', padding: '32px 40px', textAlign: 'center' }}>
-        <h1 style={{ color: '#ffffff', fontSize: 24, margin: 0 }}>PortfolioHub</h1>
+        <h1 style={{ color: '#ffffff', fontSize: 24, margin: 0 }}>MarketOS</h1>
       </div>
 
       {/* Body */}
@@ -56,7 +56,7 @@ export function OwnerNewUserTemplate({
       {/* Footer */}
       <div style={{ padding: '24px 40px', textAlign: 'center', borderTop: '1px solid #e2e8f0' }}>
         <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>
-          © 2026 PortfolioHub · تنبيه داخلي
+          © 2026 MarketOS · تنبيه داخلي
         </p>
       </div>
     </div>

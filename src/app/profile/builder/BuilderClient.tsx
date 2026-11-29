@@ -263,7 +263,7 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
         >
           <div className="max-w-[1200px] mx-auto px-6 sm:px-12">
             <div className="text-center text-sm opacity-60">
-              © 2026 · Developed with PortfolioHub
+              © 2026 · Developed with MarketOS
             </div>
           </div>
         </footer>

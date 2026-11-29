@@ -550,18 +550,18 @@ function WorkspaceTopBar({
         <Link
           href="/workspace"
           className="group flex items-center gap-2.5 shrink-0 transition-opacity hover:opacity-90"
-          aria-label="PortfolioHub"
+          aria-label="MarketOS"
         >
           <Image
             src="/logo-mark.png"
-            alt="PortfolioHub"
+            alt="MarketOS"
             width={32}
             height={32}
             priority
             className="h-8 w-8 rounded-[var(--radius-sm)] shadow-xs transition-transform duration-200 group-hover:scale-105"
           />
           <span className="font-display text-base font-bold tracking-tight text-[var(--color-text-primary)]">
-            PortfolioHub
+            MarketOS
           </span>
         </Link>
 

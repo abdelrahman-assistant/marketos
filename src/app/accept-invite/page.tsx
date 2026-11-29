@@ -115,7 +115,7 @@ function AcceptInviteGate({ token }: { token: string | null }) {
           <div className="text-center mb-8">
             <Image
               src="/logo-mark.png"
-              alt="PortfolioHub"
+              alt="MarketOS"
               width={48}
               height={48}
               className="mx-auto mb-4 h-12 w-12 rounded-xl"

@@ -6,7 +6,7 @@ import { getUnreadCount } from '@/lib/actions/notifications'
 import { WorkspaceManager, type WorkspaceUser } from './WorkspaceManager'
 
 export const metadata = {
-  title: 'Workspaces | PortfolioHub',
+  title: 'Workspaces | MarketOS',
 }
 
 export default async function WorkspacesPage() {

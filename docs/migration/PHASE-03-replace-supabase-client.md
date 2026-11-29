@@ -404,7 +404,7 @@ export const getPlatformName = cache(async () => {
     // fall through to env/default
   }
 
-  return process.env.NEXT_PUBLIC_APP_NAME || 'PortfolioHub'
+  return process.env.NEXT_PUBLIC_APP_NAME || 'MarketOS'
 })
 ```
 

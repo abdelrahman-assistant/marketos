@@ -4,7 +4,7 @@ import { getServerLang, makeServerT } from '@/lib/i18n/server'
 import '@/styles/strategy-editor.css'
 
 export const metadata = {
-  title: 'Strategy Templates | PortfolioHub',
+  title: 'Strategy Templates | MarketOS',
   description: 'Start your strategy from a ready template: social media, content, brand, restaurants, real estate and more.',
 }
 

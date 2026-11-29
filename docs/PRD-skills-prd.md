@@ -3,7 +3,7 @@
 > Version: 2.0-consolidated
 > Date: 2026-09-12
 > Status: Draft for review
-> Source: Consolidates `docs/PRD.md` (PortfolioHub) + `docs/PRD-BUSINESS.md` (MarketOS) into strict `skills/prd` schema
+> Source: Consolidates `docs/PRD.md` (MarketOS) + `docs/PRD-BUSINESS.md` (MarketOS) into strict `skills/prd` schema
 > Stack constraint: Keep current stack — Next.js 16 / React 19 / Prisma 5 / Postgres 16 / Redis 7 / Cloudinary / Firebase FCM / Paymob+Stripe / NaraRouter AI / Docker Compose
 
 ---
@@ -12,7 +12,7 @@
 
 **Problem Statement:** Freelancers, social media managers, and small agencies (2-10 people) in MENA/global run marketing across 6–9 disconnected tools (Notion/Docs, Sheets, Canva, WhatsApp, ChatGPT, Meta Suite, Trello, Drive), losing 2–3 hrs/day to context-switching, losing versions/files, and failing client review loops ("where is latest version?").
 
-**Proposed Solution:** MarketOS — single multi-tenant workspace covering full lifecycle **strategy → planning → content → review → schedule → publish → analytics → showcase**, with cross-platform auto-publishing (Meta/X/TikTok), context-aware AI, team roles, Paymob/Stripe billing, and PortfolioHub work-to-publish showcase (`/u/[username]`).
+**Proposed Solution:** MarketOS — single multi-tenant workspace covering full lifecycle **strategy → planning → content → review → schedule → publish → analytics → showcase**, with cross-platform auto-publishing (Meta/X/TikTok), context-aware AI, team roles, Paymob/Stripe billing, and MarketOS work-to-publish showcase (`/u/[username]`).
 
 **Success Criteria (Activation + MRR focused):**
 1. Activation: Sign-up → first published post ≥25% by Month 3, ≥35% by Month 6, ≥45% by Month 12.
@@ -75,7 +75,7 @@
 - Native iOS/Android apps (responsive web only).
 - Social engagement inbox / listening / DMs beyond publishing.
 - Video editor, Gantt/time-tracking, custom payment gateway.
-- Custom domains v1 (PortfolioHub stays on `/u/[username]` until v1.1), multi-template gallery v1 (1 Classic template only), native contact-form-to-CRM v1 (WhatsApp/mailto only), white-label/marketplace/API until v2.0.
+- Custom domains v1 (MarketOS stays on `/u/[username]` until v1.1), multi-template gallery v1 (1 Classic template only), native contact-form-to-CRM v1 (WhatsApp/mailto only), white-label/marketplace/API until v2.0.
 
 ---
 

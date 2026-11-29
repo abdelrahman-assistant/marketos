@@ -71,7 +71,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var l=localStorage.getItem('portfoliohub-lang');if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';document.cookie='portfoliohub-lang=en; path=/; max-age=31536000; samesite=lax'}else{document.documentElement.lang='ar';document.documentElement.dir='rtl';document.cookie='portfoliohub-lang=ar; path=/; max-age=31536000; samesite=lax'}}catch(e){}`,
+            __html: `try{var l=localStorage.getItem('marketos-lang');if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';document.cookie='marketos-lang=en; path=/; max-age=31536000; samesite=lax'}else{document.documentElement.lang='ar';document.documentElement.dir='rtl';document.cookie='marketos-lang=ar; path=/; max-age=31536000; samesite=lax'}}catch(e){}`,
           }}
         />
       </head>

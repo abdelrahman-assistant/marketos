@@ -10,21 +10,21 @@ export function generateMetadata(): Metadata {
   return {
     title: 'Contact Us',
     description:
-      'Need help with PortfolioHub? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
+      'Need help with MarketOS? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
     alternates: { canonical: url },
     openGraph: {
-      title: 'Contact Us | PortfolioHub',
+      title: 'Contact Us | MarketOS',
       description:
-        'Need help with PortfolioHub? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
+        'Need help with MarketOS? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
       url,
-      siteName: 'PortfolioHub',
+      siteName: 'MarketOS',
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
-      title: 'Contact Us | PortfolioHub',
+      title: 'Contact Us | MarketOS',
       description:
-        'Need help with PortfolioHub? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
+        'Need help with MarketOS? Reach our support team by email, WhatsApp, or the contact form. We are here to assist you.',
     },
   }
 }

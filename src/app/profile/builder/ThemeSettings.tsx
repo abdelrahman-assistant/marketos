@@ -122,7 +122,7 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
               className="mt-1" 
               placeholder="e.g. john" 
             />
-            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">portfoliohub.com/u/{profile.username || ''}</p>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">marktos.online/u/{profile.username || ''}</p>
           </div>
 
           <div>

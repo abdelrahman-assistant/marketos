@@ -41,7 +41,7 @@ export function useFCM() {
           console.log('Foreground message:', payload)
           // Show notification manually when app is in foreground
           if (payload.notification) {
-            new Notification(payload.notification.title || 'PortfolioHub', {
+            new Notification(payload.notification.title || 'MarketOS', {
               body: payload.notification.body,
               icon: '/icons/icon-192x192.png',
             })

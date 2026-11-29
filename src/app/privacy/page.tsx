@@ -10,7 +10,7 @@ const SECTIONS = [
     title: 'Information We Collect',
     paragraphs: [
       'We collect information you provide directly to us when you create an account, connect social accounts, upload content, or contact our support team. This includes your name, email address, and password (stored only as a secure, hashed credential managed by our authentication provider).',
-      'When you use PortfolioHub, we collect data about how you use the platform, including the workspaces you create, the people you invite, and the features you use. We do not sell your personal data.',
+      'When you use MarketOS, we collect data about how you use the platform, including the workspaces you create, the people you invite, and the features you use. We do not sell your personal data.',
     ],
   },
   {
@@ -18,7 +18,7 @@ const SECTIONS = [
     title: 'Authentication Data',
     paragraphs: [
       'Sign-in is handled securely through Supabase Auth. We support email-and-password accounts, password recovery, email verification, and sign-in with third-party identity providers including Google, LinkedIn, and X (Twitter) via OAuth.',
-      'When you sign in with a third-party provider, we receive only the identity information that provider shares with us — such as your name, email address, and provider account identifier — and we use it solely to create and secure your PortfolioHub account.',
+      'When you sign in with a third-party provider, we receive only the identity information that provider shares with us — such as your name, email address, and provider account identifier — and we use it solely to create and secure your MarketOS account.',
     ],
   },
 {
@@ -35,7 +35,7 @@ const SECTIONS = [
     paragraphs: [
       'When you connect a Facebook Page or Instagram Business account, Meta authorizes us to access certain data through the Facebook Login and Graph API. We collect only the data required to provide publishing: your page and/or Instagram business account name, ID, and profile picture, and the access token Meta issues to us. These permissions are governed by Facebook\'s own Platform Terms and Policies.',
       'Access tokens and refresh tokens are encrypted at rest in our database and decrypted only when a publishing operation you initiate requires them. We do not sell, share, or use this data for advertising, profiling, or any purpose other than providing the publishing service you request.',
-      'You can revoke PortfolioHub\'s access to your Meta account at any time from your workspace settings, or directly through Facebook and Instagram settings (see our Data Deletion Instructions). Revoking access stops all access to your connected account within PortfolioHub; content already published remains on the platform under the platform\'s own terms.',
+      'You can revoke MarketOS\'s access to your Meta account at any time from your workspace settings, or directly through Facebook and Instagram settings (see our Data Deletion Instructions). Revoking access stops all access to your connected account within MarketOS; content already published remains on the platform under the platform\'s own terms.',
     ],
   },
   {
@@ -57,7 +57,7 @@ const SECTIONS = [
     paragraphs: [
       'When you connect an X (Twitter) account, X authorizes us to access certain data through the X OAuth 2.0 flow. We collect only the data required to provide publishing: your X account ID, username, display name, and profile picture, plus the access token X issues to us under the scopes you approve.',
       'We use X Data solely to publish content you schedule or approve, and to evaluate our Service. We do not use X Data to attract, track, or profile you, display it to other users, or transfer it to third parties except as needed to provide the Service or where you direct us. Access tokens and refresh tokens are encrypted at rest and decrypted only when a publishing operation you initiate requires them, consistent with X Developer Terms and X Privacy Policy.',
-      'You can revoke PortfolioHub\'s access to your X account at any time from your workspace settings or directly through your X account settings. Revoking access stops all access to your connected account within PortfolioHub.',
+      'You can revoke MarketOS\'s access to your X account at any time from your workspace settings or directly through your X account settings. Revoking access stops all access to your connected account within MarketOS.',
     ],
   },
   {
@@ -79,7 +79,7 @@ const SECTIONS = [
     paragraphs: [
       'When you connect a TikTok account, TikTok authorizes us to access certain data through the TikTok OAuth 2.0 flow (Login Kit). We collect only the data required to provide publishing: your TikTok open ID, username, display name, and avatar, plus the access and refresh tokens TikTok issues under the scopes you approve.',
       'We use TikTok data solely to publish content you schedule or approve. We do not sell it, share it with other users, or use it to track or profile you outside the Service. Access and refresh tokens are encrypted at rest and decrypted only when a publishing operation you initiate requires them, consistent with TikTok\'s Platform Terms and Privacy Policy.',
-      'TikTok video publishing processes videos through TikTok\'s servers under your privacy settings. You can revoke PortfolioHub\'s access to your TikTok account at any time from your workspace settings or through your TikTok account settings. Revoking access stops all access to your connected account within PortfolioHub.',
+      'TikTok video publishing processes videos through TikTok\'s servers under your privacy settings. You can revoke MarketOS\'s access to your TikTok account at any time from your workspace settings or through your TikTok account settings. Revoking access stops all access to your connected account within MarketOS.',
     ],
   },
   {
@@ -98,7 +98,7 @@ const SECTIONS = [
     id: 'published-content',
     title: 'Published Content',
     paragraphs: [
-      'Content you create in PortfolioHub — including posts, captions, images, strategies, plans, and publishing schedules — is stored in your workspace and belongs to you. We process this content only to provide the service: saving your drafts, rendering previews, and transmitting approved posts to the platforms you authorize.',
+      'Content you create in MarketOS — including posts, captions, images, strategies, plans, and publishing schedules — is stored in your workspace and belongs to you. We process this content only to provide the service: saving your drafts, rendering previews, and transmitting approved posts to the platforms you authorize.',
     ],
   },
   {
@@ -151,7 +151,7 @@ const SECTIONS = [
     id: 'childrens-privacy',
     title: "Children's Privacy",
     paragraphs: [
-      'PortfolioHub is not intended for, and does not knowingly collect personal information from, users under the age of 16 (or the minimum age of digital consent in your jurisdiction). We do not knowingly collect, use, or store data from children.',
+      'MarketOS is not intended for, and does not knowingly collect personal information from, users under the age of 16 (or the minimum age of digital consent in your jurisdiction). We do not knowingly collect, use, or store data from children.',
       'If you believe a child under the applicable minimum age has provided us with personal information, please contact us at the details below and we will take steps to delete the information promptly.',
     ],
   },
@@ -159,7 +159,7 @@ const SECTIONS = [
     id: 'third-party-services',
     title: 'Third-Party Services',
     paragraphs: [
-      'PortfolioHub relies on trusted third-party providers to operate. Each provider processes data under its own privacy policy:',
+      'MarketOS relies on trusted third-party providers to operate. Each provider processes data under its own privacy policy:',
     ],
     list: [
       { name: 'Meta (Facebook & Instagram)', url: 'https://www.facebook.com/privacy/policy' },
@@ -193,21 +193,21 @@ export function generateMetadata(): Metadata {
   return {
     title: 'Privacy Policy',
     description:
-      'How PortfolioHub collects, uses, stores, and protects your data — authentication, connected social accounts, published content, cookies, analytics, and your rights.',
+      'How MarketOS collects, uses, stores, and protects your data — authentication, connected social accounts, published content, cookies, analytics, and your rights.',
     alternates: { canonical: url },
     openGraph: {
-      title: 'Privacy Policy | PortfolioHub',
+      title: 'Privacy Policy | MarketOS',
       description:
-        'How PortfolioHub collects, uses, stores, and protects your data — authentication, connected social accounts, published content, cookies, analytics, and your rights.',
+        'How MarketOS collects, uses, stores, and protects your data — authentication, connected social accounts, published content, cookies, analytics, and your rights.',
       url,
-      siteName: 'PortfolioHub',
+      siteName: 'MarketOS',
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
-      title: 'Privacy Policy | PortfolioHub',
+      title: 'Privacy Policy | MarketOS',
       description:
-        'How PortfolioHub collects, uses, stores, and protects your data — authentication, connected social accounts, published content, cookies, analytics, and your rights.',
+        'How MarketOS collects, uses, stores, and protects your data — authentication, connected social accounts, published content, cookies, analytics, and your rights.',
     },
   }
 }

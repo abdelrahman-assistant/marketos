@@ -1,7 +1,7 @@
-# PortfolioHub — Full Platform Analysis
+# MarketOS — Full Platform Analysis
 
 ## 1. Platform Overview
-MarketOS, marketed as PortfolioHub, is a full content-operations platform for marketing teams, freelancers, and agencies, with an integrated public portfolio builder on top. In plain English: teams get private workspaces where they plan brand strategy, create social posts, schedule them on a calendar, connect real social accounts and publish, while the same work can be repackaged into a public multilingual portfolio site to win new clients. Billing is built around Egyptian Pound plans paid through Paymob, with an admin back-office for user, revenue, and workspace oversight. The product speaks English and Arabic throughout and is designed for the MENA market first.
+MarketOS, marketed as MarketOS, is a full content-operations platform for marketing teams, freelancers, and agencies, with an integrated public portfolio builder on top. In plain English: teams get private workspaces where they plan brand strategy, create social posts, schedule them on a calendar, connect real social accounts and publish, while the same work can be repackaged into a public multilingual portfolio site to win new clients. Billing is built around Egyptian Pound plans paid through Paymob, with an admin back-office for user, revenue, and workspace oversight. The product speaks English and Arabic throughout and is designed for the MENA market first.
 
 ## 2. Product Areas
 

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { AnalyticsDashboard } from '@/components/portfolio/analytics/AnalyticsDashboard'
 
 export const metadata = {
-  title: 'Portfolio Analytics | PortfolioHub',
+  title: 'Portfolio Analytics | MarketOS',
 }
 
 export default async function PortfolioAnalyticsPage() {

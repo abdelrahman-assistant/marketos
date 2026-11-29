@@ -19,7 +19,7 @@ export async function sendVerifyEmail(to: string, name: string, url: string) {
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'أكّد بريدك الإلكتروني — PortfolioHub',
+    subject: 'أكّد بريدك الإلكتروني — MarketOS',
     react: VerifyEmailTemplate({ name, url }),
   })
 }
@@ -28,7 +28,7 @@ export async function sendResetPassword(to: string, name: string, url: string) {
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'إعادة تعيين كلمة المرور — PortfolioHub',
+    subject: 'إعادة تعيين كلمة المرور — MarketOS',
     react: ResetPasswordTemplate({ name, url }),
   })
 }
@@ -39,7 +39,7 @@ export async function sendWorkspaceInvite(to: string, props: {
   return resend.emails.send({
     from: FROM,
     to,
-    subject: `دعوة للانضمام لـ ${props.workspaceName} — PortfolioHub`,
+    subject: `دعوة للانضمام لـ ${props.workspaceName} — MarketOS`,
     react: WorkspaceInviteTemplate(props),
   })
 }
@@ -48,7 +48,7 @@ export async function sendWelcomeEmail(to: string, name: string, portfolioUrl: s
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'أهلاً بيك في PortfolioHub 🎉',
+    subject: 'أهلاً بيك في MarketOS 🎉',
     react: WelcomeTemplate({ name, portfolioUrl }),
   })
 }
@@ -57,7 +57,7 @@ export async function sendTrialStarted(to: string, name: string, trialEndsAt: st
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'تجربتك المجانية لـ Pro بدأت — PortfolioHub',
+    subject: 'تجربتك المجانية لـ Pro بدأت — MarketOS',
     react: TrialStartedTemplate({ name, trialEndsAt, upgradeUrl }),
   })
 }
@@ -66,7 +66,7 @@ export async function sendTrialExpiring(to: string, name: string, trialEndsAt: s
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'تجربتك المجانية هتخلص في 3 أيام — PortfolioHub',
+    subject: 'تجربتك المجانية هتخلص في 3 أيام — MarketOS',
     react: TrialExpiringTemplate({ name, trialEndsAt, upgradeUrl }),
   })
 }
@@ -77,7 +77,7 @@ export async function sendSubscriptionConfirmed(to: string, props: {
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'اشتراكك في Pro اتأكد — PortfolioHub',
+    subject: 'اشتراكك في Pro اتأكد — MarketOS',
     react: SubscriptionConfirmedTemplate({ ...props, accountUrl: `${appUrl()}/workspace` }),
   })
 }
@@ -88,7 +88,7 @@ export async function sendOwnerNewUser(props: {
   return resend.emails.send({
     from: FROM,
     to: OWNER_EMAIL,
-    subject: 'مستخدم جديد سجّل في PortfolioHub',
+    subject: 'مستخدم جديد سجّل في MarketOS',
     react: OwnerNewUserTemplate({ ...props, adminUrl: `${appUrl()}/admin` }),
   })
 }
@@ -99,7 +99,7 @@ export async function sendOwnerPayment(props: {
   return resend.emails.send({
     from: FROM,
     to: OWNER_EMAIL,
-    subject: 'دفعة جديدة وصلت — PortfolioHub',
+    subject: 'دفعة جديدة وصلت — MarketOS',
     react: OwnerPaymentTemplate({ ...props, adminUrl: `${appUrl()}/admin` }),
   })
 }

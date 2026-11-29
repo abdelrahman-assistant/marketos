@@ -4,7 +4,7 @@ import { getWorkspaceManagementData } from '@/lib/actions/workspace'
 import CreateWorkspaceForm from './CreateWorkspaceForm'
 
 export const metadata = {
-  title: 'Create workspace | PortfolioHub',
+  title: 'Create workspace | MarketOS',
 }
 
 export default async function CreateWorkspacePage() {

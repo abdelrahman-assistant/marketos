@@ -51,7 +51,7 @@ export const en = {
     'Every context switch costs time, files get lost in threads, and deadlines slip through the cracks. There is a better way.',
   'compare.oldTitle': 'The old way — scattered tools',
   'compare.oldSubtitle': 'Five tools. Nothing connected.',
-  'compare.newTitle': 'PortfolioHub — everything in one place',
+  'compare.newTitle': 'MarketOS — everything in one place',
   'compare.newSubtitle': 'Everything connected, end to end.',
   'compare.lostInThreads': 'Files lost between chats',
   'compare.portfolio': 'Professional portfolio',
@@ -97,7 +97,7 @@ export const en = {
 
   // Features
   'features.eyebrow': '',
-  'features.title': 'Why PortfolioHub?',
+  'features.title': 'Why MarketOS?',
   'features.subtitle': 'Portfolio + organized work, in one place — made for the freelancer.',
   'pillars.portfolioTitle': 'Professional portfolio',
   'pillars.portfolioDesc':
@@ -233,7 +233,7 @@ export const en = {
   'testimonials.name3': 'Mars Agency',
   'testimonials.role3': 'Agency · Demo testimonial',
   'socialProof.line':
-    "We're building PortfolioHub for the Egyptian freelancer — join as an early user.",
+    "We're building MarketOS for the Egyptian freelancer — join as an early user.",
 
   // Pricing
   'pricing.eyebrow': 'Pricing',
@@ -274,9 +274,9 @@ export const en = {
   // FAQ
   'faq.eyebrow': 'FAQ',
   'faq.title': 'Frequently asked questions',
-  'faq.q1': 'What is PortfolioHub?',
+  'faq.q1': 'What is MarketOS?',
   'faq.a1':
-    'PortfolioHub is a platform for the Egyptian freelancer — a professional portfolio to showcase your work, plus workspaces to organize client projects. No paying for lots of tools.',
+    'MarketOS is a platform for the Egyptian freelancer — a professional portfolio to showcase your work, plus workspaces to organize client projects. No paying for lots of tools.',
   'faq.q2': 'Do I need a credit card for the Free plan?',
   'faq.a2': 'No — the Free plan is free forever, no card needed.',
   'faq.q3': "What's the difference between Free and Pro?",
@@ -286,7 +286,7 @@ export const en = {
   'faq.a4': 'Yes — you share a direct link with them, no account or platform access needed.',
   'faq.q5': 'Is there automatic social media publishing?',
   'faq.a5':
-    'No — PortfolioHub is an organization and showcase tool, not a publishing tool. You post to social manually.',
+    'No — MarketOS is an organization and showcase tool, not a publishing tool. You post to social manually.',
   'faq.q6': 'Can I cancel anytime?',
   'faq.a6': 'Yes — anytime from settings, with no extra fees.',
   'faq.q7': 'Can I cancel anytime?',
@@ -297,13 +297,13 @@ export const en = {
   'customPortfolio.badge': 'Need a custom portfolio?',
   'customPortfolio.title': 'Want a portfolio built for you?',
   'customPortfolio.subtitle':
-    'If you need a fully designed and coded portfolio — without building it yourself — the PortfolioHub team does that.',
+    'If you need a fully designed and coded portfolio — without building it yourself — the MarketOS team does that.',
   'customPortfolio.f1': 'A design tailored to your personality and specialty — not a ready template',
   'customPortfolio.f2': 'Present your work so clients trust you before they contact you',
   'customPortfolio.f3': 'One link to share anywhere — LinkedIn, WhatsApp, CV',
   'customPortfolio.cta': 'See the work and order your portfolio',
   'customPortfolio.microcopy':
-    'You will be taken to the PortfolioHub site specialized in building professional portfolios',
+    'You will be taken to the MarketOS site specialized in building professional portfolios',
 
   // FinalCta
   'cta.title': 'Ready to build your professional presence?',
@@ -459,7 +459,7 @@ export const ar: Record<TranslationKey, string> = {
     'كل تبديل بين الأدوات يضيع وقتًا، والملفات تضيع في المحادثات، والمواعيد النهائية تفوتك. هناك طريقة أفضل.',
   'compare.oldTitle': 'الطريقة القديمة — أدوات متفرقة',
   'compare.oldSubtitle': 'خمس أدوات متفرقة. ولا حاجة مربوطة.',
-  'compare.newTitle': 'PortfolioHub — كل حاجة في مكان',
+  'compare.newTitle': 'MarketOS — كل حاجة في مكان',
   'compare.newSubtitle': 'كل شيء مترابط، من البداية للنهاية.',
   'compare.lostInThreads': 'ملفات مفقودة بين المحادثات',
   'compare.portfolio': 'بورتفوليو احترافي',
@@ -505,7 +505,7 @@ export const ar: Record<TranslationKey, string> = {
 
   // Features
   'features.eyebrow': '',
-  'features.title': 'ليه PortfolioHub؟',
+  'features.title': 'ليه MarketOS؟',
   'features.subtitle': 'بورتفوليو + تنظيم شغل، في مكان واحد — معمول مخصوص للفريلانسر.',
   'pillars.portfolioTitle': 'بورتفوليو احترافي',
   'pillars.portfolioDesc':
@@ -641,7 +641,7 @@ export const ar: Record<TranslationKey, string> = {
   'testimonials.name3': 'Mars Agency',
   'testimonials.role3': 'وكالة · رأي تجريبي',
   'socialProof.line':
-    'بنبني PortfolioHub للفريلانسر المصري — انضم من أوائل المستخدمين.',
+    'بنبني MarketOS للفريلانسر المصري — انضم من أوائل المستخدمين.',
 
   // Pricing
   'pricing.eyebrow': 'الأسعار',
@@ -682,9 +682,9 @@ export const ar: Record<TranslationKey, string> = {
   // FAQ
   'faq.eyebrow': 'الأسئلة الشائعة',
   'faq.title': 'الأسئلة الأكثر شيوعًا',
-  'faq.q1': 'إيه هو PortfolioHub؟',
+  'faq.q1': 'إيه هو MarketOS؟',
   'faq.a1':
-    'PortfolioHub منصة للفريلانسر المصري — بتدي بورتفوليو احترافي عشان تعرض شغلك، ومعاه ورك سبيس لتنظيم مشاريعك مع عملاءك. من غير ما تدفع لأدوات كتير.',
+    'MarketOS منصة للفريلانسر المصري — بتدي بورتفوليو احترافي عشان تعرض شغلك، ومعاه ورك سبيس لتنظيم مشاريعك مع عملاءك. من غير ما تدفع لأدوات كتير.',
   'faq.q2': 'هل محتاج بطاقة ائتمان للباقة المجانية؟',
   'faq.a2': 'لأ، الباقة المجانية مجانية للأبد — بدون بطاقة.',
   'faq.q3': 'إيه الفرق بين Free وPro؟',
@@ -694,7 +694,7 @@ export const ar: Record<TranslationKey, string> = {
   'faq.a4': 'آه، بتشاركهم رابط مباشر — من غير ما يعملوا حساب أو يدخلوا البلاتفورم.',
   'faq.q5': 'هل في نشر تلقائي على السوشيال ميديا؟',
   'faq.a5':
-    'لأ، PortfolioHub أداة تنظيم وعرض شغل — مش أداة نشر. التنشر على السوشيال بيتم منك يدوياً.',
+    'لأ، MarketOS أداة تنظيم وعرض شغل — مش أداة نشر. التنشر على السوشيال بيتم منك يدوياً.',
   'faq.q6': 'هل أقدر ألغي الاشتراك؟',
   'faq.a6': 'آه، في أي وقت من الإعدادات — من غير أي رسوم إضافية.',
   'faq.q7': 'هل يمكنني الإلغاء في أي وقت؟',
@@ -705,13 +705,13 @@ export const ar: Record<TranslationKey, string> = {
   'customPortfolio.badge': 'بورتفوليو مخصص؟',
   'customPortfolio.title': 'عايز بورتفوليو يتبنى على إيدك؟',
   'customPortfolio.subtitle':
-    'لو محتاج بورتفوليو مصمم ومبرمج بشكل كامل — من غير ما تعمله بنفسك — فريق PortfolioHub بيعمل ده.',
+    'لو محتاج بورتفوليو مصمم ومبرمج بشكل كامل — من غير ما تعمله بنفسك — فريق MarketOS بيعمل ده.',
   'customPortfolio.f1': 'تصميم مخصص لشخصيتك وتخصصك — مش تمبلت جاهز',
   'customPortfolio.f2': 'عرض شغلك بشكل يخلي العميل يثق فيك قبل ما يكلمك',
   'customPortfolio.f3': 'رابط واحد تبعته في أي مكان — LinkedIn، واتساب، CV',
   'customPortfolio.cta': 'شوف الأعمال واطلب بورتفوليوك',
   'customPortfolio.microcopy':
-    'هتنتقل لموقع PortfolioHub المتخصص في بناء البورتفوليو الاحترافي',
+    'هتنتقل لموقع MarketOS المتخصص في بناء البورتفوليو الاحترافي',
 
   // FinalCta
   'cta.title': 'جاهز تبني حضورك الاحترافي؟',

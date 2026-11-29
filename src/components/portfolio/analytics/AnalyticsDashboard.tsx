@@ -106,7 +106,7 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
             </div>
             <div>
               <span className="font-extrabold text-base tracking-tight text-[#0f172a] dark:text-white">
-                PortfolioHub
+                MarketOS
               </span>
               <span className="ms-1.5 rounded-md bg-blue-50 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#2563eb] dark:bg-blue-950/60 dark:text-blue-400">
                 PRO

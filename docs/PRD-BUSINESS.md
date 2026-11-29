@@ -3,7 +3,7 @@
 > Version: 1.0
 > Status: Active
 > Last Updated: 2026-09-04
-> Product Name: **MarketOS** (user-facing brand: **PortfolioHub**)
+> Product Name: **MarketOS** (user-facing brand: **MarketOS**)
 
 ---
 
@@ -467,7 +467,6 @@ Auth & Users, Workspaces, Content, Content Library, Strategy, Planning, Calendar
 | Product Vision | `docs/Docs/Product Vision.md` |
 | MVP Roadmap | `docs/mvp-plan-v2/ROADMAP.md` |
 | Master Context | `docs/Docs/MarketOS — Master Context.md` |
-| Design System | `docs/portfoliohub-design-system.md` |
 
 ---
 

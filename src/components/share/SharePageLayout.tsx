@@ -28,7 +28,7 @@ export function SharePageLayout({
   workspaceName,
   workspaceLogoUrl,
   icon,
-  platformName = 'PortfolioHub',
+  platformName = 'MarketOS',
   registerUrl = '/register',
   children,
 }: SharePageLayoutProps) {

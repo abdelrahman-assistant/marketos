@@ -22,8 +22,8 @@ function buildWhatsAppUrl(props: SubscribeWhatsAppButtonProps): string {
   const email = (props.userEmail || '').trim() || '—'
   const text =
     props.billingCycle === 'monthly'
-      ? `السلام عليكم، أنا مهتم بالاشتراك في خطة Pro الشهرية (${props.monthlyPrice} ج.م/شهر) في PortfolioHub. اسمي: ${name} - إيميلي: ${email}`
-      : `السلام عليكم، أنا مهتم بالاشتراك في خطة Pro السنوية (${props.annualPrice} ج.م/سنة - وفّر ${props.annualSavings}%) في PortfolioHub. اسمي: ${name} - إيميلي: ${email}`
+      ? `السلام عليكم، أنا مهتم بالاشتراك في خطة Pro الشهرية (${props.monthlyPrice} ج.م/شهر) في MarketOS. اسمي: ${name} - إيميلي: ${email}`
+      : `السلام عليكم، أنا مهتم بالاشتراك في خطة Pro السنوية (${props.annualPrice} ج.م/سنة - وفّر ${props.annualSavings}%) في MarketOS. اسمي: ${name} - إيميلي: ${email}`
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`
 }
 

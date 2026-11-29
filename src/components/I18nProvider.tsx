@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useSyncExternalStore
 import { dictionaries, type Lang, type TranslationKey } from '@/lib/i18n/dictionary'
 import { lookupPhrase } from '@/lib/i18n/phrases'
 
-const STORAGE_KEY = 'portfoliohub-lang'
+const STORAGE_KEY = 'marketos-lang'
 
 let currentLang: Lang = 'ar'
 const listeners = new Set<() => void>()

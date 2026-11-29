@@ -1,5 +1,5 @@
 # Product Requirements Document
-## PortfolioHub — Portfolio Builder Platform
+## MarketOS — Portfolio Builder Platform
 
 **Version:** 1.0  
 **Date:** September 9, 2026  
@@ -8,9 +8,9 @@
 ---
 
 ## 1. Executive Summary
-PortfolioHub is an integrated portfolio builder platform embedded within the broader MarketOS ecosystem. It is designed to allow professionals, freelancers, and agency owners to easily create, customize, and publish beautiful, multilingual web portfolios. 
+MarketOS is an integrated portfolio builder platform embedded within the broader MarketOS ecosystem. It is designed to allow professionals, freelancers, and agency owners to easily create, customize, and publish beautiful, multilingual web portfolios. 
 
-Unlike standalone website builders that require manual uploading of case studies and assets, PortfolioHub uniquely bridges the gap between daily operations and self-promotion. By directly integrating with the user's MarketOS workspaces, it allows users to pull in existing marketing strategies, social media content, and planning documents to instantly populate their portfolio with rich, real-world case studies.
+Unlike standalone website builders that require manual uploading of case studies and assets, MarketOS uniquely bridges the gap between daily operations and self-promotion. By directly integrating with the user's MarketOS workspaces, it allows users to pull in existing marketing strategies, social media content, and planning documents to instantly populate their portfolio with rich, real-world case studies.
 
 ---
 
@@ -110,7 +110,7 @@ Based on the implemented database schema (Plans, Subscriptions) and the current 
 
 **Business Tier (Agencies)**
 - Multiple portfolio profiles for agency team members.
-- White-labeled footers (Remove "Built with PortfolioHub").
+- White-labeled footers (Remove "Built with MarketOS").
 - Advanced SEO metadata controls per project page.
 - Direct lead capture forms routed to the MarketOS CRM/Campaigns.
 
@@ -137,6 +137,6 @@ While the foundation is strong, a modern portfolio builder needs the following t
 ---
 
 ## 9. Competitive Positioning
-Compared to standalone tools like **Read.cv**, **Contra**, or **Webflow**, PortfolioHub positions itself as an **Operational Showcase**. 
+Compared to standalone tools like **Read.cv**, **Contra**, or **Webflow**, MarketOS positions itself as an **Operational Showcase**. 
 
 Because it is built on top of MarketOS, users do not have to double-handle their data. When an agency runs a successful social media campaign or crafts a brand strategy within MarketOS, they can seamlessly attach those actual, live assets to a case study on their portfolio in two clicks. This zero-friction "Work -> Publish" pipeline makes it vastly superior for existing MarketOS users and serves as a powerful acquisition hook for agencies looking for a unified operating system.

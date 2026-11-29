@@ -1,6 +1,6 @@
 # NOTIFICATION SYSTEM AUDIT REPORT
 
-> Project: PortfolioHub
+> Project: MarketOS
 > Scope: in-app notifications, email, push, real-time, security, performance
 > Method: static code + migration review (no runtime assumptions)
 

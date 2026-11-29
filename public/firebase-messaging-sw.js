@@ -15,7 +15,7 @@ const messaging = firebase.messaging()
 messaging.onBackgroundMessage((payload) => {
   console.log('[SW] background message:', payload)
   self.registration.showNotification(
-    (payload.notification && payload.notification.title) || 'PortfolioHub',
+    (payload.notification && payload.notification.title) || 'MarketOS',
     {
       body: (payload.notification && payload.notification.body) || '',
       icon: '/icons/icon-192x192.png',
