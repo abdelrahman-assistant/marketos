@@ -27,6 +27,8 @@ export function useWorkspaceRole(workspaceId: string | null) {
 
    
   useEffect(() => {
+    // Data-fetch effect: fetch role on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchRole()
   }, [fetchRole])
 

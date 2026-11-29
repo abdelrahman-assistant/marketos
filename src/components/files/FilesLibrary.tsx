@@ -110,6 +110,8 @@ export function FilesLibrary({ workspaceId, canManage, userId }: FilesLibraryPro
 
    
   useEffect(() => {
+    // Data-fetch effect: load files on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchFiles()
   }, [fetchFiles])
 

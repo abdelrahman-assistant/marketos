@@ -38,6 +38,8 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
 
    
   useEffect(() => {
+    // Data-fetch effect: load media on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMedia()
   }, [fetchMedia])
 

@@ -75,6 +75,8 @@ export function CalendarPostDrawer({
 
    
   useEffect(() => {
+    // Reset local state when the edited content changes (keyed-by-prop pattern).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setActiveMediaIndex(0)
   }, [content.id])
 

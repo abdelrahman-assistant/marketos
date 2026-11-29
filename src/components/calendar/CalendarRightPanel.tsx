@@ -92,6 +92,8 @@ export function CalendarRightPanel({
   // Reset form when event changes
    
   useEffect(() => {
+    // Reset form fields when the selected event changes (keyed-by-prop pattern).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTitle(event.title)
     setDescription(event.description || '')
     setDateStr(toDateInput(event.startDate))

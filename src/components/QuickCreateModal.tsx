@@ -49,6 +49,8 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
   useEffect(() => {
      
     if (initialDate) {
+      // Sync form state from the initialDate prop when it changes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPlannedDate(toDateInput(initialDate))
     }
   }, [initialDate])

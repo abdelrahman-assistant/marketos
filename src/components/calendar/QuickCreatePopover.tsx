@@ -227,6 +227,8 @@ export function QuickCreatePopover({
 
    
   useEffect(() => {
+    // Sync form state from the date prop when it changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDueDate(toDateInput(date))
   }, [date])
 

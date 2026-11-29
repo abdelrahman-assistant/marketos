@@ -17,6 +17,8 @@ export function VerifyEmailBanner({ emailVerified }: { emailVerified: boolean })
    
   useEffect(() => {
     try {
+      // SSR-safe localStorage read must run in an effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (window.localStorage.getItem(DISMISS_KEY) === '1') setDismissed(true)
     } catch {
       // storage unavailable — show banner

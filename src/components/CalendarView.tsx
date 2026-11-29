@@ -197,6 +197,8 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
 
    
   useEffect(() => {
+    // Data-fetch effect: load events when the visible range changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchEvents(currentRange.start, currentRange.end, country)
   }, [currentRange, country, fetchEvents])
 

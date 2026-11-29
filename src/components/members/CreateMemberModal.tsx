@@ -67,6 +67,8 @@ export function CreateMemberModal({
         .catch(() => {})
      
     } else {
+      // Sync selection from owned workspaces when props settle.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setWorkspaces(ownedWorkspaces)
       setSelectedWorkspaceIds(ownedWorkspaces.map((w) => w.id))
     }

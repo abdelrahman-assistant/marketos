@@ -150,6 +150,8 @@ export default function SettingsClient({
   const [mounted, setMounted] = useState(false)
    
   useEffect(() => {
+    // Hydration guard: set mounted once so theme renders only client-side (avoids SSR/CSR mismatch).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true)
   }, [])
   const activeTheme = mounted ? theme : 'light'
