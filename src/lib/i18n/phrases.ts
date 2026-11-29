@@ -1439,6 +1439,11 @@ export const phrases: Record<string, string> = {
   "Want a calendar like this for your team?": "تريد تقويمًا مثل هذا لفريقك؟",
   "Get Started Free": "ابدأ مجانًا",
   // --- Added: workspace UI sweep ---
+  "Social Media Strategy": "استراتيجية السوشيال ميديا",
+  "Personal Brand": "العلامة الشخصية",
+  "Agency Client": "عميل وكالة",
+  "Real Estate Strategy": "استراتيجية عقارات",
+  "E-commerce Strategy": "استراتيجية تجارة إلكترونية",
   "Amber": "كهرماني",
   "Blue": "أزرق",
   "Gray": "رمادي",
