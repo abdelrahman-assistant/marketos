@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { StudioHeader } from './StudioHeader'
-import { getSocialState } from '@/lib/actions/social'
+import { getSocialState, scheduleSocialPost } from '@/lib/actions/social'
 import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
@@ -64,6 +64,7 @@ export function PostStudio({
   const [activePlatform, setActivePlatform] = useState<string>(
     content?.platforms?.[0] ?? content?.platform ?? 'instagram',
   )
+  const [publishingNow, setPublishingNow] = useState(false)
   const [socialAccounts, setSocialAccounts] = useState<{ id: string; network: string; handle: string; status: string }[]>([])
   useEffect(() => {
     if (!workspaceId) return
@@ -367,6 +368,34 @@ export function PostStudio({
 
   // Brand name from user / workspace
   const me = members.find((m) => m.user_id === currentUserId)
+  const publishAccount = platforms.includes('bluesky')
+    ? socialAccounts.find((a) => a.network === 'bluesky' && a.status === 'active')
+    : undefined
+  const publishDisabledReason = socialAccounts.every((a) => a.status !== 'active')
+    ? t('Connect an account first')
+    : !publishAccount
+      ? t('Select a connected channel first')
+      : !caption.trim()
+        ? t('Write the post first')
+        : null
+  const handlePublish = async () => {
+    if (!publishAccount || !caption.trim() || publishingNow) return
+    setPublishingNow(true)
+    try {
+      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: new Date().toISOString() })
+      toast('success', t('Publishing…'))
+      for (let i = 0; i < 24; i++) {
+        await new Promise((r) => setTimeout(r, 5000))
+        const st = await getSocialState(workspaceId)
+        const job = st.jobs.find((j) => j.id === id)
+        if (job?.status === 'published') { toast('success', t('Published')); return }
+        if (job?.status === 'failed') { toast('error', job.error || t('Publishing failed')); return }
+      }
+      toast('success', t('Post scheduled'))
+    } catch (e) {
+      toast('error', e instanceof Error ? e.message : t('Publishing failed'))
+    } finally { setPublishingNow(false) }
+  }
   const brandName = me?.display_name || 'MarketOS'
   const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9_]/g, '')
 
@@ -383,6 +412,9 @@ export function PostStudio({
         onBack={() => router.push(wsContentListPath(workspaceId))}
         onSaveDraft={handleSaveDraft}
         onSubmitForReview={handleSubmitForReview}
+        onPublish={handlePublish}
+        publishing={publishingNow}
+        publishDisabledReason={publishDisabledReason}
         onApprove={handleApprove}
         onRequestChanges={handleRequestChanges}
         onDuplicate={handleDuplicate}

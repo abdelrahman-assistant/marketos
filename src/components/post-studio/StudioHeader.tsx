@@ -20,6 +20,9 @@ interface StudioHeaderProps {
   onBack: () => void
   onSaveDraft?: () => void
   onSubmitForReview?: () => void
+  onPublish?: () => void
+  publishing?: boolean
+  publishDisabledReason?: string | null
   onApprove?: () => void
   onRequestChanges?: (notes: string) => Promise<void>
   onDuplicate?: () => void
@@ -76,6 +79,9 @@ export function StudioHeader({
   onBack,
   onSaveDraft,
   onSubmitForReview,
+  onPublish,
+  publishing,
+  publishDisabledReason,
   onApprove,
   onRequestChanges,
   onDuplicate,
@@ -261,6 +267,23 @@ export function StudioHeader({
             >
               <span>{t('Save Draft')}</span>
             </Button>
+          )}
+
+          {/* Publish Button */}
+          {onPublish && canManage && (
+            <span title={publishDisabledReason ?? t('Publish')}>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={onPublish}
+                loading={publishing}
+                disabled={!!publishDisabledReason}
+                className="h-8 px-3 sm:px-3.5 text-xs font-semibold shadow-xs flex items-center gap-1.5"
+              >
+                <Send className="h-3 w-3" />
+                <span>{t('Publish')}</span>
+              </Button>
+            </span>
           )}
 
           {/* Submit for Review Button */}

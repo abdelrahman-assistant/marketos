@@ -25,8 +25,6 @@ import { PlatformTile, PLATFORM_BRANDS, PLATFORM_ORDER } from '@/components/plat
 import { validateContentLength } from '@/lib/utils/content'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
-import { useToast } from '@/components/ui/Toast'
-import { scheduleSocialPost } from '@/lib/actions/social'
 import Link from 'next/link'
 
 export const captionLimits: Record<string, number> = {
@@ -103,17 +101,6 @@ export function StudioEditorPanel({
   disabled,
 }: StudioEditorPanelProps) {
   const { t } = useI18n()
-  const { toast } = useToast()
-  const [publishing, setPublishing] = useState(false)
-  const publishNow = async () => {
-    const acc = accounts.find((a) => a.network === 'bluesky' && a.status === 'active')
-    if (!acc || !caption.trim()) return toast('error', t('Write the post and pick a time'))
-    setPublishing(true)
-    try {
-      await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor: new Date().toISOString() })
-      toast('success', t('Post scheduled'))
-    } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } finally { setPublishing(false) }
-  }
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [showHooksDrawer, setShowHooksDrawer] = useState(false)
@@ -396,13 +383,6 @@ export function StudioEditorPanel({
           <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-4 text-sm text-[var(--color-text-muted)]">
             {t('No connected accounts yet.')}{' '}
             <Link href={`/workspace/${workspaceId}/connect`} className="font-semibold text-[var(--color-primary)] hover:underline">{t('Connect Accounts')}</Link>
-          </div>
-        )}
-        {platforms.includes('bluesky') && availablePlatforms.includes('bluesky') && !disabled && (
-          <div className="mt-3 flex justify-end">
-            <button type="button" onClick={publishNow} disabled={publishing || !caption.trim()} className="cursor-pointer rounded-[var(--radius-md)] bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">
-              {publishing ? '...' : t('Publish now')}
-            </button>
           </div>
         )}
       </section>
