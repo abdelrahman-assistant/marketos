@@ -3,7 +3,6 @@ import { prisma } from '@/lib/prisma'
 import { listPlanningDocuments } from '@/lib/actions/planning-documents'
 import { PlanningLibraryClient } from '@/components/planning/PlanningLibraryClient'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
-import type { PlanningItem } from '@/types'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface PageProps {

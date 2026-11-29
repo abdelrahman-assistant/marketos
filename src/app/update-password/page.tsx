@@ -10,7 +10,7 @@ import { useI18n } from '@/components/I18nProvider'
 
 function UpdatePasswordInner() {
   const [state, action, pending] = useActionState(updatePassword, undefined)
-  const [recovering, setRecovering] = useState(false)
+  const [recovering] = useState(false)
   const { t } = useI18n()
   const searchParams = useSearchParams()
   const token = searchParams.get('token') || ''

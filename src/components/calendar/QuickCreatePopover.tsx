@@ -225,7 +225,7 @@ export function QuickCreatePopover({
   const [membersError, setMembersError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Prefill due date from the date prop whenever it changes.
+   
   useEffect(() => {
     setDueDate(toDateInput(date))
   }, [date])

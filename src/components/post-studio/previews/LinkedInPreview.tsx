@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ThumbsUp, MessageSquare, Repeat2, Send, MoreHorizontal, Globe2, Plus } from 'lucide-react'
+import { ThumbsUp, MessageSquare, Repeat2, Send, Globe2, Plus } from 'lucide-react'
 import { PostMedia } from './PostMedia'
 import { VerifiedBadge } from './VerifiedBadge'
 import { useI18n } from '@/components/I18nProvider'

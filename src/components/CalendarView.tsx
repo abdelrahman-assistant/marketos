@@ -195,7 +195,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     }
   }, [workspaceId])
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Data-fetch effect: refetches events when range/country change; loading state is set inside the async fetch.
+   
   useEffect(() => {
     fetchEvents(currentRange.start, currentRange.end, country)
   }, [currentRange, country, fetchEvents])

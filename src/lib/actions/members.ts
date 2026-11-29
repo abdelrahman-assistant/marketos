@@ -1,9 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
-import { getCurrentUser, getUserByEmail, createUser, updatePassword, deleteAllSessions, isAdminUser } from '@/lib/auth'
+import { getCurrentUser, getUserByEmail, createUser, updatePassword } from '@/lib/auth'
 import { getSiteUrl } from '@/lib/urls'
 import { hasPermission, allowedRolesForInvite, LEGACY_ROLE_MAP } from '@/lib/permissions'
 import { isWorkspaceRole, type WorkspaceRole, type Capability } from '@/types/roles'

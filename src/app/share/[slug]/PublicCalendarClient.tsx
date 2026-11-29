@@ -1,12 +1,11 @@
 'use client'
 
 import { useState, useCallback, useRef, useMemo } from 'react'
-import Link from 'next/link'
 import {
   ChevronLeft, ChevronRight, CalendarDays, Calendar as CalendarIcon,
   ChevronRight as ChevronRightIcon,
   Clock, RefreshCw, AlertTriangle,
-  Search, X, ExternalLink, Layers, TrendingUp,
+  Search, X, Layers, TrendingUp,
 } from 'lucide-react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
@@ -17,15 +16,14 @@ import { PlatformIcon } from '@/components/PlatformIcon'
 import { CalendarEventContent } from '@/components/CalendarEventContent'
 import { CalendarPostDrawer } from '@/components/CalendarPostDrawer'
 import { usePlatformName } from '@/components/PlatformProvider'
-import { getPlatformLabel, getPlatformColor } from '@/components/PlatformSelector'
+import { getPlatformLabel } from '@/components/PlatformSelector'
 import { useI18n } from '@/components/I18nProvider'
 import { contentToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
 import type { Content, Platform } from '@/types'
 import type { DatesSetArg, EventInput, PluginDef } from '@fullcalendar/core'
 import { SharePageLayout } from '@/components/share/SharePageLayout'
 
-const VIEWS = ['month', 'week', 'agenda', 'day'] as const
-type ViewType = typeof VIEWS[number]
+type ViewType = 'month' | 'week' | 'agenda' | 'day'
 
 const viewConfig: Record<'month' | 'week', string> = {
   month: 'dayGridMonth',
@@ -70,7 +68,6 @@ export function PublicCalendarClient({
   initialEnd,
   workspaceName,
   brandLogoUrl,
-  industry,
   registerUrl,
 }: PublicCalendarClientProps) {
   const { t, lang, dir } = useI18n()
@@ -188,15 +185,6 @@ export function PublicCalendarClient({
     return Array.from(set) as Platform[]
   }, [contents])
 
-  // Status counts
-  const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: contents.length }
-    contents.forEach((c) => {
-      const s = (c as unknown as { status?: string }).status || 'draft'
-      counts[s] = (counts[s] || 0) + 1
-    })
-    return counts
-  }, [contents])
 
   // Key stats
   const stats = useMemo(() => {

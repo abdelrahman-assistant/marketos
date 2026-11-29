@@ -56,7 +56,7 @@ export async function createContentShare(contentId: string): Promise<ContentShar
 }
 
 export async function revokeContentShare(shareId: string) {
-  const { user } = await requireUser()
+  await requireUser()
 
   const share = await prisma.contentShare.findUnique({
     where: { id: shareId },
@@ -74,7 +74,7 @@ export async function revokeContentShare(shareId: string) {
 
 export async function getContentShare(contentId: string): Promise<ContentShare | null> {
   await assertOwned(contentId)
-  const { user } = await requireUser()
+  await requireUser()
 
   const share = await prisma.contentShare.findFirst({
     where: { contentId, revokedAt: null },

@@ -125,7 +125,7 @@ async function resolveWorkspaceForSystemTemplate(userId: string): Promise<string
 }
 
 export async function deleteTemplate(templateId: string) {
-  const { user } = await requireUser()
+  await requireUser()
 
   const template = await prisma.strategyTemplate.findUnique({
     where: { id: templateId },
@@ -145,7 +145,7 @@ export async function deleteTemplate(templateId: string) {
 }
 
 export async function toggleFavoriteTemplate(templateId: string) {
-  const { user } = await requireUser()
+  await requireUser()
 
   const template = await prisma.strategyTemplate.findUnique({
     where: { id: templateId },
@@ -164,7 +164,7 @@ export async function toggleFavoriteTemplate(templateId: string) {
 }
 
 export async function exportTemplate(templateId: string) {
-  const { user } = await requireUser()
+  await requireUser()
 
   const template = await prisma.strategyTemplate.findUnique({ where: { id: templateId } })
   if (!template) throw new Error('Template not found')

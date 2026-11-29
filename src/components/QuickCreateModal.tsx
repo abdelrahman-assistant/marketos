@@ -47,7 +47,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Prefill the form from the initialDate prop whenever it changes.
+     
     if (initialDate) {
       setPlannedDate(toDateInput(initialDate))
     }

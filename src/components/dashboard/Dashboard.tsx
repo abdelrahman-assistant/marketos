@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Plus, Calendar, Activity, PenTool, LayoutDashboard } from 'lucide-react'
+import { Plus, Calendar, PenTool, LayoutDashboard } from 'lucide-react'
 import { DashboardMetrics } from './DashboardMetrics'
 import { DashboardUpcoming } from './DashboardUpcoming'
 import { DashboardActivity } from './DashboardActivity'

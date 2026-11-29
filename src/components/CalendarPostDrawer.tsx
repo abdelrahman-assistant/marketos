@@ -73,7 +73,7 @@ export function CalendarPostDrawer({
   const platforms = content.platforms?.length ? content.platforms : content.platform ? [content.platform] : []
   const mediaUrls = content.media_urls || []
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the media carousel only when a different content item is opened.
+   
   useEffect(() => {
     setActiveMediaIndex(0)
   }, [content.id])

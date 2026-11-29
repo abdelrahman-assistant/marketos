@@ -2,9 +2,8 @@
 
 import NextImage from 'next/image'
 import { useState, useEffect, useCallback } from 'react'
-import { Image, Video, Check, X, AlertCircle } from 'lucide-react'
+import { Image as ImageIcon, Video, Check, X, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { useToast } from '@/components/ui/Toast'
 import { getMedia } from '@/lib/actions/media'
 import { getMimeCategory } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
@@ -37,7 +36,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
     }
   }, [workspaceId])
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Data-fetch effect: loads media when the workspace changes.
+   
   useEffect(() => {
     fetchMedia()
   }, [fetchMedia])
@@ -85,7 +84,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <Image className="h-8 w-8 text-[var(--color-text-muted)] mb-2" />
+              <ImageIcon className="h-8 w-8 text-[var(--color-text-muted)] mb-2" aria-hidden="true" />
               <p className="text-xs text-[var(--color-text-muted)]">{t('No media yet.')}</p>
             </div>
           ) : (

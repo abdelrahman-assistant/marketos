@@ -116,7 +116,7 @@ export async function createPlanningDocument(
 }
 
 export async function duplicatePlanningDocument(id: string): Promise<PlanningDocument> {
-  const { user } = await requireUser()
+  await requireUser()
   const workspaceId = await assertDocumentOwner(id)
 
   const doc = await prisma.planningDocument.findUnique({ where: { id } })
@@ -212,7 +212,7 @@ export async function createPlanningShare(documentId: string): Promise<PlanningS
 
 export async function getPlanningShare(documentId: string): Promise<PlanningShare | null> {
   await assertDocumentOwner(documentId)
-  const { user } = await requireUser()
+  await requireUser()
 
   const share = await prisma.planningShare.findFirst({
     where: { documentId, revokedAt: null },
@@ -221,7 +221,7 @@ export async function getPlanningShare(documentId: string): Promise<PlanningShar
 }
 
 export async function revokePlanningShare(shareId: string) {
-  const { user } = await requireUser()
+  await requireUser()
 
   const share = await prisma.planningShare.findUnique({
     where: { id: shareId },

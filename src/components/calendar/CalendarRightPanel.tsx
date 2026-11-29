@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   X, Clock, Calendar as CalendarIcon, User,
@@ -90,7 +90,7 @@ export function CalendarRightPanel({
   const [assigneeDropdownOpen, setAssigneeDropdownOpen] = useState(false)
 
   // Reset form when event changes
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the edit form whenever a different event is selected.
+   
   useEffect(() => {
     setTitle(event.title)
     setDescription(event.description || '')

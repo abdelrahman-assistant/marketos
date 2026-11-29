@@ -500,8 +500,6 @@ function WorkspaceListRow({
 
 function WorkspaceTopBar({
   user,
-  canCreateWorkspace = false,
-  workspaceId,
   unreadCount = 0,
 }: {
   user: WorkspaceUser
@@ -534,6 +532,8 @@ function WorkspaceTopBar({
 
   const handleSignOut = async () => {
     await signout()
+    // Hard navigation after signout is intentional: clears all client state. No basePath configured.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = '/login'
   }
 

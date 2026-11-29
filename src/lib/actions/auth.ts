@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getServerLang, pick } from '@/lib/i18n/server'
 import { actionAllowed } from '@/lib/action-rate-limit'
-import { getSiteUrl, getAppUrl, getSafeRedirect } from '@/lib/urls'
+import { getAppUrl, getSafeRedirect } from '@/lib/urls'
 import {
   createUser,
   verifyPassword,

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { PenSquare, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { createContent } from '@/lib/actions/content'
 import { useToast } from '@/components/ui/Toast'
 import { wsContentPath, wsPath } from '@/lib/workspace-paths'

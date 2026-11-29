@@ -82,7 +82,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
   const [shareUrl, setShareUrl] = useState<string | null>(null)
   const [shareLoading, setShareLoading] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
-  const [presenceNames, setPresenceNames] = useState<string[]>([])
+  const [presenceNames] = useState<string[]>([])
   const [templateModal, setTemplateModal] = useState(false)
   const [templateName, setTemplateName] = useState('')
   const [templateCategory, setTemplateCategory] = useState('content')

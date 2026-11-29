@@ -52,8 +52,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SharePlanningPage({ params }: Props) {
   const { slug } = await params
-  const lang = await getServerLang()
-  const t = makeServerT(lang)
   const [data, platformName] = await Promise.all([
     getPublicPlanning(slug),
     getPlatformName(),

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { CalendarDays, Clock, Sparkles, X, Check } from 'lucide-react'
+import { CalendarDays, Clock, Sparkles, Check } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { formatPlannedDate } from '@/lib/calendar-utils'

@@ -14,7 +14,7 @@ export function VerifyEmailBanner({ emailVerified }: { emailVerified: boolean })
   const [cooldown, setCooldown] = useState(0)
   const { toast } = useToast()
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Dismissal flag lives in localStorage, unreadable during SSR; check after mount.
+   
   useEffect(() => {
     try {
       if (window.localStorage.getItem(DISMISS_KEY) === '1') setDismissed(true)

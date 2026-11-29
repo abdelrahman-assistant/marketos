@@ -113,7 +113,7 @@ export async function listTasks(workspaceId: string): Promise<TaskWithAssignee[]
 }
 
 export async function getTask(id: string): Promise<TaskRow | null> {
-  const { user } = await requireUser()
+  await requireUser()
 
   const task = await prisma.task.findFirst({
     where: { id, deletedAt: null },
@@ -232,7 +232,7 @@ export async function updateTask(id: string, input: Partial<TaskInput>): Promise
 }
 
 export async function deleteTask(id: string): Promise<void> {
-  const { user } = await requireUser()
+  await requireUser()
 
   const task = await prisma.task.findFirst({
     where: { id, deletedAt: null },

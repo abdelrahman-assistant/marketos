@@ -56,7 +56,7 @@ export async function createStrategyShare(strategyId: string): Promise<StrategyS
 }
 
 export async function revokeStrategyShare(shareId: string) {
-  const { user } = await requireUser()
+  await requireUser()
 
   const share = await prisma.strategyShare.findUnique({
     where: { id: shareId },
@@ -74,7 +74,7 @@ export async function revokeStrategyShare(shareId: string) {
 
 export async function getStrategyShare(strategyId: string): Promise<StrategyShare | null> {
   await assertOwned(strategyId)
-  const { user } = await requireUser()
+  await requireUser()
 
   const share = await prisma.strategyShare.findFirst({
     where: { strategyId, revokedAt: null },

@@ -11,7 +11,7 @@ interface DashboardProgressProps {
 }
 
 export function DashboardProgress({ data, workspaceId }: DashboardProgressProps) {
-  const { t, lang } = useI18n()
+  const { lang } = useI18n()
   const isAr = lang === 'ar'
   const baseUrl = workspaceId ? `/workspace/${workspaceId}` : ''
 

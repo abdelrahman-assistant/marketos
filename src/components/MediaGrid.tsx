@@ -2,7 +2,7 @@
 
 import NextImage from 'next/image'
 import { useState } from 'react'
-import { Trash2, Image, Video, Check, X, AlertCircle } from 'lucide-react'
+import { Trash2, Image as ImageIcon, Video, Check, X, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
@@ -92,7 +92,7 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
-        <Image className="h-10 w-10 text-[var(--color-text-muted)] mb-3" />
+        <ImageIcon className="h-10 w-10 text-[var(--color-text-muted)] mb-3" aria-hidden="true" />
         <p className="text-sm text-[var(--color-text-muted)]">{t('No media yet. Upload your first file.')}</p>
       </div>
     )
@@ -125,7 +125,6 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
           const isSelected = selected.has(media.id)
           const isDeleting = deleting.has(media.id)
           const isImage = getMimeCategory(media.mime_type) === 'image'
-          const isVideo = getMimeCategory(media.mime_type) === 'video'
 
           return (
             <div

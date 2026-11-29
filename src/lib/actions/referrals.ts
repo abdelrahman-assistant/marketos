@@ -13,7 +13,7 @@ export interface Referral {
   created_at: string
 }
 
-export async function createReferral(referrerRef: string, referredEmail?: string) {
+export async function createReferral(referrerRef: string, _referredEmail?: string) {
   const { user } = await requireUser()
   const referredUserId = user.id
 

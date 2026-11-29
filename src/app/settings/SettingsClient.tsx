@@ -148,7 +148,7 @@ export default function SettingsClient({
   // which can differ from SSR (defaultTheme="light"). Render with the server
   // value until mounted so hydration output matches exactly.
   const [mounted, setMounted] = useState(false)
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Hydration guard: SSR must render the default theme; flipping after mount is intentional.
+   
   useEffect(() => {
     setMounted(true)
   }, [])
