@@ -93,6 +93,7 @@ export async function createPlanningItem(ctx: ApiCtx | null,
 ): Promise<PlanningItem> {
   const workspaceId = await getDocumentWorkspaceId(ctx, documentId)
   requireUserCtx(ctx)
+  await requireWorkspaceOwnerCtx(ctx, workspaceId)
 
   const created = await prisma.planningItem.create({
     data: {

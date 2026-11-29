@@ -123,10 +123,9 @@ export async function createMember(ctx: ApiCtx | null,
   const { user, role: callerRole } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
 
   if (input.role === 'admin') throw new Error('You cannot create an Admin — the Admin is the workspace owner')
-  if (input.role === 'manager' && !hasPermission(callerRole, 'members:invite:manager')) {
-    throw new Error('Forbidden')
-  }
-  if (input.role === 'employee' && !hasPermission(callerRole, 'members:invite:employee')) {
+  if (input.role === 'manager') {
+    if (!hasPermission(callerRole, 'members:invite:manager')) throw new Error('Forbidden')
+  } else if (!hasPermission(callerRole, 'members:invite:employee')) {
     throw new Error('Forbidden')
   }
 
@@ -135,10 +134,19 @@ export async function createMember(ctx: ApiCtx | null,
   if (!input.name.trim()) throw new Error('Name is required')
   if (!input.password || input.password.length < 6) throw new Error('Password must be at least 6 characters')
 
-  const targetWorkspaceIds =
-    input.workspaceIds && input.workspaceIds.length > 0
-      ? input.workspaceIds
-      : [workspaceId]
+  const targetWorkspaceIds = Array.from(
+    new Set(input.workspaceIds && input.workspaceIds.length > 0 ? input.workspaceIds : [workspaceId]),
+  )
+  // The caller must be allowed to invite into every target workspace.
+  for (const wsId of targetWorkspaceIds) {
+    if (wsId === workspaceId) continue
+    const access = await requireWorkspaceAccessCtx(ctx, wsId, 'any')
+    const ok =
+      input.role === 'manager'
+        ? hasPermission(access.role, 'members:invite:manager')
+        : hasPermission(access.role, 'members:invite:employee')
+    if (!ok) throw new Error('Forbidden')
+  }
 
   const existing = await prisma.workspaceMember.findFirst({
     where: {
@@ -201,8 +209,8 @@ export async function createMember(ctx: ApiCtx | null,
 export async function resetMemberPassword(ctx: ApiCtx | null, workspaceId: string, memberId: string, newPassword: string) {
   const { user, role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
 
-  const member = await prisma.workspaceMember.findUnique({
-    where: { id: memberId },
+  const member = await prisma.workspaceMember.findFirst({
+    where: { id: memberId, workspaceId },
     select: { userId: true, role: true },
   })
 
@@ -356,8 +364,8 @@ export async function removeMember(ctx: ApiCtx | null, workspaceId: string, memb
     select: { ownerId: true },
   })
 
-  const member = await prisma.workspaceMember.findUnique({
-    where: { id: memberId },
+  const member = await prisma.workspaceMember.findFirst({
+    where: { id: memberId, workspaceId },
     select: { userId: true, role: true },
   })
 
@@ -370,7 +378,7 @@ export async function removeMember(ctx: ApiCtx | null, workspaceId: string, memb
 
   if (!hasPermission(role, capability)) throw new Error('Forbidden')
 
-  await prisma.workspaceMember.delete({ where: { id: memberId } })
+  await prisma.workspaceMember.deleteMany({ where: { id: memberId, workspaceId } })
 
   if (member.userId && member.userId !== workspace?.ownerId && member.userId !== user.id) {
     await deleteOrphanedUser(member.userId)
@@ -406,8 +414,8 @@ export async function changeMemberRole(ctx: ApiCtx | null, workspaceId: string, 
   if (!hasPermission(role, 'members:change-role')) throw new Error('Forbidden')
   if (newRole === 'admin') throw new Error('Cannot assign the Admin role')
 
-  const member = await prisma.workspaceMember.findUnique({
-    where: { id: memberId },
+  const member = await prisma.workspaceMember.findFirst({
+    where: { id: memberId, workspaceId },
     select: { role: true, userId: true },
   })
 
@@ -420,8 +428,8 @@ export async function changeMemberRole(ctx: ApiCtx | null, workspaceId: string, 
   })
   if (member.userId && member.userId === workspace?.ownerId) throw new Error('Cannot change the workspace owner role')
 
-  await prisma.workspaceMember.update({
-    where: { id: memberId },
+  await prisma.workspaceMember.updateMany({
+    where: { id: memberId, workspaceId },
     data: { role: newRole },
   })
 }
