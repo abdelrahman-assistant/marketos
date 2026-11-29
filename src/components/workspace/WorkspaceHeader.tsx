@@ -165,7 +165,7 @@ export function WorkspaceHeader({
           {workspaceOpen && (
             <div
               role="menu"
-              className="absolute start-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-100"
+              className="absolute start-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-100"
             >
               <p className="px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-text-muted)]">
                 {t('Workspaces')}
@@ -311,7 +311,7 @@ export function WorkspaceHeader({
           {userOpen && (
             <div
               role="menu"
-              className="absolute end-0 top-full z-50 mt-2 w-60 rounded-[var(--radius-lg)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] p-2 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-100"
+              className="absolute end-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-1rem)] rounded-[var(--radius-lg)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] p-2 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-100"
             >
               <div className="px-2.5 py-2">
                 <p className="truncate text-sm font-bold text-[var(--color-text-primary)]">
