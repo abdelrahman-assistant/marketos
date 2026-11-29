@@ -1404,6 +1404,55 @@ export const adminHandlers: Record<string, Handler> = {
   extendManualSubscription: extendManualSubscription as unknown as Handler,
 }
 
+function escapeCsv(value: unknown): string {
+  const str = value === null || value === undefined ? '' : String(value)
+  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
+}
+
+Object.assign(adminHandlers, {
+  revenueStats: (async () => {
+    const [totalRevenueRes, activeCount, trialCount, failedCount] = await Promise.all([
+      prisma.payment.aggregate({ where: { status: 'completed' }, _sum: { amountEgp: true } }),
+      prisma.subscription.count({ where: { status: 'active', deletedAt: null } }),
+      prisma.subscription.count({ where: { status: 'trial', deletedAt: null } }),
+      prisma.payment.count({ where: { status: 'failed' } }),
+    ])
+    return { totalRevenue: totalRevenueRes._sum.amountEgp || 0, activeCount, trialCount, failedCount }
+  }) as unknown as Handler,
+  exportUsersCsv: (async (_ctx: ApiCtx | null, search: unknown, plan: unknown) => {
+    const allUsers = await prisma.user.findMany({
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, email: true, displayName: true, createdAt: true, lastLoginAt: true },
+    })
+    let filtered = allUsers
+    if (search) {
+      const needle = (search as string).toLowerCase()
+      filtered = filtered.filter(
+        (u) => (u.email || '').toLowerCase().includes(needle) || (u.displayName || '').toLowerCase().includes(needle),
+      )
+    }
+    const subs = await prisma.subscription.findMany({
+      where: { status: 'active', deletedAt: null },
+      include: { plan: { select: { name: true } } },
+    })
+    const plans = new Map<string, string>()
+    for (const sub of subs) if (sub.userId) plans.set(sub.userId, sub.plan?.name || 'free')
+    const workspaces = await prisma.workspace.findMany({ where: { deletedAt: null }, select: { ownerId: true } })
+    const byUser = new Map<string, number>()
+    for (const w of workspaces) if (w.ownerId) byUser.set(w.ownerId, (byUser.get(w.ownerId) || 0) + 1)
+    const header = ['Name', 'Email', 'Plan', 'Workspaces', 'Created', 'Last Login', 'Status']
+    const rows = filtered.map((u) => {
+      const planName = plans.get(u.id) || 'free'
+      return [
+        u.displayName || '', u.email, planName, byUser.get(u.id) ?? 0, u.createdAt.toISOString(),
+        u.lastLoginAt ? u.lastLoginAt.toISOString() : '', planName !== 'free' ? 'active' : 'inactive',
+      ]
+    })
+    const finalRows = plan ? rows.filter((r) => r[2] === plan) : rows
+    return '\ufeff' + [header, ...finalRows].map((r) => r.map(escapeCsv).join(',')).join('\n')
+  }) as unknown as Handler,
+})
+
 // Every admin RPC requires an authenticated admin (the original server actions
 // relied on page-level checks only).
 for (const key of Object.keys(adminHandlers)) {

@@ -5,6 +5,8 @@ import type { Workspace } from '@/types'
 import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
+import { checkWorkspaceCreationLimit } from './billing'
+import { createReferral } from './referrals'
 
 export type WorkspaceStatus = 'active' | 'paused' | 'archived'
 
@@ -182,7 +184,58 @@ async function archiveWorkspace(ctx: ApiCtx | null, id: unknown) {
   return {}
 }
 
+async function createWorkspace(ctx: ApiCtx | null, rawInput: unknown) {
+  if (!ctx) return { error: pick('ar', 'You must be logged in', 'يجب تسجيل الدخول') }
+  const { user, lang } = ctx
+  const input = (rawInput ?? {}) as { name?: string | null; description?: string | null; logo_url?: string | null; theme_color?: string | null }
+  const name = input.name
+  if (!name || name.trim().length === 0) {
+    return { error: pick(lang, 'Workspace name is required', 'اسم مساحة العمل مطلوب') }
+  }
+  const limitCheck = await checkWorkspaceCreationLimit(ctx)
+  if (!limitCheck.allowed) {
+    return { error: pick(lang, 'Workspace limit reached', 'تم الوصول إلى الحد الأقصى لمساحات العمل'), code: 'workspace_limit' }
+  }
+  const workspace = await prisma.workspace.create({
+    data: {
+      name: name.trim(),
+      description: input.description?.trim() || null,
+      logoUrl: input.logo_url || null,
+      themeColor: input.theme_color || null,
+      ownerId: user.id,
+      settings: {},
+    },
+  })
+  await prisma.workspaceMember.create({
+    data: {
+      workspaceId: workspace.id,
+      userId: user.id,
+      email: user.email ?? null,
+      role: 'admin',
+      invitedBy: user.id,
+      invitedAt: new Date(),
+      acceptedAt: new Date(),
+    },
+  })
+  const referredBy = (user.metadata as Record<string, unknown> | null)?.referred_by as string | undefined
+  if (referredBy) {
+    await createReferral(ctx, referredBy, user.email || undefined)
+  }
+  return { success: true }
+}
+
+async function canAccessWorkspace(ctx: ApiCtx | null, workspaceId: unknown): Promise<boolean> {
+  if (!ctx) return false
+  const id = workspaceId as string
+  const owned = await prisma.workspace.findFirst({ where: { id, ownerId: ctx.user.id, deletedAt: null }, select: { id: true } })
+  if (owned) return true
+  const member = await prisma.workspaceMember.findFirst({ where: { workspaceId: id, userId: ctx.user.id, acceptedAt: { not: null } }, select: { workspaceId: true } })
+  return !!member
+}
+
 export const workspaceHandlers: Record<string, Handler> = {
+  createWorkspace: (ctx, input) => createWorkspace(ctx, input),
+  canAccessWorkspace: (ctx, id) => canAccessWorkspace(ctx, id),
   getWorkspaces: (ctx) => getWorkspaces(ctx),
   getWorkspaceManagementData: (ctx) => getWorkspaceManagementData(ctx),
   updateWorkspaceSettings: (ctx, id, input) => updateWorkspaceSettings(ctx, id, input),

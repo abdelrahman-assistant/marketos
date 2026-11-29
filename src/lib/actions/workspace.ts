@@ -3,11 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { getServerLang, pick } from '@/lib/i18n/server'
-import { prisma } from '@/lib/prisma'
+
+
 import { getCurrentUser } from '@/lib/auth'
-import { checkWorkspaceCreationLimit } from './billing'
-import { createReferral } from './referrals'
+
+
 import { rpc } from '@/lib/api-client'
 import type { Workspace } from '@/types'
 
@@ -32,56 +32,17 @@ export interface WorkspaceManagementData {
   last_activity: string}
 
 export async function createWorkspace(_prevState: WorkspaceState, formData: FormData) {
-  const user = await getCurrentUser()
-  if (!user) {
-    return { error: pick(await getServerLang(), 'You must be logged in', 'يجب تسجيل الدخول') }
-  }
-
-  const name = formData.get('name') as string
-  const description = formData.get('description') as string | null
-  const logo_url = formData.get('logo_url') as string | null
-  const theme_color = formData.get('theme_color') as string | null
-
-  if (!name || name.trim().length === 0) {
-    return { error: pick(await getServerLang(), 'Workspace name is required', 'اسم مساحة العمل مطلوب') }
-  }
-
-  const limitCheck = await checkWorkspaceCreationLimit()
-  if (!limitCheck.allowed) {
-    return { error: pick(await getServerLang(), 'Workspace limit reached', 'تم الوصول إلى الحد الأقصى لمساحات العمل'), code: 'workspace_limit' }
-  }
-
-  const workspace = await prisma.workspace.create({
-    data: {
-      name: name.trim(),
-      description: description?.trim() || null,
-      logoUrl: logo_url || null,
-      themeColor: theme_color || null,
-      ownerId: user.id,
-      settings: {},
-    },
+  const result = await rpc<NonNullable<WorkspaceState>>('workspace', 'createWorkspace', {
+    name: formData.get('name') as string | null,
+    description: formData.get('description') as string | null,
+    logo_url: formData.get('logo_url') as string | null,
+    theme_color: formData.get('theme_color') as string | null,
   })
-
-  await prisma.workspaceMember.create({
-    data: {
-      workspaceId: workspace.id,
-      userId: user.id,
-      email: user.email ?? null,
-      role: 'admin',
-      invitedBy: user.id,
-      invitedAt: new Date(),
-      acceptedAt: new Date(),
-    },
-  })
-
-  const referredBy = (user.metadata as Record<string, unknown> | null)?.referred_by as string | undefined
-  if (referredBy) {
-    await createReferral(referredBy, user.email || undefined)
+  if (result.success) {
+    revalidatePath('/', 'layout')
+    revalidatePath('/workspace')
   }
-
-  revalidatePath('/', 'layout')
-  revalidatePath('/workspace')
-  return { success: true }
+  return result
 }
 
 // --- API-backed (Fastify owns the data) ---
@@ -100,17 +61,8 @@ export async function activateWorkspace(workspaceId: string) {
     redirect('/login')
   }
 
-  const owned = await prisma.workspace.findFirst({
-    where: { id: workspaceId, ownerId: user.id, deletedAt: null },
-    select: { id: true },
-  })
-  if (!owned) {
-    const member = await prisma.workspaceMember.findFirst({
-      where: { workspaceId, userId: user.id, acceptedAt: { not: null } },
-      select: { workspaceId: true },
-    })
-    if (!member) redirect('/workspace')
-  }
+  const allowed = await rpc<boolean>('workspace', 'canAccessWorkspace', workspaceId)
+  if (!allowed) redirect('/workspace')
 
   const cookieStore = await cookies()
   cookieStore.set('active_workspace', workspaceId, {

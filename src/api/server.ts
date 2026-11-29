@@ -19,6 +19,7 @@ import { notificationHandlers } from './handlers/notifications'
 import { planningDocumentsHandlers } from './handlers/planning-documents'
 import { planningHandlers } from './handlers/planning'
 import { referralsHandlers } from './handlers/referrals'
+import { resendVerificationHandlers } from './handlers/resend-verification'
 import { routesHandlers } from './handlers/routes'
 import { settingsHandlers } from './handlers/settings'
 import { strategyCommentsHandlers } from './handlers/strategy-comments'
@@ -29,6 +30,7 @@ import { subscriptionsHandlers } from './handlers/subscriptions'
 import { swotHandlers } from './handlers/swot'
 import { tasksHandlers } from './handlers/tasks'
 import { workspaceHandlers } from './handlers/workspace'
+
 
 
 
@@ -54,6 +56,7 @@ registerHandlers('notifications', notificationHandlers)
 registerHandlers('planning-documents', planningDocumentsHandlers)
 registerHandlers('planning', planningHandlers)
 registerHandlers('referrals', referralsHandlers)
+registerHandlers('resend-verification', resendVerificationHandlers)
 registerHandlers('routes', routesHandlers)
 registerHandlers('settings', settingsHandlers)
 registerHandlers('strategy-comments', strategyCommentsHandlers)
