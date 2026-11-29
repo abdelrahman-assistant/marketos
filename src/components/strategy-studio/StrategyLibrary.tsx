@@ -1,5 +1,6 @@
 'use client'
 
+import { useViewportClamp } from '@/lib/use-viewport-clamp'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useEditor } from '@tiptap/react'
@@ -717,6 +718,8 @@ function FilterDropdown({
   onSelect: (v: string) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const popRef = useRef<HTMLDivElement>(null)
+  useViewportClamp(popRef, open)
   const selected = options.find((o) => o.value === value)
 
   useEffect(() => {
@@ -738,7 +741,7 @@ function FilterDropdown({
         {selected?.label}
       </button>
       {open && (
-        <div className="absolute start-0 top-11 z-40 w-44 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
+        <div ref={popRef} className="absolute start-0 top-11 z-40 w-44 max-w-[calc(100vw-1rem)] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
           {options.map((o) => {
             const Icon = o.icon
             return (
