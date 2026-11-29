@@ -1127,7 +1127,7 @@ async function requireAdminSession() {
   if (!user) return { error: 'Unauthorized' as const, adminId: null as string | null }
   const admin = await isAdminUser(user.id)
   if (!admin) return { error: 'Forbidden' as const, adminId: null as string | null }
-  return { error: null as string | null, adminId: user.id as string }
+  return { error: undefined as string | undefined, adminId: user.id as string }
 }
 
 export interface ManualSubscriptionInput {

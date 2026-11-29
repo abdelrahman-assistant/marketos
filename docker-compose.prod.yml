@@ -1,0 +1,80 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: marketos-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: marketos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: marketos
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - appnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketos -d marketos"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 256m
+
+  redis:
+    image: redis:7-alpine
+    container_name: marketos-redis
+    restart: unless-stopped
+    networks:
+      - appnet
+    volumes:
+      - redisdata:/var/lib/redis/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 64m
+
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-MarketOS}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://marktos.online}
+    container_name: marketos
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://marketos:${POSTGRES_PASSWORD}@db:5432/marketos?connection_limit=10&pool_timeout=10
+      DIRECT_URL: postgresql://marketos:${POSTGRES_PASSWORD}@db:5432/marketos
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      SESSION_COOKIE_NAME: session_token
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      CRON_SECRET: ${CRON_SECRET}
+      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-MarketOS}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://marktos.online}
+    networks:
+      - appnet
+      - proxy
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 5
+    mem_limit: 768m
+
+networks:
+  appnet:
+  proxy:
+    external: true
+
+volumes:
+  pgdata:
+  redisdata:

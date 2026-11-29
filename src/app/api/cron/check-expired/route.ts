@@ -207,6 +207,7 @@ export async function GET(request: NextRequest) {
 
     if (sendExpiryFcm && EXPIRY_MESSAGES) {
       for (const { days, eventType, type, message } of fcmBands) {
+        if (!message) continue
         const bandStart = new Date(now.getTime() + (days - 1) * DAY_MS)
         const bandEnd = new Date(now.getTime() + days * DAY_MS)
         const expiring = await prisma.subscription.findMany({
