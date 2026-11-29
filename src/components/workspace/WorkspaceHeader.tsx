@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { useViewportClamp } from '@/lib/use-viewport-clamp'
 import { Check, ChevronDown, Languages, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { signout } from '@/lib/actions/auth'
@@ -62,6 +63,10 @@ export function WorkspaceHeader({
   const [workspaces, setWorkspaces] = useState<WorkspaceOption[]>([])
   const ref = useRef<HTMLDivElement>(null)
   const userRef = useRef<HTMLDivElement>(null)
+  const wsMenuRef = useRef<HTMLDivElement>(null)
+  const userMenuRef = useRef<HTMLDivElement>(null)
+  useViewportClamp(wsMenuRef, workspaceOpen)
+  useViewportClamp(userMenuRef, userOpen)
   const mounted = useMounted()
   const { resolvedTheme, setTheme } = useTheme()
 
@@ -164,6 +169,7 @@ export function WorkspaceHeader({
 
           {workspaceOpen && (
             <div
+              ref={wsMenuRef}
               role="menu"
               className="absolute start-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-100"
             >
@@ -309,7 +315,7 @@ export function WorkspaceHeader({
 
           {/* User Dropdown Menu with solid background */}
           {userOpen && (
-            <div
+            <div ref={userMenuRef}
               role="menu"
               className="absolute end-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-1rem)] rounded-[var(--radius-lg)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] p-2 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-100"
             >
