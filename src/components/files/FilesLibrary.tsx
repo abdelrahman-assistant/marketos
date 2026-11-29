@@ -92,7 +92,7 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
 
   const items = useMemo<UnifiedFileItem[]>(
     () =>
-      [...cloudinaryItems.map(toCloudinaryItem), ...localItems.map(toLocalItem)].sort(
+      [...cloudinaryItems.map(toCloudinaryItem), ...localItems.filter((f) => !cloudinaryItems.some((m) => m.url === f.publicUrl)).map(toLocalItem)].sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       ),
     [cloudinaryItems, localItems],
