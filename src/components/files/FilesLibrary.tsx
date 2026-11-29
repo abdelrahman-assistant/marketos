@@ -58,7 +58,7 @@ function toLocalItem(f: MediaFileItem): UnifiedFileItem {
     url: f.publicUrl,
     mimeType: f.mimeType,
     size: f.size,
-    createdAt: f.createdAt.toISOString(),
+    createdAt: new Date(f.createdAt).toISOString(),
     source: 'local',
     shareToken: f.shareToken,
   }

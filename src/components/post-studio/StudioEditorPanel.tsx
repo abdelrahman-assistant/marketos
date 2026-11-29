@@ -800,7 +800,6 @@ export function StudioEditorPanel({
           <div className="grid gap-3 sm:grid-cols-2" data-qa="media-upload-zone">
             <MediaUpload
               workspaceId={workspaceId}
-              imagesOnly
               compact
               onUploaded={(media) => onAppendMedia([media.url])}
             />
