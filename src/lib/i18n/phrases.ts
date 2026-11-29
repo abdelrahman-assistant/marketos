@@ -1662,6 +1662,8 @@ export const phrases: Record<string, string> = {
   "Profile photo uploaded": "تم رفع الصورة الشخصية",
   "Public Holidays": "الإجازات الرسمية",
   "Publishing Channels": "قنوات النشر",
+  "Reconnect needed": "محتاج إعادة ربط",
+  "Add another": "إضافة حساب آخر",
   "Connect Accounts": "ربط الحسابات",
   "Link your social accounts to publish from MarketOS.": "اربط حساباتك على السوشيال ميديا عشان تنشر من MarketOS.",
   "Account connected": "تم ربط الحساب",

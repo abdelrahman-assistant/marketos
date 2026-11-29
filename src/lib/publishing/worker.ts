@@ -30,7 +30,27 @@ async function runJob(id: string) {
     if (job.accountId) {
       const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId } })
       if (!acc || acc.status !== 'active') return void (await fail('Account is disconnected'))
-      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string }
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string }
+      if (secret.oauth && secret.did) {
+        const { publishWithOAuth } = await import('../atproto-oauth')
+        const { linkFacets } = await import('./bluesky')
+        const text = job.text.trim()
+        const facets = linkFacets(text)
+        let uri: string
+        try {
+          uri = (await publishWithOAuth(secret.did, text, { $type: 'app.bsky.feed.post', createdAt: new Date().toISOString(), ...(facets.length ? { facets } : {}) })).uri
+        } catch (e) {
+          const err = e as { retryable?: boolean; status?: number; message?: string }
+          if (err.status === 401 || err.status === 403 || /session|token|expired|revoked/i.test(err.message || '')) {
+            await prisma.socialAccount.update({ where: { id: acc.id }, data: { status: 'reconnect' } })
+            return void (await fail('Reconnect your account'))
+          }
+          throw new PublishError(err.message || 'Publish failed', !!err.retryable)
+        }
+        const rkey = uri.split('/').pop() || ''
+        await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: uri, externalUrl: `https://bsky.app/profile/${acc.handle}/post/${rkey}`, error: null, publishedAt: new Date() } })
+        return
+      }
       const r = await blueskyPublisher.publish({ handle: acc.handle, appPassword: secret.appPassword || '' }, { text: job.text, mediaUrls: job.mediaUrls })
       await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.externalId, externalUrl: r.externalUrl ?? null, error: null, publishedAt: new Date() } })
       return

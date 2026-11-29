@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import {
-  getSocialState, connectBluesky, disconnectSocialAccount, scheduleSocialPost, cancelSocialJob, retrySocialJob, type SocialState,
+  getSocialState, disconnectSocialAccount, scheduleSocialPost, cancelSocialJob, retrySocialJob, type SocialState,
 } from '@/lib/actions/social'
 
 const STATUS_STYLE: Record<string, string> = {
@@ -32,9 +32,6 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const { toast } = useToast()
   const ar = lang === 'ar'
   const [state, setState] = useState<SocialState | null>(null)
-  const [open, setOpen] = useState(false)
-  const [handle, setHandle] = useState('')
-  const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [text, setText] = useState('')
   const [when, setWhen] = useState('')
@@ -57,15 +54,6 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const act = async (fn: () => Promise<void>) => { try { await fn(); await load() } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } }
   const selected = accountId || state.accounts[0]?.id || ''
 
-  const connect = async () => {
-    setBusy(true)
-    try {
-      await connectBluesky(workspaceId, handle, pw)
-      setHandle(''); setPw(''); setOpen(false)
-      await load()
-      toast('success', t('Account connected'))
-    } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } finally { setBusy(false) }
-  }
   const submit = async () => {
     if (!text.trim() || !when || !selected) return toast('error', t('Write the post and pick a time'))
     setBusy(true)
@@ -96,30 +84,17 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                   <p className="text-sm font-medium text-[var(--color-text-primary)]">{n.name}</p>
                   {mine.map((a) => (
                     <p key={a.id} className="flex items-center gap-2 truncate text-xs text-[var(--color-text-muted)]">
-                      @{a.handle}
+                      @{a.handle}{a.status !== 'active' && <span className="text-[var(--color-warning)]">· {t('Reconnect needed')}</span>}
                       <button type="button" title={t('Disconnect')} className="cursor-pointer hover:text-[var(--color-danger)]" onClick={() => act(() => disconnectSocialAccount(workspaceId, a.id))}><Trash2 className="h-3.5 w-3.5" /></button>
                     </p>
                   ))}
                   {!n.available && <p className="text-xs text-[var(--color-text-muted)]">{t('Coming soon')}</p>}
                 </div>
-                {n.available && <Button size="sm" variant="secondary" onClick={() => setOpen((v) => !v)}><Plug className="h-4 w-4" /> {t('Connect')}</Button>}
+                {n.available && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
               </div>
             )
           })}
         </div>
-        {open && (
-          <div className="space-y-3 rounded-[14px] border border-[var(--color-border)] p-4">
-            <Input label={t('Handle')} placeholder="name.bsky.social" value={handle} onChange={(e) => setHandle(e.target.value)} dir="ltr" />
-            <Input label={t('App password')} type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value={pw} onChange={(e) => setPw(e.target.value)} dir="ltr" />
-            <p className="text-xs text-[var(--color-text-muted)]">
-              {t('Create an app password in Bluesky: Settings, Privacy and security, App passwords. Never use your main password.')}
-            </p>
-            <div className="flex gap-2">
-              <Button onClick={connect} loading={busy} disabled={!handle.trim() || !pw.trim()}>{t('Connect')}</Button>
-              <Button variant="ghost" onClick={() => setOpen(false)}>{t('Cancel')}</Button>
-            </div>
-          </div>
-        )}
       </Card>
 
       <Card className="space-y-5 p-6">

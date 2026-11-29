@@ -871,3 +871,13 @@ model SocialAccount {
   @@index([workspaceId, userId])
   @@map("social_accounts")
 }
+
+model OauthKv {
+  kind      String
+  key       String
+  value     String
+  expiresAt DateTime? @map("expires_at")
+
+  @@id([kind, key])
+  @@map("oauth_kv")
+}

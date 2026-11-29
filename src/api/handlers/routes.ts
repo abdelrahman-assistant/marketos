@@ -20,6 +20,53 @@ const SITE_URL = () => (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.onli
 const route = (fn: (ctx: ApiCtx | null, req: RouteReq) => Promise<RouteRes>) => fn as unknown as Handler
 
 export const routesHandlers: Record<string, Handler> = {
+  blueskyStart: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    const workspaceId = String(req.query.workspaceId || '')
+    try {
+      await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      const userId = requireUserCtx(ctx).user.id
+      const { blueskyOAuth } = await import('@/lib/atproto-oauth')
+      const url = await blueskyOAuth().authorize('https://bsky.social', {
+        scope: 'atproto transition:generic',
+        state: JSON.stringify({ u: userId, w: workspaceId }),
+      })
+      return { status: 307, redirect: url.toString() }
+    } catch (e) {
+      console.error('[bluesky] start failed', e)
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/settings?tab=connect&error=1` }
+    }
+  }),
+  blueskyCallback: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    let workspaceId = ''
+    try {
+      const { blueskyOAuth } = await import('@/lib/atproto-oauth')
+      const { session, state } = await blueskyOAuth().callback(new URLSearchParams(req.query as Record<string, string>))
+      const st = JSON.parse(state || '{}') as { u?: string; w?: string }
+      workspaceId = String(st.w || '')
+      await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      const userId = requireUserCtx(ctx).user.id
+      if (st.u !== userId) throw new Error('State does not match the signed-in user')
+      const did = session.did
+      let handle: string = did
+      try {
+        const r = await fetch(`https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${encodeURIComponent(did)}`)
+        if (r.ok) handle = String(((await r.json()) as { handle?: string }).handle || did)
+      } catch { /* keep did as the label */ }
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ oauth: true, did }))
+      await prisma.socialAccount.upsert({
+        where: { userId_workspaceId_network_handle: { userId, workspaceId, network: 'bluesky', handle: handle.toLowerCase() } },
+        create: { userId, workspaceId, network: 'bluesky', handle: handle.toLowerCase(), externalId: did, secretEnc },
+        update: { externalId: did, secretEnc, status: 'active' },
+      })
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/settings?tab=connect&connected=bluesky` }
+    } catch (e) {
+      console.error('[bluesky] callback failed', e)
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/settings?tab=connect&error=1` : `${SITE_URL()}/workspace` }
+    }
+  }),
   paymentsWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.paymob(ctx as never, req as never)) as unknown as Handler,
   cronCheckExpired: (async (ctx: unknown, req: unknown) => (await import('./cron')).cronHandlers.checkExpired(ctx as never, req as never)) as unknown as Handler,
   verifyEmail: route(async (_ctx, req) => {
