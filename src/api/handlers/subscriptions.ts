@@ -39,10 +39,10 @@ export type SubWithPlan = {
 
 
 import type { ApiCtx } from '../context'
-import { requireUserCtx } from '../guards'
+import { requireUserCtx, requireWorkspaceAccessCtx, requireWorkspaceOwnerCtx } from '../guards'
 import type { Handler } from '../rpc'
 export async function getWorkspacePlanInfo(ctx: ApiCtx | null, workspaceId: string): Promise<WorkspacePlanInfo> {
-  const { user } = requireUserCtx(ctx)
+  const { user } = await requireWorkspaceAccessCtx(ctx, workspaceId)
 
   const workspaceSub = await prisma.subscription.findFirst({
     where: { workspaceId, deletedAt: null, status: { in: ['active', 'trial'] } },
@@ -172,7 +172,7 @@ export async function createLead(ctx: ApiCtx | null, email: string, planName: st
 }
 
 export async function cancelWorkspaceSubscription(ctx: ApiCtx | null, workspaceId: string): Promise<void> {
-  const { user } = requireUserCtx(ctx)
+  const { user } = await requireWorkspaceOwnerCtx(ctx, workspaceId)
 
   const setting = await prisma.systemSetting.findUnique({
     where: { key: 'billing.grace_period_days' },

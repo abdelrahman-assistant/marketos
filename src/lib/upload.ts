@@ -39,7 +39,7 @@ export async function saveFileLocally(
   await fs.mkdir(UPLOAD_DIR, { recursive: true })
 
   const ext = path.extname(originalName) || '.bin'
-  const storedName = `${userId}-${randomUUID()}${ext}`
+  const storedName = `${randomUUID()}-${randomUUID()}${ext}`
   const filePath = path.join(UPLOAD_DIR, storedName)
 
   await fs.writeFile(filePath, buffer)

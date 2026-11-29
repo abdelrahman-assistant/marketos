@@ -36,9 +36,10 @@ export async function getMediaFiles(ctx: ApiCtx | null, userId: string): Promise
 export async function deleteMediaFileHard(ctx: ApiCtx | null, id: string, userId: string): Promise<void> {
   const user = (ctx?.user ?? null)
   if (!user) throw new Error('Unauthorized')
+  if (user.id !== userId) throw new Error('Forbidden')
 
   const file = await prisma.mediaFile.findFirst({
-    where: { id, userId },
+    where: { id, userId: user.id },
   })
   if (!file) throw new Error('File not found')
 
@@ -53,7 +54,7 @@ export async function deleteMediaFileHard(ctx: ApiCtx | null, id: string, userId
   }
 
   // Delete from DB
-  await prisma.mediaFile.delete({ where: { id } })
+  await prisma.mediaFile.deleteMany({ where: { id, userId: user.id } })
 }
 
 // Get file by shareToken (public — no auth)

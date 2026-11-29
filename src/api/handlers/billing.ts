@@ -51,7 +51,7 @@ function toSubscriptionType(s: {
 
 
 import type { ApiCtx } from '../context'
-import { requireUserCtx } from '../guards'
+import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 async function computeUsage(user: { id: string }) {
   const now = new Date()
@@ -197,7 +197,7 @@ export async function checkWorkspaceCreationLimit(ctx: ApiCtx | null): Promise<{
 }
 
 export async function checkMonthlyPostLimit(ctx: ApiCtx | null, workspaceId: string): Promise<{ allowed: boolean; limit: number; used: number }> {
-  requireUserCtx(ctx)
+  await requireWorkspaceAccessCtx(ctx, workspaceId)
 
   const sub = await prisma.subscription.findFirst({
     where: { workspaceId, deletedAt: null, status: { in: ['active', 'trial'] } },

@@ -1,15 +1,11 @@
-
+import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { mapStrategy as toStrategy, mapStrategyShare as toStrategyShare, mapStrategyVersion as toStrategyVersion } from '@/lib/mappers'
 import type { Strategy, StrategyShare, StrategyVersion } from '@/types'
 
 function generatePublicId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  let id = ''
-  for (let i = 0; i < 10; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return id
+  // 128-bit random, URL-safe (unguessable)
+  return randomBytes(16).toString('base64url')
 }
 
 

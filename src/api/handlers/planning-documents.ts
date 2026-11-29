@@ -1,16 +1,12 @@
-
+import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { mapPlanningDocument as toPlanningDocument, mapPlanningItem as toPlanningItem, mapPlanningShare as toPlanningShare } from '@/lib/mappers'
 import { PLANNING_TEMPLATES } from '@/lib/planning-templates'
 import type { PlanningDocument, PlanningItem, PlanningShare } from '@/types'
 
 function generatePublicId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  let id = ''
-  for (let i = 0; i < 10; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return id
+  // 128-bit random, URL-safe (unguessable)
+  return randomBytes(16).toString('base64url')
 }
 
 

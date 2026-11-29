@@ -40,7 +40,7 @@ import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 export async function getAiTimeSuggestions(ctx: ApiCtx | null, workspaceId: string): Promise<TimeSuggestion[]> {
-  requireUserCtx(ctx)
+  await requireWorkspaceAccessCtx(ctx, workspaceId)
 
   const strategy = await prisma.strategy.findFirst({
     where: { workspaceId },
