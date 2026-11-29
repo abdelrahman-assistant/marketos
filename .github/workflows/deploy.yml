@@ -30,8 +30,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/puplichost/marketos:latest
-            ghcr.io/puplichost/marketos:${{ github.sha }}
+            ghcr.io/cavlen-team/marketos:latest
+            ghcr.io/cavlen-team/marketos:${{ github.sha }}
           build-args: |
             NEXT_PUBLIC_APP_NAME=MarketOS
             NEXT_PUBLIC_APP_URL=https://marktos.online
