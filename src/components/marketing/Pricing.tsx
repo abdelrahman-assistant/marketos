@@ -7,8 +7,8 @@ import { Reveal } from './Reveal'
 import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
-import type { SubscriptionSettings } from '@/lib/subscription-settings'
-import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings'
+import type { SubscriptionSettings } from '@/lib/subscription-settings-defaults'
+import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings-defaults'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
 
 interface PricingProps {

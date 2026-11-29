@@ -10,7 +10,7 @@ import { Pricing } from '@/components/marketing/Pricing'
 import { Faq } from '@/components/marketing/Faq'
 import { FinalCta } from '@/components/marketing/FinalCta'
 import { Footer } from '@/components/marketing/Footer'
-import type { SubscriptionSettings } from '@/lib/subscription-settings'
+import type { SubscriptionSettings } from '@/lib/subscription-settings-defaults'
 
 interface MarketingPageProps {
   isLoggedIn?: boolean

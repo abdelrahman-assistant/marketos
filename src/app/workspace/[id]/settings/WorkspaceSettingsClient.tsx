@@ -25,8 +25,8 @@ import { useI18n } from '@/components/I18nProvider'
 import { TeamPage } from '@/components/members/TeamPage'
 import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
 import { formatDateArUTC } from '@/lib/format-date'
-import type { SubscriptionSettings } from '@/lib/subscription-settings'
-import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings'
+import type { SubscriptionSettings } from '@/lib/subscription-settings-defaults'
+import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings-defaults'
 import {
   updateWorkspaceSettings,
   archiveWorkspace,
