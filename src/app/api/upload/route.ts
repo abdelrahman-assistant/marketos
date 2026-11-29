@@ -31,12 +31,12 @@ export async function POST(req: Request) {
     const fileType = getFileType(file.type)
     if (!fileType) {
       return Response.json(
-        { error: 'نوع الملف غير مدعوم. المدعوم: صور، PDF، DOCX، XLSX' },
+        { error: 'نوع الملف غير مدعوم. المدعوم: صور، MP4، PDF، DOCX، XLSX' },
         { status: 400 },
       )
     }
 
-    const limit = fileType === 'image' ? FILE_SIZE_LIMITS.image : FILE_SIZE_LIMITS.document
+    const limit = fileType === 'image' ? FILE_SIZE_LIMITS.image : fileType === 'video' ? FILE_SIZE_LIMITS.video : FILE_SIZE_LIMITS.document
     if (file.size > limit) {
       return Response.json(
         { error: `حجم الملف كبير. الحد الأقصى: ${limit / 1024 / 1024}MB` },

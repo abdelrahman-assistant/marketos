@@ -10,10 +10,28 @@ interface CloudinaryUploadResult {
 const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || ''
 const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || ''
 
-export async function uploadToCloudinary(file: File): Promise<CloudinaryUploadResult> {
-  if (!cloudName || !uploadPreset) {
-    throw new Error('Cloudinary is not configured. Set NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME and NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET.')
+/** Self-hosted storage: used when Cloudinary is not configured. */
+async function uploadToServer(file: File): Promise<CloudinaryUploadResult> {
+  const fd = new FormData()
+  fd.append('file', file)
+  fd.append('purpose', 'media')
+  const res = await fetch('/api/upload', { method: 'POST', body: fd, credentials: 'same-origin' })
+  const json = await res.json().catch(() => null)
+  if (!res.ok || !json?.url) {
+    throw new Error(json?.error || (res.status === 413 ? 'File too large' : `Upload failed (${res.status})`))
   }
+  return {
+    cloudinary_id: `local:${json.mediaFileId}`,
+    url: json.url,
+    width: null,
+    height: null,
+    bytes: file.size,
+    format: (file.type.split('/')[1] || 'bin'),
+  }
+}
+
+export async function uploadToCloudinary(file: File): Promise<CloudinaryUploadResult> {
+  if (!cloudName || !uploadPreset) return uploadToServer(file)
 
   const formData = new FormData()
   formData.append('file', file)

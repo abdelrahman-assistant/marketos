@@ -12,6 +12,7 @@ const TYPES: Record<string, string> = {
   '.webp': 'image/webp',
   '.gif': 'image/gif',
   '.pdf': 'application/pdf',
+  '.mp4': 'video/mp4',
 }
 
 const deny = () => new Response('Forbidden', { status: 403, headers: { 'cache-control': 'no-store' } })
@@ -50,11 +51,29 @@ export async function GET(req: Request, ctx: { params: Promise<{ name: string }>
   try {
     const buf = await fs.readFile(path.join(UPLOAD_DIR, name))
     const type = TYPES[path.extname(name).toLowerCase()] || 'application/octet-stream'
-    const safe = type.startsWith('image/') || type === 'application/pdf'
+    const safe = type.startsWith('image/') || type === 'application/pdf' || type === 'video/mp4'
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') ?? '')
+    if (range && type === 'video/mp4') {
+      const start = range[1] ? parseInt(range[1], 10) : 0
+      const end = range[2] ? Math.min(parseInt(range[2], 10), buf.length - 1) : buf.length - 1
+      if (start > end || start >= buf.length) return new Response('Range Not Satisfiable', { status: 416, headers: { 'content-range': `bytes */${buf.length}` } })
+      return new Response(new Uint8Array(buf.subarray(start, end + 1)), {
+        status: 206,
+        headers: {
+          'content-type': type,
+          'content-range': `bytes ${start}-${end}/${buf.length}`,
+          'accept-ranges': 'bytes',
+          'content-length': String(end - start + 1),
+          'cache-control': 'private, max-age=3600',
+          'x-content-type-options': 'nosniff',
+        },
+      })
+    }
     return new Response(new Uint8Array(buf), {
       headers: {
         'content-type': type,
         'cache-control': 'private, max-age=3600',
+        'accept-ranges': 'bytes',
         'x-content-type-options': 'nosniff',
         ...(safe ? {} : { 'content-disposition': 'attachment' }),
       },

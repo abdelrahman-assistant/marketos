@@ -382,7 +382,7 @@ export function PostStudio({
     if (!publishAccount || !caption.trim() || publishingNow) return
     setPublishingNow(true)
     try {
-      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: new Date().toISOString() })
+      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')) })
       toast('success', t('Publishing…'))
       for (let i = 0; i < 24; i++) {
         await new Promise((r) => setTimeout(r, 5000))

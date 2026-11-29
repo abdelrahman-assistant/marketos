@@ -15,15 +15,17 @@ export const DOC_TYPES = [
   'application/msword',
 ]
 
-export type FileType = 'image' | 'pdf' | 'docx' | 'sheet'
+export type FileType = 'image' | 'video' | 'pdf' | 'docx' | 'sheet'
 
 export const FILE_SIZE_LIMITS = {
-  image: 5 * 1024 * 1024, // 5MB
+  image: 10 * 1024 * 1024, // 10MB
+  video: 50 * 1024 * 1024, // 50MB
   document: 20 * 1024 * 1024, // 20MB
 }
 
 export function getFileType(mimeType: string): FileType | null {
   if (IMAGE_TYPES.includes(mimeType)) return 'image'
+  if (mimeType === 'video/mp4') return 'video'
   if (mimeType === 'application/pdf') return 'pdf'
   if (mimeType.includes('wordprocessingml') || mimeType === 'application/msword') return 'docx'
   if (mimeType.includes('spreadsheetml')) return 'sheet'

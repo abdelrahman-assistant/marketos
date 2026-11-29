@@ -37,8 +37,21 @@ async function runJob(id: string) {
         const text = job.text.trim()
         const facets = linkFacets(text)
         let uri: string
+        const images: { bytes: Buffer; mime: string }[] = []
         try {
-          uri = (await publishWithOAuth(secret.did, text, { $type: 'app.bsky.feed.post', createdAt: new Date().toISOString(), ...(facets.length ? { facets } : {}) })).uri
+          const fsp = await import('fs/promises')
+          const pth = await import('path')
+          const { UPLOAD_DIR } = await import('../upload')
+          const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
+          for (const u of job.mediaUrls) {
+            const name = pth.basename(String(u).split('?')[0])
+            const mime = MIME[pth.extname(name).toLowerCase()]
+            if (!mime) return void (await fail('Only images can be posted to Bluesky for now'))
+            images.push({ bytes: await fsp.readFile(pth.join(UPLOAD_DIR, name)), mime })
+          }
+        } catch { return void (await fail('Attached media file was not found')) }
+        try {
+          uri = (await publishWithOAuth(secret.did, text, { $type: 'app.bsky.feed.post', createdAt: new Date().toISOString(), ...(facets.length ? { facets } : {}) }, images)).uri
         } catch (e) {
           const err = e as { retryable?: boolean; status?: number; message?: string }
           if (err.status === 401 || err.status === 403 || /session|token|expired|revoked/i.test(err.message || '')) {

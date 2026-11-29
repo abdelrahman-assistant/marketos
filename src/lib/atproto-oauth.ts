@@ -40,8 +40,31 @@ export async function blueskyOAuth(): Promise<NodeOAuthClient> {
 }
 
 /** Publish a text post with an OAuth session (DPoP handled by the session). */
-export async function publishWithOAuth(did: string, text: string, record: Record<string, unknown>) {
+export async function publishWithOAuth(did: string, text: string, record: Record<string, unknown>, images: { bytes: Buffer; mime: string; alt?: string }[] = []) {
   const session = await (await blueskyOAuth()).restore(did)
+  if (images.length) {
+    const embedImages: { alt: string; image: unknown }[] = []
+    for (const img of images.slice(0, 4)) {
+      let bytes = img.bytes
+      let mime = img.mime
+      if (bytes.length > 950_000) {
+        try {
+          const sharp = (await import('sharp')).default
+          for (const q of [82, 70, 55, 40]) {
+            bytes = await sharp(img.bytes).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: q }).toBuffer()
+            mime = 'image/jpeg'
+            if (bytes.length <= 950_000) break
+          }
+        } catch { /* fall through to size check */ }
+        if (bytes.length > 950_000) throw Object.assign(new Error('Image is too large for Bluesky'), { retryable: false, status: 400 })
+      }
+      const up = await session.fetchHandler('/xrpc/com.atproto.repo.uploadBlob', { method: 'POST', headers: { 'content-type': mime }, body: bytes as unknown as BodyInit })
+      const ub = (await up.json().catch(() => ({}))) as { blob?: unknown; message?: string }
+      if (!up.ok || !ub.blob) throw Object.assign(new Error(ub.message || `Image upload failed (${up.status})`), { retryable: up.status === 429 || up.status >= 500, status: up.status })
+      embedImages.push({ alt: img.alt ?? '', image: ub.blob })
+    }
+    record = { ...record, embed: { $type: 'app.bsky.embed.images', images: embedImages } }
+  }
   const res = await session.fetchHandler('/xrpc/com.atproto.repo.createRecord', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
