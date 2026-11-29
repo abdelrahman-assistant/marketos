@@ -23,6 +23,7 @@ import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import { BrandLogoUploader } from './StrategyMetaSidebar'
 import type { Strategy, StrategyTemplate } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 const statusPill: Record<string, string> = {
@@ -71,7 +72,7 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return fmtDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 interface StrategyLibraryProps {

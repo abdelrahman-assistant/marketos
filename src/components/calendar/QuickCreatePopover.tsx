@@ -11,6 +11,7 @@ import { createTask, type TaskStatus } from '@/lib/actions/tasks'
 import { getWorkspaceMembers, type MemberWithProfile } from '@/lib/actions/members'
 import { isPastDate } from '@/lib/calendar/validation'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 interface QuickCreatePopoverProps {
@@ -232,9 +233,7 @@ export function QuickCreatePopover({
     setDueDate(toDateInput(date))
   }, [date])
 
-  const dayLabel = date.toLocaleDateString('en-US', {
-    weekday: 'long', month: 'long', day: 'numeric',
-  })
+  const dayLabel = fmtDate(date, { weekday: 'long', month: 'long', day: 'numeric' })
 
   const openTaskMode = async () => {
     setMode('task')

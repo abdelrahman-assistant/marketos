@@ -20,6 +20,7 @@ import { updateCalendarEvent, deleteCalendarEvent } from '@/lib/actions/calendar
 import { updateContent } from '@/lib/actions/content'
 import { updateTask } from '@/lib/actions/tasks'
 import { updatePlanningItem } from '@/lib/actions/planning'
+import { fmtDate } from '@/lib/format-localized'
 
 interface CalendarRightPanelProps {
   event: CalendarEvent
@@ -50,12 +51,7 @@ function toTimeInput(iso: string | null): string {
 function formatFullDateRange(event: CalendarEvent): string {
   const start = new Date(event.startDate)
   if (Number.isNaN(start.getTime())) return ''
-  const dateStr = start.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  const dateStr = fmtDate(start, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
   if (event.allDay) return `${dateStr} (All day)`
   const startTime = formatTime(event.startDate)
   if (!event.endDate) return `${dateStr} · ${startTime}`

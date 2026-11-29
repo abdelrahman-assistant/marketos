@@ -7,6 +7,7 @@ import { createMeeting, createCustomEvent } from '@/lib/actions/calendar'
 import { EVENT_TYPE_CONFIG, type CalendarEventType } from '@/lib/calendar/types'
 import { isPastDate } from '@/lib/calendar/validation'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 interface CellQuickAddProps {
@@ -31,9 +32,7 @@ export function CellQuickAdd({ date, workspaceId, onSaved, onCancel }: CellQuick
   const [type, setType] = useState<CalendarEventType>('task')
   const [saving, setSaving] = useState(false)
 
-  const dayLabel = date.toLocaleDateString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric',
-  })
+  const dayLabel = fmtDate(date, { weekday: 'short', month: 'short', day: 'numeric' })
 
   const handleSave = async () => {
     if (!title.trim() || saving) return

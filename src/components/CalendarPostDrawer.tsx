@@ -14,6 +14,7 @@ import { getPlatformLabel } from './PlatformSelector'
 import { updateContent } from '@/lib/actions/content'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 const statusPill: Record<string, string> = {
   draft: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)] border-[var(--color-warning)]/20',
@@ -123,9 +124,7 @@ export function CalendarPostDrawer({
       const updated = { ...content, planned_at: newDate.toISOString() }
       setMoving(false)
       onMoved?.(updated)
-      toast('success', `Post moved to ${newDate.toLocaleDateString('en-US', {
-        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-      })}`)
+      toast('success', `Post moved to ${fmtDate(newDate, { month: 'short', day: 'numeric', time: true })}`)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : 'Failed to move post')
     } finally {
@@ -145,9 +144,7 @@ export function CalendarPostDrawer({
   }, [actions])
 
   const formattedDate = content.planned_at
-    ? new Date(content.planned_at).toLocaleDateString('en-US', {
-        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-      })
+    ? fmtDate(new Date(content.planned_at), { month: 'short', day: 'numeric', time: true })
     : 'Not planned'
 
   return (

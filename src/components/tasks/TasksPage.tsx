@@ -18,6 +18,7 @@ import { getWorkspaceMembers, type MemberWithProfile } from '@/lib/actions/membe
 import { hasPermission } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 interface TasksPageProps {
@@ -40,7 +41,7 @@ const STATUS_META: Record<TaskStatus, { label: string; dot: string; badge: strin
 const STATUS_ORDER: TaskStatus[] = ['todo', 'in_progress', 'done']
 
 function formatDueDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return fmtDate(iso, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 function isOverdue(iso: string): boolean {

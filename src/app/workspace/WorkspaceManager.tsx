@@ -27,6 +27,7 @@ import {
   type WorkspaceManagementData, type WorkspaceStatus,
 } from '@/lib/actions/workspace'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 export interface WorkspaceUser {
@@ -94,12 +95,12 @@ function timeAgo(iso: string, t: (s: string, v?: Record<string, string | number>
 function formatLastUpdated(iso: string, t: (s: string, v?: Record<string, string | number>) => string): string {
   const date = new Date(iso)
   const now = new Date()
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const time = fmtDate(date, { time: true })
   if (date.toDateString() === now.toDateString()) return t('Today, {time}', { time })
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) return t('Yesterday, {time}', { time })
-  return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`
+  return `${fmtDate(date, { month: 'short', day: 'numeric' })}, ${time}`
 }
 
 function getGreeting(): string {

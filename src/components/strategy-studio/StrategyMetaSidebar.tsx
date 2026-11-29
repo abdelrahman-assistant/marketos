@@ -11,6 +11,7 @@ import type { Strategy, StrategyComment, StrategyVersion } from '@/types'
 import { useToast } from '@/components/ui/Toast'
 import { uploadToCloudinary } from '@/lib/cloudinary'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 export type StrategyMeta = {
@@ -93,14 +94,12 @@ export function formatRelativeTime(iso: string | null): string {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+  return fmtDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 function formatDateTime(iso: string | null) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-US', {
-    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-  })
+  return fmtDate(new Date(iso), { month: 'short', day: 'numeric', time: true })
 }
 
 export function BrandLogoUploader({

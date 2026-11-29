@@ -22,6 +22,7 @@ import { SwotInsightsPanel } from './SwotInsightsPanel'
 import type { SwotFormValues } from './SwotCardForm'
 import type { WorkspaceRole } from '@/types/roles'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 const CATEGORY_ORDER: SwotCategory[] = ['strengths', 'weaknesses', 'opportunities', 'threats']
@@ -36,7 +37,7 @@ function timeAgo(iso: string | null): string {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return fmtDate(new Date(iso), { month: 'short', day: 'numeric' })
 }
 
 interface SwotBoardProps {

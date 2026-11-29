@@ -20,6 +20,7 @@ import { wsContentPath, wsPath } from '@/lib/workspace-paths'
 import type { PlanningDocument, PlanningItem, PlanningStatus, ContentType, Platform } from '@/types'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 const COLWIDTHS_STORAGE_KEY = 'marktos:planning:colwidths:v2'
@@ -123,10 +124,7 @@ function getWeekNumber(date: Date): string {
 
 function formatDate(dateString: string | null): string {
   if (!dateString) return ''
-  return new Date(dateString).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  })
+  return fmtDate(new Date(dateString), { month: 'short', day: 'numeric' })
 }
 
 function rawValue(item: PlanningItem, key: ColumnKey): string {

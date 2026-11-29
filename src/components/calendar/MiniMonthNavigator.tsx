@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { CalendarEvent } from '@/lib/calendar/types'
+import { fmtDate } from '@/lib/format-localized'
 
 interface MiniMonthNavigatorProps {
   currentDate: Date
@@ -103,10 +104,7 @@ export function MiniMonthNavigator({
     return result
   }, [navDate])
 
-  const monthTitle = navDate.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  })
+  const monthTitle = fmtDate(navDate, { month: 'long', year: 'numeric' })
 
   const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 

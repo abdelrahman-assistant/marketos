@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ContentItemStatus, ContentItemType } from '@/types'
+import { fmtDate } from '@/lib/format-localized'
 
 export interface ContentItemTypeMeta {
   key: ContentItemType
@@ -55,9 +56,5 @@ export function timeAgo(iso: string): string {
 }
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('ar-EG', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  return fmtDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }

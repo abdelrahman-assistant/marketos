@@ -9,6 +9,7 @@ import { hasPermission } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { RoleBadge } from './RoleBadge'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 interface MemberRowProps {
@@ -112,11 +113,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
           </div>
           <p className="text-xs text-[var(--color-text-muted)] truncate">
             {member.email || t('No email')} {t('· Added')}{' '}
-            {new Date(member.invited_at).toLocaleDateString(undefined, {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            })}
+            {fmtDate(member.invited_at, { year: 'numeric', month: 'short', day: 'numeric' })}
           </p>
         </div>
       </div>

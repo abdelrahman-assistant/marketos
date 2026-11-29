@@ -19,6 +19,7 @@ import { wsPlanningPath } from '@/lib/workspace-paths'
 import { PlatformIcon } from '@/components/PlatformIcon'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 const MONTH_NAMES = [
@@ -430,7 +431,7 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return fmtDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 

@@ -12,16 +12,11 @@ import type { CalendarEvent } from '@/lib/calendar/types'
 import { isPastDate } from '@/lib/calendar/validation'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    ...(/T\d{2}:\d{2}/.test(iso) ? { hour: 'numeric', minute: '2-digit' } : {}),
-  })
+  return fmtDate(iso, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', time: /T\d{2}:\d{2}/.test(iso) })
 }
 
 interface EventDetailsModalProps {

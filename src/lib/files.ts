@@ -1,4 +1,5 @@
 /** Human-readable file size, e.g. "2.1 MB". */
+import { fmtDate } from '@/lib/format-localized'
 export function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return ''
   if (bytes < 1024) return `${bytes} B`
@@ -8,9 +9,5 @@ export function formatFileSize(bytes: number): string {
 
 /** Arabic-formatted date for file cards, e.g. "30 أغسطس 2026". */
 export function formatFileDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('ar-EG', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  return fmtDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }

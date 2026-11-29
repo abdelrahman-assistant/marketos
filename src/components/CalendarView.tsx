@@ -32,6 +32,7 @@ import {
 } from '@/lib/calendar/types'
 import { formatTime } from '@/lib/calendar-utils'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate, type FmtDateOpts } from '@/lib/format-localized'
 
 type ViewType = 'month' | 'week' | 'day'
 
@@ -92,8 +93,7 @@ function eventMatches(e: CalendarEvent, q: string): boolean {
 }
 
 function periodLabel(view: ViewType, d: Date): string {
-  const fmt = (x: Date, opts: Intl.DateTimeFormatOptions) =>
-    x.toLocaleDateString('en-US', opts)
+  const fmt = (x: Date, opts: FmtDateOpts) => fmtDate(x, opts)
   if (view === 'day') {
     return fmt(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
   }
@@ -287,7 +287,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'fc-day-plus-button'
-    btn.setAttribute('aria-label', `Add event on ${arg.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`)
+    btn.setAttribute('aria-label', `Add event on ${fmtDate(arg.date, { month: 'long', day: 'numeric' })}`)
     btn.textContent = '+'
     btn.addEventListener('click', (e) => {
       e.stopPropagation()

@@ -6,6 +6,7 @@ import type { SwotCard as SwotCardType, SwotCategory } from '@/types'
 import { SwotCardForm, type SwotFormValues } from './SwotCardForm'
 import { priorityColors, priorityLabels } from './swot-meta'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 function timeAgo(iso: string): string {
@@ -17,7 +18,7 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days}d ago`
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return fmtDate(new Date(iso), { month: 'short', day: 'numeric' })
 }
 
 export interface SwotCardProps {

@@ -7,6 +7,7 @@ import { ContentStatusBadge } from '@/components/content-library/ContentStatusBa
 import { formatPlannedDate } from '@/lib/calendar-utils'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 function RelativeTime({ date }: { date: string }) {
@@ -21,7 +22,7 @@ function RelativeTime({ date }: { date: string }) {
       else if (mins < 60) setLabel(`${mins}m ago`)
       else if (mins < 1440) setLabel(`${Math.floor(mins / 60)}h ago`)
       else if (mins < 10080) setLabel(`${Math.floor(mins / 1440)}d ago`)
-      else setLabel(new Date(date).toLocaleDateString())
+      else setLabel(fmtDate(date, { month: 'short', day: 'numeric', year: 'numeric' }))
     }
     update()
     const interval = setInterval(update, 60000)

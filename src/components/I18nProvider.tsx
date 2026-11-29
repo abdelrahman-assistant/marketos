@@ -95,6 +95,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   )
 }
 
+export function getLang(): Lang {
+  return currentLang
+}
+
 export function useI18n() {
   const ctx = useContext(I18nContext)
   if (!ctx) throw new Error('useI18n must be used within I18nProvider')

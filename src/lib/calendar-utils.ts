@@ -1,5 +1,6 @@
 import { getPlatformColor } from '@/components/PlatformSelector'
 import type { Content, PlanningItem } from '@/types'
+import { fmtDate } from '@/lib/format-localized'
 
 function hexToRgb(hex: string) {
   const h = hex.replace('#', '')
@@ -31,13 +32,13 @@ export function contrastTextColor(hex: string): string {
 
 export function formatTime(date: string | null) {
   if (!date) return ''
-  return new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return fmtDate(date, { time: true })
 }
 
 export function formatPlannedDate(date: string | null) {
   if (!date) return ''
   const d = new Date(date)
-  const dateLabel = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const dateLabel = fmtDate(d, { month: 'short', day: 'numeric', year: 'numeric' })
   return `${dateLabel} · ${formatTime(date)}`
 }
 

@@ -8,6 +8,7 @@ import type { CalendarEvent } from '@/lib/calendar/types'
 import { formatTime } from '@/lib/calendar-utils'
 import { PlatformTile } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 
 const PREVIEW_WIDTH = 288
@@ -15,9 +16,7 @@ const PREVIEW_V_PAD = 10
 
 function formatDateTimeRange(event: CalendarEvent): string {
   const start = new Date(event.startDate)
-  const dateLabel = start.toLocaleDateString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-  })
+  const dateLabel = fmtDate(start, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
   if (event.allDay) return dateLabel
   const end = event.endDate ? new Date(event.endDate) : null
   const startTime = formatTime(event.startDate)

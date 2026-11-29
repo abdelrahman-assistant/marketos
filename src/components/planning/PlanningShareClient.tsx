@@ -5,6 +5,7 @@ import { Clock, FileText } from 'lucide-react'
 import type { PlanningItem, PlanningStatus, ContentType, Platform } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 import { SharePageLayout } from '@/components/share/SharePageLayout'
+import { fmtDate } from '@/lib/format-localized'
 
 
 const statusColors: Record<PlanningStatus, string> = {
@@ -152,12 +153,7 @@ export function PlanningShareClient({
 
   const formatDate = (dateString: string | null): string => {
     if (!dateString) return ''
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    })
+    return fmtDate(new Date(dateString), { month: 'short', day: 'numeric', year: 'numeric' })
   }
 
   function getCellValue(item: PlanningItem, key: ColumnKey): React.ReactNode {
@@ -192,12 +188,7 @@ export function PlanningShareClient({
   const lastUpdated = useMemo(() => {
     if (items.length === 0) return ''
     const dates = items.map((i) => new Date(i.updated_at).getTime())
-    return new Date(Math.max(...dates)).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      timeZone: 'UTC',
-    })
+    return fmtDate(new Date(Math.max(...dates)), { month: 'long', day: 'numeric', year: 'numeric' })
   }, [items])
 
   return (
