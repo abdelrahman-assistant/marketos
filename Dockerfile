@@ -41,6 +41,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+ENV WEB_CONCURRENCY=2
+ENV NODE_OPTIONS=--max-old-space-size=320
 # Prisma engine binaries require libssl, which node:20-alpine does not ship by default
 RUN apk add --no-cache openssl
 # Full runtime modules so `npx prisma migrate deploy` has the Prisma CLI + engines
@@ -49,5 +51,6 @@ COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/cluster.js ./cluster.js
 EXPOSE 3000
-CMD ["sh", "-c", "npx prisma migrate deploy && node server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node cluster.js"]
