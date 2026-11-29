@@ -90,7 +90,7 @@ export function EventPreviewPopover({ event, anchor, onEnter, onOpen, onClose }:
       onMouseEnter={onEnter}
       onMouseLeave={onClose}
       className="pointer-events-auto fixed z-[1200] w-72 animate-in fade-in-0 zoom-in-95 duration-150"
-      style={{ top: pos.top, left: pos.left }}
+      style={pos.placement === 'above' ? { bottom: window.innerHeight - pos.top, left: pos.left } : { top: pos.top, left: pos.left }}
     >
       <div className="relative overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xl)]">
         <div
