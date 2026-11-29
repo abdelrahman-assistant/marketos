@@ -2,6 +2,7 @@ import Fastify from 'fastify'
 import { getCtx } from './context'
 import { getHandler, registerHandlers } from './rpc'
 import { adminHandlers } from './handlers/admin'
+import { appHandlers } from './handlers/app'
 import { authHandlers } from './handlers/auth'
 import { billingHandlers } from './handlers/billing'
 import { calendarHandlers } from './handlers/calendar'
@@ -32,7 +33,9 @@ import { workspaceHandlers } from './handlers/workspace'
 
 
 
+
 registerHandlers('admin', adminHandlers)
+registerHandlers('app', appHandlers)
 registerHandlers('auth', authHandlers)
 registerHandlers('billing', billingHandlers)
 registerHandlers('calendar', calendarHandlers)

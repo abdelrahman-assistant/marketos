@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { prisma } from '@/lib/prisma'
+import { rpcPublic } from '@/lib/api-client'
 import { getAppUrl } from '@/lib/urls'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -13,19 +13,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]
 
   try {
-    const links = await prisma.sharedLink.findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-      select: { slug: true, createdAt: true },
-    })
+    const links = await rpcPublic<{ slug: string; createdAt: string }[]>('app', 'sitemapLinks')
 
     for (const link of links) {
       entries.push({
         url: `${baseUrl}/share/${link.slug}`,
         changeFrequency: 'daily',
         priority: 0.6,
-        lastModified: link.createdAt,
+        lastModified: new Date(link.createdAt),
       })
     }
   } catch {

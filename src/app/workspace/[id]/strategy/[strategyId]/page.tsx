@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
-import { prisma } from '@/lib/prisma'
-import { mapStrategy } from '@/lib/mappers'
+import { rpc } from '@/lib/api-client'
+import type { mapStrategy } from '@/lib/mappers'
 import { StrategyStudio } from '@/components/strategy-studio/StrategyStudio'
 import '@/styles/strategy-editor.css'
 
@@ -13,15 +13,7 @@ export default async function WorkspaceStrategyStudioPage({ params }: PageProps)
 
   let strategy = null
   try {
-    const raw = await prisma.strategy.findFirst({
-      where: {
-        id: strategyId,
-        workspaceId: id,
-      },
-    })
-    if (raw) {
-      strategy = mapStrategy(raw)
-    }
+    strategy = await rpc<ReturnType<typeof mapStrategy> | null>('app', 'strategyStudio', id, strategyId)
   } catch {
     strategy = null
   }

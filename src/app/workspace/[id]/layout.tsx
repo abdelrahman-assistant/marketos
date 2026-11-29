@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { requireWorkspaceAccess } from '@/lib/actions/members'
-import { prisma } from '@/lib/prisma'
+import { rpc } from '@/lib/api-client'
 import { getUnreadCount } from '@/lib/actions/notifications'
 import { WorkspaceShell } from '@/components/workspace/WorkspaceShell'
 import type { ShellWorkspace } from '@/components/workspace/WorkspaceSidebar'
@@ -19,22 +19,8 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   const { user, role } = access
 
   const [workspace, profile, unreadCount] = await Promise.all([
-    prisma.workspace.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        logoUrl: true,
-        themeColor: true,
-        suspendedAt: true,
-        archivedAt: true,
-        deletedAt: true,
-      },
-    }),
-    prisma.profile.findUnique({
-      where: { userId: user.id },
-      select: { displayName: true, avatarUrl: true },
-    }),
+    rpc<{ id: string; name: string; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; archivedAt: string | null; deletedAt: string | null } | null>('app', 'workspaceShell', id),
+    rpc<{ displayName: string | null; avatarUrl: string | null } | null>('app', 'profileBasic'),
     getUnreadCount(),
   ])
 

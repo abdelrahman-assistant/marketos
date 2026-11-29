@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { rpc } from '@/lib/api-client'
 import { getPlanningDocument } from '@/lib/actions/planning-documents'
 import { listPlanningItems } from '@/lib/actions/planning'
 import { PlanningSheet } from '@/components/planning/PlanningSheet'
@@ -25,12 +25,7 @@ export default async function WorkspacePlanningEditorPage({ params }: PageProps)
 
   let strategyTitle: string | null = null
   try {
-    const strategy = await prisma.strategy.findFirst({
-      where: { workspaceId: document.workspace_id },
-      orderBy: { updatedAt: 'desc' },
-      select: { title: true },
-    })
-    strategyTitle = strategy?.title ?? null
+    strategyTitle = await rpc<string | null>('app', 'latestStrategyTitle', document.workspace_id)
   } catch {
     strategyTitle = null
   }

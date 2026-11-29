@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import { prisma } from '@/lib/prisma'
+import { rpc } from '@/lib/api-client'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
 import { getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
 import { getWorkspaceModuleMinRole } from '@/lib/navigation'
@@ -25,19 +25,7 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
   if (!access) redirect(`/workspace/${id}/dashboard`)
 
   const [workspace, role, currentPlan, allPlans, subscriptionSettings] = await Promise.all([
-    prisma.workspace.findUnique({
-      where: { id, deletedAt: null },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        logoUrl: true,
-        themeColor: true,
-        suspendedAt: true,
-        archivedAt: true,
-        ownerId: true,
-      },
-    }),
+    rpc<{ id: string; name: string; description: string | null; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; archivedAt: string | null; ownerId: string } | null>('app', 'workspaceSettingsRow', id),
     getWorkspaceRole(id),
     getCurrentPlanInfo(),
     getPlans(),

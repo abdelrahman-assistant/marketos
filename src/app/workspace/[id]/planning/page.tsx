@@ -1,5 +1,5 @@
 import { getCurrentUser } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { rpc } from '@/lib/api-client'
 import { listPlanningDocuments } from '@/lib/actions/planning-documents'
 import { PlanningLibraryClient } from '@/components/planning/PlanningLibraryClient'
 import type { PlanningDocumentWithCount } from '@/lib/actions/planning-documents'
@@ -21,11 +21,7 @@ export default async function WorkspacePlanningPage({ params }: PageProps) {
   let itemSummary: { document_id: string; platform: string; status: string }[] = []
   try {
     documents = await listPlanningDocuments(id)
-    const items = await prisma.planningItem.findMany({
-      where: { workspaceId: id, deletedAt: null },
-      select: { documentId: true, platform: true, status: true },
-    })
-    itemSummary = items.map((i) => ({ document_id: i.documentId, platform: i.platform, status: i.status }))
+    itemSummary = await rpc<typeof itemSummary>('app', 'planningItemSummary', id)
   } catch (err) {
     initialError = err instanceof Error ? err.message : t('Failed to load planning documents')
   }

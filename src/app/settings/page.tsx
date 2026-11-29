@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { rpc } from '@/lib/api-client'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
 import { getSubscriptionSettings } from '@/lib/subscription-settings'
 import SettingsClient from './SettingsClient'
@@ -9,34 +9,12 @@ export default async function SettingsPage() {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
 
-  const startOfMonth = new Date()
-  startOfMonth.setDate(1)
-  startOfMonth.setHours(0, 0, 0, 0)
-
-  const [current, profile, userWorkspaces, subscriptionSettings] = await Promise.all([
+  const [current, data, subscriptionSettings] = await Promise.all([
     getCurrentPlanInfo(),
-    prisma.profile.findUnique({
-      where: { userId: user.id },
-      select: { displayName: true, avatarUrl: true },
-    }),
-    prisma.workspace.findMany({
-      where: { ownerId: user.id, deletedAt: null },
-      select: { id: true },
-    }),
+    rpc<{ profile: { displayName: string | null; avatarUrl: string | null } | null; workspacesUsed: number; postsThisMonth: number }>('app', 'settingsPageData'),
     getSubscriptionSettings(),
   ])
-
-  const workspaceIds = userWorkspaces.map((w) => w.id)
-  const postsCount =
-    workspaceIds.length > 0
-      ? await prisma.content.count({
-          where: {
-            workspaceId: { in: workspaceIds },
-            deletedAt: null,
-            createdAt: { gte: startOfMonth },
-          },
-        })
-      : 0
+  const profile = data.profile
 
   const userData = {
     id: user.id,
@@ -47,8 +25,8 @@ export default async function SettingsPage() {
   }
 
   const usageStats = {
-    workspacesUsed: userWorkspaces.length,
-    postsThisMonth: postsCount,
+    workspacesUsed: data.workspacesUsed,
+    postsThisMonth: data.postsThisMonth,
   }
 
   return (

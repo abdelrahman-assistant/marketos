@@ -1,14 +1,10 @@
 import { unstable_cache } from 'next/cache'
-import { prisma } from '@/lib/prisma'
+import { rpcPublic } from '@/lib/api-client'
 
 export const getPlatformName = unstable_cache(async () => {
   try {
-    const setting = await prisma.systemSetting.findUnique({
-      where: { key: 'platform.name' },
-      select: { value: true },
-    })
-    const name = setting?.value
-    if (typeof name === 'string' && name.trim()) return name.trim()
+    const name = await rpcPublic<string | null>('app', 'readPlatformName')
+    if (name) return name
   } catch {
     // fall through to env/default
   }

@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { rpcPublic } from '@/lib/api-client'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    await prisma.$queryRaw`SELECT 1`
+    await rpcPublic('app', 'health')
 
     return NextResponse.json(
       {

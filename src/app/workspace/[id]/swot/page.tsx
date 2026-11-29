@@ -1,5 +1,5 @@
 import { getCurrentUser } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { rpc } from '@/lib/api-client'
 import { listSwotCards } from '@/lib/actions/swot'
 import { getWorkspaceMembers, getWorkspaceRole } from '@/lib/actions/members'
 import { SwotBoard } from '@/components/swot/SwotBoard'
@@ -17,10 +17,11 @@ export default async function WorkspaceSwotPage({ params }: PageProps) {
   const user = await getCurrentUser()
   if (!user) return null
 
-  const workspace = await prisma.workspace.findUnique({
-    where: { id },
-    select: { name: true, ownerId: true },
-  })
+  const workspace = await rpc<{ name: string; ownerId: string; ownerDisplayName: string | null } | null>(
+    'app',
+    'swotWorkspaceInfo',
+    id,
+  ).catch(() => null)
 
   let cards: SwotCard[] = []
   let initialError: string | null = null
@@ -34,13 +35,7 @@ export default async function WorkspaceSwotPage({ params }: PageProps) {
   try {
     const members = await getWorkspaceMembers(id)
 
-    const ownerProfile = workspace
-      ? await prisma.profile.findUnique({
-          where: { userId: workspace.ownerId },
-          select: { displayName: true },
-        })
-      : null
-    const ownerName = ownerProfile?.displayName || t('Owner')
+    const ownerName = workspace?.ownerDisplayName || t('Owner')
 
     roleOptions = [
       { id: workspace?.ownerId ?? '', name: ownerName },

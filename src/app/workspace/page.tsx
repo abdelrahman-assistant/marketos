@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/guards'
-import { prisma } from '@/lib/prisma'
+import { rpc } from '@/lib/api-client'
 import { getWorkspaceManagementData } from '@/lib/actions/workspace'
 import { getUnreadCount } from '@/lib/actions/notifications'
 import { WorkspaceManager, type WorkspaceUser } from './WorkspaceManager'
@@ -12,10 +12,7 @@ export const metadata = {
 export default async function WorkspacesPage() {
   const user = await requireUser()
 
-  const profile = await prisma.profile.findUnique({
-    where: { userId: user.id },
-    select: { displayName: true, avatarUrl: true },
-  })
+  const profile = await rpc<{ displayName: string | null; avatarUrl: string | null } | null>('app', 'profileBasic')
 
   const workspaces = await getWorkspaceManagementData()
   const unreadCount = await getUnreadCount()
