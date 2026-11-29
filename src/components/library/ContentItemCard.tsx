@@ -64,7 +64,7 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
               <MoreHorizontal className="h-4 w-4" />
             </button>
             {menuOpen && (
-              <div className="absolute left-0 top-9 z-30 w-40 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] py-1 shadow-[var(--shadow-lg)]">
+              <div className="absolute start-0 top-9 z-30 w-40 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] py-1 shadow-[var(--shadow-lg)]">
                 <button
                   type="button"
                   onClick={() => {

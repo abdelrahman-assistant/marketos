@@ -121,7 +121,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 top-9 z-20 w-36 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]">
+              <div className="absolute end-0 top-9 z-20 w-36 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)]">
                 <button
                   onClick={(e) => {
                     e.stopPropagation()

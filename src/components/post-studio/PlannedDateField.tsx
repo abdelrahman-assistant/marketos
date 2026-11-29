@@ -138,7 +138,7 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
         {open && (
           <div
             ref={popoverRef}
-            className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl backdrop-blur-md"
+            className="absolute end-0 max-w-[calc(100vw-1rem)] z-50 mt-2 w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl backdrop-blur-md"
           >
             {/* Quick Smart Presets */}
             <div className="mb-3.5">

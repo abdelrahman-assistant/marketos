@@ -738,7 +738,7 @@ function FilterDropdown({
         {selected?.label}
       </button>
       {open && (
-        <div className="absolute left-0 top-11 z-40 w-44 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
+        <div className="absolute start-0 top-11 z-40 w-44 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
           {options.map((o) => {
             const Icon = o.icon
             return (

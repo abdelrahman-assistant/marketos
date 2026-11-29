@@ -323,7 +323,7 @@ export function PlanningLibraryClient({
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
                       {menuFor === doc.id && (
-                        <div className="absolute right-0 top-8 z-20 w-44 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
+                        <div className="absolute end-0 top-8 z-20 w-44 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-lg)]">
                           <MenuAction label={t('Open')} icon={FileText} onClick={() => router.push(wsPlanningPath(workspaceId, doc.id))} />
                           <MenuAction label={t('Duplicate')} icon={Copy} onClick={() => handleDuplicate(doc.id)} />
                           <MenuAction label={t('Rename')} icon={Pencil} onClick={() => setRenameFor(doc)} />

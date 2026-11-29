@@ -577,7 +577,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             {exportOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setExportOpen(false)} />
-                <div className="absolute right-0 top-full z-40 mt-2 w-52 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-xl)]">
+                <div className="absolute end-0 top-full z-40 mt-2 w-52 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-xl)]">
                   <ExportItem icon={FileText} label={t('Markdown')} onClick={() => { exportMarkdown(); setExportOpen(false) }} />
                   <ExportItem icon={FileCode2} label={t('HTML')} onClick={() => { exportHtml(); setExportOpen(false) }} />
                   <ExportItem icon={FileType2} label={t('Word (.doc)')} onClick={() => { exportWord(); setExportOpen(false) }} />

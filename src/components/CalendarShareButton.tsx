@@ -93,7 +93,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
       </Button>
 
       {menuOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-56 origin-top-right animate-in fade-in-0 zoom-in-95 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-2xl duration-150">
+        <div className="absolute end-0 max-w-[calc(100vw-1rem)] z-50 mt-2 w-56 origin-top-right rtl:origin-top-left animate-in fade-in-0 zoom-in-95 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-2xl duration-150">
           <button
             onClick={handleCopyShareLink}
             className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
