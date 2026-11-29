@@ -12,6 +12,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - image: marketos
+            dockerfile: Dockerfile
+          - image: marketos-api
+            dockerfile: Dockerfile.api
     steps:
       - uses: actions/checkout@v4
 
@@ -29,9 +36,10 @@ jobs:
         with:
           context: .
           push: true
+          file: ${{ matrix.dockerfile }}
           tags: |
-            ghcr.io/cavlen-team/marketos:latest
-            ghcr.io/cavlen-team/marketos:${{ github.sha }}
+            ghcr.io/cavlen-team/${{ matrix.image }}:latest
+            ghcr.io/cavlen-team/${{ matrix.image }}:${{ github.sha }}
           build-args: |
             NEXT_PUBLIC_APP_NAME=MarketOS
             NEXT_PUBLIC_APP_URL=https://marktos.online

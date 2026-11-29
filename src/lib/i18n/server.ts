@@ -1,6 +1,9 @@
 import { cookies } from 'next/headers'
 import type { Lang } from './dictionary'
 import { lookupPhrase } from './phrases'
+import { pick } from './pick'
+
+export { pick }
 
 const COOKIE_KEY = 'marketos-lang'
 
@@ -12,11 +15,6 @@ export async function getServerLang(): Promise<Lang> {
   } catch {
     return 'ar'
   }
-}
-
-/** Pick the correct message variant for the active language. */
-export function pick(lang: Lang, en: string, ar: string): string {
-  return lang === 'ar' ? ar : en
 }
 
 /**
