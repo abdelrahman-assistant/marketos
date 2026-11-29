@@ -1,0 +1,83 @@
+import { prisma } from '@/lib/prisma'
+import { decryptToken } from '@/lib/crypto'
+import { getPublisher, PublishError, type ProviderConfig } from '.'
+
+const MAX_ATTEMPTS = 3
+let running = false
+
+export function loadConnectionConfig(conn: { settings: unknown; secretEnc: string | null }): ProviderConfig {
+  const cfg: ProviderConfig = {}
+  const settings = (conn.settings ?? {}) as Record<string, unknown>
+  for (const [k, v] of Object.entries(settings)) if (typeof v === 'string') cfg[k] = v
+  const raw = decryptToken(conn.secretEnc)
+  if (raw) {
+    try {
+      for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) if (typeof v === 'string') cfg[k] = v
+    } catch {
+      /* corrupt secret blob: treated as missing */
+    }
+  }
+  return cfg
+}
+
+async function runJob(id: string) {
+  const job = await prisma.publishJob.findUnique({ where: { id } })
+  if (!job) return
+  const fail = (error: string) =>
+    prisma.publishJob.update({ where: { id }, data: { status: 'failed', error: error.slice(0, 500) } })
+  try {
+    const conn = await prisma.publishingConnection.findFirst({ where: { workspaceId: job.workspaceId, isActive: true } })
+    if (!conn) return void (await fail('No active publishing provider is configured'))
+    const publisher = getPublisher(conn.provider)
+    if (!publisher || !publisher.spec.implemented) return void (await fail(`${conn.provider} is not enabled yet`))
+    const result = await publisher.publish(loadConnectionConfig(conn), {
+      text: job.text,
+      mediaUrls: job.mediaUrls,
+      scheduledFor: job.scheduledFor,
+    })
+    await prisma.publishJob.update({
+      where: { id },
+      data: { status: 'published', provider: conn.provider, externalId: result.externalId, externalUrl: result.externalUrl ?? null, error: null, publishedAt: new Date() },
+    })
+    if (job.contentId) {
+      await prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { publishedAt: new Date() } })
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : 'Publish failed'
+    const retryable = e instanceof PublishError && e.retryable
+    if (retryable && job.attempts < MAX_ATTEMPTS) {
+      await prisma.publishJob.update({
+        where: { id },
+        data: { status: 'queued', error: msg.slice(0, 500), scheduledFor: new Date(Date.now() + job.attempts * 2 * 60_000) },
+      })
+    } else {
+      await fail(msg)
+    }
+  }
+}
+
+export async function tick() {
+  if (running) return
+  running = true
+  try {
+    // Jobs stuck in "publishing" (API restarted mid-run) go back to the queue or fail.
+    await prisma.$executeRaw`UPDATE publish_jobs SET status = CASE WHEN attempts >= ${MAX_ATTEMPTS} THEN 'failed' ELSE 'queued' END, error = 'Interrupted, retrying', updated_at = now() WHERE status = 'publishing' AND updated_at < now() - interval '5 minutes'`
+    const claimed = await prisma.$queryRaw<{ id: string }[]>`
+      UPDATE publish_jobs SET status = 'publishing', attempts = attempts + 1, updated_at = now()
+      WHERE id IN (
+        SELECT id FROM publish_jobs WHERE status = 'queued' AND scheduled_for <= now()
+        ORDER BY scheduled_for LIMIT 5 FOR UPDATE SKIP LOCKED
+      ) RETURNING id`
+    for (const row of claimed) await runJob(row.id)
+  } catch (e) {
+    console.error('[publishing] worker tick failed', e)
+  } finally {
+    running = false
+  }
+}
+
+export function startPublishWorker() {
+  const timer = setInterval(() => void tick(), 30_000)
+  timer.unref?.()
+  console.log('[publishing] worker started (30s tick)')
+}

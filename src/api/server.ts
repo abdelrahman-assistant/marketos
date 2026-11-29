@@ -23,6 +23,8 @@ import { referralsHandlers } from './handlers/referrals'
 import { resendVerificationHandlers } from './handlers/resend-verification'
 import { routesHandlers } from './handlers/routes'
 import { sharedLinksHandlers } from './handlers/shared-links'
+import { publishingHandlers } from './handlers/publishing'
+import { startPublishWorker } from '@/lib/publishing/worker'
 import { settingsHandlers } from './handlers/settings'
 import { strategyCommentsHandlers } from './handlers/strategy-comments'
 import { strategySharesHandlers } from './handlers/strategy-shares'
@@ -61,6 +63,7 @@ registerHandlers('referrals', referralsHandlers)
 registerHandlers('resend-verification', resendVerificationHandlers)
 registerHandlers('routes', routesHandlers)
 registerHandlers('shared-links', sharedLinksHandlers)
+registerHandlers('publishing', publishingHandlers)
 registerHandlers('settings', settingsHandlers)
 registerHandlers('strategy-comments', strategyCommentsHandlers)
 registerHandlers('strategy-shares', strategySharesHandlers)
@@ -99,6 +102,7 @@ app.post('/rpc/:module/:fn', async (req, reply) => {
 })
 
 const port = Number(process.env.API_PORT || 4000)
+startPublishWorker()
 app.listen({ port, host: '0.0.0.0' }).catch((err) => {
   console.error(err)
   process.exit(1)

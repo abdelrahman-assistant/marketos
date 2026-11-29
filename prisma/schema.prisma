@@ -135,6 +135,8 @@ model Workspace {
   strategyTemplates StrategyTemplate[]
   planningItems     PlanningItem[]
   subscriptions     Subscription[]
+  publishingConnections PublishingConnection[]
+  publishJobs       PublishJob[]
 
   @@index([ownerId])
   @@map("workspaces")
@@ -803,3 +805,51 @@ model SharedLink {
 
 
 
+
+
+// ============================================================
+// PUBLISHING (provider abstraction: bluesky | postiz | meta)
+// ============================================================
+
+model PublishingConnection {
+  id            String    @id @default(uuid())
+  workspaceId   String    @map("workspace_id")
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  provider      String
+  isActive      Boolean   @default(false) @map("is_active")
+  settings      Json      @default("{}")
+  secretEnc     String?   @map("secret_enc")
+  lastCheckedAt DateTime? @map("last_checked_at")
+  lastStatus    String?   @map("last_status")
+  lastError     String?   @map("last_error")
+  updatedBy     String?   @map("updated_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@unique([workspaceId, provider])
+  @@map("publishing_connections")
+}
+
+model PublishJob {
+  id           String    @id @default(uuid())
+  workspaceId  String    @map("workspace_id")
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contentId    String?   @map("content_id")
+  provider     String
+  text         String
+  mediaUrls    String[]  @map("media_urls")
+  scheduledFor DateTime  @map("scheduled_for")
+  status       String    @default("queued")
+  attempts     Int       @default(0)
+  externalId   String?   @map("external_id")
+  externalUrl  String?   @map("external_url")
+  error        String?
+  createdBy    String?   @map("created_by")
+  publishedAt  DateTime? @map("published_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@index([workspaceId, createdAt])
+  @@index([status, scheduledFor])
+  @@map("publish_jobs")
+}
