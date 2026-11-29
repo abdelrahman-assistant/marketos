@@ -15,6 +15,7 @@ interface TeamPageProps {
   workspaceId: string
   currentRole: WorkspaceRole | null
   ownedWorkspaces?: OwnedWorkspace[]
+  initialMembers?: MemberWithProfile[]
 }
 
 const ROLE_LEGEND: { role: WorkspaceRole; description: string }[] = [
@@ -28,10 +29,10 @@ const ROLE_LABELS: Record<WorkspaceRole, string> = {
   employee: 'Employee',
 }
 
-export function TeamPage({ workspaceId, currentRole, ownedWorkspaces }: TeamPageProps) {
+export function TeamPage({ workspaceId, currentRole, ownedWorkspaces, initialMembers }: TeamPageProps) {
   const { t } = useI18n()
-  const [members, setMembers] = useState<MemberWithProfile[]>([])
-  const [loading, setLoading] = useState(true)
+  const [members, setMembers] = useState<MemberWithProfile[]>(initialMembers ?? [])
+  const [loading, setLoading] = useState(!initialMembers)
   const [showCreate, setShowCreate] = useState(false)
 
   const canCreate = allowedRolesForInvite(currentRole).length > 0
@@ -43,6 +44,8 @@ export function TeamPage({ workspaceId, currentRole, ownedWorkspaces }: TeamPage
   }, [workspaceId])
 
   useEffect(() => {
+    // Server already sent the members with the page.
+    if (initialMembers) return
     let cancelled = false
     getWorkspaceMembers(workspaceId)
       .then((result) => {
@@ -57,7 +60,7 @@ export function TeamPage({ workspaceId, currentRole, ownedWorkspaces }: TeamPage
     return () => {
       cancelled = true
     }
-  }, [workspaceId])
+  }, [workspaceId, initialMembers])
 
   return (
     <div className="space-y-6">

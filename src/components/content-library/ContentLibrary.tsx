@@ -24,14 +24,15 @@ const PAGE_SIZE = 12
 interface ContentLibraryProps {
   workspaceId: string | null
   role?: WorkspaceRole | null
+  initialContents?: Content[]
 }
 
-export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
+export function ContentLibrary({ workspaceId, role, initialContents }: ContentLibraryProps) {
   const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
-  const [contents, setContents] = useState<Content[]>([])
-  const [loading, setLoading] = useState(!!workspaceId)
+  const [contents, setContents] = useState<Content[]>(initialContents ?? [])
+  const [loading, setLoading] = useState(!!workspaceId && !initialContents)
   const [error, setError] = useState<string | null>(null)
 
   const [search, setSearch] = useState('')
@@ -51,6 +52,8 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
 
   useEffect(() => {
     if (!workspaceId) return
+    // Server already sent the list with the page.
+    if (initialContents) return
     const wsId = workspaceId
     let cancelled = false
     fetchAll(wsId)
@@ -69,7 +72,7 @@ export function ContentLibrary({ workspaceId, role }: ContentLibraryProps) {
     return () => {
       cancelled = true
     }
-  }, [workspaceId, fetchAll, t])
+  }, [workspaceId, fetchAll, t, initialContents])
 
   const handleRealtimeInsert = useCallback((payload: Record<string, unknown>) => {
     const item = payload as unknown as Content
