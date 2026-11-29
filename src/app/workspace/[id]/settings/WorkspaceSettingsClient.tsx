@@ -19,6 +19,7 @@ import {
   Send,
 } from 'lucide-react'
 import { PublishingSettings } from './PublishingSettings'
+import { ConnectAccounts } from './ConnectAccounts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -51,7 +52,7 @@ export interface WorkspaceData {
   isOwner: boolean
 }
 
-export type SettingsTabId = 'general' | 'billing' | 'members' | 'publishing' | 'danger'
+export type SettingsTabId = 'general' | 'billing' | 'members' | 'connect' | 'publishing' | 'danger'
 
 interface WorkspaceSettingsClientProps {
   workspace: WorkspaceData
@@ -296,6 +297,19 @@ export function WorkspaceSettingsClient({
           >
             <Users className="h-4 w-4" />
             <span>{t('Members')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('connect')}
+            className={`flex cursor-pointer items-center gap-2 border-b-2 px-4 pb-3 text-sm font-medium transition-colors ${
+              activeTab === 'connect'
+                ? 'border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
+                : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+            }`}
+          >
+            <Send className="h-4 w-4" />
+            <span>{t('Connect Accounts')}</span>
           </button>
 
           {workspace.isOwner && (
@@ -690,6 +704,7 @@ export function WorkspaceSettingsClient({
           </div>
         )}
 
+        {activeTab === 'connect' && <ConnectAccounts workspaceId={workspace.id} />}
         {activeTab === 'publishing' && workspace.isOwner && <PublishingSettings workspaceId={workspace.id} />}
 
         {/* ── TAB 4: Danger Zone ── */}

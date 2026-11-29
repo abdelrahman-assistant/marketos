@@ -24,6 +24,7 @@ import { resendVerificationHandlers } from './handlers/resend-verification'
 import { routesHandlers } from './handlers/routes'
 import { sharedLinksHandlers } from './handlers/shared-links'
 import { publishingHandlers } from './handlers/publishing'
+import { socialHandlers } from './handlers/social'
 import { startPublishWorker } from '@/lib/publishing/worker'
 import { settingsHandlers } from './handlers/settings'
 import { strategyCommentsHandlers } from './handlers/strategy-comments'
@@ -64,6 +65,7 @@ registerHandlers('resend-verification', resendVerificationHandlers)
 registerHandlers('routes', routesHandlers)
 registerHandlers('shared-links', sharedLinksHandlers)
 registerHandlers('publishing', publishingHandlers)
+registerHandlers('social', socialHandlers)
 registerHandlers('settings', settingsHandlers)
 registerHandlers('strategy-comments', strategyCommentsHandlers)
 registerHandlers('strategy-shares', strategySharesHandlers)

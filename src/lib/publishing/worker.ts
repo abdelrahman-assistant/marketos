@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { decryptToken } from '@/lib/crypto'
 import { getPublisher, PublishError, type ProviderConfig } from '.'
+import { blueskyPublisher } from './bluesky'
 
 const MAX_ATTEMPTS = 3
 let running = false
@@ -26,6 +27,14 @@ async function runJob(id: string) {
   const fail = (error: string) =>
     prisma.publishJob.update({ where: { id }, data: { status: 'failed', error: error.slice(0, 500) } })
   try {
+    if (job.accountId) {
+      const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId } })
+      if (!acc || acc.status !== 'active') return void (await fail('Account is disconnected'))
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string }
+      const r = await blueskyPublisher.publish({ handle: acc.handle, appPassword: secret.appPassword || '' }, { text: job.text, mediaUrls: job.mediaUrls })
+      await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.externalId, externalUrl: r.externalUrl ?? null, error: null, publishedAt: new Date() } })
+      return
+    }
     const conn = await prisma.publishingConnection.findFirst({ where: { workspaceId: job.workspaceId, isActive: true } })
     if (!conn) return void (await fail('No active publishing provider is configured'))
     const publisher = getPublisher(conn.provider)
