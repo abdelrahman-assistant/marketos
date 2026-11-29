@@ -145,6 +145,14 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [visibleTypes, setVisibleTypes] = useState<CalendarEventType[]>(loadSavedVisibleTypes)
+  const revealType = useCallback((type: CalendarEventType) => {
+    setVisibleTypes((prev) => {
+      if (prev.includes(type)) return prev
+      const next = [...prev, type]
+      try { window.localStorage.setItem('marketos:calendar:visible-types', JSON.stringify(next)) } catch {}
+      return next
+    })
+  }, [])
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const [quickCreate, setQuickCreate] = useState<Date | null>(null)
   const [quickCreateContent, setQuickCreateContent] = useState<Date | null>(null)
@@ -224,12 +232,14 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     }
   }, [loading, view, selectedEvent])
 
-  const handleDatesSet = useCallback((arg: { start: Date; end: Date; view: { currentStart: Date } }) => {
+  const handleDatesSet = useCallback((arg: { start: Date; end: Date; view: { currentStart: Date; currentEnd: Date } }) => {
     setCurrentRange({
       start: arg.start.toISOString(),
       end: arg.end.toISOString(),
     })
-    setViewDate(arg.view.currentStart || arg.start)
+    const now = new Date()
+    const inRange = arg.view.currentStart && arg.view.currentEnd && now >= arg.view.currentStart && now < arg.view.currentEnd
+    setViewDate(inRange ? now : arg.view.currentStart || arg.start)
   }, [])
 
   const goPrev = useCallback(() => {
@@ -720,7 +730,11 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               fixedWeekCount={false}
               firstDay={0}
               locale={lang === 'ar' ? 'ar' : 'en'}
-              dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
+              dayHeaderFormat={{ weekday: 'short' }}
+              views={{
+                timeGridWeek: { dayHeaderFormat: { weekday: 'short', day: 'numeric' } },
+                timeGridDay: { dayHeaderFormat: { weekday: 'long', day: 'numeric' } },
+              }}
               noEventsText={t('Nothing planned')}
             />
           </div>
@@ -785,7 +799,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
             setQuickCreateContent(d)
             setQuickCreate(null)
           }}
-          onCreated={() => fetchEvents(currentRange.start, currentRange.end, country)}
+          onCreated={() => { revealType('task'); fetchEvents(currentRange.start, currentRange.end, country) }}
         />
       )}
 
@@ -796,7 +810,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
           workspaceId={workspaceId}
           initialDate={quickCreateContent}
           onClose={() => setQuickCreateContent(null)}
-          onCreated={() => fetchEvents(currentRange.start, currentRange.end, country)}
+          onCreated={() => { revealType('content'); fetchEvents(currentRange.start, currentRange.end, country) }}
         />
       )}
     </>

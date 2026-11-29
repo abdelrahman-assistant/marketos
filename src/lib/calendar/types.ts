@@ -74,7 +74,7 @@ export const EVENT_TYPE_CONFIG: Record<CalendarEventType, EventTypeConfig> = {
   holiday: { color: '#f59e0b', icon: Calendar, label: 'Holiday', shortLabel: 'Holiday' },
 }
 
-export const DEFAULT_VISIBLE_TYPES: CalendarEventType[] = ['task', 'content', 'holiday']
+export const DEFAULT_VISIBLE_TYPES: CalendarEventType[] = ['task', 'content', 'campaign', 'strategy', 'planning', 'meeting', 'custom', 'holiday']
 
 // Navigation targets for each event type. Holidays are informational only.
 export const EVENT_NAVIGATION: Record<CalendarEventType, (workspaceId: string, sourceId: string) => string> = {

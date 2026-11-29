@@ -102,14 +102,15 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
   // Month view: clean colored pill inside cells
   return (
     <div
-      className={`fc-custom-event-card group flex min-w-0 flex-1 items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium transition-all select-none ${
+      className={`fc-custom-event-card group flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all select-none ${
         isHoliday ? 'fc-holiday-card' : ''
       }`}
       style={{
         backgroundColor: isHoliday
-          ? 'color-mix(in srgb, #f59e0b 14%, var(--color-surface, #ffffff))'
-          : `color-mix(in srgb, ${evt.color} 12%, var(--color-surface, #ffffff))`,
-        border: `1px solid color-mix(in srgb, ${evt.color} 25%, transparent)`,
+          ? 'color-mix(in srgb, #f59e0b 26%, var(--color-surface, #ffffff))'
+          : `color-mix(in srgb, ${evt.color} 26%, var(--color-surface, #ffffff))`,
+        border: `1px solid color-mix(in srgb, ${evt.color} 40%, transparent)`,
+        borderLeft: `4px solid ${evt.color}`,
         boxShadow: 'var(--shadow-sm)',
       }}
     >
