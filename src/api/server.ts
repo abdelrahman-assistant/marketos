@@ -1,6 +1,7 @@
 import Fastify from 'fastify'
 import { getCtx } from './context'
 import { getHandler, registerHandlers } from './rpc'
+import { signUploadsDeep } from '@/lib/upload-sign'
 import { adminHandlers } from './handlers/admin'
 import { appHandlers } from './handlers/app'
 import { authHandlers } from './handlers/auth'
@@ -83,7 +84,9 @@ app.post('/rpc/:module/:fn', async (req, reply) => {
   const args = Array.isArray(req.body) ? req.body : []
 
   try {
-    const result = await handler(ctx, ...args)
+    let result = await handler(ctx, ...args)
+    // Public (share-page) handlers: private uploads get short-lived signed URLs.
+    if (/^getPublic|^getShareLinkBySlug$|^publicContent$/.test(fn)) result = signUploadsDeep(result)
     return reply.send({ result: result === undefined ? null : result })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Internal error'
