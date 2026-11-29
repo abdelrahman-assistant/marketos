@@ -33,7 +33,6 @@ model User {
   passwordResetTokens       PasswordResetToken[]
   emailVerificationTokens   EmailVerificationToken[]
   profile                   Profile?
-  portfolioProfile          UserProfile?
   ownedWorkspaces           Workspace[]          @relation("WorkspaceOwner")
   memberships               WorkspaceMember[]
   subscriptions             Subscription[]
@@ -797,160 +796,10 @@ model SharedLink {
 // PORTFOLIO PROFILE
 // ============================================================
 
-model UserProfile {
-  id          String   @id @default(uuid())
-  userId      String   @unique @map("user_id")
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username    String   @unique
-  displayName String?  @map("display_name")
-  bio               String?
-  avatarUrl         String?  @map("avatar_url")
-  professionalTitle String?  @map("professional_title")
-  location          String?  @map("location")
-  skills            String[] @default([])
-  experience        Json?
-  education          Json?
-  projects          Json?    @map("projects")
-  contactLinks      Json?    @map("contact_links")
-  appearance        Json?
-  localized         Json?
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  pages          ProfilePage[]
-  projectPages   ProjectPage[]
-  testimonials   Testimonial[]
-  services       Service[]
-  viewEvents     PortfolioViewEvent[]
 
-  @@map("user_profiles")
-}
 
-model ProfilePage {
-  id          String        @id @default(uuid())
-  profileId   String        @map("profile_id")
-  profile     UserProfile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  title       String
-  slug        String
-  pageOrder   Int           @default(0) @map("page_order")
-  isPublished Boolean       @default(true) @map("is_published")
-  sections    PageSection[]
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
-  @@unique([profileId, slug])
-  @@index([profileId])
-  @@map("profile_pages")
-}
 
-model PageSection {
-  id            String      @id @default(uuid())
-  pageId        String      @map("page_id")
-  page          ProfilePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
-  sectionType   String      @map("section_type")
-  sectionOrder  Int         @default(0) @map("section_order")
-  content       Json
-  settings      Json?
-  createdAt     DateTime    @default(now()) @map("created_at")
-  updatedAt     DateTime    @updatedAt @map("updated_at")
-  @@index([pageId])
-  @@map("page_sections")
-}
 
-model ProjectPage {
-  id              String      @id @default(uuid())
-  profileId       String      @map("profile_id")
-  profile         UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  title           String
-  slug            String
-  description     String?
-  coverImage      String?     @map("cover_image")
-  projectUrl      String?     @map("project_url")
-  externalLink    String?     @map("external_link")
-  linkLabel       String?     @map("link_label")
-  tags            String[]    @default([])
-  gallery         String[]    @default([])
-  content         Json?
-  isPublished     Boolean     @default(true) @map("is_published")
-  sortOrder       Int         @default(0) @map("sort_order")
-  displayMode     String      @default("grid") @map("display_mode")
-  showBackButton  Boolean     @default(true) @map("show_back_button")
-  backButtonLabel String      @default("Back to Portfolio") @map("back_button_label")
-  linkedFromProjectId String? @map("linked_from_project_id")
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
 
-  items       ProjectItem[]
 
-  @@unique([profileId, slug])
-  @@index([profileId])
-  @@map("project_pages")
-}
-
-model ProjectItem {
-  id              String      @id @default(uuid())
-  projectId       String      @map("project_id")
-  project         ProjectPage @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  type            String      // workspace_strategy, workspace_content, workspace_media, external_link, external_text, external_image
-  
-  // The ID of the item if it's from the workspace
-  workspaceItemId String?     @map("workspace_item_id")
-  
-  // External content fields
-  externalUrl     String?     @map("external_url")
-  textContent     String?     @map("text_content")
-  imageUrl        String?     @map("image_url")
-  title           String?     // Optional title for the item
-  
-  sortOrder       Int         @default(0) @map("sort_order")
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
-
-  @@index([projectId])
-  @@map("project_items")
-}
-
-model Testimonial {
-  id        String   @id @default(uuid())
-  profileId String   @map("profile_id")
-  profile   UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  author    String
-  role      String?
-  body      String
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  @@index([profileId])
-  @@map("testimonials")
-}
-
-model Service {
-  id          String   @id @default(uuid())
-  profileId   String   @map("profile_id")
-  profile     UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  title       String
-  description String?
-  price       String?
-  sortOrder   Int      @default(0) @map("sort_order")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  @@index([profileId])
-  @@map("services")
-}
-
-model PortfolioViewEvent {
-  id            String      @id @default(uuid())
-  profileId     String      @map("profile_id")
-  profile       UserProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  eventType     String      @map("event_type") // page_view | project_view | whatsapp_click
-  projectPageId String?     @map("project_page_id")
-  country       String?
-  language      String?
-  referrer      String?
-  createdAt     DateTime    @default(now()) @map("created_at")
-
-  @@index([profileId, createdAt])
-  @@index([profileId, eventType, createdAt])
-  @@map("portfolio_view_events")
-}

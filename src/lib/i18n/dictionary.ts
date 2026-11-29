@@ -15,7 +15,7 @@ export const en = {
 
   // Footer
   'footer.tagline':
-    'Professional portfolio + organized work — in one subscription. Made for the Egyptian freelancer.',
+    'Organized work with your clients — in one subscription. Made for the Egyptian freelancer.',
   'footer.product': 'Product',
   'footer.account': 'Account',
   'footer.legal': 'Legal',
@@ -28,14 +28,14 @@ export const en = {
 
   // Hero
   'hero.badge': 'The pro freelancer platform',
-  'hero.title1': 'Your pro portfolio + organized work —',
+  'hero.title1': 'Your client work, organized —',
   'hero.title2': 'in one subscription',
   'hero.subtitle':
     'Stop juggling Google Docs, Sheets, Notion, Canva, and WhatsApp threads. Client workspaces, strategy playbooks, live multi-platform previews, and automated scheduling — all in one place.',
   'hero.subheadline':
     'Showcase your work to clients like a pro, and keep every project in one place. No clutter, no tool sprawl.',
   'hero.watchDemo': 'Explore the Platform',
-  'hero.microcopy': 'No credit card · Instant activation · Portfolio ready in 2 minutes',
+  'hero.microcopy': 'No credit card · Instant activation · Workspace ready in 2 minutes',
 
   // TrustBar
   'trust.builtFor': 'Built for',
@@ -54,7 +54,7 @@ export const en = {
   'compare.newTitle': 'MarketOS — everything in one place',
   'compare.newSubtitle': 'Everything connected, end to end.',
   'compare.lostInThreads': 'Files lost between chats',
-  'compare.portfolio': 'Professional portfolio',
+  'compare.portfolio': 'Live multi-platform previews',
   'compare.workspacePerClient': 'A workspace per client',
   'compare.shareNoLogin': 'Sharing without sign-in',
   'compare.allInOne': 'Strategy + content + tasks + files',
@@ -77,7 +77,7 @@ export const en = {
 
   // Pipeline
   'pipeline.eyebrow': 'The pipeline',
-  'pipeline.title': 'From strategy to portfolio, one flow',
+  'pipeline.title': 'From strategy to publishing, one flow',
   'pipeline.subtitle':
     'Every stage of your freelance operation lives in one continuous pipeline. No exports, no hand-offs, no waiting.',
   'pipeline.strategyLabel': 'Strategy',
@@ -88,8 +88,6 @@ export const en = {
   'pipeline.contentDesc': 'Write, review, and approve with your clients',
   'pipeline.calendarLabel': 'Calendar',
   'pipeline.calendarDesc': 'See all your work on one timeline',
-  'pipeline.portfolioLabel': 'Portfolio',
-  'pipeline.portfolioDesc': 'Turn your best work into a professional showcase',
   'pipeline.publishingLabel': 'Publishing',
   'pipeline.publishingDesc': 'Auto-publish everywhere',
   'pipeline.analyticsLabel': 'Analytics',
@@ -98,10 +96,10 @@ export const en = {
   // Features
   'features.eyebrow': '',
   'features.title': 'Why MarketOS?',
-  'features.subtitle': 'Portfolio + organized work, in one place — made for the freelancer.',
-  'pillars.portfolioTitle': 'Professional portfolio',
-  'pillars.portfolioDesc':
-    'Showcase your work on an elegant page with your own domain — in Arabic and English.',
+  'features.subtitle': 'Organized client work, in one place — made for the freelancer.',
+  'pillars.previewsTitle': 'Live multi-platform previews',
+  'pillars.previewsDesc':
+    'See every post exactly as it will appear on each platform before it goes out.',
   'pillars.workspaceTitle': 'A workspace per client',
   'pillars.workspaceDesc':
     'Keep every project in its place — strategy, content, tasks, and files.',
@@ -191,7 +189,7 @@ export const en = {
   'vs.linkPerThing': 'A different link for everything',
   'vs.strategyPlanningContent': 'Strategy + planning + content',
   'vs.tasksFilesCalendar': 'Tasks + files + calendar',
-  'vs.proPortfolio': 'Professional portfolio',
+  'vs.proPortfolio': 'Live post previews',
   'vs.shareViaLink': 'Share with clients via link',
   'vs.oneLogin': 'Everything under one login',
   'vs.footer': 'One system. One login. One source of truth.',
@@ -246,7 +244,7 @@ export const en = {
   'pricing.pro': 'Pro',
   'pricing.freePrice': 'EGP 0',
   'pricing.freeNote': 'Free forever · no credit card',
-  'pricing.freePlanDesc': 'Basic portfolio + 3 workspaces',
+  'pricing.freePlanDesc': '3 workspaces + core features',
   'pricing.proMonthlyPrice': '150 EGP/month',
   'pricing.proYearlyPrice': '999 EGP/year',
   'pricing.proYearlyNote': 'Instead of 1,800 EGP · save 801 EGP',
@@ -256,7 +254,7 @@ export const en = {
   'pricing.billedAnnually': '/year',
   'pricing.proNote': 'per month · cancel anytime',
   'pricing.proAnnualNote': 'billed annually · save 44% · cancel anytime',
-  'pricing.proPlanDesc': 'Full portfolio + 10 workspaces + analytics + all features',
+  'pricing.proPlanDesc': '10 workspaces + analytics + all features',
   'pricing.workspaces': 'Workspaces',
   'pricing.postsPerMonth': 'Posts per month',
   'pricing.unlimited': 'Unlimited',
@@ -276,38 +274,27 @@ export const en = {
   'faq.title': 'Frequently asked questions',
   'faq.q1': 'What is MarketOS?',
   'faq.a1':
-    'MarketOS is a platform for the Egyptian freelancer — a professional portfolio to showcase your work, plus workspaces to organize client projects. No paying for lots of tools.',
+    'MarketOS is a platform for the Egyptian freelancer — workspaces to organize client projects: strategy, content, tasks, files, and calendar in one place. No paying for lots of tools.',
   'faq.q2': 'Do I need a credit card for the Free plan?',
   'faq.a2': 'No — the Free plan is free forever, no card needed.',
   'faq.q3': "What's the difference between Free and Pro?",
   'faq.a3':
-    'Free: portfolio + 2 workspaces. Pro (99 EGP/month): advanced portfolio + 5 workspaces + more templates.',
+    'Free: 2 workspaces. Pro (99 EGP/month): 5 workspaces + analytics + more features.',
   'faq.q4': 'Can my clients see the work?',
   'faq.a4': 'Yes — you share a direct link with them, no account or platform access needed.',
   'faq.q5': 'Is there automatic social media publishing?',
   'faq.a5':
-    'No — MarketOS is an organization and showcase tool, not a publishing tool. You post to social manually.',
+    'No — MarketOS is an organization tool, not a publishing tool. You post to social manually.',
   'faq.q6': 'Can I cancel anytime?',
   'faq.a6': 'Yes — anytime from settings, with no extra fees.',
   'faq.q7': 'Can I cancel anytime?',
   'faq.a7':
     'Absolutely. Plans are monthly or annual with no contracts, and you can downgrade back to Free whenever you like. Your content is always yours.',
 
-  // Custom portfolio service
-  'customPortfolio.badge': 'Need a custom portfolio?',
-  'customPortfolio.title': 'Want a portfolio built for you?',
-  'customPortfolio.subtitle':
-    'If you need a fully designed and coded portfolio — without building it yourself — the MarketOS team does that.',
-  'customPortfolio.f1': 'A design tailored to your personality and specialty — not a ready template',
-  'customPortfolio.f2': 'Present your work so clients trust you before they contact you',
-  'customPortfolio.f3': 'One link to share anywhere — LinkedIn, WhatsApp, CV',
-  'customPortfolio.cta': 'See the work and order your portfolio',
-  'customPortfolio.microcopy':
-    'You will be taken to the MarketOS site specialized in building professional portfolios',
 
   // FinalCta
   'cta.title': 'Ready to build your professional presence?',
-  'cta.subtitle': 'Subscribe free and launch your portfolio today.',
+  'cta.subtitle': 'Subscribe free and organize your client work today.',
   'cta.microcopy': 'No credit card · Instant activation',
 
   // Auth
@@ -423,7 +410,7 @@ export const ar: Record<TranslationKey, string> = {
 
   // Footer
   'footer.tagline':
-    'بورتفوليو احترافي + تنظيم شغل — في اشتراك واحد. معمول للفريلانسر المصري.',
+    'تنظيم شغلك مع عملائك — في اشتراك واحد. معمول للفريلانسر المصري.',
   'footer.product': 'المنتج',
   'footer.account': 'الحساب',
   'footer.legal': 'قانوني',
@@ -436,14 +423,14 @@ export const ar: Record<TranslationKey, string> = {
 
   // Hero
   'hero.badge': 'منصة الفريلانس المحترف',
-  'hero.title1': 'بورتفوليوك الاحترافي + تنظيم شغلك —',
+  'hero.title1': 'شغلك مع عملائك، منظم —',
   'hero.title2': 'في اشتراك واحد',
   'hero.subtitle':
     'تخلص من التشتت بين Google Docs وSheets وNotion وCanva ومحادثات واتساب. مساحات عمل مستقلة لكل عميل، استوديو محتوى مع معاينات حية، وجدولة نشر تلقائية.',
   'hero.subheadline':
     'اعرض أعمالك لعملائك باحتراف، ونظّم مشاريعك في مكان واحد. بدون تشتيت، بدون أدوات كتير.',
   'hero.watchDemo': 'استكشف المنصة',
-  'hero.microcopy': 'بدون بطاقة ائتمان · تفعيل فوري · بورتفوليو جاهز في دقيقتين',
+  'hero.microcopy': 'بدون بطاقة ائتمان · تفعيل فوري · ورك سبيس جاهز في دقيقتين',
 
   // TrustBar
   'trust.builtFor': 'مصمم لـ',
@@ -462,7 +449,7 @@ export const ar: Record<TranslationKey, string> = {
   'compare.newTitle': 'MarketOS — كل حاجة في مكان',
   'compare.newSubtitle': 'كل شيء مترابط، من البداية للنهاية.',
   'compare.lostInThreads': 'ملفات مفقودة بين المحادثات',
-  'compare.portfolio': 'بورتفوليو احترافي',
+  'compare.portfolio': 'معاينة حية لكل المنصات',
   'compare.workspacePerClient': 'ورك سبيس لكل عميل',
   'compare.shareNoLogin': 'مشاركة بدون تسجيل دخول',
   'compare.allInOne': 'استراتيجية + محتوى + مهام + ملفات',
@@ -485,7 +472,7 @@ export const ar: Record<TranslationKey, string> = {
 
   // Pipeline
   'pipeline.eyebrow': 'مسار العمل',
-  'pipeline.title': 'من الاستراتيجية إلى البورتفوليو، تدفق واحد',
+  'pipeline.title': 'من الاستراتيجية للنشر، تدفق واحد',
   'pipeline.subtitle':
     'كل مرحلة من مراحل شغلك كفريلانسر تعيش في مسار متصل واحد. بلا تصدير، بلا تسليم يدوي، بلا انتظار.',
   'pipeline.strategyLabel': 'استراتيجية',
@@ -496,8 +483,6 @@ export const ar: Record<TranslationKey, string> = {
   'pipeline.contentDesc': 'اكتب، راجع، واعتمد مع عملاءك',
   'pipeline.calendarLabel': 'التقويم',
   'pipeline.calendarDesc': 'شوف كل شغلك في خط زمني واحد',
-  'pipeline.portfolioLabel': 'بورتفوليو',
-  'pipeline.portfolioDesc': 'حوّل أحسن شغلك لـ showcase احترافي',
   'pipeline.publishingLabel': 'النشر',
   'pipeline.publishingDesc': 'انشر تلقائيًا في كل مكان',
   'pipeline.analyticsLabel': 'التحليلات',
@@ -506,10 +491,10 @@ export const ar: Record<TranslationKey, string> = {
   // Features
   'features.eyebrow': '',
   'features.title': 'ليه MarketOS؟',
-  'features.subtitle': 'بورتفوليو + تنظيم شغل، في مكان واحد — معمول مخصوص للفريلانسر.',
-  'pillars.portfolioTitle': 'بورتفوليو احترافي',
-  'pillars.portfolioDesc':
-    'اعرض أعمالك في صفحة أنيقة بدومين خاص بيك — بالعربي والإنجليزي.',
+  'features.subtitle': 'تنظيم شغلك مع عملائك، في مكان واحد — معمول مخصوص للفريلانسر.',
+  'pillars.previewsTitle': 'معاينة حية لكل المنصات',
+  'pillars.previewsDesc':
+    'شوف كل بوست بالظبط زي ما هيظهر على كل منصة قبل ما ينزل.',
   'pillars.workspaceTitle': 'ورك سبيس لكل عميل',
   'pillars.workspaceDesc':
     'نظّم كل مشروع في مكانه — استراتيجية، محتوى، مهام، وملفات.',
@@ -599,7 +584,7 @@ export const ar: Record<TranslationKey, string> = {
   'vs.linkPerThing': 'لينك مختلف لكل حاجة',
   'vs.strategyPlanningContent': 'استراتيجية + تخطيط + محتوى',
   'vs.tasksFilesCalendar': 'مهام + ملفات + تقويم',
-  'vs.proPortfolio': 'بورتفوليو احترافي',
+  'vs.proPortfolio': 'معاينة حية للبوستات',
   'vs.shareViaLink': 'مشاركة مع العملاء برابط',
   'vs.oneLogin': 'كل حاجة في تسجيل دخول واحد',
   'vs.footer': 'نظام واحد. تسجيل دخول واحد. مصدر حقيقة واحد.',
@@ -654,7 +639,7 @@ export const ar: Record<TranslationKey, string> = {
   'pricing.pro': 'برو',
   'pricing.freePrice': '0 ج.م',
   'pricing.freeNote': 'مجاني للأبد · بلا بطاقة ائتمان',
-  'pricing.freePlanDesc': 'بورتفوليو أساسي + 3 ورك سبيس',
+  'pricing.freePlanDesc': '3 ورك سبيس + المميزات الأساسية',
   'pricing.proMonthlyPrice': '150 ج.م/شهر',
   'pricing.proYearlyPrice': '999 ج.م/سنة',
   'pricing.proYearlyNote': 'بدل 1,800 ج.م · توفير 801 ج.م',
@@ -664,7 +649,7 @@ export const ar: Record<TranslationKey, string> = {
   'pricing.billedAnnually': '/سنويًا',
   'pricing.proNote': 'شهريًا · يمكنك الإلغاء في أي وقت',
   'pricing.proAnnualNote': 'تدفع سنويًا · وفر 44% · يمكنك الإلغاء في أي وقت',
-  'pricing.proPlanDesc': 'بورتفوليو كامل + 10 ورك سبيس + إحصائيات + كل المميزات',
+  'pricing.proPlanDesc': '10 ورك سبيس + إحصائيات + كل المميزات',
   'pricing.workspaces': 'مساحات العمل',
   'pricing.postsPerMonth': 'منشورات شهريًا',
   'pricing.unlimited': 'غير محدود',
@@ -684,12 +669,12 @@ export const ar: Record<TranslationKey, string> = {
   'faq.title': 'الأسئلة الأكثر شيوعًا',
   'faq.q1': 'إيه هو MarketOS؟',
   'faq.a1':
-    'MarketOS منصة للفريلانسر المصري — بتدي بورتفوليو احترافي عشان تعرض شغلك، ومعاه ورك سبيس لتنظيم مشاريعك مع عملاءك. من غير ما تدفع لأدوات كتير.',
+    'MarketOS منصة للفريلانسر المصري — ورك سبيس لتنظيم مشاريعك مع عملاءك: استراتيجية ومحتوى وتاسكات وملفات وتقويم في مكان واحد. من غير ما تدفع لأدوات كتير.',
   'faq.q2': 'هل محتاج بطاقة ائتمان للباقة المجانية؟',
   'faq.a2': 'لأ، الباقة المجانية مجانية للأبد — بدون بطاقة.',
   'faq.q3': 'إيه الفرق بين Free وPro؟',
   'faq.a3':
-    'Free: بورتفوليو + 2 ورك سبيس. Pro (99 ج.م/شهر): بورتفوليو متقدم + 5 ورك سبيس + تمبلتات أكتر.',
+    'Free: 2 ورك سبيس. Pro (99 ج.م/شهر): 5 ورك سبيس + إحصائيات + مميزات أكتر.',
   'faq.q4': 'هل عملاءي هيقدروا يشوفوا الشغل؟',
   'faq.a4': 'آه، بتشاركهم رابط مباشر — من غير ما يعملوا حساب أو يدخلوا البلاتفورم.',
   'faq.q5': 'هل في نشر تلقائي على السوشيال ميديا؟',
@@ -701,21 +686,10 @@ export const ar: Record<TranslationKey, string> = {
   'faq.a7':
     'بالتأكيد. الخطط شهرية أو سنوية بلا عقود، ويمكنك العودة إلى الخطة المجانية متى شئت. المحتوى يظل ملكك دائمًا.',
 
-  // Custom portfolio service
-  'customPortfolio.badge': 'بورتفوليو مخصص؟',
-  'customPortfolio.title': 'عايز بورتفوليو يتبنى على إيدك؟',
-  'customPortfolio.subtitle':
-    'لو محتاج بورتفوليو مصمم ومبرمج بشكل كامل — من غير ما تعمله بنفسك — فريق MarketOS بيعمل ده.',
-  'customPortfolio.f1': 'تصميم مخصص لشخصيتك وتخصصك — مش تمبلت جاهز',
-  'customPortfolio.f2': 'عرض شغلك بشكل يخلي العميل يثق فيك قبل ما يكلمك',
-  'customPortfolio.f3': 'رابط واحد تبعته في أي مكان — LinkedIn، واتساب، CV',
-  'customPortfolio.cta': 'شوف الأعمال واطلب بورتفوليوك',
-  'customPortfolio.microcopy':
-    'هتنتقل لموقع MarketOS المتخصص في بناء البورتفوليو الاحترافي',
 
   // FinalCta
   'cta.title': 'جاهز تبني حضورك الاحترافي؟',
-  'cta.subtitle': 'اشترك مجاناً وابدأ بورتفوليوك دلوقتي.',
+  'cta.subtitle': 'اشترك مجاناً ونظّم شغلك مع عملائك النهاردة.',
   'cta.microcopy': 'بدون بطاقة ائتمان · تفعيل فوري',
 
   // Auth

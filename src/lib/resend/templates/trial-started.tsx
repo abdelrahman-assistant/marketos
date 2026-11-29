@@ -20,7 +20,7 @@ export function TrialStartedTemplate({
           تجربتك المجانية بدأت! 🎯
         </h2>
         <p style={{ color: '#475569', fontSize: 16, lineHeight: 1.6 }}>
-          أهلاً {name}، عندك 14 يوم تجرب فيهم كل مميزات Pro — 10 ورك سبيس، بورتفوليو كامل، وكل الأدوات.
+          أهلاً {name}، عندك 14 يوم تجرب فيهم كل مميزات Pro — 10 ورك سبيس، محتوى غير محدود، وكل الأدوات.
         </p>
 
         <p style={{
@@ -56,7 +56,7 @@ export function TrialStartedTemplate({
       {/* Footer */}
       <div style={{ padding: '24px 40px', textAlign: 'center', borderTop: '1px solid #e2e8f0' }}>
         <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>
-          © 2026 MarketOS · بورتفوليوك الاحترافي + تنظيم شغلك في اشتراك واحد
+          © 2026 MarketOS · تنظيم شغلك مع عملائك في اشتراك واحد
         </p>
       </div>
     </div>

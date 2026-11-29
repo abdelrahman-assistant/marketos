@@ -1,7 +1,7 @@
-import { cache } from 'react'
+import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 
-export const getPlatformName = cache(async () => {
+export const getPlatformName = unstable_cache(async () => {
   try {
     const setting = await prisma.systemSetting.findUnique({
       where: { key: 'platform.name' },
@@ -14,4 +14,4 @@ export const getPlatformName = cache(async () => {
   }
 
   return process.env.NEXT_PUBLIC_APP_NAME || 'MarketOS'
-})
+}, ['platform-name'], { revalidate: 300, tags: ['platform-name'] })

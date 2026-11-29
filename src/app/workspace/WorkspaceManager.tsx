@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
-  Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X, User
+  Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -564,19 +564,6 @@ function WorkspaceTopBar({
             MarketOS
           </span>
         </Link>
-
-        {canCreateWorkspace && (
-          <nav aria-label={t('Portfolio Builder')} className="flex min-w-0 flex-1 items-center justify-center">
-            <Link
-              href="/profile/builder"
-              aria-label={t('Portfolio Builder')}
-              className="inline-flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 px-5 py-2 text-sm font-semibold text-[var(--color-text-primary)] shadow-xs transition-all duration-150 hover:bg-[var(--color-primary)]/15 hover:border-[var(--color-primary)]/50 active:scale-[0.98]"
-            >
-              <User className="h-4 w-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-              <span className="truncate">{t('Portfolio Builder')}</span>
-            </Link>
-          </nav>
-        )}
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <button

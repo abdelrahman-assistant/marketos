@@ -44,12 +44,12 @@ export async function sendWorkspaceInvite(to: string, props: {
   })
 }
 
-export async function sendWelcomeEmail(to: string, name: string, portfolioUrl: string) {
+export async function sendWelcomeEmail(to: string, name: string, workspaceUrl: string) {
   return resend.emails.send({
     from: FROM,
     to,
     subject: 'أهلاً بيك في MarketOS 🎉',
-    react: WelcomeTemplate({ name, portfolioUrl }),
+    react: WelcomeTemplate({ name, workspaceUrl }),
   })
 }
 

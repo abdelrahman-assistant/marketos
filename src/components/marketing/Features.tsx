@@ -1,6 +1,6 @@
 'use client'
 
-import { LayoutTemplate, Briefcase, Link2 } from 'lucide-react'
+import { Eye, Briefcase, Link2 } from 'lucide-react'
 import { Reveal } from './Reveal'
 import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
@@ -14,11 +14,11 @@ const PILLARS: {
   descKey: TranslationKey
 }[] = [
   {
-    id: 'pillar-portfolio',
-    icon: LayoutTemplate,
+    id: 'pillar-previews',
+    icon: Eye,
     num: '01',
-    titleKey: 'pillars.portfolioTitle',
-    descKey: 'pillars.portfolioDesc',
+    titleKey: 'pillars.previewsTitle',
+    descKey: 'pillars.previewsDesc',
   },
   {
     id: 'pillar-workspace',

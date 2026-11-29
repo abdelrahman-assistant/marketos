@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     if (user?.email) {
       const { sendWelcomeEmail } = await import('@/lib/resend/send')
       const name = user.displayName || user.email.split('@')[0]
-      await sendWelcomeEmail(user.email, name, `${siteUrl}/profile/builder`)
+      await sendWelcomeEmail(user.email, name, `${siteUrl}/workspace`)
     }
   } catch (err) {
     console.error('[email] welcome email failed:', err)

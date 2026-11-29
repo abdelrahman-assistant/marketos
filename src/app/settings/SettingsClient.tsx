@@ -646,7 +646,7 @@ export default function SettingsClient({
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span>بورتفوليو أساسي</span>
+                    <span>مشاركة برابط مباشر</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
@@ -704,7 +704,7 @@ export default function SettingsClient({
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span>بورتفوليو كامل</span>
+                    <span>إحصائيات متقدمة</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />

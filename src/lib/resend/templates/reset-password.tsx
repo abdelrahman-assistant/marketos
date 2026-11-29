@@ -39,7 +39,7 @@ export function ResetPasswordTemplate({ name, url }: { name: string; url: string
       {/* Footer */}
       <div style={{ padding: '24px 40px', textAlign: 'center', borderTop: '1px solid #e2e8f0' }}>
         <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>
-          © 2026 MarketOS · بورتفوليوك الاحترافي + تنظيم شغلك في اشتراك واحد
+          © 2026 MarketOS · تنظيم شغلك مع عملائك في اشتراك واحد
         </p>
       </div>
     </div>

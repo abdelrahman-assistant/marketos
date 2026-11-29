@@ -1,8 +1,8 @@
-export function WelcomeTemplate({ name, portfolioUrl }: { name: string; portfolioUrl: string }) {
+export function WelcomeTemplate({ name, workspaceUrl }: { name: string; workspaceUrl: string }) {
   const steps = [
     'أكمل بروفايلك — حط صورتك واسمك وبيو',
-    'ابني بورتفوليوك — أضف أعمالك وابدأ تعرض شغلك',
-    'عمل ورك سبيس — نظّم أول عميل ليك',
+    'اعمل ورك سبيس — نظّم أول عميل ليك',
+    'ابدأ خطط واكتب محتوى — وشاركه مع عميلك برابط',
   ]
   return (
     <div dir="rtl" style={{ fontFamily: 'Arial, sans-serif', maxWidth: 560, margin: '0 auto', backgroundColor: '#ffffff' }}>
@@ -17,7 +17,7 @@ export function WelcomeTemplate({ name, portfolioUrl }: { name: string; portfoli
           أهلاً بيك {name}، يلا نبدأ! 🚀
         </h2>
         <p style={{ color: '#475569', fontSize: 16, lineHeight: 1.6 }}>
-          حسابك اتأكد وجاهز. دلوقتي تقدر تعمل بورتفوليوك الاحترافي وتبدأ تنظّم شغلك مع عملاءك.
+          حسابك اتأكد وجاهز. دلوقتي تقدر تبدأ تنظّم شغلك مع عملاءك.
         </p>
 
         <ol style={{ color: '#0f172a', fontSize: 15, lineHeight: 2, paddingRight: 20 }}>
@@ -28,7 +28,7 @@ export function WelcomeTemplate({ name, portfolioUrl }: { name: string; portfoli
 
         {/* CTA */}
         <div style={{ textAlign: 'center', margin: '32px 0' }}>
-          <a href={portfolioUrl} style={{
+          <a href={workspaceUrl} style={{
             backgroundColor: '#3b82f6',
             color: '#ffffff',
             padding: '14px 32px',
@@ -46,7 +46,7 @@ export function WelcomeTemplate({ name, portfolioUrl }: { name: string; portfoli
       {/* Footer */}
       <div style={{ padding: '24px 40px', textAlign: 'center', borderTop: '1px solid #e2e8f0' }}>
         <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>
-          © 2026 MarketOS · بورتفوليوك الاحترافي + تنظيم شغلك في اشتراك واحد
+          © 2026 MarketOS · تنظيم شغلك مع عملائك في اشتراك واحد
         </p>
       </div>
     </div>

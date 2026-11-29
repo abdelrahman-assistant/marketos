@@ -987,6 +987,7 @@ export async function updateSystemSetting(
     create: { key, value: value as Prisma.InputJsonValue, type: 'json' }
   })
   revalidateTag('subscription-settings', 'max')
+  revalidateTag('platform-name', 'max')
   await logAudit({
     adminId,
     action: 'setting_updated',
