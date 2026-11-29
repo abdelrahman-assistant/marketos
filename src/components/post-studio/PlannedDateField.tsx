@@ -27,6 +27,7 @@ function toTimeInput(date: Date) {
 export function PlannedDateField({ value, onChange, disabled }: PlannedDateFieldProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const [openUp, setOpenUp] = useState(false)
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -49,8 +50,13 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
     }
   }, [open])
 
-  const openPopover = () => {
+  const openPopover = (e?: React.MouseEvent<HTMLElement>) => {
     if (disabled) return
+    if (e) {
+      const r = e.currentTarget.getBoundingClientRect()
+      const below = window.innerHeight - r.bottom
+      setOpenUp(below < 380 && r.top > below)
+    }
     const seed = value ? new Date(value) : new Date()
     // Default to next hour if empty
     if (!value) {
@@ -113,7 +119,7 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
       <div className="relative mt-1.5">
         <button
           type="button"
-          onClick={openPopover}
+          onClick={(e) => openPopover(e)}
           disabled={disabled}
           className={`flex h-10 w-full items-center justify-between rounded-[10px] border px-3 text-left text-xs transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
             value
@@ -138,7 +144,7 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
         {open && (
           <div
             ref={popoverRef}
-            className="absolute end-0 max-w-[calc(100vw-1rem)] z-50 mt-2 w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl backdrop-blur-md"
+            className={`absolute end-0 max-w-[calc(100vw-1rem)] z-50 ${openUp ? 'bottom-full mb-2' : 'mt-2'} w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl backdrop-blur-md`}
           >
             {/* Quick Smart Presets */}
             <div className="mb-3.5">
