@@ -60,7 +60,7 @@ export async function proxyRoute(name: string, request: Request): Promise<Respon
     body = await request.json().catch(() => null)
   }
   const query = Object.fromEntries(new URL(request.url).searchParams.entries())
-  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body })
+  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body, headers: { authorization: request.headers.get('authorization') || '' } })
   if (result.redirect) return Response.redirect(result.redirect, 307)
   return Response.json(result.json ?? null, { status: result.status })
 }
