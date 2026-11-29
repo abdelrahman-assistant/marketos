@@ -24,7 +24,7 @@ export function WorkspaceInviteTemplate({
           {inviterName} دعاك للانضمام لـ {workspaceName} 🎉
         </h2>
         <p style={{ color: '#475569', fontSize: 16, lineHeight: 1.6 }}>
-          أهلاً {inviteeName}، تم دعوتك للانضمام كـ {role} في مساحة العمل "{workspaceName}" على MarketOS.
+          أهلاً {inviteeName}، تم دعوتك للانضمام كـ {role} في مساحة العمل &quot;{workspaceName}&quot; على MarketOS.
         </p>
 
         {/* CTA */}

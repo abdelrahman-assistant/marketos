@@ -21,7 +21,7 @@ import { getPlatformLabel, getPlatformColor } from '@/components/PlatformSelecto
 import { useI18n } from '@/components/I18nProvider'
 import { contentToEvent, formatTime, isSameDay } from '@/lib/calendar-utils'
 import type { Content, Platform } from '@/types'
-import type { DatesSetArg } from '@fullcalendar/core'
+import type { DatesSetArg, EventInput, PluginDef } from '@fullcalendar/core'
 import { SharePageLayout } from '@/components/share/SharePageLayout'
 
 const VIEWS = ['month', 'week', 'agenda', 'day'] as const
@@ -618,12 +618,12 @@ export function PublicCalendarClient({
           ) : (
             <FullCalendar
               ref={calendarRef}
-              plugins={[dayGridPlugin as any, timeGridPlugin as any, interactionPlugin as any]}
+              plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin] as unknown as PluginDef[]}
               initialView="dayGridMonth"
               direction={dir}
               headerToolbar={false}
-              events={events as any}
-              datesSet={handleDatesSet as any}
+              events={events as unknown as EventInput[]}
+              datesSet={handleDatesSet}
               eventClick={(arg) => {
                 const content = arg.event.extendedProps?.content as Content | undefined
                 if (content) setSelectedContent(content)

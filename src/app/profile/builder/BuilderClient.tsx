@@ -99,6 +99,7 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
   const [lang, setLang] = useState<'ar' | 'en'>(defaultLangMode === 'ar' ? 'ar' : 'en')
   const [theme, setTheme] = useState<'light' | 'dark'>(defaultColorMode)
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Sync local preview state when the profile defaults arrive/change; state must not reset on every render.
   useEffect(() => {
     setLang(defaultLangMode === 'ar' ? 'ar' : 'en')
     setTheme(defaultColorMode)

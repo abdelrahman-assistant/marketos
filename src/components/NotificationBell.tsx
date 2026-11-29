@@ -19,6 +19,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadCount, setUnreadCount] = useState(initialCount)
   const [loading, setLoading] = useState(false)
+  const [now, setNow] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   const router = useRouter()
 
@@ -49,6 +50,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
       setOpen(false)
       return
     }
+    setNow(Date.now())
     setOpen(true)
     setLoading(true)
     const data = await getNotifications()
@@ -67,7 +69,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
   }
 
   function timeAgo(dateString: string) {
-    const diff = Date.now() - new Date(dateString).getTime()
+    const diff = (now || Date.parse(dateString)) - new Date(dateString).getTime()
     const mins = Math.floor(diff / 60000)
     if (mins < 1) return 'الآن'
     if (mins < 60) return `منذ ${mins} دقيقة`

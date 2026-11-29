@@ -36,6 +36,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
     }
   }, [workspaceId])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Data-fetch effect: loads media when the workspace changes.
   useEffect(() => {
     fetchMedia()
   }, [fetchMedia])

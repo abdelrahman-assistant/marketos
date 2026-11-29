@@ -65,6 +65,7 @@ export function CreateMemberModal({
           }
         })
         .catch(() => {})
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Initialize selection from loaded workspaces; async branch fetches shared workspaces first.
     } else {
       setWorkspaces(ownedWorkspaces)
       setSelectedWorkspaceIds(ownedWorkspaces.map((w) => w.id))

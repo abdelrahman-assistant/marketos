@@ -551,7 +551,7 @@ export function ProjectManager({ profile, updateProfile, isCardMode = false, all
             ))}
             {projects.length === 0 && (
               <p className="text-xs text-[var(--color-text-muted)] text-center py-8">
-                You haven't added any projects yet.
+                You haven&apos;t added any projects yet.
               </p>
             )}
           </div>

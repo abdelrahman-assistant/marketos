@@ -25,6 +25,7 @@ export function useWorkspaceRole(workspaceId: string | null) {
     }
   }, [workspaceId])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Data-fetch effect: loads the role when the workspace changes.
   useEffect(() => {
     fetchRole()
   }, [fetchRole])

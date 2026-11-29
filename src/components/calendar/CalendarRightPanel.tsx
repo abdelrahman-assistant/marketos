@@ -89,6 +89,7 @@ export function CalendarRightPanel({
   const [assigneeDropdownOpen, setAssigneeDropdownOpen] = useState(false)
 
   // Reset form when event changes
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset the edit form whenever a different event is selected.
   useEffect(() => {
     setTitle(event.title)
     setDescription(event.description || '')
@@ -247,7 +248,7 @@ export function CalendarRightPanel({
           </span>
 
           {event.status && (
-            <ContentStatusBadge status={event.status as any} />
+            <ContentStatusBadge status={event.status} />
           )}
         </div>
 

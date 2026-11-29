@@ -33,6 +33,7 @@ export function MiniMonthNavigator({
   const [navDate, setNavDate] = useState<Date>(() => new Date(currentDate.getFullYear(), currentDate.getMonth(), 1))
 
   // Sync internal display month when center date changes to a different month
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep the displayed month in sync with the externally controlled currentDate prop.
   useEffect(() => {
     setNavDate(new Date(currentDate.getFullYear(), currentDate.getMonth(), 1))
   }, [currentDate.getFullYear(), currentDate.getMonth()])

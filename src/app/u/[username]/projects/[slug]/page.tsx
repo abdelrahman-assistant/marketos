@@ -14,8 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   if (!projectPage) return { title: 'Not Found' }
 
   return {
-    title: `${projectPage.title} | ${(projectPage as any).profile.displayName || (projectPage as any).profile.username}`,
-    description: projectPage.description || `Check out ${projectPage.title} by ${(projectPage as any).profile.displayName || (projectPage as any).profile.username}`,
+    title: `${projectPage.title} | ${projectPage.profile.displayName || projectPage.profile.username}`,
+    description: projectPage.description || `Check out ${projectPage.title} by ${projectPage.profile.displayName || projectPage.profile.username}`,
   }
 }
 
@@ -42,8 +42,8 @@ export default async function ProjectPageDetail({ params }: { params: Promise<{ 
     notFound()
   }
 
-  const profile = (projectPage as any).profile
-  const appearance = (profile as any).appearance || {}
+  const profile = projectPage.profile
+  const appearance = (profile.appearance ?? {}) as { font?: string }
   const font = appearance.font || 'Inter'
 
   return (

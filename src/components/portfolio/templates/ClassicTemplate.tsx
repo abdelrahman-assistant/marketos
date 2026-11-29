@@ -40,6 +40,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
   const [theme, setTheme] = useState<'light' | 'dark'>(defaultColorMode)
   const [isScrolled, setIsScrolled] = useState(false)
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Sync local theme/lang state when profile appearance defaults load or change.
   useEffect(() => {
     setLang(defaultLangMode === 'ar' ? 'ar' : 'en')
     setTheme(defaultColorMode)

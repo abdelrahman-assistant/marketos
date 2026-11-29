@@ -2,6 +2,37 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import type { Prisma, ProjectItem } from '@prisma/client'
+
+interface ProjectPageAppearance {
+  defaultLanguage?: string
+  colorMode?: string
+  primaryColor?: string
+  bgColorLight?: string
+  bgColorDark?: string
+  borderColor?: string
+  outlineColor?: string
+  font?: string
+  logoUrl?: string
+  footerBg?: string
+  footerText?: string
+  actionButtons?: { showScrollToTop?: boolean }
+}
+
+interface ProjectPageProfile {
+  username: string
+  displayName: string | null
+  appearance: Prisma.JsonValue
+}
+
+interface ProjectPageViewData {
+  title: string
+  description: string | null
+  displayMode: string
+  showBackButton: boolean
+  backButtonLabel: string
+  items: ProjectItem[]
+}
 
 function ArrowUp({ className }: { className?: string }) {
   return (
@@ -32,14 +63,15 @@ function adjustColor(color: string, amount: number) {
   return '#' + color.replace(/^#/, '').replace(/../g, color => ('0' + Math.min(255, Math.max(0, parseInt(color, 16) + amount)).toString(16)).substr(-2))
 }
 
-export function ProjectPageView({ profile, projectPage }: { profile: any; projectPage: any }) {
-  const appearance = profile.appearance || {}
+export function ProjectPageView({ profile, projectPage }: { profile: ProjectPageProfile; projectPage: ProjectPageViewData }) {
+  const appearance = (profile.appearance ?? {}) as ProjectPageAppearance
   const defaultLangMode = appearance.defaultLanguage || 'en'
-  const defaultColorMode = appearance.colorMode || 'light'
+  const defaultColorMode = appearance.colorMode === 'dark' ? 'dark' : 'light'
   const [lang, setLang] = useState<'ar' | 'en'>(defaultLangMode === 'ar' ? 'ar' : 'en')
   const [theme, setTheme] = useState<'light' | 'dark'>(defaultColorMode)
   const [showScrollTop, setShowScrollTop] = useState(false)
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is unreadable during SSR; reading it post-mount avoids hydration mismatch.
   useEffect(() => {
     const savedTheme = localStorage.getItem('portfolio-theme') as 'light' | 'dark' | null
     if (savedTheme) setTheme(savedTheme)
@@ -140,7 +172,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
       <div className="max-w-[1200px] mx-auto px-6 sm:px-12 pb-16">
         {displayMode === 'list' ? (
           <div className="flex flex-col gap-6">
-            {projects.map((item: any) => (
+            {projects.map((item) => (
               <div key={item.id} className="flex flex-col sm:flex-row rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm">
                 <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 bg-[var(--color-bg)] flex items-center justify-center border-b sm:border-b-0 sm:border-r border-[var(--color-border)] overflow-hidden">
                   {item.imageUrl ? (
@@ -166,7 +198,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: any; projec
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
-            {projects.map((item: any) => (
+            {projects.map((item) => (
               <div key={item.id} className="group rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col">
                 <div className="h-[200px] w-full bg-[var(--color-bg)] flex items-center justify-center border-b border-[var(--color-border)] overflow-hidden">
                   {item.imageUrl ? (

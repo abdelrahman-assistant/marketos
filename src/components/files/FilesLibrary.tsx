@@ -108,6 +108,7 @@ export function FilesLibrary({ workspaceId, canManage, userId }: FilesLibraryPro
     }
   }, [workspaceId, userId, t])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Data-fetch effect: loads files when the workspace/user changes.
   useEffect(() => {
     fetchFiles()
   }, [fetchFiles])

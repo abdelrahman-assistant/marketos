@@ -310,7 +310,9 @@ function parseProjects(value: unknown): ProjectItem[] {
     })
 }
 
-function parseLocalized(row: any): LocalizedProfile {
+type ProfileRow = Prisma.UserProfileGetPayload<{ include: { testimonials: true; services: true } }>
+
+function parseLocalized(row: ProfileRow): LocalizedProfile {
   const raw = (row.localized ?? {}) as Record<string, unknown>
   return {
     displayName: toLString(raw.displayName as string | null) || toLString(row.displayName),
@@ -321,7 +323,7 @@ function parseLocalized(row: any): LocalizedProfile {
   }
 }
 
-function mapProfile(row: any): ProfileView {
+function mapProfile(row: ProfileRow): ProfileView {
   return {
     id: row.id,
     username: row.username,
@@ -340,12 +342,12 @@ function mapProfile(row: any): ProfileView {
     portfolioItems: [],
     testimonials: (row.testimonials ?? [])
       .slice()
-      .sort((a: any, b: any) => a.sortOrder - b.sortOrder)
-      .map((t: any) => ({ id: t.id, author: t.author, role: t.role, body: t.body, sortOrder: t.sortOrder })),
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((t) => ({ id: t.id, author: t.author, role: t.role, body: t.body, sortOrder: t.sortOrder })),
     services: (row.services ?? [])
       .slice()
-      .sort((a: any, b: any) => a.sortOrder - b.sortOrder)
-      .map((s: any) => ({ id: s.id, title: s.title, description: s.description, price: s.price, sortOrder: s.sortOrder })),
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((s) => ({ id: s.id, title: s.title, description: s.description, price: s.price, sortOrder: s.sortOrder })),
   }
 }
 
@@ -386,15 +388,15 @@ export async function getProfileByUserId(userId: string): Promise<ProfileView | 
 }
 
 export async function upsertProfileData(userId: string, input: ProfileInput, _isPro: boolean): Promise<ProfileView> {
-  const data: any = {}
+  const data: Record<string, unknown> = {}
 
   // Sync the legacy scalar Arabic columns (kept for backward compatibility / external consumers)
   // whenever localized values are provided.
   if (input.localized) {
-    const loc = input.localized as any
+    const loc = input.localized
     if (loc && typeof loc === 'object') {
       const ar = (field: string) => {
-        const v = (loc as any)[field]
+        const v = (loc as Record<string, { ar?: unknown } | undefined>)[field]
         if (v && typeof v === 'object') return String(v.ar ?? '')
         return String(v ?? '')
       }
@@ -403,7 +405,8 @@ export async function upsertProfileData(userId: string, input: ProfileInput, _is
       if (loc.professionalTitle !== undefined) data.professionalTitle = ar('professionalTitle').slice(0, 120)
       if (loc.location !== undefined) data.location = ar('location').slice(0, 120)
       if (loc.skills !== undefined && typeof loc.skills === 'object') {
-        data.skills = (loc.skills.ar ?? []).map(String).slice(0, 50)
+        const localizedSkills = loc.skills as { ar?: unknown }
+        data.skills = (Array.isArray(localizedSkills.ar) ? localizedSkills.ar : []).map(String).slice(0, 50)
       }
       data.localized = loc
     }
@@ -473,7 +476,7 @@ export async function upsertProfileData(userId: string, input: ProfileInput, _is
     }
   }
 
-  if (input.appearance !== undefined) data.appearance = input.appearance ? input.appearance : Prisma.JsonNull
+  if (input.appearance !== undefined) data.appearance = input.appearance ? (input.appearance as Prisma.InputJsonValue) : Prisma.JsonNull
 
   if (Array.isArray(input.testimonials)) {
     data.testimonials = {
@@ -495,8 +498,8 @@ export async function upsertProfileData(userId: string, input: ProfileInput, _is
       userId,
       username: await generateUsername('user'),
       ...data,
-    },
-    update: data,
+    } as Prisma.UserProfileUncheckedCreateInput,
+    update: data as Prisma.UserProfileUpdateInput,
     include: {
       testimonials: true,
       services: true,

@@ -586,7 +586,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
 
   // Editing keyboard handling (inputs/textareas)
   const handleEditKeyDown = useCallback(
-    (e: React.KeyboardEvent<any>) => {
+    (e: React.KeyboardEvent<Element>) => {
       if (!editing) return
       const col = COLUMNS[editing.colIdx]
       if (e.key === 'Escape') {

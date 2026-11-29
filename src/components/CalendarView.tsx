@@ -9,6 +9,7 @@ import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
+import type { EventDropArg } from '@fullcalendar/core'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { CalendarEventContent } from './CalendarEventContent'
@@ -194,6 +195,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     }
   }, [workspaceId])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Data-fetch effect: refetches events when range/country change; loading state is set inside the async fetch.
   useEffect(() => {
     fetchEvents(currentRange.start, currentRange.end, country)
   }, [currentRange, country, fetchEvents])
@@ -690,7 +692,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               dayCellDidMount={handleDayCellMount}
               eventClick={handleEventClick}
               eventDidMount={handleEventMount}
-              eventDrop={handleEventDrop as any}
+              eventDrop={handleEventDrop as unknown as (arg: EventDropArg) => void}
               eventResize={handleEventResize}
               eventContent={(arg) => (
                 <CalendarEventContent
