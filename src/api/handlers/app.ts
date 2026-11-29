@@ -56,6 +56,22 @@ export const appHandlers: Record<string, Handler> = {
   }),
 
   // Workspace-scoped (membership enforced)
+  // One round trip for the whole workspace shell (access + workspace + profile + unread).
+  workspaceLayout: h(async (ctx, id) => {
+    const access = await requireWorkspaceAccessCtx(ctx, id as string, 'viewer')
+    const [workspace, profile, unread] = await Promise.all([
+      prisma.workspace.findUnique({
+        where: { id: id as string },
+        select: { id: true, name: true, logoUrl: true, themeColor: true, suspendedAt: true, archivedAt: true, deletedAt: true },
+      }),
+      prisma.profile.findUnique({
+        where: { userId: access.user.id },
+        select: { displayName: true, avatarUrl: true },
+      }),
+      prisma.notification.count({ where: { userId: access.user.id, isRead: false } }),
+    ])
+    return { user: access.user, role: access.role, workspace, profile, unread }
+  }),
   workspaceShell: h(async (ctx, id) => {
     await requireWorkspaceAccessCtx(ctx, id as string, 'viewer')
     return prisma.workspace.findUnique({

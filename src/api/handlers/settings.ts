@@ -1,6 +1,6 @@
 
 import { prisma } from '@/lib/prisma'
-import { verifyPassword, updatePassword } from '../auth-core'
+import { verifyPassword, updatePassword, evictSessionCache } from '../auth-core'
 
 
 import type { ApiCtx } from '../context'
@@ -17,6 +17,7 @@ export async function updateAccountPersonalInfo(ctx: ApiCtx | null, input: {
   if (!trimmed) return { error: 'Full name is required.' }
 
   try {
+    evictSessionCache(user.id)
     await prisma.user.update({
       where: { id: user.id },
       data: {

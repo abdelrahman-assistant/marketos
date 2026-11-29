@@ -1,6 +1,6 @@
 
 import { prisma } from '@/lib/prisma'
-import { getUserByEmail, createUser, updatePassword } from '../auth-core'
+import { getUserByEmail, createUser, updatePassword, evictSessionCache } from '../auth-core'
 import { getSiteUrl } from '@/lib/urls'
 import { hasPermission, allowedRolesForInvite, LEGACY_ROLE_MAP } from '@/lib/permissions'
 import { isWorkspaceRole, type WorkspaceRole, type Capability } from '@/types/roles'
@@ -392,6 +392,7 @@ async function deleteOrphanedUser(userId: string) {
 
   try {
     await prisma.profile.deleteMany({ where: { userId } })
+    evictSessionCache(userId)
     await prisma.session.deleteMany({ where: { userId } })
     await prisma.user.delete({ where: { id: userId } })
   } catch (err) {

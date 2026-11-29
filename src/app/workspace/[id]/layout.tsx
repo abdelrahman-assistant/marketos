@@ -1,7 +1,5 @@
 import { redirect } from 'next/navigation'
-import { requireWorkspaceAccess } from '@/lib/actions/members'
 import { rpc } from '@/lib/api-client'
-import { getUnreadCount } from '@/lib/actions/notifications'
 import { WorkspaceShell } from '@/components/workspace/WorkspaceShell'
 import type { ShellWorkspace } from '@/components/workspace/WorkspaceSidebar'
 import type { ShellUser } from '@/components/workspace/WorkspaceHeader'
@@ -14,15 +12,15 @@ interface LayoutProps {
 export default async function WorkspaceLayout({ children, params }: LayoutProps) {
   const { id } = await params
 
-  const access = await requireWorkspaceAccess(id, 'viewer').catch(() => null)
-  if (!access) redirect('/workspace')
-  const { user, role } = access
-
-  const [workspace, profile, unreadCount] = await Promise.all([
-    rpc<{ id: string; name: string; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; archivedAt: string | null; deletedAt: string | null } | null>('app', 'workspaceShell', id),
-    rpc<{ displayName: string | null; avatarUrl: string | null } | null>('app', 'profileBasic'),
-    getUnreadCount(),
-  ])
+  const data = await rpc<{
+    user: { id: string; email: string | null; displayName: string | null }
+    role: import('@/types/roles').WorkspaceRole
+    workspace: { id: string; name: string; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; archivedAt: string | null; deletedAt: string | null } | null
+    profile: { displayName: string | null; avatarUrl: string | null } | null
+    unread: number
+  }>('app', 'workspaceLayout', id).catch(() => null)
+  if (!data) redirect('/workspace')
+  const { user, role, workspace, profile, unread: unreadCount } = data
 
   if (!workspace || workspace.deletedAt) redirect('/workspace')
 

@@ -27,9 +27,16 @@ export async function createSession(userId: string): Promise<string> {
   return token
 }
 
-export async function validateSession(token: string | undefined | null) {
-  if (!token) return null
+// Short-lived in-memory cache: every RPC re-validates the session, and a
+// page load makes several RPCs. 10s keeps DB load flat while a logout,
+// password reset or role change still takes effect almost immediately
+// (deleteSession/deleteAllSessions evict right away in this process).
+const SESSION_CACHE_TTL_MS = 10_000
+const SESSION_CACHE_MAX = 5000
+type SessionUser = NonNullable<Awaited<ReturnType<typeof loadSessionUser>>>
+const sessionCache = new Map<string, { user: SessionUser; exp: number }>()
 
+async function loadSessionUser(token: string) {
   const session = await prisma.session.findUnique({
     where: { token },
     include: { user: true },
@@ -44,11 +51,40 @@ export async function validateSession(token: string | undefined | null) {
   return session.user
 }
 
+export async function validateSession(token: string | undefined | null) {
+  if (!token) return null
+
+  const hit = sessionCache.get(token)
+  if (hit && hit.exp > Date.now()) return hit.user
+
+  const user = await loadSessionUser(token)
+  if (!user) {
+    sessionCache.delete(token)
+    return null
+  }
+  if (sessionCache.size >= SESSION_CACHE_MAX) {
+    const first = sessionCache.keys().next().value
+    if (first !== undefined) sessionCache.delete(first)
+  }
+  sessionCache.set(token, { user, exp: Date.now() + SESSION_CACHE_TTL_MS })
+  return user
+}
+
+export function evictSessionCache(userId?: string, token?: string) {
+  if (token) sessionCache.delete(token)
+  if (userId) {
+    for (const [k, v] of sessionCache) if (v.user.id === userId) sessionCache.delete(k)
+  }
+  if (!token && !userId) sessionCache.clear()
+}
+
 export async function deleteSession(token: string) {
+  evictSessionCache(undefined, token)
   await prisma.session.deleteMany({ where: { token } })
 }
 
 export async function deleteAllSessions(userId: string) {
+  evictSessionCache(userId)
   await prisma.session.deleteMany({ where: { userId } })
 }
 

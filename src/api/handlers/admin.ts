@@ -55,6 +55,7 @@ export interface SubscriptionRow {
 }
 
 
+import { evictSessionCache } from '../auth-core'
 import type { ApiCtx } from '../context'
 
 import type { Handler } from '../rpc'
@@ -567,6 +568,7 @@ export async function updateUserInfo(
     update: { displayName },
   })
 
+  evictSessionCache(userId)
   await prisma.user.update({
     where: { id: userId },
     data: { email, displayName },
@@ -601,6 +603,7 @@ export async function deleteUser(userId: string): Promise<{ error?: string }> {
     })
 
     await prisma.profile.deleteMany({ where: { userId } })
+    evictSessionCache(userId)
     await prisma.session.deleteMany({ where: { userId } })
     await prisma.user.delete({ where: { id: userId } })
     return {}
