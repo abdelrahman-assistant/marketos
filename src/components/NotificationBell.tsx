@@ -96,7 +96,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
 
       {/* Dropdown */}
       {open && (
-        <div dir="rtl" className="fixed inset-x-2 top-16 w-auto sm:absolute sm:inset-x-auto sm:end-0 sm:top-[calc(100%+0.5rem)] sm:mt-2 sm:w-[380px] max-w-[calc(100vw-1rem)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] z-50 overflow-hidden">
+        <div dir="rtl" className="fixed inset-x-2 top-16 w-auto sm:absolute sm:start-auto sm:end-0 sm:top-[calc(100%+0.5rem)] sm:mt-2 sm:w-[380px] max-w-[calc(100vw-1rem)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] z-50 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
             <span className="text-sm font-bold text-[var(--color-text-primary)]">الإشعارات</span>
