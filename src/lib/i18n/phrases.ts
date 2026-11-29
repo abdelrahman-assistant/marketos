@@ -1439,6 +1439,8 @@ export const phrases: Record<string, string> = {
   "Want a calendar like this for your team?": "تريد تقويمًا مثل هذا لفريقك؟",
   "Get Started Free": "ابدأ مجانًا",
   // --- Added: workspace UI sweep ---
+  "Meeting": "اجتماع",
+  "Holiday": "إجازة",
   "1 Workspace": "مساحة عمل واحدة",
   "30 Posts/month": "٣٠ منشورًا شهريًا",
   "5 Workspaces": "٥ مساحات عمل",
