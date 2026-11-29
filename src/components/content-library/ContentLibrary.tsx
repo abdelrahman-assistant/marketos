@@ -53,7 +53,10 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
   useEffect(() => {
     if (!workspaceId) return
     // Server already sent the list with the page.
-    if (initialContents) return
+    if (initialContents) {
+      fetchAll(workspaceId).then(setContents).catch(() => {})
+      return
+    }
     const wsId = workspaceId
     let cancelled = false
     fetchAll(wsId)

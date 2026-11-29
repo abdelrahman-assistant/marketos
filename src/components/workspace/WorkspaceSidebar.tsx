@@ -116,6 +116,7 @@ export function WorkspaceSidebar({
                   <Link
                     key={item.href}
                     href={resolveHref(item.href)}
+                    prefetch={true}
                     onClick={onClose}
                     title={collapsed ? t(item.label) : undefined}
                     className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-all duration-150 ${

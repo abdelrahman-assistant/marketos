@@ -118,6 +118,10 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
     // Server already sent the data with the page: skip the first client fetch.
     if (hasInitial && !firstFetchDone.current) {
       firstFetchDone.current = true
+      // Silent refresh (no skeleton) in case the page came from the router cache.
+      Promise.all([getMedia(workspaceId), getMediaFiles(userId)])
+        .then(([c, l]) => { setCloudinaryItems(c); setLocalItems(l) })
+        .catch(() => {})
       return
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect

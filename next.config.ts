@@ -16,6 +16,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: {
+    // Keep prefetched/visited dynamic pages for 30s so sidebar clicks are instant.
+    staleTimes: { dynamic: 30, static: 180 },
+  },
   outputFileTracingRoot: process.cwd(),
   images: {
     loaderFile: './src/lib/image-loader.ts',

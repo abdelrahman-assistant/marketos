@@ -45,7 +45,10 @@ export function TeamPage({ workspaceId, currentRole, ownedWorkspaces, initialMem
 
   useEffect(() => {
     // Server already sent the members with the page.
-    if (initialMembers) return
+    if (initialMembers) {
+      getWorkspaceMembers(workspaceId).then(setMembers).catch(() => {})
+      return
+    }
     let cancelled = false
     getWorkspaceMembers(workspaceId)
       .then((result) => {

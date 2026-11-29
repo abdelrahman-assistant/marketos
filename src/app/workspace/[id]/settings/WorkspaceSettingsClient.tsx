@@ -243,22 +243,9 @@ export function WorkspaceSettingsClient({
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-page)]">
-      {/* ── Clean Top Bar: Back to Workspaces is the only navigation element ── */}
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-        <div className="mx-auto flex h-14 w-full max-w-[800px] items-center px-4 sm:px-6">
-          <Link
-            href="/workspace"
-            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
-          >
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-            <span>{t('Back to Workspaces')}</span>
-          </Link>
-        </div>
-      </header>
-
+    <div>
       {/* ── Main Content Area: Centered, max-width 800px ── */}
-      <main className="mx-auto w-full max-w-[800px] px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-[800px]">
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
             {workspace.name} {t('Settings')}

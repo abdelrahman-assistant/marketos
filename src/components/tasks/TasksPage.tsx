@@ -78,7 +78,12 @@ export function TasksPage({ workspaceId, currentRole, currentUserId, initialTask
 
   useEffect(() => {
     // Server already sent the data with the page: no client round trips.
-    if (initialTasks) return
+    if (initialTasks) {
+      // Silent refresh (no skeleton) in case the page came from the router cache.
+      listTasks(workspaceId).then(setTasks).catch(() => {})
+      getWorkspaceMembers(workspaceId).then(setMembers).catch(() => {})
+      return
+    }
     listTasks(workspaceId)
       .then(setTasks)
       .catch((err) => toast('error', err instanceof Error ? err.message : t('Failed to load tasks')))
