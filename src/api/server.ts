@@ -11,6 +11,7 @@ import { contentHandlers } from './handlers/content'
 import { dashboardHandlers } from './handlers/dashboard'
 import { mediaHandlers } from './handlers/media'
 import { mediaFileHandlers } from './handlers/mediaFile'
+import { membersHandlers } from './handlers/members'
 import { notificationHandlers } from './handlers/notifications'
 import { planningDocumentsHandlers } from './handlers/planning-documents'
 import { planningHandlers } from './handlers/planning'
@@ -26,6 +27,7 @@ import { tasksHandlers } from './handlers/tasks'
 import { workspaceHandlers } from './handlers/workspace'
 
 
+
 registerHandlers('billing', billingHandlers)
 registerHandlers('calendar', calendarHandlers)
 registerHandlers('campaign', campaignHandlers)
@@ -36,6 +38,7 @@ registerHandlers('content', contentHandlers)
 registerHandlers('dashboard', dashboardHandlers)
 registerHandlers('media', mediaHandlers)
 registerHandlers('mediaFile', mediaFileHandlers)
+registerHandlers('members', membersHandlers)
 registerHandlers('notifications', notificationHandlers)
 registerHandlers('planning-documents', planningDocumentsHandlers)
 registerHandlers('planning', planningHandlers)
