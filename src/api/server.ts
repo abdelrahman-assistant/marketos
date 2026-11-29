@@ -21,6 +21,7 @@ import { planningHandlers } from './handlers/planning'
 import { referralsHandlers } from './handlers/referrals'
 import { resendVerificationHandlers } from './handlers/resend-verification'
 import { routesHandlers } from './handlers/routes'
+import { sharedLinksHandlers } from './handlers/shared-links'
 import { settingsHandlers } from './handlers/settings'
 import { strategyCommentsHandlers } from './handlers/strategy-comments'
 import { strategySharesHandlers } from './handlers/strategy-shares'
@@ -58,6 +59,7 @@ registerHandlers('planning', planningHandlers)
 registerHandlers('referrals', referralsHandlers)
 registerHandlers('resend-verification', resendVerificationHandlers)
 registerHandlers('routes', routesHandlers)
+registerHandlers('shared-links', sharedLinksHandlers)
 registerHandlers('settings', settingsHandlers)
 registerHandlers('strategy-comments', strategyCommentsHandlers)
 registerHandlers('strategy-shares', strategySharesHandlers)

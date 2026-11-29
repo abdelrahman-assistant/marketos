@@ -1,79 +1,40 @@
 'use server'
 
-import crypto from 'crypto'
-import { cache } from 'react'
 import { revalidatePath } from 'next/cache'
-import { prisma } from '@/lib/prisma'
-import { requireUser, requireWorkspaceOwner, requireWorkspaceAccess } from '@/lib/actions/auth'
-import { mapSharedLink, mapContent } from '@/lib/mappers'
+import { rpc, rpcPublic } from '@/lib/api-client'
+import type * as H from '@/api/handlers/shared-links'
 import type { SharedLink, Content } from '@/types'
+type R<F> = F extends (...a: never[]) => Promise<infer T> ? T : never
 
 export async function getShareLink(workspaceId: string): Promise<SharedLink | null> {
-  await requireWorkspaceAccess(workspaceId)
-  await requireUser()
-
-  const link = await prisma.sharedLink.findFirst({ where: { workspaceId } })
-  return link ? mapSharedLink(link) : null
+  const result = await rpc<R<typeof H.getShareLink>>('shared-links', 'getShareLink', workspaceId)
+  return result
 }
 
 export async function createShareLink(workspaceId: string): Promise<SharedLink> {
-  await requireWorkspaceOwner(workspaceId)
-  await requireUser()
-
-  const link = await prisma.sharedLink.create({
-    data: { workspaceId, slug: crypto.randomUUID(), isActive: true },
-  })
+  const result = await rpc<R<typeof H.createShareLink>>('shared-links', 'createShareLink', workspaceId)
   revalidatePath('/calendar')
-  return mapSharedLink(link)
+  return result
 }
 
 export async function toggleShareLink(id: string, isActive: boolean): Promise<void> {
-  await requireUser()
-
-  const link = await prisma.sharedLink.findUnique({
-    where: { id },
-    select: { workspaceId: true },
-  })
-  if (!link) throw new Error('Share link not found')
-  await requireWorkspaceOwner(link.workspaceId)
-
-  await prisma.sharedLink.update({ where: { id }, data: { isActive } })
+  const result = await rpc<R<typeof H.toggleShareLink>>('shared-links', 'toggleShareLink', id, isActive)
   revalidatePath('/calendar')
+  return result
 }
 
-export const getShareLinkBySlug = cache(async (slug: string) => {
-  const link = await prisma.sharedLink.findFirst({
-    where: { slug, isActive: true },
-    include: { workspace: { select: { name: true } } },
-  })
-  if (!link) return null
-  return {
-    ...mapSharedLink(link),
-    workspaces: { name: link.workspace.name },
-  }
-})
+export async function getShareLinkBySlug(slug: string) {
+  const result = await rpcPublic<R<typeof H.getShareLinkBySlug>>('shared-links', 'getShareLinkBySlug', slug)
+  return result
+}
 
-export const getPublicWorkspaceBrand = cache(async (workspaceId: string) => {
-  const strategy = await prisma.strategy.findFirst({
-    where: { workspaceId },
-    select: { brandName: true, logoUrl: true, industry: true },
-  })
-  if (!strategy) return null
-  return {
-    brand_name: strategy.brandName,
-    logo_url: strategy.logoUrl,
-    industry: strategy.industry,
-  }
-})
+export async function getPublicWorkspaceBrand(workspaceId: string) {
+  const result = await rpcPublic<R<typeof H.getPublicWorkspaceBrand>>('shared-links', 'getPublicWorkspaceBrand', workspaceId)
+  return result
+}
 
 export async function getPublicContent(workspaceId: string, start: string, end: string): Promise<Content[]> {
-  const items = await prisma.content.findMany({
-    where: {
-      workspaceId,
-      deletedAt: null,
-      plannedAt: { gte: new Date(start), lt: new Date(end) },
-    },
-    orderBy: { plannedAt: 'asc' },
-  })
-  return items.map(mapContent)
+  const result = await rpcPublic<R<typeof H.getPublicContent>>('shared-links', 'getPublicContent', workspaceId, start, end)
+  return result
 }
+
