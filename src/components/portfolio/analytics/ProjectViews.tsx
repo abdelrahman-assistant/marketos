@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 import { ImageIcon, ExternalLink, Search, ArrowUpDown } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
@@ -86,10 +87,11 @@ export function ProjectViews({ items, username }: { items: PortfolioAnalyticsPro
                     <div className="flex items-center gap-3">
                       <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 dark:border-slate-800 dark:bg-slate-800">
                         {item.coverImage ? (
-                          <img
+                          <Image
                             src={item.coverImage}
                             alt=""
-                            loading="lazy"
+                            width={600}
+                            height={400}
                             onError={(e) => {
                               ;(e.target as HTMLImageElement).style.display = 'none'
                             }}

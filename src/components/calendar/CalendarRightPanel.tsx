@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -377,9 +378,11 @@ export function CalendarRightPanel({
             event.assignee ? (
               <div className="flex items-center gap-2 p-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] text-xs">
                 {event.assignee.avatar ? (
-                  <img
+                  <Image
                     src={event.assignee.avatar}
                     alt=""
+                    width={20}
+                    height={20}
                     className="h-5 w-5 rounded-full object-cover"
                   />
                 ) : (
@@ -402,9 +405,11 @@ export function CalendarRightPanel({
                 {selectedMember ? (
                   <div className="flex items-center gap-2 min-w-0">
                     {selectedMember.avatar_url ? (
-                      <img
+                      <Image
                         src={selectedMember.avatar_url}
                         alt=""
+                        width={20}
+                        height={20}
                         className="h-5 w-5 rounded-full object-cover shrink-0"
                       />
                     ) : (
@@ -419,9 +424,11 @@ export function CalendarRightPanel({
                 ) : event.assignee ? (
                   <div className="flex items-center gap-2 min-w-0">
                     {event.assignee.avatar ? (
-                      <img
+                      <Image
                         src={event.assignee.avatar}
                         alt=""
+                        width={20}
+                        height={20}
                         className="h-5 w-5 rounded-full object-cover shrink-0"
                       />
                     ) : (
@@ -471,9 +478,11 @@ export function CalendarRightPanel({
                         className="flex w-full items-center gap-2 px-2.5 py-1.5 rounded-[var(--radius-sm)] text-xs text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
                       >
                         {m.avatar_url ? (
-                          <img
+                          <Image
                             src={m.avatar_url}
                             alt=""
+                            width={20}
+                            height={20}
                             className="h-5 w-5 rounded-full object-cover shrink-0"
                           />
                         ) : (

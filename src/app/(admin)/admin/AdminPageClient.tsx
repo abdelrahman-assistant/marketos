@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useCallback, useEffect } from 'react'
 import { Eye, Trash2, Search, ChevronLeft, ChevronRight, Edit2, X, Check, User, Mail, Calendar, CreditCard, Building2, Loader2, Download, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -637,12 +638,11 @@ export function AdminPageClient({
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-3">
                           {user.avatar_url ? (
-                            <img
+                            <Image
                               src={user.avatar_url}
                               alt={user.display_name || t('User')}
                               width={32}
                               height={32}
-                              loading="lazy"
                               className="h-8 w-8 rounded-full object-cover shrink-0"
                             />
                           ) : (
@@ -752,7 +752,7 @@ export function AdminPageClient({
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               {selectedUser.avatar_url ? (
-                <img
+                <Image
                   src={selectedUser.avatar_url}
                   alt={selectedUser.display_name || t('User')}
                   width={64}

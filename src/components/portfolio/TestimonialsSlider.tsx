@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -91,10 +92,11 @@ export function TestimonialsSlider({
                   }`}
                   title={t.name ? `View ${t.name}` : 'View photo'}
                 >
-                  <img
-                    src={t.photoUrl}
+                  <Image
+                    src={t.photoUrl as string}
                     alt={t.name || 'Testimonial'}
-                    loading="lazy"
+                    width={880}
+                    height={220}
                     className="h-[220px] w-full rounded-xl object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
@@ -154,9 +156,11 @@ export function TestimonialsSlider({
               className="relative max-h-[90vh] max-w-[90vw]"
               onClick={(e) => e.stopPropagation()}
             >
-              <img
-                src={activeLightboxItem.photoUrl}
+              <Image
+                src={activeLightboxItem.photoUrl as string}
                 alt={activeLightboxItem.name || 'Testimonial photo'}
+                width={1200}
+                height={900}
                 className="max-h-[90vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
               />
               <button

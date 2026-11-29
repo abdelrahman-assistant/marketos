@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 import { Plus, Trash2, Edit, Link as LinkIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -208,7 +209,7 @@ export function ProjectManager({ profile, updateProfile, isCardMode = false, all
             </div>
           </div>
           {editingItem.coverImage && (
-            <img src={editingItem.coverImage} alt="Cover Preview" className="mt-2 w-full h-32 rounded-md object-cover border border-[var(--color-border)]" />
+            <Image src={editingItem.coverImage} alt="Cover Preview" width={640} height={128} className="mt-2 w-full h-32 rounded-md object-cover border border-[var(--color-border)]" />
           )}
         </div>
 
@@ -399,7 +400,7 @@ export function ProjectManager({ profile, updateProfile, isCardMode = false, all
             </div>
           </div>
           {editingItem.imageUrl && (
-            <img src={editingItem.imageUrl} alt="Preview" className="mt-2 w-full h-32 rounded-md object-cover border border-[var(--color-border)]" />
+            <Image src={editingItem.imageUrl} alt="Preview" width={640} height={128} className="mt-2 w-full h-32 rounded-md object-cover border border-[var(--color-border)]" />
           )}
         </div>
 
@@ -571,7 +572,7 @@ export function ProjectManager({ profile, updateProfile, isCardMode = false, all
               <div key={item.id || idx} className="flex items-center justify-between p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
                 <div className="flex items-center gap-3 min-w-0">
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt="" className="w-10 h-10 rounded object-cover shrink-0" />
+                    <Image src={item.imageUrl} alt="" width={40} height={40} className="w-10 h-10 rounded object-cover shrink-0" />
                   ) : (
                     <div className="w-10 h-10 rounded bg-[var(--color-surface-secondary)] flex items-center justify-center shrink-0">
                       <LinkIcon className="h-4 w-4 text-[var(--color-text-muted)]" />

@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { Check, Copy, ExternalLink, FileText, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Drawer } from '@/components/ui/Drawer'
@@ -27,9 +28,11 @@ export function FilePreviewDrawer({ item, canManage, copied, onClose, onCopy, on
     <Drawer open={!!item} onClose={onClose} title={t('File preview')} wide>
       <div className="space-y-5">
         {category === 'image' ? (
-          <img
+          <Image
             src={item.url}
             alt={item.alt_text || item.filename}
+            width={800}
+            height={320}
             className="w-full max-h-[320px] rounded-[var(--radius-lg)] border border-[var(--color-border)] object-contain bg-[var(--color-surface-secondary)]"
           />
         ) : category === 'video' ? (

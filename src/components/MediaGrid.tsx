@@ -1,5 +1,6 @@
 'use client'
 
+import NextImage from 'next/image'
 import { useState } from 'react'
 import { Trash2, Image, Video, Check, X, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -137,11 +138,12 @@ export function MediaGrid({ items, workspaceId, loading, error, onRetry, onDelet
               }`}
             >
               {isImage ? (
-                <img
+                <NextImage
                   src={media.url}
                   alt={media.alt_text || media.filename}
+                  width={600}
+                  height={600}
                   className="h-full w-full object-cover"
-                  loading="lazy"
                 />
               ) : (
                 <div className="h-full w-full flex items-center justify-center bg-[var(--color-surface-secondary)]">

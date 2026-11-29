@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import Image from 'next/image'
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { trackPortfolioEvent } from '@/components/portfolio/TrackBeacon'
@@ -342,7 +343,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
             <div key={item.id} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
               <div className="flex items-start gap-4 mb-3">
                 {item.companyLogo ? (
-                  <img src={item.companyLogo} alt={item.companyName} className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                  <Image src={item.companyLogo} alt={item.companyName} width={40} height={40} className="w-10 h-10 rounded-lg object-cover shrink-0" />
                 ) : (
                   <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--color-primary)' }}>
                     {getIcon(item.icon, 'w-5 h-5 text-white') || <Briefcase className="w-5 h-5 text-white" />}
@@ -426,7 +427,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                             <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-sm">
                               <div className="flex items-start gap-4 mb-3">
                                 {item.companyLogo ? (
-                                  <img src={item.companyLogo} alt={item.companyName} className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                                  <Image src={item.companyLogo} alt={item.companyName} width={40} height={40} className="w-10 h-10 rounded-lg object-cover shrink-0" />
                                 ) : (
                                   <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--color-primary)' }}>
                                     {getIcon(item.icon, 'w-5 h-5 text-white') || <Briefcase className="w-5 h-5 text-white" />}
@@ -587,7 +588,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                     <div key={proj.id} className="group flex flex-col sm:flex-row rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
                       {proj.coverImage ? (
                         <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 overflow-hidden bg-[var(--color-bg)]">
-                          <img src={proj.coverImage} alt={proj.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                          <Image src={proj.coverImage} alt={proj.title} width={800} height={600} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                         </div>
                       ) : (
                         <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 bg-[var(--color-bg)] flex items-center justify-center border-b sm:border-b-0 sm:border-r border-[var(--color-border)]">
@@ -684,7 +685,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                     <div key={proj.id} className="group rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col">
                       {proj.coverImage ? (
                         <div className="h-[200px] w-full overflow-hidden bg-[var(--color-bg)] shrink-0">
-                          <img src={proj.coverImage} alt={proj.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                          <Image src={proj.coverImage} alt={proj.title} width={800} height={600} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                         </div>
                       ) : (
                         <div className="h-[200px] w-full bg-[var(--color-bg)] flex items-center justify-center border-b border-[var(--color-border)]">
@@ -871,7 +872,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
             <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex items-center justify-between">
               <a href="#" className="flex items-center">
                 {appearance.logoUrl ? (
-                  <img src={appearance.logoUrl} alt="Logo" className="h-9 w-auto object-contain" />
+                  <Image src={appearance.logoUrl} alt="Logo" width={144} height={36} className="h-9 w-auto object-contain" />
                 ) : (
                   <span className="text-2xl font-black text-[var(--color-primary)] tracking-tight">{initial}</span>
                 )}
@@ -975,7 +976,7 @@ export function ClassicTemplate({ profile }: { profile: any }) {
                   <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex flex-col items-center text-center z-10 fade-up opacity-0 translate-y-5 transition-all duration-700 ease-out [&.animate-in]:opacity-100 [&.animate-in]:translate-y-0 relative">
                     {profile.avatarUrl ? (
                       <div className="w-[200px] h-[200px] rounded-full overflow-hidden border-[5px] border-white shadow-2xl mb-8 hover:scale-105 transition-transform duration-500 bg-white">
-                        <img src={profile.avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+                        <Image src={profile.avatarUrl} alt={displayName} width={800} height={800} className="w-full h-full object-cover" />
                       </div>
                     ) : (
                       <div className="w-[200px] h-[200px] rounded-full overflow-hidden border-[5px] border-white shadow-2xl mb-8 hover:scale-105 transition-transform duration-500 bg-white/20 backdrop-blur-md flex items-center justify-center text-white text-5xl font-black select-none">

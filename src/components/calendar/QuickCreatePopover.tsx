@@ -60,7 +60,8 @@ function MemberAvatar({
   size?: string
 }) {
   if (avatar) {
-    return <img src={avatar} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
+    // eslint-disable-next-line @next/next/no-img-element -- size arrives as a runtime utility class, so intrinsic dimensions are unknown; tiny decorative avatar.
+    return <img src={avatar} alt="" loading="lazy" className={`${size} shrink-0 rounded-full object-cover`} />
   }
   return (
     <span

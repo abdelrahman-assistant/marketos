@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 import { Plus, ChevronUp, ChevronDown, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
@@ -149,9 +150,11 @@ export function TestimonialsEditor({
                   </label>
                   <div className="flex items-center gap-3">
                     {item.photoUrl ? (
-                      <img
+                      <Image
                         src={item.photoUrl}
                         alt={item.name || 'Client'}
+                        width={48}
+                        height={48}
                         className="h-12 w-12 shrink-0 rounded-full border border-[var(--color-border)] object-cover"
                       />
                     ) : (

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -288,7 +289,7 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
               </div>
             </div>
             {appearance.logoUrl && (
-              <img src={appearance.logoUrl} alt="Logo Preview" className="mt-2 h-9 w-auto object-contain border border-[var(--color-border)] rounded" />
+              <Image src={appearance.logoUrl} alt="Logo Preview" width={144} height={36} className="mt-2 h-9 w-auto object-contain border border-[var(--color-border)] rounded" />
             )}
             <p className="text-[10px] text-[var(--color-text-muted)] mt-1">Shown in the navbar. Leave empty to show initials.</p>
           </div>

@@ -18,8 +18,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: process.cwd(),
   images: {
+    loaderFile: './src/lib/image-loader.ts',
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
+      // Custom loader passes non-Cloudinary URLs through untouched, so this
+      // wildcard never proxies arbitrary hosts through the optimizer.
+      { protocol: "https", hostname: "**" },
     ],
   },
   async headers() {

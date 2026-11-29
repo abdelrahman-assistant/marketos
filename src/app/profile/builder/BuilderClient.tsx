@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import Image from 'next/image'
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import {
   ArrowLeft, Monitor, Smartphone, ExternalLink, Globe,
@@ -138,7 +139,7 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
           <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex items-center justify-between">
             <a href="#" className="flex items-center">
               {appearance.logoUrl ? (
-                <img src={appearance.logoUrl} alt="Logo" className="h-9 w-auto object-contain" />
+                <Image src={appearance.logoUrl} alt="Logo" width={144} height={36} className="h-9 w-auto object-contain" />
               ) : (
                 <span className="text-2xl font-black text-[var(--color-primary)] tracking-tight">{initial}</span>
               )}
@@ -180,7 +181,7 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
                 <div key={item.id} className="flex flex-col sm:flex-row rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm">
                   <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 bg-[var(--color-bg)] flex items-center justify-center border-b sm:border-b-0 sm:border-r border-[var(--color-border)] overflow-hidden">
                     {item.imageUrl ? (
-                      <img src={item.imageUrl} alt={item.title || 'Project'} className="w-full h-full object-cover" />
+                      <Image src={item.imageUrl} alt={item.title || 'Project'} width={800} height={600} className="w-full h-full object-cover" />
                     ) : (
                       <Code className="h-12 w-12 text-[var(--color-border)]" />
                     )}
@@ -220,7 +221,7 @@ function ProjectPagePreview({ profile, projectPage }: { profile: any; projectPag
                 <div key={item.id} className="group rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col">
                   <div className="h-[200px] w-full bg-[var(--color-bg)] flex items-center justify-center border-b border-[var(--color-border)] overflow-hidden">
                     {item.imageUrl ? (
-                      <img src={item.imageUrl} alt={item.title || 'Project'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <Image src={item.imageUrl} alt={item.title || 'Project'} width={800} height={600} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     ) : (
                       <Code className="h-12 w-12 text-[var(--color-border)]" />
                     )}
@@ -1033,7 +1034,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                   </div>
                 </div>
                 {pp.coverImage && (
-                  <img src={pp.coverImage} alt="Cover Preview" className="mt-2 w-full h-28 rounded-lg object-cover border border-[var(--color-border)]" />
+                  <Image src={pp.coverImage} alt="Cover Preview" width={640} height={112} className="mt-2 w-full h-28 rounded-lg object-cover border border-[var(--color-border)]" />
                 )}
               </div>
               <div>
@@ -1246,7 +1247,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
               </div>
               {profile.avatarUrl && (
                 <div className="mt-2 flex items-center gap-3">
-                  <img src={profile.avatarUrl} alt="Avatar Preview" className="w-16 h-16 rounded-full object-cover border border-[var(--color-border)] shadow-sm" />
+                  <Image src={profile.avatarUrl} alt="Avatar Preview" width={64} height={64} className="w-16 h-16 rounded-full object-cover border border-[var(--color-border)] shadow-sm" />
                 </div>
               )}
             </FormCard>
@@ -1295,7 +1296,7 @@ export function BuilderClient({ initialProfile }: { initialProfile: any }) {
                   </div>
                   {c.backgroundImage && (
                     <div className="mt-2">
-                      <img src={c.backgroundImage} alt="Background Preview" className="w-full h-28 rounded-lg object-cover border border-[var(--color-border)] shadow-sm" />
+                      <Image src={c.backgroundImage} alt="Background Preview" width={640} height={112} className="w-full h-28 rounded-lg object-cover border border-[var(--color-border)] shadow-sm" />
                     </div>
                   )}
                 </div>

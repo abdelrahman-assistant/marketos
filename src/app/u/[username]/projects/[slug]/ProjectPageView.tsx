@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import type { Prisma, ProjectItem } from '@prisma/client'
@@ -119,7 +120,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: ProjectPage
         <div className="max-w-[1200px] mx-auto px-6 sm:px-12 flex items-center justify-between">
           <Link href={`/u/${profile.username}`} className="flex items-center">
             {appearance.logoUrl ? (
-              <img src={appearance.logoUrl} alt="Logo" className="h-9 w-auto object-contain" />
+              <Image src={appearance.logoUrl} alt="Logo" width={144} height={36} className="h-9 w-auto object-contain" />
             ) : (
               <span className="text-2xl font-black text-[var(--color-primary)] tracking-tight">{initial}</span>
             )}
@@ -176,7 +177,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: ProjectPage
               <div key={item.id} className="flex flex-col sm:flex-row rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm">
                 <div className="w-full sm:w-[300px] h-[200px] sm:h-auto shrink-0 bg-[var(--color-bg)] flex items-center justify-center border-b sm:border-b-0 sm:border-r border-[var(--color-border)] overflow-hidden">
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt={item.title || 'Project'} className="w-full h-full object-cover" />
+                    <Image src={item.imageUrl} alt={item.title || 'Project'} width={800} height={600} className="w-full h-full object-cover" />
                   ) : (
                     <Code className="h-12 w-12 text-[var(--color-border)]" />
                   )}
@@ -202,7 +203,7 @@ export function ProjectPageView({ profile, projectPage }: { profile: ProjectPage
               <div key={item.id} className="group rounded-[15px] border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 flex flex-col">
                 <div className="h-[200px] w-full bg-[var(--color-bg)] flex items-center justify-center border-b border-[var(--color-border)] overflow-hidden">
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt={item.title || 'Project'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <Image src={item.imageUrl} alt={item.title || 'Project'} width={800} height={600} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   ) : (
                     <Code className="h-12 w-12 text-[var(--color-border)]" />
                   )}
