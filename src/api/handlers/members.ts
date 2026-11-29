@@ -1,6 +1,6 @@
 
 import { prisma } from '@/lib/prisma'
-import { getUserByEmail, createUser, updatePassword } from '@/lib/auth'
+import { getUserByEmail, createUser, updatePassword } from '../auth-core'
 import { getSiteUrl } from '@/lib/urls'
 import { hasPermission, allowedRolesForInvite, LEGACY_ROLE_MAP } from '@/lib/permissions'
 import { isWorkspaceRole, type WorkspaceRole, type Capability } from '@/types/roles'

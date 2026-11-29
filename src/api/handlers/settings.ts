@@ -1,6 +1,6 @@
 
 import { prisma } from '@/lib/prisma'
-import { verifyPassword, updatePassword } from '@/lib/auth'
+import { verifyPassword, updatePassword } from '../auth-core'
 
 
 import type { ApiCtx } from '../context'

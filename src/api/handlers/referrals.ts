@@ -1,6 +1,6 @@
 
 import { prisma } from '@/lib/prisma'
-import { getUserByEmail } from '@/lib/auth'
+import { getUserByEmail } from '../auth-core'
 import crypto from 'crypto'
 
 export interface Referral {

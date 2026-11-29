@@ -1,5 +1,5 @@
 import type { FastifyRequest } from 'fastify'
-import { validateSession } from '@/lib/auth'
+import { validateSession } from './auth-core'
 import type { Lang } from '@/lib/i18n/dictionary'
 
 export interface ApiCtx {
