@@ -51,8 +51,10 @@ const VIEW_ORDER: ViewType[] = ['month', 'week', 'day']
 
 function defaultRange() {
   const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+  // Padded by a week each side so it covers the month grid FullCalendar
+  // reports later: the first fetch then already holds everything the grid shows.
+  const start = new Date(now.getFullYear(), now.getMonth(), -6)
+  const end = new Date(now.getFullYear(), now.getMonth() + 1, 8)
   return { start: start.toISOString(), end: end.toISOString() }
 }
 
@@ -187,9 +189,11 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   )
 
   const fetchSeq = useRef(0)
+  const lastFetched = useRef<{ ws: string; start: string; end: string; country: string | null } | null>(null)
 
   const fetchEvents = useCallback(async (start: string, end: string, holidayCountry: string | null) => {
     const seq = ++fetchSeq.current
+    lastFetched.current = { ws: workspaceId, start, end, country: holidayCountry }
     try {
       const data = await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry })
       if (seq !== fetchSeq.current) return
@@ -211,6 +215,14 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     // a duplicate costs a full extra round trip).
     const key = `${workspaceId}|${currentRange.start}|${currentRange.end}|${country ?? ''}`
     if (lastEffectKey.current === key) return
+    const prev = lastFetched.current
+    if (
+      prev && prev.ws === workspaceId && prev.country === country &&
+      currentRange.start >= prev.start && currentRange.end <= prev.end
+    ) {
+      lastEffectKey.current = key
+      return
+    }
     lastEffectKey.current = key
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchEvents(currentRange.start, currentRange.end, country)
