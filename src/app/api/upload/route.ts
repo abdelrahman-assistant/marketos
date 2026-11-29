@@ -64,10 +64,8 @@ async function handleImageUpload(
   purpose: string,
 ): Promise<Response> {
   if (!CLOUD_NAME || !UPLOAD_PRESET) {
-    return Response.json(
-      { error: 'Cloudinary غير مُعد. أضف متغيرات البيئة.' },
-      { status: 500 },
-    )
+    // No Cloudinary configured: store images on the local uploads volume.
+    return handleDocumentUpload(buffer, file, userId, 'image', purpose)
   }
 
   const base64 = buffer.toString('base64')

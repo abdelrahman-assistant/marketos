@@ -5,7 +5,7 @@ import { randomUUID } from 'crypto'
 // IMPORTANT: In production Docker, mount a volume:
 // docker-compose.yml: volumes: - ./uploads:/app/public/uploads
 // This ensures files persist across container restarts/rebuilds.
-export const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads')
+export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), 'public', 'uploads')
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 export const DOC_TYPES = [
