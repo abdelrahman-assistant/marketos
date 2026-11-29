@@ -12,11 +12,11 @@ export default async function WorkspaceLayout({
 }) {
   const user = await requireUser()
   return (
-    <>
+    <div className="flex h-dvh flex-col overflow-hidden">
       <VerifyEmailBanner emailVerified={user.emailVerified} />
       <VerifiedToast />
       <FcmInitializer />
-      {children}
-    </>
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+    </div>
   )
 }

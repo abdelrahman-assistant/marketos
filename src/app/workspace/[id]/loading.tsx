@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/Card'
 
 export default function WorkspaceLoading() {
   return (
-    <div className="flex h-screen w-full bg-[var(--color-page)]">
+    <div className="flex h-full w-full bg-[var(--color-page)]">
       <aside className="hidden w-64 shrink-0 animate-pulse flex-col border-r border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 lg:flex">
         <div className="mb-6 flex items-center gap-3">
           <div className="h-8 w-8 rounded-[var(--radius-md)] bg-[var(--color-surface-hover)]" />

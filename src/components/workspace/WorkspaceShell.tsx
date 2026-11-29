@@ -18,7 +18,7 @@ export function WorkspaceShell({ workspace, user, role, unreadCount = 0, childre
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[var(--color-page)]">
+    <div className="flex h-full w-full overflow-hidden bg-[var(--color-page)]">
       <WorkspaceSidebar
         workspace={workspace}
         role={role}
