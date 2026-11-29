@@ -13,5 +13,7 @@ COPY src ./src
 
 ENV NODE_ENV=production
 ENV API_PORT=4000
+# multiformats (atproto OAuth) is ESM-only; let CJS resolution use the "import" export condition
+ENV NODE_OPTIONS="--conditions=import"
 EXPOSE 4000
 CMD ["npx", "tsx", "src/api/server.ts"]

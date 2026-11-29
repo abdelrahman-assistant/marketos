@@ -32,6 +32,13 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const { toast } = useToast()
   const ar = lang === 'ar'
   const [state, setState] = useState<SocialState | null>(null)
+  const [flash, setFlash] = useState<'error' | 'connected' | null>(null)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (q.get('error')) setFlash('error')
+    else if (q.get('connected')) setFlash('connected')
+  }, [])
   const [busy, setBusy] = useState(false)
   const [text, setText] = useState('')
   const [when, setWhen] = useState('')
@@ -67,6 +74,12 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="space-y-6">
+      {flash === 'error' && (
+        <div role="alert" className="rounded-[14px] border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 p-4 text-sm text-[var(--color-danger)]">{t('Could not connect the account. Please try again.')}</div>
+      )}
+      {flash === 'connected' && (
+        <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Account connected')}</div>
+      )}
       <Card className="space-y-4 p-6">
         <div>
           <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connect Accounts')}</h3>
