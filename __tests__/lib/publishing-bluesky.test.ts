@@ -43,3 +43,13 @@ describe('bluesky adapter', () => {
     expect(f).not.toHaveBeenCalled()
   })
 })
+
+describe('crypto key formats', () => {
+  it('round-trips with a hex key and a base64 key', async () => {
+    const { encryptToken, decryptToken } = await import('@/lib/crypto')
+    process.env.ENCRYPTION_KEY = 'ab'.repeat(32)
+    expect(decryptToken(encryptToken('s3cret'))).toBe('s3cret')
+    process.env.ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64')
+    expect(decryptToken(encryptToken('x'))).toBe('x')
+  })
+})

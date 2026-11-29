@@ -7,7 +7,8 @@ function getKey(): Buffer {
   if (!raw) {
     throw new Error('ENCRYPTION_KEY environment variable must be set to a base64-encoded 32-byte key')
   }
-  const key = Buffer.from(raw, 'base64')
+  // accept a 64-char hex key (what the server .env holds) or a base64 32-byte key
+  const key = /^[0-9a-fA-F]{64}$/.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64')
   if (key.length !== 32) {
     throw new Error('ENCRYPTION_KEY must decode to exactly 32 bytes (256 bits)')
   }
