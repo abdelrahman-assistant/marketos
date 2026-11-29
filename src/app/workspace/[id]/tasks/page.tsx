@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
-import { getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
+import { getWorkspaceMembers, getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
+import { listTasks } from '@/lib/actions/tasks'
 import { getWorkspaceModuleMinRole } from '@/lib/navigation'
 import { TasksPage } from '@/components/tasks/TasksPage'
 
@@ -13,11 +14,15 @@ export default async function WorkspaceTasksPage({ params }: PageProps) {
   const access = await requireWorkspaceAccess(id, getWorkspaceModuleMinRole('tasks') ?? 'viewer').catch(() => null)
   if (!access) redirect(`/workspace/${id}/dashboard`)
 
-  const role = await getWorkspaceRole(id)
+  const [role, initialTasks, initialMembers] = await Promise.all([
+    getWorkspaceRole(id),
+    listTasks(id).catch(() => undefined),
+    getWorkspaceMembers(id).catch(() => undefined),
+  ])
 
   return (
     <div>
-      <TasksPage workspaceId={id} currentRole={role} currentUserId={access.user.id} />
+      <TasksPage workspaceId={id} currentRole={role} currentUserId={access.user.id} initialTasks={initialTasks} initialMembers={initialTasks ? initialMembers : undefined} />
     </div>
   )
 }

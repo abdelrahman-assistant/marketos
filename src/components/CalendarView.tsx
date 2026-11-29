@@ -204,11 +204,17 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   }, [workspaceId])
 
    
+  const lastEffectKey = useRef<string | null>(null)
   useEffect(() => {
     // Data-fetch effect: load events when the visible range changes.
+    // Skip a repeat of the exact same range (server actions are serialized, so
+    // a duplicate costs a full extra round trip).
+    const key = `${workspaceId}|${currentRange.start}|${currentRange.end}|${country ?? ''}`
+    if (lastEffectKey.current === key) return
+    lastEffectKey.current = key
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchEvents(currentRange.start, currentRange.end, country)
-  }, [currentRange, country, fetchEvents])
+  }, [currentRange, country, fetchEvents, workspaceId])
 
   // ResizeObserver: keep FullCalendar layout in sync with container width changes
   // (e.g., right panel open/close, responsive collapse, browser resize)

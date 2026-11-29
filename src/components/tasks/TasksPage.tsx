@@ -24,6 +24,8 @@ interface TasksPageProps {
   workspaceId: string
   currentRole: WorkspaceRole | null
   currentUserId: string
+  initialTasks?: TaskWithAssignee[]
+  initialMembers?: MemberWithProfile[]
 }
 
 type ViewMode = 'list' | 'board'
@@ -56,11 +58,11 @@ function dateInputToIso(value: string): string | null {
   return new Date(`${value}T00:00:00`).toISOString()
 }
 
-export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPageProps) {
+export function TasksPage({ workspaceId, currentRole, currentUserId, initialTasks, initialMembers }: TasksPageProps) {
   const { t } = useI18n()
-  const [tasks, setTasks] = useState<TaskWithAssignee[]>([])
-  const [members, setMembers] = useState<MemberWithProfile[]>([])
-  const [loading, setLoading] = useState(true)
+  const [tasks, setTasks] = useState<TaskWithAssignee[]>(initialTasks ?? [])
+  const [members, setMembers] = useState<MemberWithProfile[]>(initialMembers ?? [])
+  const [loading, setLoading] = useState(!initialTasks)
   const [view, setView] = useState<ViewMode>('list')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -75,6 +77,8 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
   const isManager = hasPermission(currentRole, 'tasks:update:any')
 
   useEffect(() => {
+    // Server already sent the data with the page: no client round trips.
+    if (initialTasks) return
     listTasks(workspaceId)
       .then(setTasks)
       .catch((err) => toast('error', err instanceof Error ? err.message : t('Failed to load tasks')))
@@ -82,7 +86,7 @@ export function TasksPage({ workspaceId, currentRole, currentUserId }: TasksPage
     getWorkspaceMembers(workspaceId)
       .then(setMembers)
       .catch(() => {})
-  }, [workspaceId, toast, t])
+  }, [workspaceId, toast, t, initialTasks])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

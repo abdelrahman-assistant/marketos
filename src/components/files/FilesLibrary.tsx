@@ -68,15 +68,19 @@ interface FilesLibraryProps {
   workspaceId: string
   canManage: boolean
   userId: string
+  initialCloudinary?: MediaItem[]
+  initialLocal?: MediaFileItem[]
 }
 
-export function FilesLibrary({ workspaceId, canManage, userId }: FilesLibraryProps) {
+export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary, initialLocal }: FilesLibraryProps) {
   const { t } = useI18n()
   const { toast } = useToast()
 
-  const [cloudinaryItems, setCloudinaryItems] = useState<MediaItem[]>([])
-  const [localItems, setLocalItems] = useState<MediaFileItem[]>([])
-  const [loading, setLoading] = useState(true)
+  const firstFetchDone = useRef(false)
+  const hasInitial = initialCloudinary !== undefined && initialLocal !== undefined
+  const [cloudinaryItems, setCloudinaryItems] = useState<MediaItem[]>(initialCloudinary ?? [])
+  const [localItems, setLocalItems] = useState<MediaFileItem[]>(initialLocal ?? [])
+  const [loading, setLoading] = useState(!hasInitial)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FileFilter>('all')
@@ -111,9 +115,14 @@ export function FilesLibrary({ workspaceId, canManage, userId }: FilesLibraryPro
    
   useEffect(() => {
     // Data-fetch effect: load files on mount.
+    // Server already sent the data with the page: skip the first client fetch.
+    if (hasInitial && !firstFetchDone.current) {
+      firstFetchDone.current = true
+      return
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchFiles()
-  }, [fetchFiles])
+  }, [fetchFiles, hasInitial])
 
   const handleUploaded = useCallback((media: MediaItem) => {
     setCloudinaryItems((prev) => [media, ...prev])
