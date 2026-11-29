@@ -1,5 +1,4 @@
-import { NodeOAuthClient, type NodeSavedSession, type NodeSavedState } from '@atproto/oauth-client-node'
-import { requestLocalLock } from '@atproto/oauth-client'
+import type { NodeOAuthClient, NodeSavedSession, NodeSavedState } from '@atproto/oauth-client-node'
 import { prisma } from '@/lib/prisma'
 import { blueskyClientMetadata } from '@/lib/atproto-metadata'
 
@@ -26,9 +25,11 @@ function store<T>(kind: string, ttlMs: number | null) {
 }
 
 let client: NodeOAuthClient | null = null
-export function blueskyOAuth(): NodeOAuthClient {
+export async function blueskyOAuth(): Promise<NodeOAuthClient> {
   if (!client) {
-    client = new NodeOAuthClient({
+    // The atproto packages are ESM-only; a native ESM file is needed to load them from the CJS API.
+    const { NodeOAuthClient: Client, requestLocalLock } = await import('./atproto-esm.mjs')
+    client = new Client({
       clientMetadata: blueskyClientMetadata(),
       stateStore: store<NodeSavedState>('state', 15 * 60_000),
       sessionStore: store<NodeSavedSession>('session', null),
@@ -40,7 +41,7 @@ export function blueskyOAuth(): NodeOAuthClient {
 
 /** Publish a text post with an OAuth session (DPoP handled by the session). */
 export async function publishWithOAuth(did: string, text: string, record: Record<string, unknown>) {
-  const session = await blueskyOAuth().restore(did)
+  const session = await (await blueskyOAuth()).restore(did)
   const res = await session.fetchHandler('/xrpc/com.atproto.repo.createRecord', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

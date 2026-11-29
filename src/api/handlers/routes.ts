@@ -27,7 +27,7 @@ export const routesHandlers: Record<string, Handler> = {
       await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
       const userId = requireUserCtx(ctx).user.id
       const { blueskyOAuth } = await import('@/lib/atproto-oauth')
-      const url = await blueskyOAuth().authorize('https://bsky.social', {
+      const url = await (await blueskyOAuth()).authorize('https://bsky.social', {
         scope: 'atproto transition:generic',
         state: JSON.stringify({ u: userId, w: workspaceId }),
       })
@@ -42,7 +42,7 @@ export const routesHandlers: Record<string, Handler> = {
     let workspaceId = ''
     try {
       const { blueskyOAuth } = await import('@/lib/atproto-oauth')
-      const { session, state } = await blueskyOAuth().callback(new URLSearchParams(req.query as Record<string, string>))
+      const { session, state } = await (await blueskyOAuth()).callback(new URLSearchParams(req.query as Record<string, string>))
       const st = JSON.parse(state || '{}') as { u?: string; w?: string }
       workspaceId = String(st.w || '')
       await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
