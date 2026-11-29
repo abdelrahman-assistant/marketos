@@ -194,6 +194,7 @@ model Content {
   versions    ContentVersion[]
 
   @@index([workspaceId])
+  @@index([workspaceId, deletedAt, plannedAt])
   @@map("content")
 }
 
