@@ -15,6 +15,7 @@ import type { WorkspaceRole } from '@/types/roles'
 import type { ShellWorkspace } from './WorkspaceSidebar'
 import { useI18n } from '@/components/I18nProvider'
 import { NotificationBell } from '@/components/NotificationBell'
+import { AiAssistantButton } from './AiAssistantButton'
 
 export interface ShellUser {
   name: string
@@ -257,6 +258,8 @@ export function WorkspaceHeader({
 
       {/* ──────────────── Right Side ──────────────── */}
       <div className="flex shrink-0 items-center gap-2">
+        <AiAssistantButton workspaceId={workspace.id} role={role} />
+
         {/* Dark/Light mode toggle: icon button, 36px circle, subtle border */}
         <button
           type="button"

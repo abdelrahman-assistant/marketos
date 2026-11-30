@@ -8,6 +8,15 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  'AI request failed': 'فشل طلب الذكاء الاصطناعي',
+  'Thinking...': 'جارٍ التفكير...',
+  'How many posts are waiting for review?': 'كم منشورًا بانتظار المراجعة؟',
+  'How many posts do we have?': 'كم عدد المنشورات لدينا؟',
+  'Ask about your content. Answers are based on your real posts and counts.': 'اسأل عن المحتوى. الإجابات مبنية على منشوراتك وأرقامك الفعلية.',
+  'Open AI settings': 'فتح إعدادات الذكاء الاصطناعي',
+  'Ask a workspace admin or manager to connect an AI provider.': 'اطلب من مدير مساحة العمل ربط مزود ذكاء اصطناعي.',
+  'Add an AI provider and key in Workspace Settings to turn on title and caption suggestions and questions about your content.': 'أضف مزود ذكاء اصطناعي ومفتاحًا من إعدادات مساحة العمل لتفعيل اقتراحات العناوين والنصوص والأسئلة عن المحتوى.',
+  'The AI assistant is not connected yet.': 'المساعد الذكي غير مفعّل بعد.',
   'Ask about your content': 'اسأل عن المحتوى',
   'e.g. How many posts did we publish this month?': 'مثلًا: كام بوست نشرنا الشهر ده؟',
   'Ask': 'اسأل',
