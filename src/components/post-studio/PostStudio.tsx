@@ -382,7 +382,9 @@ export function PostStudio({
     if (!publishAccount || !caption.trim() || publishingNow) return
     setPublishingNow(true)
     try {
-      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
+      const scheduleLater = !!plannedAt && new Date(plannedAt).getTime() > Date.now() + 2 * 60_000
+      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: scheduleLater ? plannedAt! : new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
+      if (scheduleLater) { setStatus('scheduled'); toast('success', t('Post scheduled')); router.refresh(); return }
       toast('success', t('Publishing…'))
       for (let i = 0; i < 24; i++) {
         await new Promise((r) => setTimeout(r, 5000))
@@ -414,6 +416,7 @@ export function PostStudio({
         onSubmitForReview={handleSubmitForReview}
         onPublish={handlePublish}
         publishing={publishingNow}
+        publishLabel={plannedAt && status !== 'published' ? t('Schedule') : undefined}
         publishDisabledReason={publishDisabledReason}
         onApprove={handleApprove}
         onRequestChanges={handleRequestChanges}

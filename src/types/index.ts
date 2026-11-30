@@ -27,7 +27,7 @@ export interface Content {
   caption: string
   platform: 'instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads' | 'bluesky'
   platforms: ('instagram' | 'facebook' | 'linkedin' | 'tiktok' | 'x' | 'threads' | 'bluesky')[]
-  status: 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'ready' | 'published' | 'failed'
+  status: 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'ready' | 'scheduled' | 'published' | 'failed'
   campaign_id: string | null
   media_urls: string[]
   scheduled_at: string | null

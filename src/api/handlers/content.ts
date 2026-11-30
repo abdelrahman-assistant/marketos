@@ -243,6 +243,7 @@ export async function updateContent(ctx: ApiCtx | null, id: string, updates: Par
       changes_requested: 'draft',
       approved: 'scheduled',
       ready: 'published',
+      scheduled: 'scheduled',
       published: 'published',
     }
     const planningStatus = planningStatusMap[safe.status as string]

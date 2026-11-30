@@ -9,6 +9,7 @@ const statusColors: Record<ContentStatus, string> = {
   changes_requested: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] border-[var(--color-danger)]/20',
   approved: 'bg-[var(--color-success)]/10 text-[var(--color-success)] border-[var(--color-success)]/20',
   ready: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20',
+  scheduled: 'bg-[var(--color-info)]/10 text-[var(--color-info)] border-[var(--color-info)]/20',
   published: 'bg-[var(--color-success)]/10 text-[var(--color-success)] border-[var(--color-success)]/20',
   failed: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] border-[var(--color-danger)]/20',
 }

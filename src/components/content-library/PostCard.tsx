@@ -97,7 +97,12 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
         <div className="mt-auto flex items-center justify-between pt-2">
           <ContentStatusBadge status={content.status} />
           <span className="flex min-w-0 items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
-            {content.planned_at ? (
+            {content.status === 'published' && content.published_at ? (
+              <>
+                <CalendarClock className="h-3 w-3 shrink-0" />
+                <span className="truncate">{formatPlannedDate(content.published_at)}</span>
+              </>
+            ) : content.planned_at ? (
               <>
                 <CalendarClock className="h-3 w-3 shrink-0" />
                 <span className="truncate">{formatPlannedDate(content.planned_at)}</span>
@@ -105,7 +110,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
             ) : (
               <>
                 <Clock className="h-3 w-3 shrink-0" />
-                <RelativeTime date={content.created_at} />
+                <RelativeTime date={content.updated_at || content.created_at} />
               </>
             )}
           </span>

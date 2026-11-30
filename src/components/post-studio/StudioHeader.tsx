@@ -22,6 +22,7 @@ interface StudioHeaderProps {
   onSubmitForReview?: () => void
   onPublish?: () => void
   publishing?: boolean
+  publishLabel?: string
   publishDisabledReason?: string | null
   onApprove?: () => void
   onRequestChanges?: (notes: string) => Promise<void>
@@ -67,6 +68,12 @@ const STATUS_CONFIG: Record<ContentStatus, { label: string; bg: string; text: st
     text: 'text-purple-600 dark:text-purple-400',
     dot: 'bg-purple-500',
   },
+  scheduled: {
+    label: 'Scheduled',
+    bg: 'bg-blue-500/10',
+    text: 'text-blue-600 dark:text-blue-400',
+    dot: 'bg-blue-500',
+  },
   published: {
     label: 'Published',
     bg: 'bg-emerald-500/10',
@@ -93,6 +100,7 @@ export function StudioHeader({
   onSubmitForReview,
   onPublish,
   publishing,
+  publishLabel,
   publishDisabledReason,
   onApprove,
   onRequestChanges,
@@ -293,7 +301,7 @@ export function StudioHeader({
                 className="h-8 px-3 sm:px-3.5 text-xs font-semibold shadow-xs flex items-center gap-1.5"
               >
                 <Send className="h-3 w-3" />
-                <span>{t('Publish')}</span>
+                <span>{publishLabel ?? t('Publish')}</span>
               </Button>
             </span>
           )}

@@ -124,6 +124,9 @@ export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string
   const job = await prisma.publishJob.create({
     data: { workspaceId, provider: acc.network, accountId: acc.id, text, mediaUrls, scheduledFor: when, createdBy: userId, contentId },
   })
+  if (contentId && when.getTime() > Date.now() + 60_000) {
+    await prisma.content.updateMany({ where: { id: contentId, workspaceId }, data: { status: 'scheduled', plannedAt: when, platform: acc.network, platforms: [acc.network] } })
+  }
   return { id: job.id }
 }
 

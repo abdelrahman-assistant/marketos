@@ -4,6 +4,7 @@ export const CONTENT_STATUSES = [
   'changes_requested',
   'approved',
   'ready',
+  'scheduled',
   'published',
   'failed',
 ] as const
@@ -16,6 +17,7 @@ export const ALLOWED_TRANSITIONS: Record<ContentStatus, ContentStatus[]> = {
   changes_requested: ['in_review'],
   approved: ['ready'],
   ready: [],
+  scheduled: [],
   published: [],
   failed: ['in_review'],
 }
@@ -26,6 +28,7 @@ export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
   changes_requested: 'Changes Requested',
   approved: 'Approved',
   ready: 'Ready',
+  scheduled: 'Scheduled',
   published: 'Published',
   failed: 'Failed',
 }
