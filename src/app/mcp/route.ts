@@ -256,11 +256,16 @@ function buildServer(token: string) {
       if (Number.isNaN(when.getTime())) return fail('scheduled_for must be an ISO date/time')
       if (when.getTime() < Date.now() - 60_000) return fail('scheduled_for is in the past')
 
-      const content = await call<{ id: string; workspaceId: string; title: string; caption: string; status: string }>(
-        'content',
-        'getContent',
-        a.content_id,
-      )
+      const content = await call<{
+        id: string
+        workspace_id?: string
+        workspaceId?: string
+        title: string
+        caption: string
+        status: string
+      }>('content', 'getContent', a.content_id)
+      const workspaceId = content.workspace_id ?? content.workspaceId
+      if (!workspaceId) return fail('Content not found')
       await call('content', 'updateContent', a.content_id, {
         status: 'scheduled',
         scheduled_at: when.toISOString(),
@@ -273,7 +278,7 @@ function buildServer(token: string) {
 
       if (a.publish !== false) {
         try {
-          const job = await call<{ id: string }>('publishing', 'schedulePost', content.workspaceId, {
+          const job = await call<{ id: string }>('publishing', 'schedulePost', workspaceId, {
             text: content.caption || content.title,
             scheduledFor: when.toISOString(),
             contentId: content.id,
@@ -289,7 +294,7 @@ function buildServer(token: string) {
 
       return ok({
         content_id: content.id,
-        workspace_id: content.workspaceId,
+        workspace_id: workspaceId,
         status: 'scheduled',
         scheduled_for: when.toISOString(),
         delivery,
