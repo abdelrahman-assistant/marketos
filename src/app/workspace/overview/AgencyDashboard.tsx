@@ -222,7 +222,7 @@ export function AgencyDashboard({ data }: { data: AgencyOverview }) {
       </section>
 
       <section
-        className="mos-rise grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-border)] shadow-[var(--shadow-sm)] sm:grid-cols-3 lg:grid-cols-6"
+        className="mos-rise grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-border)] shadow-[var(--shadow-sm)] sm:grid-cols-3"
         style={{ animationDelay: '60ms' }}
       >
         <Kpi label={t('Clients')} value={totals.clients} icon={Users} />
