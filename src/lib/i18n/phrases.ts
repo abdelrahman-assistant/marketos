@@ -8,6 +8,9 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  'Good morning': 'صباح الخير',
+  'Good afternoon': 'مساء الخير',
+  'Good evening': 'مساء الخير',
   'Previous': 'السابق',
   'Next': 'التالي',
   'Back': 'رجوع',
