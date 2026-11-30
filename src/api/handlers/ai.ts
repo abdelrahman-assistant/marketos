@@ -322,7 +322,7 @@ export async function askAboutContent(ctx: ApiCtx | null, workspaceId: string, q
       content:
         'You are the friendly assistant inside MarketOS, a marketing workspace tool. ALWAYS reply in the same language the user writes in (Arabic if they write Arabic, including Egyptian dialect; English if English). Greetings and small talk: reply naturally and briefly, and offer to help with their content. For questions about the workspace, use ONLY the JSON facts provided and never invent numbers or posts. "Late" or "overdue" (متأخر / المتأخرة) means posts whose scheduled or planned time has passed and that are not published; these have overdue=true. When listing posts, name them by title with status and date. If the facts truly do not contain the answer, say so politely in the user\'s language and suggest what you can answer (counts, statuses, late, scheduled and draft posts). Keep answers short and clear. Statuses: draft, in_review, changes_requested, approved, ready, scheduled, published, failed. Times are Cairo time.',
     },
-    { role: 'user', content: `Now (Cairo): ${iso(now)}\nFacts:\n${JSON.stringify({ ...facts, posts })}\n\nUser message: ${q}` },
+    { role: 'user', content: `Now (Cairo): ${iso(now)}\nFacts:\n${JSON.stringify({ ...facts, posts })}\n\nUser message: ${q}\n\nReply language: ${/[\u0600-\u06FF]/.test(q) ? 'Arabic (Egyptian dialect is fine). Do not answer in English.' : 'English'}` },
   ], 700)
   return { answer, scope: manager ? 'workspace' : 'mine' }
 }
