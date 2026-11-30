@@ -77,8 +77,24 @@ export function FileCard({ item, canManage, deleting, shareUrl, onOpen, onCopy, 
   return (
     <div
       onClick={() => onOpen(item)}
-      className="group cursor-pointer rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface-secondary)]"
+      className="group relative cursor-pointer rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-surface-secondary)]"
     >
+      {canManage && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onDelete(item)
+          }}
+          disabled={deleting}
+          className="absolute top-2 end-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-[var(--color-danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger)] disabled:opacity-50 md:h-8 md:w-8"
+          aria-label={t('Delete file')}
+          title={t('Delete file')}
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
+
       <div className="h-32 w-full overflow-hidden"><FileThumb item={item} /></div>
 
       <div className="p-3">
@@ -90,13 +106,13 @@ export function FileCard({ item, canManage, deleting, shareUrl, onOpen, onCopy, 
         </p>
       </div>
 
-      <div className="relative" ref={menuRef}>
+      <div ref={menuRef}>
         <button
           onClick={(e) => {
             e.stopPropagation()
             setMenuOpen((prev) => !prev)
           }}
-          className="absolute top-2 left-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[var(--color-primary)]"
+          className="absolute top-2 start-2 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white opacity-100 transition-opacity hover:bg-[var(--color-primary)] md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
           aria-label={t('File actions')}
         >
           <MoreVertical className="h-4 w-4" />
@@ -104,7 +120,7 @@ export function FileCard({ item, canManage, deleting, shareUrl, onOpen, onCopy, 
 
         {menuOpen && (
           <div
-            className="absolute top-10 left-2 z-30 min-w-40 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-[var(--shadow-md)]"
+            className="absolute top-12 start-2 z-30 min-w-40 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-[var(--shadow-md)]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
