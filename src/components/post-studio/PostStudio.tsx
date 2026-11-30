@@ -59,7 +59,7 @@ export function PostStudio({
       ? content.platforms
       : content?.platform
         ? [content.platform]
-        : ['instagram'],
+        : [],
   )
   const [activePlatform, setActivePlatform] = useState<string>(
     content?.platforms?.[0] ?? content?.platform ?? 'instagram',
@@ -163,7 +163,7 @@ export function PostStudio({
       if (data.title !== content.title) trimmed.title = data.title
       if (data.caption !== content.caption) trimmed.caption = data.caption
       if (JSON.stringify(data.platforms) !== JSON.stringify(content.platforms ?? [])) {
-        trimmed.platforms = data.platforms.length ? data.platforms : [content.platform]
+        trimmed.platforms = data.platforms.length ? data.platforms : content.platform ? [content.platform] : []
       }
       if (JSON.stringify(data.mediaUrls) !== JSON.stringify(content.media_urls)) {
         trimmed.media_urls = data.mediaUrls
