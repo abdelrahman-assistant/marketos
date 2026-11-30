@@ -265,7 +265,9 @@ export function WorkspaceHeader({
 
       {/* ──────────────── Right Side ──────────────── */}
       <div className="flex shrink-0 items-center gap-2">
-        <AiAssistantButton workspaceId={workspace.id} role={role} />
+        <div className="hidden sm:block">
+          <AiAssistantButton workspaceId={workspace.id} role={role} />
+        </div>
 
         {/* Dark/Light mode toggle: icon button, 36px circle, subtle border */}
         <button
