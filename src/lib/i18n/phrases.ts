@@ -8,6 +8,19 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  // --- AI assistant ---
+  'AI': 'الذكاء الاصطناعي',
+  'AI assistant': 'مساعد الذكاء الاصطناعي',
+  'Connect any OpenAI-compatible provider with your own API key. Keys are stored encrypted and are never shown again. Your team can then improve titles and captions and ask questions about their content.': 'اربط أي مزوّد متوافق مع OpenAI بمفتاح API الخاص بك. المفاتيح تُحفظ مشفّرة ولا تظهر مرة أخرى. بعدها يقدر فريقك يحسّن العناوين والكابشن ويسأل عن محتواه.',
+  'Add provider': 'إضافة مزوّد',
+  'New provider': 'مزوّد جديد',
+  'No AI provider yet. Add one to turn on the AI buttons.': 'لا يوجد مزوّد ذكاء اصطناعي بعد. أضف واحدًا لتفعيل أزرار الذكاء الاصطناعي.',
+  'Base URL': 'عنوان الـ API',
+  'API key': 'مفتاح API',
+  'Models': 'النماذج',
+  'Make default': 'اجعله افتراضيًا',
+  'Add model id': 'إضافة معرّف نموذج',
+  'Remove provider': 'حذف المزوّد',
   // --- Publishing ---
   'Publishing provider': 'مزوّد النشر',
   'Choose where scheduled posts are published. Only the workspace owner can see and change this. Keys are stored encrypted and are never shown again.': 'اختر أين تُنشر المنشورات المجدولة. مالك مساحة العمل فقط يمكنه رؤية هذا وتغييره. المفاتيح تُحفظ مشفّرة ولا تظهر مرة أخرى.',

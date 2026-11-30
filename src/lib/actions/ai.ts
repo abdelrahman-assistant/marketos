@@ -1,0 +1,28 @@
+'use server'
+
+import { rpc } from '@/lib/api-client'
+import type * as H from '@/api/handlers/ai'
+
+export type AiState = Awaited<ReturnType<typeof H.getAiState>>
+
+export async function getAiState(workspaceId: string): Promise<AiState> {
+  return rpc<AiState>('ai', 'getAiState', workspaceId)
+}
+export async function saveAiProvider(workspaceId: string, input: { id?: string; name: string; baseUrl: string; apiKey?: string; enabled?: boolean }): Promise<{ id: string }> {
+  return rpc<{ id: string }>('ai', 'saveAiProvider', workspaceId, input)
+}
+export async function deleteAiProvider(workspaceId: string, providerId: string): Promise<void> {
+  await rpc('ai', 'deleteAiProvider', workspaceId, providerId)
+}
+export async function addAiModel(workspaceId: string, providerId: string, input: { modelId: string; label?: string }): Promise<void> {
+  await rpc('ai', 'addAiModel', workspaceId, providerId, input)
+}
+export async function removeAiModel(workspaceId: string, modelRowId: string): Promise<void> {
+  await rpc('ai', 'removeAiModel', workspaceId, modelRowId)
+}
+export async function setDefaultAiModel(workspaceId: string, modelRowId: string): Promise<void> {
+  await rpc('ai', 'setDefaultAiModel', workspaceId, modelRowId)
+}
+export async function testAiProvider(workspaceId: string, providerId: string): Promise<{ ok: boolean; error?: string }> {
+  return rpc<{ ok: boolean; error?: string }>('ai', 'testAiProvider', workspaceId, providerId)
+}
