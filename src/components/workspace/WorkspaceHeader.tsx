@@ -147,7 +147,7 @@ export function WorkspaceHeader({
         <div ref={ref} className="relative flex min-w-0 items-center gap-2">
           <button
             onClick={() => setWorkspaceOpen((v) => !v)}
-            className="flex max-w-[220px] cursor-pointer items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 ps-1.5 pe-2.5 transition-colors hover:bg-[var(--color-surface-hover)] shadow-xs"
+            className="flex max-w-[140px] cursor-pointer items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 ps-1.5 pe-2.5 transition-colors hover:bg-[var(--color-surface-hover)] shadow-xs sm:max-w-[220px]"
             aria-haspopup="menu"
             aria-expanded={workspaceOpen}
             aria-label={t('Switch workspace')}
@@ -265,9 +265,7 @@ export function WorkspaceHeader({
 
       {/* ──────────────── Right Side ──────────────── */}
       <div className="flex shrink-0 items-center gap-2">
-        <div className="hidden sm:block">
-          <AiAssistantButton workspaceId={workspace.id} role={role} />
-        </div>
+        <AiAssistantButton workspaceId={workspace.id} role={role} />
 
         {/* Dark/Light mode toggle: icon button, 36px circle, subtle border */}
         <button
