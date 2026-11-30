@@ -21,7 +21,7 @@ const TONE: Record<Tone, string> = {
   neutral: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]',
   primary: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]',
   danger: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]',
-  warning: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
+  warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   success: 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
 }
 
