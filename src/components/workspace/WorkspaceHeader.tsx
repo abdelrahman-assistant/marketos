@@ -30,10 +30,10 @@ interface WorkspaceOption {
   themeColor: string | null
 }
 
-function WorkspaceInitial({ name, themeColor }: { name: string; themeColor: string | null }) {
+function WorkspaceInitial({ name, themeColor, className = 'h-7 w-7' }: { name: string; themeColor: string | null; className?: string }) {
   return (
     <span
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[11px] font-bold text-white shadow-xs"
+      className={`flex shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[11px] font-bold text-white shadow-xs ${className}`}
       style={{ backgroundColor: themeColor || 'var(--color-primary)' }}
     >
       {name ? name.charAt(0).toUpperCase() : 'W'}
@@ -160,9 +160,7 @@ export function WorkspaceHeader({
                 className="h-6 w-6 shrink-0 rounded-[var(--radius-md)] object-cover sm:h-7 sm:w-7"
               />
             ) : (
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center sm:h-7 sm:w-7">
-                <WorkspaceInitial name={workspace.name} themeColor={workspace.themeColor} />
-              </span>
+              <WorkspaceInitial name={workspace.name} themeColor={workspace.themeColor} className="h-6 w-6 sm:h-7 sm:w-7" />
             )}
             <span className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
               {workspace.name}
