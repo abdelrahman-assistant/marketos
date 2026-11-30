@@ -34,7 +34,7 @@ function Kpi({
         </div>
         <div className="min-w-0">
           <p className="text-2xl font-bold tabular-nums leading-none text-[var(--color-text-primary)]">{value}</p>
-          <p className="mt-1.5 truncate text-xs text-[var(--color-text-muted)]">{label}</p>
+          <p className="mt-1.5 text-xs leading-snug text-[var(--color-text-muted)]">{label}</p>
         </div>
       </div>
     </Card>
