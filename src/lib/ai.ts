@@ -53,7 +53,7 @@ export async function chatComplete(p: ProviderCfg, model: string, messages: Chat
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature: 0.5, stream: false }),
+      body: JSON.stringify({ model, messages, max_tokens: Math.max(maxTokens, 1024), temperature: 0.5, stream: false }),
       signal: ctl.signal,
       redirect: 'error',
     })
@@ -68,9 +68,11 @@ export async function chatComplete(p: ProviderCfg, model: string, messages: Chat
       } catch { /* non-JSON body */ }
       throw new Error(msg.split(key).join('***'))
     }
-    const j = JSON.parse(raw) as { choices?: { message?: { content?: string } }[] }
-    const text = j.choices?.[0]?.message?.content
-    if (!text || !text.trim()) throw new Error('Provider returned an empty answer')
+    const j = JSON.parse(raw) as { choices?: { message?: { content?: unknown }; finish_reason?: string }[] }
+    const c = j.choices?.[0]?.message?.content
+    let text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : (x as { text?: string })?.text ?? '')).join('') : ''
+    text = text.replace(/<think>[\s\S]*?<\/think>/gi, '')
+    if (!text.trim()) throw new Error(`Provider returned an empty answer${j.choices?.[0]?.finish_reason ? ` (${j.choices[0].finish_reason}); try a non-reasoning model` : ''}`)
     return text.trim()
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') throw new Error('Provider timed out')
