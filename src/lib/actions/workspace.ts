@@ -10,7 +10,7 @@ import { getCurrentUser } from '@/lib/auth'
 
 import { rpc } from '@/lib/api-client'
 import type { Workspace } from '@/types'
-import type { AgencyOverview } from '@/api/handlers/workspace'
+import type { AgencyOverview, AgencyTask } from '@/api/handlers/workspace'
 
 export type WorkspaceState = { error?: string; code?: string; success?: boolean } | undefined
 
@@ -114,4 +114,8 @@ export async function archiveWorkspace(id: string): Promise<{ error?: string }> 
 
 export async function getAgencyOverview(): Promise<AgencyOverview> {
   return rpc<AgencyOverview>('workspace', 'getAgencyOverview')
+}
+
+export async function getAgencyTasks(): Promise<AgencyTask[]> {
+  return rpc<AgencyTask[]>('workspace', 'getAgencyTasks')
 }

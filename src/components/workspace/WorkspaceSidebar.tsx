@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X, LayoutDashboard } from 'lucide-react'
+import { Menu, X, LayoutDashboard, Building2 } from 'lucide-react'
 import { useStoredState } from '@/lib/hooks/useStoredState'
 import { canSeeWorkspacesDirectory, getWorkspaceNavGroups } from '@/lib/navigation'
 import type { WorkspaceRole } from '@/types/roles'
@@ -142,17 +142,30 @@ export function WorkspaceSidebar({
 
       <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2">
         {showWorkspacesDirectory && (
-          <Link
-            href="/workspace"
-            onClick={onClose}
-            title={collapsed ? t('All workspaces') : undefined}
-            className={`flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
-              collapsed ? 'lg:justify-center lg:px-0' : ''
-            }`}
-          >
-            <LayoutDashboard className="h-4 w-4 shrink-0" />
-            <span className={collapsed ? 'lg:hidden' : ''}>{t('All workspaces')}</span>
-          </Link>
+          <>
+            <Link
+              href="/workspace/overview"
+              onClick={onClose}
+              title={collapsed ? t('Agency dashboard') : undefined}
+              className={`flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
+                collapsed ? 'lg:justify-center lg:px-0' : ''
+              }`}
+            >
+              <Building2 className="h-4 w-4 shrink-0" />
+              <span className={collapsed ? 'lg:hidden' : ''}>{t('Agency dashboard')}</span>
+            </Link>
+            <Link
+              href="/workspace"
+              onClick={onClose}
+              title={collapsed ? t('All workspaces') : undefined}
+              className={`flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
+                collapsed ? 'lg:justify-center lg:px-0' : ''
+              }`}
+            >
+              <LayoutDashboard className="h-4 w-4 shrink-0" />
+              <span className={collapsed ? 'lg:hidden' : ''}>{t('All workspaces')}</span>
+            </Link>
+          </>
         )}
         <button
           onClick={() => setCollapsed((c) => !c)}

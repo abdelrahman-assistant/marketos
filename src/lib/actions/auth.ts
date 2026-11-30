@@ -164,7 +164,7 @@ export async function login(_prevState: { error?: string; success?: string } | u
     redirect('/admin')
   }
 
-  const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace')
+  const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace/overview')
   revalidatePath('/', 'layout')
   redirect(redirectTarget)
 }

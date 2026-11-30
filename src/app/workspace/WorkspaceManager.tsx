@@ -650,10 +650,12 @@ export function WorkspaceTopBar({
         </div>
         </div>
       </div>
-          <nav aria-label={t('Agency navigation')} className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6 lg:px-8">
+          <nav aria-label={t('Agency navigation')} className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8 [scrollbar-width:none]">
         {[
           { href: '/workspace/overview', label: t('Dashboard') },
           { href: '/workspace', label: t('Workspaces') },
+          { href: '/workspace/tasks', label: t('All tasks') },
+          { href: '/settings', label: t('Settings') },
         ].map((tab) => {
           const active = pathname === tab.href
           return (
@@ -661,7 +663,7 @@ export function WorkspaceTopBar({
               key={tab.href}
               href={tab.href}
               aria-current={active ? 'page' : undefined}
-              className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+              className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
                 active
                   ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
                   : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'

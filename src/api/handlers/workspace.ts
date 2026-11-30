@@ -412,7 +412,54 @@ async function getAgencyOverview(ctx: ApiCtx | null): Promise<AgencyOverview> {
   }
 }
 
+export interface AgencyTask {
+  id: string
+  title: string
+  status: string
+  priority: string
+  due_date: string | null
+  overdue: boolean
+  workspace_id: string
+  workspace_name: string
+  assignee_name: string | null
+}
+
+async function getAgencyTasks(ctx: ApiCtx | null): Promise<AgencyTask[]> {
+  requireUserCtx(ctx)
+  const workspaces = ((await getWorkspaces(ctx)) as WorkspaceRow[]).filter((w) => !w.archived_at)
+  if (workspaces.length === 0) return []
+  const nameOf = new Map(workspaces.map((w) => [w.id, w.name]))
+  const tasks = await prisma.task.findMany({
+    where: { workspaceId: { in: workspaces.map((w) => w.id) }, deletedAt: null, status: { not: 'done' } },
+    orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
+    take: 300,
+    select: { id: true, title: true, status: true, priority: true, dueDate: true, workspaceId: true, assignedToId: true },
+  })
+  const assigneeIds = [...new Set(tasks.map((t) => t.assignedToId).filter(Boolean))] as string[]
+  const names = new Map<string, string | null>()
+  if (assigneeIds.length > 0) {
+    const profiles = await prisma.profile.findMany({
+      where: { userId: { in: assigneeIds } },
+      select: { userId: true, displayName: true },
+    })
+    for (const p of profiles) names.set(p.userId, p.displayName)
+  }
+  const now = Date.now()
+  return tasks.map((t) => ({
+    id: t.id,
+    title: t.title,
+    status: t.status,
+    priority: t.priority,
+    due_date: t.dueDate ? t.dueDate.toISOString() : null,
+    overdue: !!t.dueDate && t.dueDate.getTime() < now,
+    workspace_id: t.workspaceId,
+    workspace_name: nameOf.get(t.workspaceId) ?? '',
+    assignee_name: t.assignedToId ? names.get(t.assignedToId) ?? null : null,
+  }))
+}
+
 export const workspaceHandlers: Record<string, Handler> = {
+  getAgencyTasks: (ctx) => getAgencyTasks(ctx),
   getAgencyOverview: (ctx) => getAgencyOverview(ctx),
   createWorkspace: (ctx, input) => createWorkspace(ctx, input),
   canAccessWorkspace: (ctx, id) => canAccessWorkspace(ctx, id),

@@ -17,6 +17,8 @@ export default async function AgencyOverviewPage() {
   const isOwner = workspaces.some((w) => w.is_owner)
 
   // Same landing rule as the Workspaces page: a non-owner with one workspace goes straight into it.
+  // Fresh account with no workspace yet: the Workspaces page has the create button.
+  if (workspaces.length === 0) redirect('/workspace')
   if (!isOwner && workspaces.length === 1) redirect(`/workspace/${workspaces[0].id}/dashboard`)
 
   const [data, unreadCount] = await Promise.all([getAgencyOverview(), getUnreadCount()])

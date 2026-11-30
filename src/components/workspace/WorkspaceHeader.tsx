@@ -212,6 +212,13 @@ export function WorkspaceHeader({
               )}
               <div className="mx-3 my-1.5 border-t border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)]" />
               <Link
+                href="/workspace/overview"
+                onClick={() => setWorkspaceOpen(false)}
+                className="block px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+              >
+                {t('Agency dashboard')}
+              </Link>
+              <Link
                 href="/workspace"
                 onClick={() => setWorkspaceOpen(false)}
                 className="block px-3 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
