@@ -147,7 +147,7 @@ export function WorkspaceHeader({
         <div ref={ref} className="relative flex min-w-0 items-center gap-2">
           <button
             onClick={() => setWorkspaceOpen((v) => !v)}
-            className="flex min-w-0 max-w-[124px] cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 ps-1.5 pe-2 transition-colors hover:bg-[var(--color-surface-hover)] shadow-xs sm:max-w-[220px] sm:gap-2.5 sm:pe-2.5"
+            className="flex min-w-0 max-w-[132px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 ps-1.5 pe-2 transition-colors hover:bg-[var(--color-surface-hover)] shadow-xs sm:max-w-[220px] sm:gap-2.5 sm:pe-2.5"
             aria-haspopup="menu"
             aria-expanded={workspaceOpen}
             aria-label={t('Switch workspace')}
@@ -157,15 +157,17 @@ export function WorkspaceHeader({
               <img
                 src={workspace.logoUrl}
                 alt={workspace.name}
-                className="h-7 w-7 shrink-0 rounded-[var(--radius-md)] object-cover"
+                className="h-6 w-6 shrink-0 rounded-[var(--radius-md)] object-cover sm:h-7 sm:w-7"
               />
             ) : (
-              <WorkspaceInitial name={workspace.name} themeColor={workspace.themeColor} />
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center sm:h-7 sm:w-7">
+                <WorkspaceInitial name={workspace.name} themeColor={workspace.themeColor} />
+              </span>
             )}
             <span className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
               {workspace.name}
             </span>
-            <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform duration-150 ${workspaceOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`hidden h-4 w-4 shrink-0 text-[var(--color-text-muted)] transition-transform duration-150 sm:block ${workspaceOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {workspaceOpen && (
