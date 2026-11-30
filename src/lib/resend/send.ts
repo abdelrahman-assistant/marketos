@@ -8,6 +8,9 @@ import { TrialExpiringTemplate } from './templates/trial-expiring'
 import { SubscriptionConfirmedTemplate } from './templates/subscription-confirmed'
 import { OwnerNewUserTemplate } from './templates/owner-new-user'
 import { OwnerPaymentTemplate } from './templates/owner-payment'
+import { getUserLangByEmail } from '@/lib/i18n/user-lang'
+import { latinDigits } from '@/lib/format-date'
+const dd = (lang: string, v: string) => (lang === 'en' ? latinDigits(v) : v)
 
 const OWNER_EMAIL = process.env.OWNER_EMAIL || 'abdulrhmanhassanisc@gmail.com'
 
@@ -16,90 +19,99 @@ function appUrl(): string {
 }
 
 export async function sendVerifyEmail(to: string, name: string, url: string) {
+  const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'أكّد بريدك الإلكتروني — MarketOS',
-    react: VerifyEmailTemplate({ name, url }),
+    subject: lang === 'en' ? 'Verify your email — MarketOS' : 'أكّد بريدك الإلكتروني — MarketOS',
+    react: VerifyEmailTemplate({ name, url, lang }),
   })
 }
 
 export async function sendResetPassword(to: string, name: string, url: string) {
+  const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'إعادة تعيين كلمة المرور — MarketOS',
-    react: ResetPasswordTemplate({ name, url }),
+    subject: lang === 'en' ? 'Reset your password — MarketOS' : 'إعادة تعيين كلمة المرور — MarketOS',
+    react: ResetPasswordTemplate({ name, url, lang }),
   })
 }
 
 export async function sendWorkspaceInvite(to: string, props: {
   inviteeName: string; inviterName: string; workspaceName: string; role: string; url: string
 }) {
+  const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: `دعوة للانضمام لـ ${props.workspaceName} — MarketOS`,
-    react: WorkspaceInviteTemplate(props),
+    subject: lang === 'en' ? `Invitation to join ${props.workspaceName} — MarketOS` : `دعوة للانضمام لـ ${props.workspaceName} — MarketOS`,
+    react: WorkspaceInviteTemplate({ ...props, lang }),
   })
 }
 
 export async function sendWelcomeEmail(to: string, name: string, workspaceUrl: string) {
+  const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'أهلاً بيك في MarketOS 🎉',
-    react: WelcomeTemplate({ name, workspaceUrl }),
+    subject: lang === 'en' ? 'Welcome to MarketOS 🎉' : 'أهلاً بيك في MarketOS 🎉',
+    react: WelcomeTemplate({ name, workspaceUrl, lang }),
   })
 }
 
 export async function sendTrialStarted(to: string, name: string, trialEndsAt: string, upgradeUrl: string) {
+  const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'تجربتك المجانية لـ Pro بدأت — MarketOS',
-    react: TrialStartedTemplate({ name, trialEndsAt, upgradeUrl }),
+    subject: lang === 'en' ? 'Your Pro free trial has started — MarketOS' : 'تجربتك المجانية لـ Pro بدأت — MarketOS',
+    react: TrialStartedTemplate({ name, trialEndsAt: dd(lang, trialEndsAt), upgradeUrl, lang }),
   })
 }
 
 export async function sendTrialExpiring(to: string, name: string, trialEndsAt: string, upgradeUrl: string) {
+  const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'تجربتك المجانية هتخلص في 3 أيام — MarketOS',
-    react: TrialExpiringTemplate({ name, trialEndsAt, upgradeUrl }),
+    subject: lang === 'en' ? 'Your free trial ends in 3 days — MarketOS' : 'تجربتك المجانية هتخلص في 3 أيام — MarketOS',
+    react: TrialExpiringTemplate({ name, trialEndsAt: dd(lang, trialEndsAt), upgradeUrl, lang }),
   })
 }
 
 export async function sendSubscriptionConfirmed(to: string, props: {
   name: string; plan: string; amount: string; nextBillingDate: string
 }) {
+  const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: 'اشتراكك في Pro اتأكد — MarketOS',
-    react: SubscriptionConfirmedTemplate({ ...props, accountUrl: `${appUrl()}/workspace` }),
+    subject: lang === 'en' ? 'Your Pro subscription is confirmed — MarketOS' : 'اشتراكك في Pro اتأكد — MarketOS',
+    react: SubscriptionConfirmedTemplate({ ...props, nextBillingDate: dd(lang, props.nextBillingDate), accountUrl: `${appUrl()}/workspace`, lang }),
   })
 }
 
 export async function sendOwnerNewUser(props: {
   userName: string; userEmail: string; registeredAt: string
 }) {
+  const lang = await getUserLangByEmail(OWNER_EMAIL)
   return resend.emails.send({
     from: FROM,
     to: OWNER_EMAIL,
-    subject: 'مستخدم جديد سجّل في MarketOS',
-    react: OwnerNewUserTemplate({ ...props, adminUrl: `${appUrl()}/admin` }),
+    subject: lang === 'en' ? 'New user signed up on MarketOS' : 'مستخدم جديد سجّل في MarketOS',
+    react: OwnerNewUserTemplate({ ...props, registeredAt: dd(lang, props.registeredAt), adminUrl: `${appUrl()}/admin`, lang }),
   })
 }
 
 export async function sendOwnerPayment(props: {
   userName: string; userEmail: string; amount: string; plan: string; paidAt: string
 }) {
+  const lang = await getUserLangByEmail(OWNER_EMAIL)
   return resend.emails.send({
     from: FROM,
     to: OWNER_EMAIL,
-    subject: 'دفعة جديدة وصلت — MarketOS',
-    react: OwnerPaymentTemplate({ ...props, adminUrl: `${appUrl()}/admin` }),
+    subject: lang === 'en' ? 'New payment received — MarketOS' : 'دفعة جديدة وصلت — MarketOS',
+    react: OwnerPaymentTemplate({ ...props, paidAt: dd(lang, props.paidAt), adminUrl: `${appUrl()}/admin`, lang }),
   })
 }

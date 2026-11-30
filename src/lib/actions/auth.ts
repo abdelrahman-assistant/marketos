@@ -88,6 +88,12 @@ export async function signup(_prevState: { error?: string; success?: string } | 
 
   const token = await createSession(user.id)
   await setSessionCookie(token, !!user.isAdmin)
+  try {
+    const { prisma } = await import('@/lib/prisma')
+    await prisma.user.update({ where: { id: user.id }, data: { language: await getServerLang() } })
+  } catch {
+    // language falls back to Arabic
+  }
 
   // Transactional emails (never break signup on failure)
   try {

@@ -1,16 +1,13 @@
-export function OwnerNewUserTemplate({
-  userName,
+export function OwnerNewUserTemplate({ userName,
   userEmail,
   registeredAt,
-  adminUrl,
-}: {
-  userName: string
+  adminUrl, lang = 'ar' }: { userName: string
   userEmail: string
   registeredAt: string
-  adminUrl: string
-}) {
+  adminUrl: string; lang?: 'ar' | 'en' }) {
+  const L = (ar: string, en: string) => (lang === 'en' ? en : ar)
   return (
-    <div dir="rtl" style={{ fontFamily: 'Arial, sans-serif', maxWidth: 560, margin: '0 auto', backgroundColor: '#ffffff' }}>
+    <div dir={lang === 'en' ? 'ltr' : 'rtl'} style={{ fontFamily: 'Arial, sans-serif', maxWidth: 560, margin: '0 auto', backgroundColor: '#ffffff' }}>
       {/* Header */}
       <div style={{ backgroundColor: '#0f172a', padding: '32px 40px', textAlign: 'center' }}>
         <h1 style={{ color: '#ffffff', fontSize: 24, margin: 0 }}>MarketOS</h1>
@@ -19,7 +16,7 @@ export function OwnerNewUserTemplate({
       {/* Body */}
       <div style={{ padding: '40px', backgroundColor: '#f8fafc' }}>
         <h2 style={{ color: '#0f172a', fontSize: 20, marginBottom: 16 }}>
-          مستخدم جديد 👤
+          {L(`مستخدم جديد 👤`, `New user 👤`)}
         </h2>
         <div style={{
           backgroundColor: '#ffffff',
@@ -31,9 +28,9 @@ export function OwnerNewUserTemplate({
           lineHeight: 2,
           color: '#0f172a',
         }}>
-          <div>الاسم: <strong>{userName}</strong></div>
-          <div>الإيميل: <strong>{userEmail}</strong></div>
-          <div>وقت التسجيل: <strong>{registeredAt}</strong></div>
+          <div>{L(`الاسم:`, `Name:`)} <strong>{userName}</strong></div>
+          <div>{L(`الإيميل:`, `Email:`)} <strong>{userEmail}</strong></div>
+          <div>{L(`وقت التسجيل:`, `Signed up:`)} <strong>{registeredAt}</strong></div>
         </div>
 
         {/* CTA */}
@@ -48,7 +45,7 @@ export function OwnerNewUserTemplate({
             fontWeight: 'bold',
             display: 'inline-block'
           }}>
-            عرض في Admin Panel ←
+            {L(`عرض في Admin Panel ←`, `View in Admin Panel →`)}
           </a>
         </div>
       </div>
@@ -56,7 +53,7 @@ export function OwnerNewUserTemplate({
       {/* Footer */}
       <div style={{ padding: '24px 40px', textAlign: 'center', borderTop: '1px solid #e2e8f0' }}>
         <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>
-          © 2026 MarketOS · تنبيه داخلي
+          {L(`© 2026 MarketOS · تنبيه داخلي`, `© 2026 MarketOS · Internal alert`)}
         </p>
       </div>
     </div>

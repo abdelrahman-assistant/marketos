@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import type { AdminStats, AdminUser, AdminWorkspace, AdminUserNote, AdminAuditEntry } from '@/lib/actions/admin'
 import { addUserNote, getUserNotes, getAdminAuditLog, activateManualSubscription, cancelManualSubscription, extendManualSubscription } from '@/lib/actions/admin'
-import { formatDateArUTC } from '@/lib/format-date'
+import { formatDateUTC } from '@/lib/format-date'
 import type { Plan } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -49,7 +49,7 @@ export function AdminPageClient({
   planFilter: initialPlanFilter,
   userId: currentUserId,
 }: AdminPageClientProps) {
-  const { t, dir } = useI18n()
+  const { t, dir, lang } = useI18n()
   const { toast } = useToast()
   const [users, setUsers] = useState(usersData.users)
   const [total, setTotal] = useState(usersData.total)
@@ -349,7 +349,7 @@ export function AdminPageClient({
 
   // Deterministic UTC formatter — toLocaleDateString('ar-EG') differs
   // between Node (SSR) and browsers and breaks hydration.
-  const formatDateAr = (dateString: string | null) => formatDateArUTC(dateString)
+  const formatDateAr = (dateString: string | null) => formatDateUTC(dateString, lang)
 
   const renderSubBadge = (user: AdminUser) => {
     const active = getActiveSub(user)

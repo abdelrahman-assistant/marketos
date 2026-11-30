@@ -26,3 +26,14 @@ export function formatDateArUTC(iso: string | Date | null | undefined): string {
   if (Number.isNaN(d.getTime())) return '—'
   return toArDigits(`${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`)
 }
+
+/** Arabic-Indic digits to Latin digits (for English text that embeds an Arabic-formatted date). */
+export function latinDigits(value: string): string {
+  return value.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+}
+
+/** UTC date in the active UI language (Arabic digits for ar, Latin for en). */
+export function formatDateUTC(iso: string | Date | null | undefined, lang: 'ar' | 'en'): string {
+  const v = formatDateArUTC(iso)
+  return lang === 'en' ? latinDigits(v) : v
+}

@@ -24,7 +24,7 @@ import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { TeamPage } from '@/components/members/TeamPage'
 import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
-import { formatDateArUTC } from '@/lib/format-date'
+import { formatDateUTC } from '@/lib/format-date'
 import type { SubscriptionSettings } from '@/lib/subscription-settings-defaults'
 import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings-defaults'
 import {
@@ -87,7 +87,7 @@ export function WorkspaceSettingsClient({
   userName,
   userEmail,
 }: WorkspaceSettingsClientProps) {
-  const { t, dir } = useI18n()
+  const { t, dir, lang } = useI18n()
   const { toast } = useToast()
   const router = useRouter()
 
@@ -477,7 +477,7 @@ export function WorkspaceSettingsClient({
                     if (isActive && expiresAt) {
                       return (
                         <p className="mt-2 text-sm font-medium text-emerald-500">
-                          {t('اشتراكك Pro نشط حتى {date}', {date: formatDateArUTC(expiresAt)})}
+                          {t('اشتراكك Pro نشط حتى {date}', {date: formatDateUTC(expiresAt, lang)})}
                         </p>
                       )
                     }

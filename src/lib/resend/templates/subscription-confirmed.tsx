@@ -1,18 +1,15 @@
-export function SubscriptionConfirmedTemplate({
-  name,
+export function SubscriptionConfirmedTemplate({ name,
   plan,
   amount,
   nextBillingDate,
-  accountUrl,
-}: {
-  name: string
+  accountUrl, lang = 'ar' }: { name: string
   plan: string
   amount: string
   nextBillingDate: string
-  accountUrl: string
-}) {
+  accountUrl: string; lang?: 'ar' | 'en' }) {
+  const L = (ar: string, en: string) => (lang === 'en' ? en : ar)
   return (
-    <div dir="rtl" style={{ fontFamily: 'Arial, sans-serif', maxWidth: 560, margin: '0 auto', backgroundColor: '#ffffff' }}>
+    <div dir={lang === 'en' ? 'ltr' : 'rtl'} style={{ fontFamily: 'Arial, sans-serif', maxWidth: 560, margin: '0 auto', backgroundColor: '#ffffff' }}>
       {/* Header */}
       <div style={{ backgroundColor: '#0f172a', padding: '32px 40px', textAlign: 'center' }}>
         <h1 style={{ color: '#ffffff', fontSize: 24, margin: 0 }}>MarketOS</h1>
@@ -21,10 +18,10 @@ export function SubscriptionConfirmedTemplate({
       {/* Body */}
       <div style={{ padding: '40px', backgroundColor: '#f8fafc' }}>
         <h2 style={{ color: '#0f172a', fontSize: 20, marginBottom: 16 }}>
-          اشتراكك اتفعّل! 🎉
+          {L(`اشتراكك اتفعّل! 🎉`, `Your subscription is active! 🎉`)}
         </h2>
         <p style={{ color: '#475569', fontSize: 16, lineHeight: 1.6 }}>
-          أهلاً {name}، تم تأكيد اشتراكك في {plan} بنجاح. دلوقتي عندك وصول كامل لكل المميزات.
+          {L(`أهلاً ${name}، تم تأكيد اشتراكك في ${plan} بنجاح. دلوقتي عندك وصول كامل لكل المميزات.`, `Hi ${name}, your ${plan} subscription is confirmed. You now have full access to every feature.`)}
         </p>
 
         {/* Summary box */}
@@ -38,9 +35,9 @@ export function SubscriptionConfirmedTemplate({
           lineHeight: 2,
           color: '#0f172a',
         }}>
-          <div>الباقة: <strong>{plan}</strong></div>
-          <div>المبلغ: <strong>{amount}</strong></div>
-          <div>تاريخ التجديد: <strong>{nextBillingDate}</strong></div>
+          <div>{L(`الباقة:`, `Plan:`)} <strong>{plan}</strong></div>
+          <div>{L(`المبلغ:`, `Amount:`)} <strong>{amount}</strong></div>
+          <div>{L(`تاريخ التجديد:`, `Renewal date:`)} <strong>{nextBillingDate}</strong></div>
         </div>
 
         {/* CTA */}
@@ -55,7 +52,7 @@ export function SubscriptionConfirmedTemplate({
             fontWeight: 'bold',
             display: 'inline-block'
           }}>
-            افتح حسابك ←
+            {L(`افتح حسابك ←`, `Open your account →`)}
           </a>
         </div>
       </div>
@@ -63,7 +60,7 @@ export function SubscriptionConfirmedTemplate({
       {/* Footer */}
       <div style={{ padding: '24px 40px', textAlign: 'center', borderTop: '1px solid #e2e8f0' }}>
         <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>
-          © 2026 MarketOS · تنظيم شغلك مع عملائك في اشتراك واحد
+          {L(`© 2026 MarketOS · تنظيم شغلك مع عملائك في اشتراك واحد`, `© 2026 MarketOS · Organize your work with your clients in one subscription`)}
         </p>
       </div>
     </div>

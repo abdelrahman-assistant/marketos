@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { dictionaries, type Lang, type TranslationKey } from '@/lib/i18n/dictionary'
 import { lookupPhrase } from '@/lib/i18n/phrases'
+import { setUserLanguage } from '@/lib/actions/prefs'
 import { arToEn } from '@/lib/i18n/arabic-source'
 
 const STORAGE_KEY = 'marketos-lang'
@@ -65,10 +66,21 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
     const initial = stored === 'en' ? 'en' : 'ar'
     setExternalLang(initial)
+    // Tell the server once per tab which language this user uses (emails, push).
+    try {
+      if (!window.sessionStorage.getItem('marketos-lang-synced:' + initial)) {
+        void setUserLanguage(initial).then((ok) => {
+          if (ok) window.sessionStorage.setItem('marketos-lang-synced:' + initial, '1')
+        })
+      }
+    } catch {
+      // ignore
+    }
   }, [])
 
   const setLang = useCallback((next: Lang) => {
     setExternalLang(next)
+    void setUserLanguage(next)
   }, [])
 
   const t = useCallback(

@@ -1,6 +1,9 @@
 import { prisma } from '@/lib/prisma'
 import { createNotification } from '@/lib/notifications/create'
 import type { NotificationType } from '@/lib/notifications/create'
+import { getUserLang } from '@/lib/i18n/user-lang'
+
+type Localized = { title: string; body: string; en?: { title: string; body: string } }
 
 // Firebase Admin is initialized lazily (not at module import) so a missing
 // package or missing env never crashes the importing server action / route.
@@ -28,13 +31,16 @@ async function getMessagingSafe() {
 
 export async function sendFcmToUser(
   userId: string,
-  notification: { title: string; body: string },
+  localized: Localized,
   data?: Record<string, string>,
   inAppType?: NotificationType,
   inAppLink?: string,
 ): Promise<void> {
   try {
     if (!userId) return
+    // Each recipient gets the language they picked in the app.
+    const lang = localized.en ? await getUserLang(userId) : 'ar'
+    const notification = lang === 'en' && localized.en ? localized.en : { title: localized.title, body: localized.body }
 
     if (inAppType) {
       createNotification({
@@ -73,7 +79,7 @@ export async function sendFcmToUser(
 }
 
 export async function sendFcmToOwner(
-  notification: { title: string; body: string },
+  notification: Localized,
   data?: Record<string, string>,
   inAppType?: NotificationType,
   inAppLink?: string,
