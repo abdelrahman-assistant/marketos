@@ -8,11 +8,7 @@ export default async function AnalyticsPage() {
   const data = await getAdminAnalytics()
 
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-EG', {
-      style: 'currency',
-      currency: 'EGP',
-      minimumFractionDigits: 0,
-    }).format(amount)
+    new Intl.NumberFormat('en-US').format(amount)
 
   const newUsersSeries = data.new_users_series.map((p) => ({ date: p.date, value: p.count }))
   const revenueSeries = data.revenue_series.map((p) => ({ date: p.date, value: p.count }))
@@ -44,7 +40,7 @@ export default async function AnalyticsPage() {
                 <Activity className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Active (M/W/D)</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Active (M/W/D)" /></p>
                 <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">
                   {data.active_month}
                   <span className="ml-1 text-sm font-normal text-[var(--color-text-muted)] tabular-nums">
@@ -63,7 +59,7 @@ export default async function AnalyticsPage() {
               <div className="min-w-0">
                 <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Conversion" /></p>
                 <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{data.conversion_rate}%</p>
-                <p className="text-xs text-[var(--color-text-muted)]">Free → Paid</p>
+                <p className="text-xs text-[var(--color-text-muted)]"><Tx s="Free → Paid" /></p>
               </div>
             </div>
           </Card>
@@ -85,14 +81,14 @@ export default async function AnalyticsPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="glass-card shadow-xs">
           <h3 className="mb-4 text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider text-balance">
-            New Users (30d)
+            <Tx s="New Users (30d)" />
           </h3>
           <LineChart data={newUsersSeries} label="New Users over last 30 days" />
         </Card>
 
         <Card className="glass-card shadow-xs">
           <h3 className="mb-4 text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider text-balance">
-            Revenue (30d)
+            <Tx s="Revenue (30d)" />
           </h3>
           <BarChart data={revenueSeries} color="var(--color-success)" label="Revenue over last 30 days" />
         </Card>
@@ -108,7 +104,7 @@ export default async function AnalyticsPage() {
               const pct = Math.round((p.count / maxPlan) * 100)
               return (
                 <div key={p.plan} className="flex items-center gap-3">
-                  <span className="w-20 text-sm capitalize text-[var(--color-text-secondary)]">{p.plan}</span>
+                  <span className="w-20 text-sm capitalize text-[var(--color-text-secondary)]"><Tx s={p.plan === 'free' ? 'Free' : p.plan === 'pro' ? 'Pro' : p.plan} /></span>
                   <div
                     className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]"
                     role="progressbar"
@@ -154,7 +150,7 @@ export default async function AnalyticsPage() {
                         <span className="font-medium">{u.display_name || u.email.split('@')[0]}</span>
                         <span className="block text-xs text-[var(--color-text-muted)]">{u.email}</span>
                       </td>
-                      <td className="px-3 py-3 text-sm capitalize text-[var(--color-text-secondary)]">{u.plan}</td>
+                      <td className="px-3 py-3 text-sm capitalize text-[var(--color-text-secondary)]"><Tx s={u.plan === 'free' ? 'Free' : u.plan === 'pro' ? 'Pro' : u.plan} /></td>
                       <td className="px-3 py-3 text-end text-sm text-[var(--color-text-secondary)] tabular-nums">{u.workspaces}</td>
                     </tr>
                   ))
@@ -172,7 +168,7 @@ export default async function AnalyticsPage() {
           </div>
           <div className="min-w-0">
             <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Total Revenue" /></p>
-            <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{formatCurrency(data.total_revenue)}</p>
+            <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{formatCurrency(data.total_revenue)} <Tx s="EGP" /></p>
           </div>
         </div>
       </Card>

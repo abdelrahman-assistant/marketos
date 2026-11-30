@@ -455,11 +455,9 @@ export function AdminPageClient({
   }
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-EG', {
-      style: 'currency',
-      currency: 'EGP',
-      minimumFractionDigits: 0,
-    }).format(amount)
+    return lang === 'en'
+      ? `${new Intl.NumberFormat('en-US').format(amount)} EGP`
+      : `${new Intl.NumberFormat('ar-EG').format(amount)} ج.م`
   }
 
   const formatDate = (dateString: string | null) => {
