@@ -287,7 +287,7 @@ export function StudioHeader({
               loading={busy}
               className="h-8 px-2.5 sm:px-3 text-xs font-semibold"
             >
-              <span>{t('Save Draft')}</span>
+              <span>{status === 'published' ? t('Save changes') : t('Save Draft')}</span>
             </Button>
           )}
 

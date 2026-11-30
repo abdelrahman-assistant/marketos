@@ -416,7 +416,7 @@ export function PostStudio({
         onSubmitForReview={handleSubmitForReview}
         onPublish={handlePublish}
         publishing={publishingNow}
-        canPublish={isManager}
+        canPublish={isManager && status !== 'published'}
         publishLabel={plannedAt && status !== 'published' ? t('Schedule') : undefined}
         publishDisabledReason={publishDisabledReason}
         onApprove={handleApprove}
