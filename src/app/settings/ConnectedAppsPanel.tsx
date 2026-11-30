@@ -1,11 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Copy, KeyRound, Plug, Trash2 } from 'lucide-react'
+import Link from 'next/link'
+import { Building2, Copy, KeyRound, Plug, Trash2 } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useI18n } from '@/components/I18nProvider'
 import { createPersonalToken, getConnectedApps, revokeConnectedApp, type ConnectedApps } from '@/lib/actions/mcp'
+import { getWorkspaces } from '@/lib/actions/workspace'
+
+type WorkspaceRow = { id: string; name: string }
 
 function fmt(iso: string | null, locale: string) {
   if (!iso) return '-'
@@ -25,6 +29,7 @@ export default function ConnectedAppsPanel() {
   const [token, setToken] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [workspaces, setWorkspaces] = useState<WorkspaceRow[]>([])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -39,7 +44,11 @@ export default function ConnectedAppsPanel() {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load the account's app data and workspace list once on mount
     void load()
+    getWorkspaces()
+      .then((list) => setWorkspaces((list || []).map((w) => ({ id: w.id, name: w.name }))))
+      .catch(() => {})
   }, [load])
 
   async function onRevoke(input: { clientId?: string | null; tokenId?: string | null }) {
@@ -85,11 +94,43 @@ export default function ConnectedAppsPanel() {
     <div className="space-y-8">
       <Card className="p-6">
         <div className="mb-1 flex items-center gap-2">
+          <Building2 className="h-4 w-4 text-[var(--color-text-muted)]" />
+          <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Workspace app connections')}</h2>
+        </div>
+        <p className="mb-4 text-sm text-[var(--color-text-muted)]">
+          {t('Social accounts are connected inside each workspace, not from this page. Every workspace keeps its own connections, separate from the others.')}
+        </p>
+        <ul className="space-y-2">
+          {workspaces.map((w) => (
+            <li
+              key={w.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-3"
+            >
+              <span className="min-w-0 truncate text-sm font-medium text-[var(--color-text-primary)]">{w.name}</span>
+              <Link
+                href={`/workspace/${w.id}/connect`}
+                className="rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-hover)]"
+              >
+                {t('Connect accounts')}
+              </Link>
+            </li>
+          ))}
+          {workspaces.length === 0 && (
+            <li className="text-sm text-[var(--color-text-muted)]">{t('No workspaces yet.')}</li>
+          )}
+        </ul>
+      </Card>
+
+      <Card className="p-6">
+        <div className="mb-1 flex items-center gap-2">
           <Plug className="h-4 w-4 text-[var(--color-text-muted)]" />
           <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connected AI apps')}</h2>
         </div>
-        <p className="mb-5 text-sm text-[var(--color-text-muted)]">
+        <p className="mb-1 text-sm text-[var(--color-text-muted)]">
           {t('AI tools connected to your MarketOS account through MCP. Each one acts as you and can only reach your own workspaces.')}
+        </p>
+        <p className="mb-5 text-xs text-[var(--color-text-muted)]">
+          {t('This is account-level AI access, not your workspace social accounts.')}
         </p>
 
         {loading && <p className="text-sm text-[var(--color-text-muted)]">{t('Loading...')}</p>}

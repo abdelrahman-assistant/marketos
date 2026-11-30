@@ -59,7 +59,7 @@ export const routesHandlers: Record<string, Handler> = {
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ oauth: true, did }))
       await prisma.socialAccount.upsert({
-        where: { userId_workspaceId_network_handle: { userId, workspaceId, network: 'bluesky', handle: handle.toLowerCase() } },
+        where: { workspaceId_network_handle: { workspaceId, network: 'bluesky', handle: handle.toLowerCase() } },
         create: { userId, workspaceId, network: 'bluesky', handle: handle.toLowerCase(), externalId: did, secretEnc },
         update: { externalId: did, secretEnc, status: 'active' },
       })

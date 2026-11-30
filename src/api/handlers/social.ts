@@ -55,19 +55,26 @@ export async function setPlatformPublishing(ctx: ApiCtx | null, network: string,
 
 const MAX_TEXT = 3000
 
-async function me(ctx: ApiCtx | null, workspaceId: string) {
-  await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-  return requireUserCtx(ctx).user.id
+/**
+ * Social accounts belong to the WORKSPACE, not to the person who connected them.
+ * Any member can see the workspace's connections; only an admin or manager can
+ * connect, disconnect or schedule. Nothing here is global or per-person, so one
+ * workspace's accounts never appear in another workspace.
+ */
+async function meAndRole(ctx: ApiCtx | null, workspaceId: string) {
+  const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  return { userId: requireUserCtx(ctx).user.id, canManage: role === 'admin' || role === 'manager' }
 }
 
 export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
-  const userId = await me(ctx, workspaceId)
+  const { canManage } = await meAndRole(ctx, workspaceId)
   const platform = await loadPlatformCfg()
   const [accounts, jobs] = await Promise.all([
-    prisma.socialAccount.findMany({ where: { userId, workspaceId }, orderBy: { createdAt: 'asc' } }),
-    prisma.publishJob.findMany({ where: { workspaceId, createdBy: userId }, orderBy: { createdAt: 'desc' }, take: 20 }),
+    prisma.socialAccount.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' } }),
+    prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ])
   return {
+    canManage,
     networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
     accounts: accounts.map((a) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status })),
     jobs: jobs.map((j) => ({
@@ -78,14 +85,15 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
 }
 
 export async function connectBluesky(ctx: ApiCtx | null, workspaceId: string, handle: string, appPassword: string) {
-  const userId = await me(ctx, workspaceId)
+  const { userId, canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
   const h = String(handle ?? '').trim().replace(/^@/, '').toLowerCase().slice(0, 253)
   const pw = String(appPassword ?? '').trim().slice(0, 100)
   if (!h || !pw) throw new Error('Handle and app password are required')
   const check = await blueskyPublisher.check({ handle: h, appPassword: pw })
   if (!check.ok) throw new Error(check.error || 'Could not connect')
   const acc = await prisma.socialAccount.upsert({
-    where: { userId_workspaceId_network_handle: { userId, workspaceId, network: 'bluesky', handle: h } },
+    where: { workspaceId_network_handle: { workspaceId, network: 'bluesky', handle: h } },
     create: { userId, workspaceId, network: 'bluesky', handle: h, secretEnc: encryptToken(JSON.stringify({ appPassword: pw })) },
     update: { secretEnc: encryptToken(JSON.stringify({ appPassword: pw })), status: 'active' },
   })
@@ -93,20 +101,20 @@ export async function connectBluesky(ctx: ApiCtx | null, workspaceId: string, ha
 }
 
 export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string, accountId: string) {
-  const userId = await me(ctx, workspaceId)
-  await prisma.socialAccount.deleteMany({ where: { id: String(accountId), userId, workspaceId } })
+  const { canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
+  await prisma.socialAccount.deleteMany({ where: { id: String(accountId), workspaceId } })
 }
 
 export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string }) {
-  const userId = await me(ctx, workspaceId)
-  const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-  if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+  const { userId, canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
   const text = String(input?.text ?? '').trim()
   if (!text) throw new Error('Post text is required')
   if (text.length > MAX_TEXT) throw new Error('Post text is too long')
   const when = new Date(input?.scheduledFor)
   if (Number.isNaN(when.getTime())) throw new Error('Invalid date')
-  const acc = await prisma.socialAccount.findFirst({ where: { id: String(input?.accountId), userId, workspaceId, status: 'active' } })
+  const acc = await prisma.socialAccount.findFirst({ where: { id: String(input?.accountId), workspaceId, status: 'active' } })
   if (!acc) throw new Error('Connect an account first')
   if (!(await loadPlatformCfg())[acc.network]?.enabled) throw new Error('Publishing is temporarily unavailable')
   const mediaUrls = (Array.isArray(input?.mediaUrls) ? input.mediaUrls : []).map(String).slice(0, 4)
@@ -133,13 +141,15 @@ export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string
 }
 
 export async function cancelSocialJob(ctx: ApiCtx | null, workspaceId: string, jobId: string) {
-  const userId = await me(ctx, workspaceId)
-  await prisma.publishJob.updateMany({ where: { id: String(jobId), workspaceId, createdBy: userId, status: { in: ['queued', 'failed'] } }, data: { status: 'canceled' } })
+  const { canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
+  await prisma.publishJob.updateMany({ where: { id: String(jobId), workspaceId, status: { in: ['queued', 'failed'] } }, data: { status: 'canceled' } })
 }
 
 export async function retrySocialJob(ctx: ApiCtx | null, workspaceId: string, jobId: string) {
-  const userId = await me(ctx, workspaceId)
-  await prisma.publishJob.updateMany({ where: { id: String(jobId), workspaceId, createdBy: userId, status: 'failed' }, data: { status: 'queued', attempts: 0, error: null, scheduledFor: new Date() } })
+  const { canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
+  await prisma.publishJob.updateMany({ where: { id: String(jobId), workspaceId, status: 'failed' }, data: { status: 'queued', attempts: 0, error: null, scheduledFor: new Date() } })
 }
 
 export const socialHandlers: Record<string, Handler> = {

@@ -136,7 +136,7 @@ type TabId = 'account' | 'plan' | 'apps'
 const tabs: { id: TabId; label: string; icon: typeof User }[] = [
   { id: 'account', label: 'الحساب', icon: User },
   { id: 'plan', label: 'الباقة والاشتراك', icon: CreditCard },
-  { id: 'apps', label: 'التطبيقات المتصلة', icon: Plug },
+  { id: 'apps', label: 'تطبيقات الذكاء الاصطناعي', icon: Plug },
 ]
 
 export default function SettingsClient({

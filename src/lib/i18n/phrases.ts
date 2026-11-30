@@ -9,6 +9,14 @@
  */
 export const phrases: Record<string, string> = {
   "Connected AI apps": "تطبيقات الذكاء الاصطناعي المتصلة",
+  "Workspace app connections": "اتصالات التطبيقات بمساحات العمل",
+  "Social accounts are connected inside each workspace, not from this page. Every workspace keeps its own connections, separate from the others.": "حسابات السوشيال بتتوصل جوه كل مساحة عمل، مش من الصفحة دي. كل مساحة عمل ليها اتصالاتها المنفصلة عن التانية.",
+  "This is account-level AI access, not your workspace social accounts.": "ده وصول على مستوى الحساب، مش حسابات السوشيال بتاعة مساحة العمل.",
+  "Connect accounts": "وصّل الحسابات",
+  "No workspaces yet.": "مفيش مساحات عمل لسه.",
+  "These accounts belong to this workspace only. Every other workspace connects its own.": "الحسابات دي بتاعة مساحة العمل دي بس. أي مساحة عمل تانية بتوصّل حساباتها لوحدها.",
+  "Only the workspace owner or a manager can connect or change accounts.": "صاحب مساحة العمل أو المدير بس هما اللي يقدروا يوصّلوا الحسابات أو يغيّروها.",
+  "Only the workspace owner or a manager can schedule posts from this workspace.": "صاحب مساحة العمل أو المدير بس هما اللي يقدروا يجدولوا بوستات من مساحة العمل دي.",
   "AI tools connected to your MarketOS account through MCP. Each one acts as you and can only reach your own workspaces.": "أدوات الذكاء الاصطناعي المتصلة بحسابك في MarketOS عبر MCP. كل أداة تتصرف بصلاحياتك وتوصل لمساحات عملك بس.",
   "No apps connected yet. Connect one from Claude, ChatGPT or Cursor with this address:": "مفيش تطبيقات متصلة. وصّل تطبيق من Claude أو ChatGPT أو Cursor بالعنوان ده:",
   "Personal token": "توكن شخصي",

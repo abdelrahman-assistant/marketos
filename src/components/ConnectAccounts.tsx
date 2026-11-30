@@ -83,7 +83,10 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       <Card className="space-y-4 p-6">
         <div>
           <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connect Accounts')}</h3>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('Link your social accounts to publish from MarketOS.')}</p>
+          <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('These accounts belong to this workspace only. Every other workspace connects its own.')}</p>
+          {!state.canManage && (
+            <p className="mt-2 text-xs text-[var(--color-warning)]">{t('Only the workspace owner or a manager can connect or change accounts.')}</p>
+          )}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {state.networks.map((n) => {
@@ -98,12 +101,14 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                   {mine.map((a) => (
                     <p key={a.id} className="flex items-center gap-2 truncate text-xs text-[var(--color-text-muted)]">
                       @{a.handle}{a.status !== 'active' && <span className="text-[var(--color-warning)]">· {t('Reconnect needed')}</span>}
-                      <button type="button" title={t('Disconnect')} className="cursor-pointer hover:text-[var(--color-danger)]" onClick={() => act(() => disconnectSocialAccount(workspaceId, a.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                      {state.canManage && (
+                        <button type="button" title={t('Disconnect')} className="cursor-pointer hover:text-[var(--color-danger)]" onClick={() => act(() => disconnectSocialAccount(workspaceId, a.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                      )}
                     </p>
                   ))}
                   {!n.available && <p className="text-xs text-[var(--color-text-muted)]">{t('Coming soon')}</p>}
                 </div>
-                {n.available && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
+                {n.available && state.canManage && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
               </div>
             )
           })}
@@ -112,7 +117,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
 
       <Card className="space-y-5 p-6">
         <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Schedule a post')}</h3>
-        {state.accounts.length === 0 ? (
+        {!state.canManage ? (
+          <p className="text-sm text-[var(--color-text-muted)]">{t('Only the workspace owner or a manager can schedule posts from this workspace.')}</p>
+        ) : state.accounts.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)]">{t('Connect an account above to start publishing.')}</p>
         ) : (
           <div className="space-y-3">

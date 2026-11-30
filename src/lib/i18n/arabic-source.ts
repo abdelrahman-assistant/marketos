@@ -1,6 +1,7 @@
 /** Arabic-source UI strings -> English. t() reads this in English mode. */
 export const arToEn: Record<string, string> = {
   'التطبيقات المتصلة': 'Connected apps',
+  'تطبيقات الذكاء الاصطناعي': 'AI apps',
   'ربط تطبيق بالـ MarketOS': 'Connect an app to MarketOS',
   'مسجل الدخول باسم': 'Signed in as',
   'التطبيق ده هيقدر يتصرف في حسابك في MarketOS بنفس صلاحياتك:': 'This app will be able to act in your MarketOS account as you:',

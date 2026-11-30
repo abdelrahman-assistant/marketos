@@ -869,7 +869,9 @@ model SocialAccount {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  @@unique([userId, workspaceId, network, handle])
+  // Accounts belong to the workspace (see handlers/social.ts): one handle per
+  // workspace, whoever connected it. userId records who connected it.
+  @@unique([workspaceId, network, handle])
   @@index([workspaceId, userId])
   @@map("social_accounts")
 }
