@@ -299,7 +299,7 @@ export async function askAboutContent(ctx: ApiCtx | null, workspaceId: string, q
     {
       role: 'system',
       content:
-        'You answer questions about a marketing workspace using ONLY the JSON facts provided. If the facts do not contain the answer, say you do not have that information. Do not invent numbers. Reply briefly in the same language as the question. Statuses: draft, in_review, changes_requested, approved, ready, scheduled, published, failed. Months are YYYY-MM.',
+        'You answer questions about a marketing workspace using ONLY the JSON facts provided. If the facts do not contain the answer, say you do not have that information. Do not invent numbers. Reply in one short, complete sentence in the same language as the question. Statuses: draft, in_review, changes_requested, approved, ready, scheduled, published, failed. Months are YYYY-MM.',
     },
     { role: 'user', content: `Facts:\n${JSON.stringify(facts)}\n\nQuestion: ${q}` },
   ], 400)

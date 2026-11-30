@@ -53,7 +53,7 @@ export async function chatComplete(p: ProviderCfg, model: string, messages: Chat
     const res = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages, max_tokens: Math.max(maxTokens, 1024), temperature: 0.5, stream: false }),
+      body: JSON.stringify({ model, messages, max_tokens: Math.max(maxTokens, 3000), temperature: 0.5, stream: false }),
       signal: ctl.signal,
       redirect: 'error',
     })
