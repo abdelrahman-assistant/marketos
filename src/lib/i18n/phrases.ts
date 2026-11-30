@@ -8,6 +8,10 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  'Ask about your content': 'اسأل عن المحتوى',
+  'e.g. How many posts did we publish this month?': 'مثلًا: كام بوست نشرنا الشهر ده؟',
+  'Ask': 'اسأل',
+  'Based on your assigned work only.': 'بناءً على شغلك المسند ليك بس.',
   'Improve title': 'تحسين العنوان',
   'Improve caption': 'تحسين الكابشن',
   'AI suggestion': 'اقتراح الذكاء الاصطناعي',

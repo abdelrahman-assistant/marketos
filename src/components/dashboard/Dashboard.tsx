@@ -1,5 +1,6 @@
 'use client'
 
+import { AskAi } from './AskAi'
 import Link from 'next/link'
 import { Plus, Calendar, PenTool, LayoutDashboard } from 'lucide-react'
 import { DashboardMetrics } from './DashboardMetrics'
@@ -59,6 +60,8 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
 
       {/* ────────── 4 KPI Cards in a row (full width) ────────── */}
       <DashboardMetrics data={data.metrics} workspaceId={workspaceId} />
+
+      {workspaceId && <AskAi workspaceId={workspaceId} />}
 
       {/* ────────── Two Columns: 60% Left (Activity) / 40% Right (Upcoming + Quick Actions) ────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 w-full items-start">

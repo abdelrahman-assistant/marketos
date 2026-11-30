@@ -228,6 +228,76 @@ export async function listContentVersions(ctx: ApiCtx | null, contentId: string)
   }))
 }
 
+// ---------------------------------------------------------------------------
+// Analytics Q&A: the model never touches the database. We compute a fixed set
+// of workspace-scoped counts and it only words the answer.
+// ---------------------------------------------------------------------------
+
+const CAIRO_OFFSET_MS = 2 * 60 * 60 * 1000
+function monthKey(d: Date) {
+  const x = new Date(d.getTime() + CAIRO_OFFSET_MS)
+  return `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+export async function getAnalyticsFacts(workspaceId: string, onlyUserId: string | null) {
+  const where = { workspaceId, deletedAt: null, ...(onlyUserId ? { assignedTo: onlyUserId } : {}) }
+  const rows = await prisma.content.findMany({
+    where,
+    select: { status: true, createdAt: true, publishedAt: true, scheduledAt: true, assignedTo: true },
+    take: 20000,
+  })
+  const byStatus: Record<string, number> = {}
+  const createdByMonth: Record<string, number> = {}
+  const publishedByMonth: Record<string, number> = {}
+  const perMember: Record<string, number> = {}
+  for (const r of rows) {
+    byStatus[r.status] = (byStatus[r.status] ?? 0) + 1
+    const cm = monthKey(r.createdAt)
+    createdByMonth[cm] = (createdByMonth[cm] ?? 0) + 1
+    if (r.status === 'published') {
+      const pm = monthKey(r.publishedAt ?? r.createdAt)
+      publishedByMonth[pm] = (publishedByMonth[pm] ?? 0) + 1
+    }
+    if (r.assignedTo) perMember[r.assignedTo] = (perMember[r.assignedTo] ?? 0) + 1
+  }
+  const ids = Object.keys(perMember)
+  const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, displayName: true } }) : []
+  const assignedPerMember = Object.fromEntries(ids.map((id) => [users.find((u) => u.id === id)?.displayName || 'Member', perMember[id]]))
+  const tasksOpen = await prisma.task.count({ where: { workspaceId, status: { not: 'done' }, ...(onlyUserId ? { assignedToId: onlyUserId } : {}) } }).catch(() => null)
+  return {
+    currentMonth: monthKey(new Date()),
+    totalPosts: rows.length,
+    postsByStatus: byStatus,
+    postsCreatedByMonth: createdByMonth,
+    postsPublishedByMonth: publishedByMonth,
+    postsAssignedPerMember: assignedPerMember,
+    openTasks: tasksOpen,
+  }
+}
+
+const MAX_QUESTION = 300
+
+export async function askAboutContent(ctx: ApiCtx | null, workspaceId: string, question: string) {
+  const { user, role } = await requireWorkspaceAccessCtx(ctx, workspaceId)
+  const q = typeof question === 'string' ? question.trim() : ''
+  if (!q) throw new Error('Ask a question first')
+  if (q.length > MAX_QUESTION) throw new Error('Question is too long')
+  if (!aiAllowed(user.id)) throw new Error('Too many AI requests, try again in a few minutes')
+  const m = await defaultModel(workspaceId)
+  if (!m) throw new Error('AI is not set up for this workspace')
+  const manager = role === 'manager' || role === 'admin'
+  const facts = await getAnalyticsFacts(workspaceId, manager ? null : user.id)
+  const answer = await chatComplete(m.provider, m.modelId, [
+    {
+      role: 'system',
+      content:
+        'You answer questions about a marketing workspace using ONLY the JSON facts provided. If the facts do not contain the answer, say you do not have that information. Do not invent numbers. Reply briefly in the same language as the question. Statuses: draft, in_review, changes_requested, approved, ready, scheduled, published, failed. Months are YYYY-MM.',
+    },
+    { role: 'user', content: `Facts:\n${JSON.stringify(facts)}\n\nQuestion: ${q}` },
+  ], 400)
+  return { answer, scope: manager ? 'workspace' : 'mine' }
+}
+
 export const aiHandlers: Record<string, Handler> = {
   getAiState: getAiState as Handler,
   saveAiProvider: saveAiProvider as Handler,
@@ -239,4 +309,5 @@ export const aiHandlers: Record<string, Handler> = {
   getAiAvailable: getAiAvailable as Handler,
   improveText: improveText as Handler,
   listContentVersions: listContentVersions as Handler,
+  askAboutContent: askAboutContent as Handler,
 }

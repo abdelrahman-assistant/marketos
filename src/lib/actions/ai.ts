@@ -37,3 +37,6 @@ export type ContentVersionRow = Awaited<ReturnType<typeof H.listContentVersions>
 export async function listContentVersions(contentId: string): Promise<ContentVersionRow[]> {
   return rpc<ContentVersionRow[]>('ai', 'listContentVersions', contentId)
 }
+export async function askAboutContent(workspaceId: string, question: string): Promise<{ answer: string; scope: 'workspace' | 'mine' }> {
+  return rpc<{ answer: string; scope: 'workspace' | 'mine' }>('ai', 'askAboutContent', workspaceId, question)
+}

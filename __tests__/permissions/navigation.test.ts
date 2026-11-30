@@ -19,7 +19,8 @@ const workspaceHrefs = (role: WorkspaceRole | null) =>
 // Every workspace member module, regardless of role.
 // Note: analytics/reports are temporarily hidden from the sidebar (Insights
 // section) but their routes and direct-URL access remain unchanged.
-const MEMBER_MODULES = ['dashboard', 'tasks', 'content', 'media', 'swot', 'strategy', 'planning', 'calendar']
+// swot, strategy and planning are temporarily hidden from the sidebar (routes remain)
+const MEMBER_MODULES = ['dashboard', 'tasks', 'content', 'media', 'calendar']
 
 describe('navigation configuration', () => {
   it('defines stable nav configurations with capabilities from the existing model', () => {
@@ -118,7 +119,7 @@ describe('task assignment is NOT a module gate', () => {
     expect(withTasksAssigned).toEqual(withNoTasks)
     expect(withTasksAssigned).toContain('content')
     expect(withTasksAssigned).toContain('tasks')
-    expect(withTasksAssigned).toContain('strategy')
+    expect(withTasksAssigned).toContain('calendar')
     expect(withTasksAssigned).toContain('media')
     expect(withTasksAssigned).toContain('calendar')
   })
