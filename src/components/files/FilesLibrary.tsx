@@ -218,17 +218,30 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
   })
 
   return (
-    <div className="space-y-6">
-      <MediaUpload workspaceId={workspaceId} onUploaded={handleUploaded} allowFiles dropzoneRef={dropzoneRef} />
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('Files')}</h1>
+        <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">
+          {items.length} {items.length === 1 ? t('file') : t('files')}
+        </p>
+      </div>
+
+      <MediaUpload
+        workspaceId={workspaceId}
+        onUploaded={handleUploaded}
+        allowFiles
+        compact={items.length > 0}
+        dropzoneRef={dropzoneRef}
+      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative flex-1 sm:max-w-xs">
-          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('Search files...')}
-            className="pl-3 pr-9"
+            className="pl-9 pr-3"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -263,9 +276,7 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
         <EmptyState
           icon={FolderOpen}
           title={t('No files yet')}
-          description={t('Upload your first file to use it in your work and content.')}
-          actionLabel={t('+ Upload file')}
-          onAction={() => dropzoneRef.current?.click()}
+          description={t('Upload your first file to use it in your work and content. Drag a file into the box above, or click it to choose one.')}
         />
       ) : visible.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16">

@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react'
 import { MoreHorizontal, Image as ImageIcon, CalendarClock, Clock, Check } from 'lucide-react'
 import { PlatformBadge } from '@/components/PlatformBadge'
 import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
-import { formatPlannedDate } from '@/lib/calendar-utils'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 import { fmtDate } from '@/lib/format-localized'
@@ -100,12 +99,12 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
             {content.status === 'published' && content.published_at ? (
               <>
                 <CalendarClock className="h-3 w-3 shrink-0" />
-                <span className="truncate">{formatPlannedDate(content.published_at)}</span>
+                <span className="truncate">{fmtDate(content.published_at, { month: 'short', day: 'numeric' })}</span>
               </>
             ) : content.planned_at ? (
               <>
                 <CalendarClock className="h-3 w-3 shrink-0" />
-                <span className="truncate">{formatPlannedDate(content.planned_at)}</span>
+                <span className="truncate">{fmtDate(content.planned_at, { month: 'short', day: 'numeric' })}</span>
               </>
             ) : (
               <>

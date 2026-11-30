@@ -67,33 +67,31 @@ export function TeamPage({ workspaceId, currentRole, ownedWorkspaces, initialMem
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('Members')}</h1>
+          <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">
+            {members.length} {members.length === 1 ? t('member') : t('members')}
+          </p>
+        </div>
+        {canCreate && (
+          <Button onClick={() => setShowCreate(true)}>
+            <UserPlus className="h-4 w-4" />
+            {t('Create member')}
+          </Button>
+        )}
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-3">
         {ROLE_LEGEND.map(({ role, description }) => (
           <div
             key={role}
-            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
+            className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/60 p-3.5"
           >
-            <p className="text-sm font-semibold text-[var(--color-text-primary)] capitalize mb-1">{t(ROLE_LABELS[role])}</p>
-            <p className="text-xs text-[var(--color-text-muted)]">{t(description)}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)] mb-1">{t(ROLE_LABELS[role])}</p>
+            <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">{t(description)}</p>
           </div>
         ))}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Team')}</h2>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {members.length} {t('member')}{members.length === 1 ? '' : 's'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canCreate && (
-            <Button onClick={() => setShowCreate(true)}>
-              <UserPlus className="h-4 w-4" />
-              {t('Create member')}
-            </Button>
-          )}
-        </div>
       </div>
 
       <Card>
@@ -102,9 +100,12 @@ export function TeamPage({ workspaceId, currentRole, ownedWorkspaces, initialMem
             <p className="text-sm text-[var(--color-text-muted)]">{t('Loading members…')}</p>
           </div>
         ) : members.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 border border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)]">
+          <div className="flex flex-col items-center justify-center px-6 py-10 border border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] text-center">
             <User className="h-8 w-8 text-[var(--color-text-muted)] mb-2" />
-            <p className="text-sm text-[var(--color-text-muted)]">{t('No members yet')}</p>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('No members yet')}</p>
+            <p className="mt-1 max-w-[340px] text-xs leading-relaxed text-[var(--color-text-muted)]">
+              {t('Add your first team member to assign them tasks and content.')}
+            </p>
           </div>
         ) : (
           <div className="space-y-2">

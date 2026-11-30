@@ -184,7 +184,12 @@ export function TasksPage({ workspaceId, currentRole, currentUserId, initialTask
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Tasks')}</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('Tasks')}</h1>
+          <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">
+            {tasks.length} {tasks.length === 1 ? t('task') : t('tasks')}
+          </p>
+        </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-0.5">
             <button

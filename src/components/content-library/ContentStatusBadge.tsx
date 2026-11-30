@@ -4,12 +4,12 @@ import { CONTENT_STATUS_LABELS, type ContentStatus } from '@/lib/content/workflo
 import { useI18n } from '@/components/I18nProvider'
 
 const statusColors: Record<ContentStatus, string> = {
-  draft: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)] border-[var(--color-warning)]/20',
+  draft: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)]',
   in_review: 'bg-[var(--color-info)]/10 text-[var(--color-info)] border-[var(--color-info)]/20',
   changes_requested: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] border-[var(--color-danger)]/20',
   approved: 'bg-[var(--color-success)]/10 text-[var(--color-success)] border-[var(--color-success)]/20',
   ready: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]/20',
-  scheduled: 'bg-[var(--color-info)]/10 text-[var(--color-info)] border-[var(--color-info)]/20',
+  scheduled: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)] border-[var(--color-warning)]/20',
   published: 'bg-[var(--color-success)]/10 text-[var(--color-success)] border-[var(--color-success)]/20',
   failed: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] border-[var(--color-danger)]/20',
 }

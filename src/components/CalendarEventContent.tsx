@@ -40,7 +40,6 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
 
   const config = EVENT_TYPE_CONFIG[evt.type] || EVENT_TYPE_CONFIG.custom
   const Icon = config.icon
-  const time = formatTime(evt.startDate)
   const TypeIcon = evt.type === 'task' ? CheckCircle2 : Icon
   const platforms = evt.type === 'content' && evt.platforms?.length ? evt.platforms : null
   const isHoliday = evt.type === 'holiday'
@@ -120,13 +119,6 @@ export function CalendarEventContent({ event, content, viewType }: CalendarEvent
         style={{ backgroundColor: evt.color }}
         aria-hidden
       />
-
-      {/* Time */}
-      {!evt.allDay && (
-        <span className="fc-event-time shrink-0 text-[10px] font-semibold tabular-nums text-[var(--color-text-muted)]">
-          {time}
-        </span>
-      )}
 
       {/* Platforms */}
       {platforms && (

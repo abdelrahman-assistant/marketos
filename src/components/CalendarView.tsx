@@ -696,7 +696,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                 className="h-8 sm:h-9 px-3.5 sm:px-4 rounded-full font-semibold shadow-xs flex items-center gap-1.5"
               >
                 <Plus className="h-4 w-4 stroke-[2.5]" />
-                <span className="hidden xs:inline">{t('Create Event')}</span>
+                <span className="hidden sm:inline">{t('Create Event')}</span>
               </Button>
             </div>
           </div>

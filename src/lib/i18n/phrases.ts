@@ -10,6 +10,13 @@
 export const phrases: Record<string, string> = {
   "Connected AI apps": "تطبيقات الذكاء الاصطناعي المتصلة",
   "Workspace app connections": "اتصالات التطبيقات بمساحات العمل",
+  "task": "مهمة",
+  "tasks": "مهام",
+  "file": "ملف",
+  "files": "ملفات",
+  "members": "أعضاء",
+  "Add your first team member to assign them tasks and content.": "أضف أول عضو في فريقك عشان تسندله مهام ومحتوى.",
+  "Upload your first file to use it in your work and content. Drag a file into the box above, or click it to choose one.": "ارفع أول ملف عشان تستخدمه في شغلك ومحتواك. اسحب الملف للصندوق اللي فوق أو اضغط عليه تختار ملف.",
   "Social accounts are connected inside each workspace, not from this page. Every workspace keeps its own connections, separate from the others.": "حسابات السوشيال بتتوصل جوه كل مساحة عمل، مش من الصفحة دي. كل مساحة عمل ليها اتصالاتها المنفصلة عن التانية.",
   "This is account-level AI access, not your workspace social accounts.": "ده وصول على مستوى الحساب، مش حسابات السوشيال بتاعة مساحة العمل.",
   "Connect accounts": "وصّل الحسابات",
