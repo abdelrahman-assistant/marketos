@@ -1,5 +1,6 @@
 import type { FastifyRequest } from 'fastify'
 import { validateSession } from './auth-core'
+import { validateMcpToken } from './handlers/mcp'
 import type { Lang } from '@/lib/i18n/dictionary'
 
 export interface ApiCtx {
@@ -19,6 +20,13 @@ export async function getCtx(req: FastifyRequest): Promise<ApiCtx | null> {
     (req.headers['x-session-token'] as string | undefined) ||
     extractCookie(req.headers.cookie, SESSION_COOKIE)
   if (!token) return null
+  // MCP / personal access tokens are validated against their own table; they
+  // are bound to one user exactly like a session.
+  if (token.startsWith('mos_')) {
+    const hit = await validateMcpToken(token)
+    if (!hit) return null
+    return { user: hit.user as ApiCtx['user'], lang: 'ar' as Lang }
+  }
   const user = await validateSession(token)
   if (!user) return null
   const lang: Lang = req.headers['x-user-lang'] === 'en' ? 'en' : 'ar'

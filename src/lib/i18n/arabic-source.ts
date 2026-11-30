@@ -1,5 +1,15 @@
 /** Arabic-source UI strings -> English. t() reads this in English mode. */
 export const arToEn: Record<string, string> = {
+  'التطبيقات المتصلة': 'Connected apps',
+  'ربط تطبيق بالـ MarketOS': 'Connect an app to MarketOS',
+  'مسجل الدخول باسم': 'Signed in as',
+  'التطبيق ده هيقدر يتصرف في حسابك في MarketOS بنفس صلاحياتك:': 'This app will be able to act in your MarketOS account as you:',
+  'يقرأ مساحات عملك والمحتوى والمهام والتقويم والاستراتيجيات': 'read your workspaces, content, tasks, calendar and strategies',
+  'ينشئ ويعدل المسودات والمهام': 'create and edit drafts and tasks',
+  'يجدول المنشورات (مفيش نشر فوري)': 'schedule posts (nothing is posted immediately)',
+  'التطبيق يوصل بس لمساحات العمل اللي انت عضو فيها، وبيحافظ على دورك: اتصال موظف مش هيقدر يوافق أو ينشر. تقدر تفصله في أي وقت من الإعدادات > التطبيقات المتصلة.': 'It can only reach the workspaces you already belong to, and it keeps your role: an employee connection cannot approve or publish. You can disconnect it any time from Settings > Connected apps.',
+  'السماح بالوصول': 'Allow access',
+  'جاري الربط...': 'Connecting...',
   'اشترك الآن عبر واتساب ←': 'Subscribe now via WhatsApp →',
   'الآن': 'Just now',
   'الإشعارات': 'Notifications',

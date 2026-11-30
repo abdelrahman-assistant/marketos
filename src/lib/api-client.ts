@@ -31,6 +31,31 @@ export async function rpc<T = unknown>(module: string, fn: string, ...args: unkn
   return data.result as T
 }
 
+/**
+ * RPC as an explicit bearer token (MCP / personal access tokens). Used by the
+ * MCP endpoint, which has no cookie session.
+ */
+export async function rpcAs<T = unknown>(
+  token: string,
+  module: string,
+  fn: string,
+  ...args: unknown[]
+): Promise<T> {
+  const res = await fetch(`${API_URL}/rpc/${module}/${fn}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-session-token': token,
+      'x-user-lang': 'en',
+    },
+    body: JSON.stringify(args),
+    cache: 'no-store',
+  })
+  const data = (await res.json().catch(() => ({}))) as { result?: T; error?: string }
+  if (!res.ok) throw new Error(data.error || `API error ${res.status}`)
+  return data.result as T
+}
+
 /** RPC without session cookies (safe inside unstable_cache / static rendering). */
 export async function rpcPublic<T = unknown>(module: string, fn: string, ...args: unknown[]): Promise<T> {
   const res = await fetch(`${API_URL}/rpc/${module}/${fn}`, {

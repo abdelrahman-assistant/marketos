@@ -8,6 +8,18 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  "Connected AI apps": "تطبيقات الذكاء الاصطناعي المتصلة",
+  "AI tools connected to your MarketOS account through MCP. Each one acts as you and can only reach your own workspaces.": "أدوات الذكاء الاصطناعي المتصلة بحسابك في MarketOS عبر MCP. كل أداة تتصرف بصلاحياتك وتوصل لمساحات عملك بس.",
+  "No apps connected yet. Connect one from Claude, ChatGPT or Cursor with this address:": "مفيش تطبيقات متصلة. وصّل تطبيق من Claude أو ChatGPT أو Cursor بالعنوان ده:",
+  "Personal token": "توكن شخصي",
+  "Connected app": "تطبيق متصل",
+  "Added": "أضيف في",
+  "Last used": "آخر استخدام",
+  "Personal access token": "توكن وصول شخصي",
+  "For clients that ask for a header instead of a sign-in (Cursor, Claude Code). Treat it like a password.": "للعملاء اللي بتطلب هيدر بدل تسجيل الدخول (Cursor، Claude Code). تعامل معاه زي كلمة السر.",
+  "Create token": "إنشاء توكن",
+  "Copy it now, it will not be shown again.": "انسخه الآن، مش هيظهر تاني.",
+  "Recent AI activity": "آخر نشاط للذكاء الاصطناعي",
   'Good morning': 'صباح الخير',
   'Good afternoon': 'مساء الخير',
   'Good evening': 'مساء الخير',

@@ -1,0 +1,179 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { Copy, KeyRound, Plug, Trash2 } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
+import { useI18n } from '@/components/I18nProvider'
+import { createPersonalToken, getConnectedApps, revokeConnectedApp, type ConnectedApps } from '@/lib/actions/mcp'
+
+function fmt(iso: string | null) {
+  if (!iso) return '-'
+  try {
+    return new Date(iso).toLocaleString()
+  } catch {
+    return iso
+  }
+}
+
+export default function ConnectedAppsPanel() {
+  const { t } = useI18n()
+  const [data, setData] = useState<ConnectedApps | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      setData(await getConnectedApps())
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load connected apps')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function onRevoke(input: { clientId?: string | null; tokenId?: string | null }) {
+    setBusy(true)
+    try {
+      await revokeConnectedApp(input)
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not disconnect')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onCreateToken() {
+    setBusy(true)
+    setToken(null)
+    try {
+      const res = await createPersonalToken('Personal token')
+      setToken(res.token)
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create a token')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function copy() {
+    if (!token) return
+    try {
+      await navigator.clipboard.writeText(token)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* clipboard blocked */
+    }
+  }
+
+  const apps = data?.apps ?? []
+
+  return (
+    <div className="space-y-8">
+      <Card className="p-6">
+        <div className="mb-1 flex items-center gap-2">
+          <Plug className="h-4 w-4 text-[var(--color-text-muted)]" />
+          <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connected AI apps')}</h2>
+        </div>
+        <p className="mb-5 text-sm text-[var(--color-text-muted)]">
+          {t('AI tools connected to your MarketOS account through MCP. Each one acts as you and can only reach your own workspaces.')}
+        </p>
+
+        {loading && <p className="text-sm text-[var(--color-text-muted)]">{t('Loading...')}</p>}
+        {error && <p className="mb-3 text-sm text-[var(--color-danger)]">{error}</p>}
+
+        {!loading && apps.length === 0 && (
+          <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-sm text-[var(--color-text-muted)]">
+            {t('No apps connected yet. Connect one from Claude, ChatGPT or Cursor with this address:')}{' '}
+            <span dir="ltr" className="font-mono text-xs text-[var(--color-text-secondary)]">
+              https://marktos.online/mcp
+            </span>
+          </p>
+        )}
+
+        <ul className="space-y-2">
+          {apps.map((app) => (
+            <li
+              key={`${app.kind}-${app.clientId ?? app.clientName}-${app.createdAt}`}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-3"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">{app.clientName}</p>
+                <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                  {app.kind === 'token' ? t('Personal token') : t('Connected app')} · {t('Added')} {fmt(app.createdAt)}
+                  {app.lastUsedAt ? ` · ${t('Last used')} ${fmt(app.lastUsedAt)}` : ''}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => onRevoke(app.kind === 'token' ? { tokenId: app.tokenId } : { clientId: app.clientId })}
+              >
+                <Trash2 className="me-1.5 h-3.5 w-3.5" />
+                {t('Disconnect')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="p-6">
+        <div className="mb-1 flex items-center gap-2">
+          <KeyRound className="h-4 w-4 text-[var(--color-text-muted)]" />
+          <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Personal access token')}</h2>
+        </div>
+        <p className="mb-4 text-sm text-[var(--color-text-muted)]">
+          {t('For clients that ask for a header instead of a sign-in (Cursor, Claude Code). Treat it like a password.')}
+        </p>
+        <Button variant="secondary" size="sm" disabled={busy} onClick={onCreateToken}>
+          {t('Create token')}
+        </Button>
+        {token && (
+          <div className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-warning)]/30 bg-[var(--color-warning)]/10 p-3">
+            <p className="mb-2 text-xs font-medium text-[var(--color-warning)]">
+              {t('Copy it now, it will not be shown again.')}
+            </p>
+            <div className="flex items-center gap-2">
+              <code dir="ltr" className="min-w-0 flex-1 truncate rounded bg-[var(--color-surface)] px-2 py-1.5 font-mono text-xs">
+                {token}
+              </code>
+              <Button variant="secondary" size="sm" onClick={copy}>
+                <Copy className="me-1.5 h-3.5 w-3.5" />
+                {copied ? t('Copied') : t('Copy')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {data && data.recentCalls.length > 0 && (
+        <Card className="p-6">
+          <h2 className="mb-3 text-base font-semibold text-[var(--color-text-primary)]">{t('Recent AI activity')}</h2>
+          <ul className="space-y-1.5 text-sm">
+            {data.recentCalls.map((call) => (
+              <li key={call.id} className="flex items-center justify-between gap-3 text-[var(--color-text-secondary)]">
+                <span className="truncate font-mono text-xs" dir="ltr">
+                  {call.tool}
+                </span>
+                <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{fmt(call.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  )
+}

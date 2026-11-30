@@ -15,6 +15,7 @@ import {
   Laptop,
   Sparkles,
   XCircle,
+  Plug,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -29,6 +30,7 @@ import { resendVerificationEmail } from '@/lib/actions/resend-verification'
 import { cancelSubscription, reactivateSubscription } from '@/lib/actions/billing'
 import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
 import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
+import ConnectedAppsPanel from './ConnectedAppsPanel'
 import type { SubscriptionSettings } from '@/lib/subscription-settings-defaults'
 import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings-defaults'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
@@ -123,11 +125,12 @@ function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
   )
 }
 
-type TabId = 'account' | 'plan'
+type TabId = 'account' | 'plan' | 'apps'
 
 const tabs: { id: TabId; label: string; icon: typeof User }[] = [
   { id: 'account', label: 'الحساب', icon: User },
   { id: 'plan', label: 'الباقة والاشتراك', icon: CreditCard },
+  { id: 'apps', label: 'التطبيقات المتصلة', icon: Plug },
 ]
 
 export default function SettingsClient({
@@ -858,6 +861,8 @@ export default function SettingsClient({
           )}
         </div>
       )}
+
+      {activeTab === 'apps' && <ConnectedAppsPanel />}
 
     </div>
   )

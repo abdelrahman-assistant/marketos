@@ -13,6 +13,7 @@ import { contentSharesHandlers } from './handlers/content-shares'
 import { contentWorkflowHandlers } from './handlers/content-workflow'
 import { contentHandlers } from './handlers/content'
 import { dashboardHandlers } from './handlers/dashboard'
+import { mcpHandlers } from './handlers/mcp'
 import { mediaHandlers } from './handlers/media'
 import { mediaFileHandlers } from './handlers/mediaFile'
 import { membersHandlers } from './handlers/members'
@@ -56,6 +57,7 @@ registerHandlers('content-shares', contentSharesHandlers)
 registerHandlers('content-workflow', contentWorkflowHandlers)
 registerHandlers('content', contentHandlers)
 registerHandlers('dashboard', dashboardHandlers)
+registerHandlers('mcp', mcpHandlers)
 registerHandlers('media', mediaHandlers)
 registerHandlers('mediaFile', mediaFileHandlers)
 registerHandlers('members', membersHandlers)

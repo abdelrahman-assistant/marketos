@@ -47,6 +47,20 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "**" },
     ],
   },
+  async rewrites() {
+    return [
+      // MCP discovery documents live at the root by spec, but the handlers sit
+      // under /api (dot-folders are not routable in the app directory).
+      {
+        source: "/.well-known/oauth-protected-resource",
+        destination: "/api/mcp-metadata/protected-resource",
+      },
+      {
+        source: "/.well-known/oauth-authorization-server",
+        destination: "/api/mcp-metadata/authorization-server",
+      },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
