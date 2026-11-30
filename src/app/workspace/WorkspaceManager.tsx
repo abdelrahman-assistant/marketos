@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
   Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X
@@ -511,7 +511,6 @@ export function WorkspaceTopBar({
 }) {
   const { t, lang, setLang } = useI18n()
   const router = useRouter()
-  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const mounted = useMounted()
@@ -1033,7 +1032,7 @@ export function WorkspaceManager({
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <section className="mos-rise mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
               {greeting ? `${t(greeting)}, ${firstName}!` : t('Welcome back')} 👋
@@ -1061,7 +1060,7 @@ export function WorkspaceManager({
           onViewChange={setView}
         />
 
-        <div className="mt-6">
+        <div className="mos-rise mt-6" style={{ animationDelay: '60ms' }}>
           {workspaces.length === 0 ? (
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-20 text-center">
               <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)]/10">
