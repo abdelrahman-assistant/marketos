@@ -95,6 +95,7 @@ app.post('/rpc/:module/:fn', async (req, reply) => {
     return reply.send({ result: result === undefined ? null : result })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Internal error'
+    if (message === 'Unauthorized' || message === 'Forbidden') console.warn('[security]', message === 'Forbidden' ? 'http_403' : 'http_401', JSON.stringify({ rpc: `${module}.${fn}`, userId: ctx?.user?.id ?? null }))
     if (message === 'Unauthorized') return reply.code(401).send({ error: message })
     if (message === 'Forbidden') return reply.code(403).send({ error: message })
     if (/not found/i.test(message)) return reply.code(404).send({ error: message })

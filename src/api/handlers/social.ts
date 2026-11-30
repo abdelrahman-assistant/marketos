@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { encryptToken } from '@/lib/crypto'
+import { ipAllowed } from '@/lib/action-rate-limit'
 import { blueskyPublisher } from '@/lib/publishing/bluesky'
 import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
@@ -96,7 +97,7 @@ export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string,
   await prisma.socialAccount.deleteMany({ where: { id: String(accountId), userId, workspaceId } })
 }
 
-export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[] }) {
+export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string }) {
   const userId = await me(ctx, workspaceId)
   const text = String(input?.text ?? '').trim()
   if (!text) throw new Error('Post text is required')
@@ -113,8 +114,15 @@ export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string
     const owned = await prisma.mediaFile.findFirst({ where: { storedName: m[1], userId }, select: { id: true } })
     if (!owned) throw new Error('Invalid media')
   }
+  let contentId: string | null = null
+  if (input?.contentId) {
+    const c = await prisma.content.findFirst({ where: { id: String(input.contentId), workspaceId }, select: { id: true } })
+    if (!c) throw new Error('Content not found')
+    contentId = c.id
+  }
+  if (!ipAllowed('publish', userId, 40, 10 * 60 * 1000)) throw new Error('Too many publish requests, try again shortly')
   const job = await prisma.publishJob.create({
-    data: { workspaceId, provider: acc.network, accountId: acc.id, text, mediaUrls, scheduledFor: when, createdBy: userId },
+    data: { workspaceId, provider: acc.network, accountId: acc.id, text, mediaUrls, scheduledFor: when, createdBy: userId, contentId },
   })
   return { id: job.id }
 }

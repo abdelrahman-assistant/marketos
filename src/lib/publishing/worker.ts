@@ -24,8 +24,14 @@ export function loadConnectionConfig(conn: { settings: unknown; secretEnc: strin
 async function runJob(id: string) {
   const job = await prisma.publishJob.findUnique({ where: { id } })
   if (!job) return
-  const fail = (error: string) =>
-    prisma.publishJob.update({ where: { id }, data: { status: 'failed', error: error.slice(0, 500) } })
+  const markContent = (data: { status: string; publishedAt?: Date; platform?: string }) =>
+    job.contentId
+      ? prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { ...data, ...(data.platform ? { platforms: [data.platform] } : {}) } }).catch(() => {})
+      : Promise.resolve()
+  const fail = async (error: string) => {
+    await prisma.publishJob.update({ where: { id }, data: { status: 'failed', error: error.slice(0, 500) } })
+    await markContent({ status: 'failed' })
+  }
   try {
     if (job.accountId) {
       const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId } })
@@ -62,10 +68,12 @@ async function runJob(id: string) {
         }
         const rkey = uri.split('/').pop() || ''
         await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: uri, externalUrl: `https://bsky.app/profile/${acc.handle}/post/${rkey}`, error: null, publishedAt: new Date() } })
+        await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
         return
       }
       const r = await blueskyPublisher.publish({ handle: acc.handle, appPassword: secret.appPassword || '' }, { text: job.text, mediaUrls: job.mediaUrls })
       await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.externalId, externalUrl: r.externalUrl ?? null, error: null, publishedAt: new Date() } })
+      await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
       return
     }
     const conn = await prisma.publishingConnection.findFirst({ where: { workspaceId: job.workspaceId, isActive: true } })
@@ -82,7 +90,7 @@ async function runJob(id: string) {
       data: { status: 'published', provider: conn.provider, externalId: result.externalId, externalUrl: result.externalUrl ?? null, error: null, publishedAt: new Date() },
     })
     if (job.contentId) {
-      await prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { publishedAt: new Date() } })
+      await prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { publishedAt: new Date(), status: 'published' } })
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'Publish failed'

@@ -67,9 +67,14 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
             <ImageIcon className="h-8 w-8 text-[var(--color-text-muted)]/50" />
           </div>
         )}
-        <div className="absolute top-2.5 left-2.5">
-          <PlatformBadge platform={content.platform} />
-        </div>
+        {(() => {
+          const list = Array.isArray(content.platforms) ? content.platforms : content.platform ? [content.platform] : []
+          return list.length ? (
+            <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+              {list.slice(0, 2).map((p) => <PlatformBadge key={p} platform={p} />)}
+            </div>
+          ) : null
+        })()}
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">

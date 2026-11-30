@@ -52,5 +52,7 @@ COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/cluster.js ./cluster.js
+RUN mkdir -p /data/uploads && chown -R node:node /app /data/uploads
+USER node
 EXPOSE 3000
 CMD ["sh", "-c", "npx prisma migrate deploy && node cluster.js"]

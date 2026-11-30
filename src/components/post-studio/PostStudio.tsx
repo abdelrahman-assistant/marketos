@@ -194,7 +194,7 @@ export function PostStudio({
     setBusy(true)
     try {
       await handleSave(currentData)
-      if (isManager && content.status !== 'draft') {
+      if (isManager && content.status !== 'draft' && content.status !== 'published') {
         await updateContent(content.id, { status: 'draft' })
         setStatus('draft')
       }
@@ -382,14 +382,14 @@ export function PostStudio({
     if (!publishAccount || !caption.trim() || publishingNow) return
     setPublishingNow(true)
     try {
-      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')) })
+      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
       toast('success', t('Publishing…'))
       for (let i = 0; i < 24; i++) {
         await new Promise((r) => setTimeout(r, 5000))
         const st = await getSocialState(workspaceId)
         const job = st.jobs.find((j) => j.id === id)
-        if (job?.status === 'published') { toast('success', t('Published')); return }
-        if (job?.status === 'failed') { toast('error', job.error || t('Publishing failed')); return }
+        if (job?.status === 'published') { setStatus('published'); toast('success', t('Published')); router.refresh(); return }
+        if (job?.status === 'failed') { setStatus('failed'); toast('error', job.error || t('Publishing failed')); router.refresh(); return }
       }
       toast('success', t('Post scheduled'))
     } catch (e) {

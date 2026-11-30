@@ -67,6 +67,18 @@ const STATUS_CONFIG: Record<ContentStatus, { label: string; bg: string; text: st
     text: 'text-purple-600 dark:text-purple-400',
     dot: 'bg-purple-500',
   },
+  published: {
+    label: 'Published',
+    bg: 'bg-emerald-500/10',
+    text: 'text-emerald-600 dark:text-emerald-400',
+    dot: 'bg-emerald-500',
+  },
+  failed: {
+    label: 'Failed',
+    bg: 'bg-red-500/10',
+    text: 'text-red-600 dark:text-red-400',
+    dot: 'bg-red-500',
+  },
 }
 
 export function StudioHeader({

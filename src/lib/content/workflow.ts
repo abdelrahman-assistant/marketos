@@ -4,6 +4,8 @@ export const CONTENT_STATUSES = [
   'changes_requested',
   'approved',
   'ready',
+  'published',
+  'failed',
 ] as const
 
 export type ContentStatus = (typeof CONTENT_STATUSES)[number]
@@ -14,6 +16,8 @@ export const ALLOWED_TRANSITIONS: Record<ContentStatus, ContentStatus[]> = {
   changes_requested: ['in_review'],
   approved: ['ready'],
   ready: [],
+  published: [],
+  failed: ['in_review'],
 }
 
 export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
@@ -22,6 +26,8 @@ export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
   changes_requested: 'Changes Requested',
   approved: 'Approved',
   ready: 'Ready',
+  published: 'Published',
+  failed: 'Failed',
 }
 
 export function canTransition(from: ContentStatus, to: ContentStatus): boolean {

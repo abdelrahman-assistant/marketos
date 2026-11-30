@@ -95,7 +95,7 @@ export async function createContent(ctx: ApiCtx | null, workspaceId: string, dat
       workspaceId,
       title: data.title ?? '',
       caption: data.caption ?? '',
-      platform: platforms[0] ?? 'instagram',
+      platform: platforms[0] ?? '',
       platforms,
       status: data.status ?? 'draft',
       assignedTo: data.assigned_to ?? null,
@@ -243,6 +243,7 @@ export async function updateContent(ctx: ApiCtx | null, id: string, updates: Par
       changes_requested: 'draft',
       approved: 'scheduled',
       ready: 'published',
+      published: 'published',
     }
     const planningStatus = planningStatusMap[safe.status as string]
     if (planningStatus) {

@@ -26,6 +26,6 @@ export const authHandlers: Record<string, Handler> = {
   currentSession: (async (_ctx: ApiCtx | null, token: unknown) => {
     if (!token) return null
     const { prisma } = await import('@/lib/prisma')
-    return prisma.session.findUnique({ where: { token: token as string }, include: { user: true } })
+    return prisma.session.findUnique({ where: { token: core.hashToken(String(token)) }, include: { user: true } })
   }) as Handler,
 }

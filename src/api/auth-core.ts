@@ -10,6 +10,11 @@ const JWT_SECRET = new TextEncoder().encode(
 )
 const SESSION_TOKEN_LENGTH = 32
 
+/** Only a SHA-256 of session / reset / verification tokens is stored; the raw value lives in the cookie or email link. */
+export function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex')
+}
+
 // ============================================================
 // SESSION MANAGEMENT
 // ============================================================
@@ -21,7 +26,7 @@ export async function createSession(userId: string): Promise<string> {
   const expiresAt = new Date(Date.now() + SESSION_EXPIRES_IN)
 
   await prisma.session.create({
-    data: { userId, token, expiresAt },
+    data: { userId, token: hashToken(token), expiresAt },
   })
 
   return token
@@ -38,7 +43,7 @@ const sessionCache = new Map<string, { user: SessionUser; exp: number }>()
 
 async function loadSessionUser(token: string) {
   const session = await prisma.session.findUnique({
-    where: { token },
+    where: { token: hashToken(token) },
     include: { user: true },
   })
 
@@ -80,7 +85,7 @@ export function evictSessionCache(userId?: string, token?: string) {
 
 export async function deleteSession(token: string) {
   evictSessionCache(undefined, token)
-  await prisma.session.deleteMany({ where: { token } })
+  await prisma.session.deleteMany({ where: { token: hashToken(token) } })
 }
 
 export async function deleteAllSessions(userId: string) {
@@ -190,12 +195,12 @@ export async function createPasswordResetToken(email: string): Promise<string> {
   const token = crypto.randomBytes(32).toString('hex')
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000) // 1h
 
-  await prisma.passwordResetToken.create({ data: { userId: user.id, token, expiresAt } })
+  await prisma.passwordResetToken.create({ data: { userId: user.id, token: hashToken(token), expiresAt } })
   return token
 }
 
 export async function validatePasswordResetToken(token: string): Promise<string | null> {
-  const record = await prisma.passwordResetToken.findUnique({ where: { token } })
+  const record = await prisma.passwordResetToken.findUnique({ where: { token: hashToken(token) } })
   if (!record) return null
   if (record.expiresAt < new Date()) {
     await prisma.passwordResetToken.delete({ where: { id: record.id } }).catch(() => {})
@@ -205,7 +210,7 @@ export async function validatePasswordResetToken(token: string): Promise<string 
 }
 
 export async function deletePasswordResetToken(token: string) {
-  await prisma.passwordResetToken.deleteMany({ where: { token } })
+  await prisma.passwordResetToken.deleteMany({ where: { token: hashToken(token) } })
 }
 
 // ============================================================
@@ -216,12 +221,12 @@ export async function createEmailVerificationToken(userId: string): Promise<stri
   await prisma.emailVerificationToken.deleteMany({ where: { userId } })
   const token = crypto.randomBytes(32).toString('hex')
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000) // 24h
-  await prisma.emailVerificationToken.create({ data: { userId, token, expiresAt } })
+  await prisma.emailVerificationToken.create({ data: { userId, token: hashToken(token), expiresAt } })
   return token
 }
 
 export async function validateEmailVerificationToken(token: string): Promise<string | null> {
-  const record = await prisma.emailVerificationToken.findUnique({ where: { token } })
+  const record = await prisma.emailVerificationToken.findUnique({ where: { token: hashToken(token) } })
   if (!record) return null
   if (record.expiresAt < new Date()) {
     await prisma.emailVerificationToken.delete({ where: { id: record.id } }).catch(() => {})

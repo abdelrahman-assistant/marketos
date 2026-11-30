@@ -36,3 +36,30 @@ export function actionAllowed(key: string, now: number = Date.now()): boolean {
   attempts.set(normalized, log)
   return true
 }
+
+// ---- per-IP limiter (on top of per-key) ----
+const ipAttempts = new Map<string, number[]>()
+const IP_MAX = 30
+
+/** Per-IP sliding window; `bucket` separates login/signup/reset/upload/publish. */
+export function ipAllowed(bucket: string, ip: string, max: number = IP_MAX, windowMs: number = WINDOW_MS, now: number = Date.now()): boolean {
+  if (!ip) return true
+  const key = `${bucket}:${ip}`
+  const log = (ipAttempts.get(key) || []).filter((t) => now - t < windowMs)
+  if (ipAttempts.size > 20000) ipAttempts.clear()
+  if (log.length >= max) { ipAttempts.set(key, log); return false }
+  log.push(now)
+  ipAttempts.set(key, log)
+  return true
+}
+
+/** Client IP from the reverse proxy (nginx-proxy-manager sets X-Forwarded-For / X-Real-IP). */
+export function clientIpFrom(get: (name: string) => string | null | undefined): string {
+  const xff = get('x-forwarded-for')
+  if (xff) return xff.split(',')[0].trim()
+  return (get('x-real-ip') || '').trim()
+}
+
+export function securityLog(event: string, detail: Record<string, string | number | undefined> = {}) {
+  console.warn('[security]', event, JSON.stringify(detail))
+}

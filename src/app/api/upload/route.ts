@@ -1,3 +1,4 @@
+import { ipAllowed, clientIpFrom, securityLog } from '@/lib/action-rate-limit'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
 import { deleteMediaFileHard } from '@/lib/actions/mediaFile'
@@ -5,6 +6,7 @@ import {
   getFileType,
   FILE_SIZE_LIMITS,
   saveFileLocally,
+  matchesMagic,
   type FileType,
 } from '@/lib/upload'
 
@@ -19,6 +21,12 @@ export async function POST(req: Request) {
   try {
     const user = await getCurrentUser()
     if (!user) return Response.json({ error: 'غير مصرح' }, { status: 401 })
+
+    const ip = clientIpFrom((n) => req.headers.get(n))
+    if (!ipAllowed('upload', ip, 60, 10 * 60 * 1000) || !ipAllowed('upload-user', user.id, 60, 10 * 60 * 1000)) {
+      securityLog('upload_rate_limited', { ip, userId: user.id })
+      return Response.json({ error: 'محاولات كثيرة، حاول لاحقاً' }, { status: 429 })
+    }
 
     const formData = await req.formData()
     const file = formData.get('file') as File | null
@@ -45,6 +53,10 @@ export async function POST(req: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
+    if (!matchesMagic(buffer, file.type)) {
+      securityLog('upload_magic_mismatch', { userId: user.id, mime: file.type })
+      return Response.json({ error: 'محتوى الملف لا يطابق نوعه' }, { status: 400 })
+    }
 
     if (fileType === 'image') {
       return await handleImageUpload(buffer, file, user.id, purpose)
