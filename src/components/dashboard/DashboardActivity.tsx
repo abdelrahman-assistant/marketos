@@ -83,7 +83,7 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
                         {item.title}
                       </span>
                       <span className="text-[11px] font-medium text-[var(--color-text-muted)]">
-                        تم التحديث
+                        {t('Updated')}
                       </span>
                     </div>
                   </div>

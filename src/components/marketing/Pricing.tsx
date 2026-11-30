@@ -160,10 +160,10 @@ export function Pricing({
                   annualSavings={settings.annualSavings}
                   userName={userName}
                   userEmail={userEmail}
-                  label="اشترك الآن عبر واتساب ←"
+                  label={t('اشترك الآن عبر واتساب ←')}
                 />
                 <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
-                  سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك
+                  {t('سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك')}
                 </p>
               </div>
             }
