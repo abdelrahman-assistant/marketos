@@ -23,3 +23,11 @@ export async function cancelSocialJob(workspaceId: string, jobId: string): Promi
 export async function retrySocialJob(workspaceId: string, jobId: string): Promise<void> {
   await rpc('social', 'retrySocialJob', workspaceId, jobId)
 }
+
+export type PlatformPublishingRow = Awaited<ReturnType<typeof H.getPlatformPublishing>>[number]
+export async function getPlatformPublishing(): Promise<PlatformPublishingRow[]> {
+  return rpc<PlatformPublishingRow[]>('social', 'getPlatformPublishing')
+}
+export async function setPlatformPublishing(network: string, input: { provider: string; enabled: boolean }): Promise<void> {
+  await rpc('social', 'setPlatformPublishing', network, input)
+}

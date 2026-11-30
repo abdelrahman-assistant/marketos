@@ -4,6 +4,53 @@ import { blueskyPublisher } from '@/lib/publishing/bluesky'
 import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
+import { isAdminUser } from './admin'
+
+/** Platform-owner config: which provider serves each network. Users never see it. */
+const PLATFORM_KEY = 'publishing.platforms'
+const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean }[]> = {
+  bluesky: [{ id: 'native', name: 'Native (AT Protocol OAuth)', implemented: true }, { id: 'postiz', name: 'Postiz', implemented: false }],
+  facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
+  instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
+}
+type PlatformCfg = Record<string, { provider: string; enabled: boolean }>
+
+export async function loadPlatformCfg(): Promise<PlatformCfg> {
+  const row = await prisma.systemSetting.findUnique({ where: { key: PLATFORM_KEY } })
+  const saved = (row?.value ?? {}) as PlatformCfg
+  const out: PlatformCfg = {}
+  for (const n of Object.keys(PROVIDERS)) {
+    const impl = PROVIDERS[n].find((p) => p.implemented)
+    out[n] = { provider: saved[n]?.provider ?? impl?.id ?? PROVIDERS[n][0].id, enabled: saved[n]?.enabled ?? !!impl }
+  }
+  return out
+}
+
+async function requirePlatformOwner(ctx: ApiCtx | null) {
+  const userId = requireUserCtx(ctx).user.id
+  if (!(await isAdminUser(userId))) throw new Error('Forbidden')
+  return userId
+}
+
+export async function getPlatformPublishing(ctx: ApiCtx | null) {
+  await requirePlatformOwner(ctx)
+  const cfg = await loadPlatformCfg()
+  return Object.keys(PROVIDERS).map((n) => ({ network: n, ...cfg[n], providers: PROVIDERS[n] }))
+}
+
+export async function setPlatformPublishing(ctx: ApiCtx | null, network: string, input: { provider: string; enabled: boolean }) {
+  await requirePlatformOwner(ctx)
+  const prov = PROVIDERS[String(network)]?.find((p) => p.id === String(input?.provider))
+  if (!prov) throw new Error('Unknown provider')
+  if (input.enabled && !prov.implemented) throw new Error('This provider is coming soon')
+  const cfg = await loadPlatformCfg()
+  cfg[network] = { provider: prov.id, enabled: !!input.enabled }
+  await prisma.systemSetting.upsert({
+    where: { key: PLATFORM_KEY },
+    update: { value: cfg },
+    create: { key: PLATFORM_KEY, value: cfg, type: 'json', description: 'Platform-owner publishing provider per network' },
+  })
+}
 
 const MAX_TEXT = 3000
 
@@ -14,12 +61,13 @@ async function me(ctx: ApiCtx | null, workspaceId: string) {
 
 export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
   const userId = await me(ctx, workspaceId)
+  const platform = await loadPlatformCfg()
   const [accounts, jobs] = await Promise.all([
     prisma.socialAccount.findMany({ where: { userId, workspaceId }, orderBy: { createdAt: 'asc' } }),
     prisma.publishJob.findMany({ where: { workspaceId, createdBy: userId }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ])
   return {
-    networks: [{ id: 'bluesky', name: 'Bluesky', available: true }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
+    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
     accounts: accounts.map((a) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status })),
     jobs: jobs.map((j) => ({
       id: j.id, text: j.text, accountId: j.accountId, status: j.status, error: j.error,
@@ -57,6 +105,7 @@ export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string
   if (Number.isNaN(when.getTime())) throw new Error('Invalid date')
   const acc = await prisma.socialAccount.findFirst({ where: { id: String(input?.accountId), userId, workspaceId, status: 'active' } })
   if (!acc) throw new Error('Connect an account first')
+  if (!(await loadPlatformCfg())[acc.network]?.enabled) throw new Error('Publishing is temporarily unavailable')
   const mediaUrls = (Array.isArray(input?.mediaUrls) ? input.mediaUrls : []).map(String).slice(0, 4)
   for (const u of mediaUrls) {
     const m = /^\/uploads\/([A-Za-z0-9._-]+)$/.exec(u)
@@ -82,6 +131,8 @@ export async function retrySocialJob(ctx: ApiCtx | null, workspaceId: string, jo
 
 export const socialHandlers: Record<string, Handler> = {
   getSocialState: getSocialState as unknown as Handler,
+  getPlatformPublishing: getPlatformPublishing as unknown as Handler,
+  setPlatformPublishing: setPlatformPublishing as unknown as Handler,
   connectBluesky: connectBluesky as unknown as Handler,
   disconnectAccount: disconnectAccount as unknown as Handler,
   scheduleSocialPost: scheduleSocialPost as unknown as Handler,

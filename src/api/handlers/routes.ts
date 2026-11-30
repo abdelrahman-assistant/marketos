@@ -26,6 +26,8 @@ export const routesHandlers: Record<string, Handler> = {
     try {
       await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
       const userId = requireUserCtx(ctx).user.id
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg()).bluesky.enabled) throw new Error('Bluesky is disabled by the platform owner')
       const { blueskyOAuth } = await import('@/lib/atproto-oauth')
       const url = await (await blueskyOAuth()).authorize('https://bsky.social', {
         scope: 'atproto transition:generic',
