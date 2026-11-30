@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useI18n } from '@/components/I18nProvider'
 import { createPersonalToken, getConnectedApps, revokeConnectedApp, type ConnectedApps } from '@/lib/actions/mcp'
+import { buildMcpSetupPrompt } from '@/lib/mcp-setup-prompt'
 import { getWorkspaces } from '@/lib/actions/workspace'
 
 type WorkspaceRow = { id: string; name: string }
@@ -29,6 +30,7 @@ export default function ConnectedAppsPanel() {
   const [token, setToken] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [promptCopied, setPromptCopied] = useState(false)
   const [workspaces, setWorkspaces] = useState<WorkspaceRow[]>([])
 
   const load = useCallback(async () => {
@@ -74,6 +76,18 @@ export default function ConnectedAppsPanel() {
       setError(err instanceof Error ? err.message : 'Could not create a token')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const setupPrompt = buildMcpSetupPrompt(lang)
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(setupPrompt)
+      setPromptCopied(true)
+      setTimeout(() => setPromptCopied(false), 2200)
+    } catch {
+      /* clipboard blocked */
     }
   }
 
@@ -179,6 +193,31 @@ export default function ConnectedAppsPanel() {
             </li>
           ))}
         </ul>
+
+        <div className="mt-6 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Copy setup prompt')}</p>
+              <p className="mt-0.5 max-w-[520px] text-xs leading-relaxed text-[var(--color-text-muted)]">
+                {t('Paste this into Claude, ChatGPT or Cursor and it walks you through connecting this account, step by step, with the steps for its own app.')}
+              </p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={copyPrompt} data-qa="copy-setup-prompt">
+              <Copy className="me-1.5 h-3.5 w-3.5" />
+              {promptCopied ? t('Prompt copied') : t('Copy prompt')}
+            </Button>
+          </div>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-xs font-medium text-[var(--color-primary)]">{t('Preview the prompt')}</summary>
+            <pre
+              dir={lang === 'ar' ? 'rtl' : 'ltr'}
+              data-qa="setup-prompt-text"
+              className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[11px] leading-relaxed text-[var(--color-text-secondary)]"
+            >
+              {setupPrompt}
+            </pre>
+          </details>
+        </div>
       </Card>
 
       <Card className="p-6">
