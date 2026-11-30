@@ -270,7 +270,7 @@ export const phrases: Record<string, string> = {
   'Needs review': 'بحاجة إلى مراجعة',
   'Approved': 'معتمد',
   'Rejected': 'مرفوض',
-  'Admin': 'مدير',
+  'Admin': 'مالك المؤسسة',
   'Manager': 'مدير',
   'Employee': 'موظف',
   'Members': 'الأعضاء',
