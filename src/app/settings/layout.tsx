@@ -6,7 +6,7 @@ import { WorkspaceTopBar, type WorkspaceUser } from '@/app/workspace/WorkspaceMa
 // Authenticated section: always render per-request (session + fresh data).
 export const dynamic = 'force-dynamic'
 
-const CONTENT_WIDTH = 'max-w-[900px]'
+const CONTENT_WIDTH = 'max-w-6xl'
 
 export default async function SettingsLayout({
   children,

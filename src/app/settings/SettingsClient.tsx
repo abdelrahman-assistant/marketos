@@ -105,9 +105,9 @@ function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
             {t('تأكيد البريد الإلكتروني')}
           </h2>
           {emailVerified ? (
-            <p className="mt-1 text-sm text-[var(--color-success)]">{t('✅ بريدك الإلكتروني متأكد')}</p>
+            <p className="mt-1 text-sm text-[var(--color-success)]">{t('بريدك الإلكتروني متأكد')}</p>
           ) : (
-            <p className="mt-1 text-sm text-[var(--color-warning)]">{t('⚠️ بريدك الإلكتروني لسه متأكدش')}</p>
+            <p className="mt-1 text-sm text-[var(--color-warning)]">{t('بريدك الإلكتروني لسه متأكدش')}</p>
           )}
         </div>
         {!emailVerified && (
@@ -343,7 +343,7 @@ export default function SettingsClient({
       <div
         role="tablist"
         aria-label={t('الإعدادات')}
-        className="mb-6 flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-1 [scrollbar-width:none]"
+        className="mb-6 flex flex-wrap gap-1 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-1"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon
@@ -354,7 +354,7 @@ export default function SettingsClient({
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex min-w-fit flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 py-2 text-[13px] font-medium transition-colors sm:px-4 sm:text-sm ${
+              className={`flex min-w-[8.5rem] flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 py-2 text-[13px] font-medium transition-colors sm:px-4 sm:text-sm ${
                 isActive
                   ? 'bg-[var(--color-surface)] font-semibold text-[var(--color-primary)] shadow-[var(--shadow-sm)]'
                   : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
@@ -443,33 +443,34 @@ export default function SettingsClient({
                 </div>
               </div>
 
-              {/* Full Name */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                  {t('Full Name')}
-                </label>
-                <Input
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={t('Your name')}
-                  required
-                />
-              </div>
+              {/* Full Name + Email side by side on desktop */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    {t('Full Name')}
+                  </label>
+                  <Input
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder={t('Your name')}
+                    required
+                  />
+                </div>
 
-              {/* Email (Read-only) */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                  {t('Email Address')}
-                </label>
-                <Input
-                  value={user.email}
-                  readOnly
-                  disabled
-                  className="bg-[var(--color-surface-secondary)] cursor-not-allowed opacity-80"
-                />
-                <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
-                  {t('Email address is linked to your authentication account and cannot be changed.')}
-                </p>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    {t('Email Address')}
+                  </label>
+                  <Input
+                    value={user.email}
+                    readOnly
+                    disabled
+                    className="bg-[var(--color-surface-secondary)] cursor-not-allowed opacity-80"
+                  />
+                  <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
+                    {t('Email address is linked to your authentication account and cannot be changed.')}
+                  </p>
+                </div>
               </div>
 
               <div className="flex justify-end border-t border-[var(--color-border)] pt-4">
@@ -493,6 +494,7 @@ export default function SettingsClient({
             </p>
 
             <form onSubmit={handleSavePassword} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
                   {t('Current Password')}
@@ -532,6 +534,7 @@ export default function SettingsClient({
                   autoComplete="new-password"
                   required
                 />
+              </div>
               </div>
 
               <div className="flex justify-end border-t border-[var(--color-border)] pt-4">

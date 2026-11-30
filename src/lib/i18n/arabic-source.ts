@@ -82,6 +82,8 @@ export const arToEn: Record<string, string> = {
   'الاستراتيجية · مشاركة معك': 'Strategy · shared with you',
   '✅ اتبعت! تحقق من بريدك الوارد.': '✅ Sent! Check your inbox.',
   '✅ بريدك الإلكتروني متأكد': '✅ Your email is verified',
+  'بريدك الإلكتروني متأكد': 'Your email is verified',
+  'بريدك الإلكتروني لسه متأكدش': 'Your email is not verified yet',
   '⚠️ بريدك الإلكتروني لسه متأكدش': '⚠️ Your email is not verified yet',
   'إرسال رابط التأكيد مرة أخرى': 'Resend verification link',
   'الحساب': 'Account',
