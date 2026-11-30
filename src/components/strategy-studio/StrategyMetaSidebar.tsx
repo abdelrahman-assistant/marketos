@@ -128,7 +128,7 @@ export function BrandLogoUploader({
     }
     setUploading(true)
     try {
-      const res = await uploadToCloudinary(file)
+      const res = await uploadToCloudinary(file, 'strategy')
       onChange(res.url)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Upload failed'))

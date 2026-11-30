@@ -390,7 +390,7 @@ export function StrategyEditor({
     uploadQueue.current += 1
     setUploading(true)
     try {
-      const result = await uploadToCloudinary(file)
+      const result = await uploadToCloudinary(file, 'strategy')
       try {
         await createMedia(workspaceId, {
           cloudinary_id: result.cloudinary_id,

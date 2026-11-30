@@ -145,7 +145,7 @@ export function WorkspaceSettingsClient({
     try {
       let finalLogoUrl = removeLogo ? null : workspace.logoUrl
       if (logoFile) {
-        const uploadResult = await uploadToCloudinary(logoFile)
+        const uploadResult = await uploadToCloudinary(logoFile, 'logo')
         finalLogoUrl = uploadResult.url
       }
 

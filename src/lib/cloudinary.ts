@@ -7,14 +7,11 @@ interface CloudinaryUploadResult {
   format: string
 }
 
-const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || ''
-const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || ''
-
-/** Self-hosted storage: used when Cloudinary is not configured. */
-async function uploadToServer(file: File): Promise<CloudinaryUploadResult> {
+/** All uploads go to the server's own storage (/api/upload). `purpose` decides size limits and whether the file is a library item. */
+export async function uploadToCloudinary(file: File, purpose: 'media' | 'post' | 'logo' | 'avatar' | 'strategy' = 'media'): Promise<CloudinaryUploadResult> {
   const fd = new FormData()
   fd.append('file', file)
-  fd.append('purpose', 'media')
+  fd.append('purpose', purpose)
   const res = await fetch('/api/upload', { method: 'POST', body: fd, credentials: 'same-origin' })
   const json = await res.json().catch(() => null)
   if (!res.ok || !json?.url) {
@@ -25,37 +22,8 @@ async function uploadToServer(file: File): Promise<CloudinaryUploadResult> {
     url: json.url,
     width: null,
     height: null,
-    bytes: file.size,
-    format: (file.type.split('/')[1] || 'bin'),
-  }
-}
-
-export async function uploadToCloudinary(file: File): Promise<CloudinaryUploadResult> {
-  if (!cloudName || !uploadPreset) return uploadToServer(file)
-
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('upload_preset', uploadPreset)
-
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
-    method: 'POST',
-    body: formData,
-  })
-
-  if (!res.ok) {
-    const body = await res.text()
-    throw new Error(`Upload failed: ${body}`)
-  }
-
-  const json = await res.json()
-
-  return {
-    cloudinary_id: json.public_id,
-    url: json.secure_url,
-    width: json.width || null,
-    height: json.height || null,
-    bytes: json.bytes,
-    format: json.format,
+    bytes: json.size ?? file.size,
+    format: json.format || (file.type.split('/')[1] || 'bin'),
   }
 }
 
@@ -118,6 +86,8 @@ export function getFileCategory(mimeType: string): FileCategory {
 export function getFileCategoryLabel(category: FileCategory): string {
   return { image: 'Image', video: 'Video', pdf: 'PDF', document: 'Document' }[category]
 }
+
+const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || ''
 
 export async function destroyCloudinaryAsset(publicId: string): Promise<boolean> {
   const apiKey = process.env.CLOUDINARY_API_KEY

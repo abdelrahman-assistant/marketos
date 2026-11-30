@@ -19,6 +19,9 @@ interface MediaUploadProps {
    * existing images/videos. Kept off for image/video pickers (posts, studio).
    */
   allowFiles?: boolean
+  /** false = post attachment: stored on the server but NOT added to the Files library. */
+  inLibrary?: boolean
+  onUploadedUrl?: (url: string) => void
   /** Forwards a ref to the dropzone so the Empty-State CTA can trigger it. */
   dropzoneRef?: React.RefObject<HTMLDivElement | null>
 }
@@ -29,6 +32,8 @@ export function MediaUpload({
   imagesOnly = false,
   compact = false,
   allowFiles = false,
+  inLibrary = true,
+  onUploadedUrl,
   dropzoneRef,
 }: MediaUploadProps) {
   const { t } = useI18n()
@@ -50,7 +55,11 @@ export function MediaUpload({
     setUploading(true)
 
     try {
-      const result = await uploadToCloudinary(file)
+      const result = await uploadToCloudinary(file, inLibrary ? 'media' : 'post')
+      if (!inLibrary) {
+        onUploadedUrl?.(result.url)
+        return
+      }
       const mimeType = file.type || `image/${result.format}`
 
       const media = await createMedia(workspaceId, {
@@ -71,7 +80,7 @@ export function MediaUpload({
     } finally {
       setUploading(false)
     }
-  }, [workspaceId, onUploaded, toast, imagesOnly, allowFiles, t])
+  }, [workspaceId, onUploaded, onUploadedUrl, inLibrary, toast, imagesOnly, allowFiles, t])
 
   const handleFiles = useCallback(async (files: FileList | File[]) => {
     const list = Array.from(files)

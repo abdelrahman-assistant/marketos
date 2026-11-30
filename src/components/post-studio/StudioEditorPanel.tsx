@@ -801,7 +801,9 @@ export function StudioEditorPanel({
             <MediaUpload
               workspaceId={workspaceId}
               compact
-              onUploaded={(media) => onAppendMedia([media.url])}
+              inLibrary={false}
+              onUploaded={() => {}}
+              onUploadedUrl={(url) => onAppendMedia([url])}
             />
 
             <button

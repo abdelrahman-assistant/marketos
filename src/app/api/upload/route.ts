@@ -10,8 +10,6 @@ import {
   type FileType,
 } from '@/lib/upload'
 
-const CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
-const UPLOAD_PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
 
 // POST /api/upload
 // multipart/form-data with:
@@ -75,52 +73,24 @@ async function handleImageUpload(
   userId: string,
   purpose: string,
 ): Promise<Response> {
-  if (!CLOUD_NAME || !UPLOAD_PRESET) {
-    // No Cloudinary configured: store images on the local uploads volume.
-    return handleDocumentUpload(buffer, file, userId, 'image', purpose)
+  // Process on upload: auto-rotate, strip all metadata (EXIF/GPS), resize, convert to WebP.
+  // GIFs are kept as-is (animation). Only the file path is stored in the database.
+  if (file.type === 'image/gif') return handleDocumentUpload(buffer, file, userId, 'image', purpose)
+  const sharp = (await import('sharp')).default
+  const max = purpose === 'logo' || purpose === 'avatar' ? 512 : 2048
+  let out: Buffer
+  try {
+    out = await sharp(buffer, { limitInputPixels: 80_000_000 })
+      .rotate()
+      .resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer()
+  } catch {
+    return Response.json({ error: 'الصورة تالفة أو غير مدعومة' }, { status: 400 })
   }
-
-  const base64 = buffer.toString('base64')
-  const dataUri = `data:${file.type};base64,${base64}`
-
-  const formData = new FormData()
-  formData.append('file', dataUri)
-  formData.append('upload_preset', UPLOAD_PRESET)
-  formData.append('folder', `marketos/${userId}`)
-
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
-    method: 'POST',
-    body: formData,
-  })
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => null)
-    console.error('[cloudinary]', err)
-    return Response.json({ error: 'فشل الرفع على Cloudinary' }, { status: 500 })
-  }
-
-  const data = await res.json()
-
-  const mediaFile = await prisma.mediaFile.create({
-    data: {
-      userId,
-      fileType: 'image',
-      mimeType: file.type,
-      filename: file.name,
-      publicUrl: data.secure_url,
-      cloudinaryId: data.public_id,
-      size: file.size,
-      purpose,
-    },
-  })
-
-  return Response.json({
-    type: 'image',
-    url: data.secure_url,
-    mediaFileId: mediaFile.id,
-    filename: file.name,
-    purpose,
-  })
+  const base = file.name.replace(/\.[^.]+$/, '') || 'image'
+  const processed = new File([new Uint8Array(out)], `${base}.webp`, { type: 'image/webp' })
+  return handleDocumentUpload(out, processed, userId, 'image', purpose)
 }
 
 async function handleDocumentUpload(
@@ -146,7 +116,7 @@ async function handleDocumentUpload(
       storedName,
       path: filePath,
       publicUrl,
-      size: file.size,
+      size: buffer.length,
       purpose,
     },
   })
@@ -157,6 +127,8 @@ async function handleDocumentUpload(
     mediaFileId: mediaFile.id,
     filename: file.name,
     purpose,
+    size: buffer.length,
+    format: file.type.split('/')[1] || 'bin',
   })
 }
 

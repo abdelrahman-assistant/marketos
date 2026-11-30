@@ -876,7 +876,7 @@ export function WorkspaceManager({
     try {
       let logo_url = null
       if (createLogoFile) {
-        logo_url = (await uploadToCloudinary(createLogoFile)).url
+        logo_url = (await uploadToCloudinary(createLogoFile, 'logo')).url
       }
       
       const formData = new FormData()
@@ -952,7 +952,7 @@ export function WorkspaceManager({
       if (removeLogo) {
         logo_url = null
       } else if (logoFile) {
-        logo_url = (await uploadToCloudinary(logoFile)).url
+        logo_url = (await uploadToCloudinary(logoFile, 'logo')).url
       }
       const res = await updateWorkspaceSettings(editing.id, {
         name: editForm.name,

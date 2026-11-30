@@ -220,7 +220,7 @@ export default function SettingsClient({
 
     setUploadingPhoto(true)
     try {
-      const result = await uploadToCloudinary(file)
+      const result = await uploadToCloudinary(file, 'avatar')
       setAvatarUrl(result.url)
       // Save directly to user profile
       const res = await updateAccountPersonalInfo({
