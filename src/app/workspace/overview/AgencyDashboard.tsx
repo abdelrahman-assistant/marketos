@@ -32,11 +32,9 @@ function Kpi({
         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${toneClass}`}>
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
-        <div className="min-w-0">
-          <p className="text-2xl font-bold tabular-nums leading-none text-[var(--color-text-primary)]">{value}</p>
-          <p className="mt-1.5 text-xs leading-snug text-[var(--color-text-muted)]">{label}</p>
-        </div>
+        <p className="text-2xl font-bold tabular-nums leading-none text-[var(--color-text-primary)]">{value}</p>
       </div>
+      <p className="mt-2 text-xs leading-snug text-[var(--color-text-muted)]">{label}</p>
     </Card>
   )
 }
