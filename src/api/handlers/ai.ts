@@ -295,14 +295,35 @@ export async function askAboutContent(ctx: ApiCtx | null, workspaceId: string, q
   if (!m) throw new Error('AI is not set up for this workspace')
   const manager = role === 'manager' || role === 'admin'
   const facts = await getAnalyticsFacts(workspaceId, manager ? null : user.id)
+  const now = new Date()
+  const iso = (d: Date | null) => (d ? new Date(d.getTime() + CAIRO_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ') : null)
+  const recent = await prisma.content.findMany({
+    where: { workspaceId, deletedAt: null, ...(manager ? {} : { assignedTo: user.id }) },
+    select: { title: true, status: true, platform: true, scheduledAt: true, plannedAt: true, publishedAt: true, createdAt: true },
+    orderBy: { createdAt: 'desc' },
+    take: 60,
+  })
+  const posts = recent.map((r) => {
+    const due = r.scheduledAt ?? r.plannedAt
+    const overdue = !!due && due.getTime() < now.getTime() && r.status !== 'published'
+    return {
+      title: (r.title || '').slice(0, 60),
+      status: r.status,
+      platform: r.platform,
+      scheduledOrPlannedFor: iso(due),
+      publishedAt: iso(r.publishedAt),
+      created: iso(r.createdAt),
+      overdue,
+    }
+  })
   const answer = await chatComplete(m.provider, m.modelId, [
     {
       role: 'system',
       content:
-        'You answer questions about a marketing workspace using ONLY the JSON facts provided. If the facts do not contain the answer, say you do not have that information. Do not invent numbers. Reply in one short, complete sentence in the same language as the question. Statuses: draft, in_review, changes_requested, approved, ready, scheduled, published, failed. Months are YYYY-MM.',
+        'You are the friendly assistant inside MarketOS, a marketing workspace tool. ALWAYS reply in the same language the user writes in (Arabic if they write Arabic, including Egyptian dialect; English if English). Greetings and small talk: reply naturally and briefly, and offer to help with their content. For questions about the workspace, use ONLY the JSON facts provided and never invent numbers or posts. "Late" or "overdue" (متأخر / المتأخرة) means posts whose scheduled or planned time has passed and that are not published; these have overdue=true. When listing posts, name them by title with status and date. If the facts truly do not contain the answer, say so politely in the user\'s language and suggest what you can answer (counts, statuses, late, scheduled and draft posts). Keep answers short and clear. Statuses: draft, in_review, changes_requested, approved, ready, scheduled, published, failed. Times are Cairo time.',
     },
-    { role: 'user', content: `Facts:\n${JSON.stringify(facts)}\n\nQuestion: ${q}` },
-  ], 400)
+    { role: 'user', content: `Now (Cairo): ${iso(now)}\nFacts:\n${JSON.stringify({ ...facts, posts })}\n\nUser message: ${q}` },
+  ], 700)
   return { answer, scope: manager ? 'workspace' : 'mine' }
 }
 
