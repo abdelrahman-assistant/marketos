@@ -49,7 +49,7 @@ export function DashboardMetrics({ data, workspaceId }: DashboardMetricsProps) {
   ]
 
   return (
-    <div className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-border)] shadow-[var(--shadow-sm)] lg:grid-cols-4">
+    <div className="grid w-full grid-cols-2 gap-3 lg:grid-cols-4">
       {kpis.map((kpi) => {
         const Icon = kpi.icon
         const filled = kpi.value > 0
@@ -82,7 +82,7 @@ export function DashboardMetrics({ data, workspaceId }: DashboardMetricsProps) {
         )
 
         const className =
-          'group flex flex-col bg-[var(--color-surface)] p-4 transition-colors duration-200 hover:bg-[var(--color-surface-secondary)] sm:p-5'
+          'group flex flex-col rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)] sm:p-5'
 
         return workspaceId ? (
           <Link key={kpi.label} href={kpi.href} className={className}>

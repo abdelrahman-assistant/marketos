@@ -41,7 +41,7 @@ function Kpi({
 }) {
   const filled = value > 0
   return (
-    <div className="group bg-[var(--color-surface)] p-4 transition-colors duration-200 hover:bg-[var(--color-surface-secondary)]">
+    <div className="group rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
       <div className="flex min-h-[28px] items-center gap-2">
         <span
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${
@@ -222,7 +222,7 @@ export function AgencyDashboard({ data }: { data: AgencyOverview }) {
       </section>
 
       <section
-        className="mos-rise grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-border)] shadow-[var(--shadow-sm)] sm:grid-cols-3"
+        className="mos-rise grid grid-cols-2 gap-3 sm:grid-cols-3"
         style={{ animationDelay: '60ms' }}
       >
         <Kpi label={t('Clients')} value={totals.clients} icon={Users} />
