@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { requireUser } from '@/lib/guards'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
+import { AgencyTabs } from '@/components/workspace/AgencyTabs'
 
 // Authenticated section: always render per-request (session + fresh data).
 export const dynamic = 'force-dynamic'
@@ -26,6 +27,7 @@ export default async function SettingsLayout({
             <span>{t('Back to Workspaces')}</span>
           </Link>
         </div>
+        <AgencyTabs maxWidth="max-w-[860px]" />
       </header>
       <main className="w-full max-w-[860px] mx-auto px-4 py-8 sm:px-6">
         {children}
