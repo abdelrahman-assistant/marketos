@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
   Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X
@@ -499,7 +499,7 @@ function WorkspaceListRow({
   )
 }
 
-function WorkspaceTopBar({
+export function WorkspaceTopBar({
   user,
   unreadCount = 0,
 }: {
@@ -510,6 +510,7 @@ function WorkspaceTopBar({
 }) {
   const { t, lang, setLang } = useI18n()
   const router = useRouter()
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const mounted = useMounted()
@@ -649,6 +650,28 @@ function WorkspaceTopBar({
         </div>
         </div>
       </div>
+          <nav aria-label={t('Agency navigation')} className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6 lg:px-8">
+        {[
+          { href: '/workspace/overview', label: t('Dashboard') },
+          { href: '/workspace', label: t('Workspaces') },
+        ].map((tab) => {
+          const active = pathname === tab.href
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={active ? 'page' : undefined}
+              className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+                active
+                  ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
+                  : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              {tab.label}
+            </Link>
+          )
+        })}
+      </nav>
     </header>
   )
 }

@@ -233,7 +233,187 @@ async function canAccessWorkspace(ctx: ApiCtx | null, workspaceId: unknown): Pro
   return !!member
 }
 
+
+export interface AgencyOverviewClient {
+  id: string
+  name: string
+  logo_url: string | null
+  theme_color: string | null
+  status: WorkspaceStatus
+  open_tasks: number
+  overdue_tasks: number
+  in_review: number
+  scheduled_week: number
+  published_week: number
+  drafts: number
+}
+
+export interface AgencyOverview {
+  totals: {
+    clients: number
+    open_tasks: number
+    overdue_tasks: number
+    in_review: number
+    scheduled_week: number
+    published_week: number
+  }
+  clients: AgencyOverviewClient[]
+  attention: Array<{
+    kind: 'overdue_task' | 'in_review'
+    id: string
+    title: string
+    workspace_id: string
+    workspace_name: string
+    at: string | null
+  }>
+  upcoming: Array<{
+    id: string
+    title: string
+    workspace_id: string
+    workspace_name: string
+    at: string
+    platform: string
+  }>
+}
+
+async function getAgencyOverview(ctx: ApiCtx | null): Promise<AgencyOverview> {
+  requireUserCtx(ctx)
+  const all = (await getWorkspaces(ctx)) as WorkspaceRow[]
+  const workspaces = all.filter((w) => !w.archived_at)
+  const empty: AgencyOverview = {
+    totals: { clients: 0, open_tasks: 0, overdue_tasks: 0, in_review: 0, scheduled_week: 0, published_week: 0 },
+    clients: [],
+    attention: [],
+    upcoming: [],
+  }
+  if (workspaces.length === 0) return empty
+
+  const ids = workspaces.map((w) => w.id)
+  const nameOf = new Map(workspaces.map((w) => [w.id, w.name]))
+  const now = new Date()
+  const weekAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+
+  const [openTasks, overdueTasks, contentByStatus, scheduledWeek, publishedWeek, overdueList, reviewList, upcomingList] =
+    await Promise.all([
+      prisma.task.groupBy({
+        by: ['workspaceId'],
+        where: { workspaceId: { in: ids }, deletedAt: null, status: { not: 'done' } },
+        _count: { _all: true },
+      }),
+      prisma.task.groupBy({
+        by: ['workspaceId'],
+        where: { workspaceId: { in: ids }, deletedAt: null, status: { not: 'done' }, dueDate: { lt: now } },
+        _count: { _all: true },
+      }),
+      prisma.content.groupBy({
+        by: ['workspaceId', 'status'],
+        where: { workspaceId: { in: ids }, deletedAt: null },
+        _count: { _all: true },
+      }),
+      prisma.content.groupBy({
+        by: ['workspaceId'],
+        where: { workspaceId: { in: ids }, deletedAt: null, status: 'scheduled', scheduledAt: { gte: now, lte: weekAhead } },
+        _count: { _all: true },
+      }),
+      prisma.content.groupBy({
+        by: ['workspaceId'],
+        where: { workspaceId: { in: ids }, deletedAt: null, status: 'published', publishedAt: { gte: weekAgo } },
+        _count: { _all: true },
+      }),
+      prisma.task.findMany({
+        where: { workspaceId: { in: ids }, deletedAt: null, status: { not: 'done' }, dueDate: { lt: now } },
+        orderBy: { dueDate: 'asc' },
+        take: 6,
+        select: { id: true, title: true, workspaceId: true, dueDate: true },
+      }),
+      prisma.content.findMany({
+        where: { workspaceId: { in: ids }, deletedAt: null, status: 'in_review' },
+        orderBy: { submittedForReviewAt: 'asc' },
+        take: 6,
+        select: { id: true, title: true, workspaceId: true, submittedForReviewAt: true },
+      }),
+      prisma.content.findMany({
+        where: { workspaceId: { in: ids }, deletedAt: null, status: 'scheduled', scheduledAt: { gte: now } },
+        orderBy: { scheduledAt: 'asc' },
+        take: 6,
+        select: { id: true, title: true, workspaceId: true, scheduledAt: true, platform: true },
+      }),
+    ])
+
+  const count = (rows: Array<{ workspaceId: string; _count: { _all: number } }>) => {
+    const m = new Map<string, number>()
+    for (const r of rows) m.set(r.workspaceId, r._count._all)
+    return m
+  }
+  const open = count(openTasks)
+  const overdue = count(overdueTasks)
+  const sched = count(scheduledWeek)
+  const pub = count(publishedWeek)
+  const statusCount = (wid: string, status: string) =>
+    contentByStatus.find((r) => r.workspaceId === wid && r.status === status)?._count._all ?? 0
+
+  const clients: AgencyOverviewClient[] = workspaces.map((w) => ({
+    id: w.id,
+    name: w.name,
+    logo_url: w.logo_url,
+    theme_color: w.theme_color ?? null,
+    status: w.suspended_at ? 'paused' : 'active',
+    open_tasks: open.get(w.id) ?? 0,
+    overdue_tasks: overdue.get(w.id) ?? 0,
+    in_review: statusCount(w.id, 'in_review'),
+    scheduled_week: sched.get(w.id) ?? 0,
+    published_week: pub.get(w.id) ?? 0,
+    drafts: statusCount(w.id, 'draft'),
+  }))
+
+  const sum = (f: (c: AgencyOverviewClient) => number) => clients.reduce((a, c) => a + f(c), 0)
+
+  const attention: AgencyOverview['attention'] = [
+    ...overdueList.map((t) => ({
+      kind: 'overdue_task' as const,
+      id: t.id,
+      title: t.title,
+      workspace_id: t.workspaceId,
+      workspace_name: nameOf.get(t.workspaceId) ?? '',
+      at: t.dueDate ? t.dueDate.toISOString() : null,
+    })),
+    ...reviewList.map((c) => ({
+      kind: 'in_review' as const,
+      id: c.id,
+      title: c.title,
+      workspace_id: c.workspaceId,
+      workspace_name: nameOf.get(c.workspaceId) ?? '',
+      at: c.submittedForReviewAt ? c.submittedForReviewAt.toISOString() : null,
+    })),
+  ]
+
+  return {
+    totals: {
+      clients: clients.length,
+      open_tasks: sum((c) => c.open_tasks),
+      overdue_tasks: sum((c) => c.overdue_tasks),
+      in_review: sum((c) => c.in_review),
+      scheduled_week: sum((c) => c.scheduled_week),
+      published_week: sum((c) => c.published_week),
+    },
+    clients,
+    attention,
+    upcoming: upcomingList
+      .filter((c) => c.scheduledAt)
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        workspace_id: c.workspaceId,
+        workspace_name: nameOf.get(c.workspaceId) ?? '',
+        at: (c.scheduledAt as Date).toISOString(),
+        platform: c.platform,
+      })),
+  }
+}
+
 export const workspaceHandlers: Record<string, Handler> = {
+  getAgencyOverview: (ctx) => getAgencyOverview(ctx),
   createWorkspace: (ctx, input) => createWorkspace(ctx, input),
   canAccessWorkspace: (ctx, id) => canAccessWorkspace(ctx, id),
   getWorkspaces: (ctx) => getWorkspaces(ctx),

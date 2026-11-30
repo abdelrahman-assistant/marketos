@@ -10,6 +10,7 @@ import { getCurrentUser } from '@/lib/auth'
 
 import { rpc } from '@/lib/api-client'
 import type { Workspace } from '@/types'
+import type { AgencyOverview } from '@/api/handlers/workspace'
 
 export type WorkspaceState = { error?: string; code?: string; success?: boolean } | undefined
 
@@ -108,4 +109,9 @@ export async function archiveWorkspace(id: string): Promise<{ error?: string }> 
 
   revalidatePath('/workspace')
   return result
+}
+
+
+export async function getAgencyOverview(): Promise<AgencyOverview> {
+  return rpc<AgencyOverview>('workspace', 'getAgencyOverview')
 }
