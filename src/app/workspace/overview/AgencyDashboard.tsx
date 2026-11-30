@@ -50,7 +50,7 @@ function Kpi({
         >
           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
-        <span className="truncate text-xs font-medium text-[var(--color-text-secondary)]">{label}</span>
+        <span className="text-[11px] font-medium leading-tight text-[var(--color-text-secondary)]">{label}</span>
       </div>
       <p
         className={`mt-3 text-[26px] font-semibold leading-none tracking-tight tabular-nums ${
@@ -189,7 +189,9 @@ function ClientCard({ client }: { client: AgencyOverviewClient }) {
             {client.drafts > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="truncate">{t('{n} drafts', { n: client.drafts })}</span>
+                <span className="truncate">
+                  {client.drafts === 1 ? t('1 draft') : t('{n} drafts', { n: client.drafts })}
+                </span>
               </>
             )}
           </p>

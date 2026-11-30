@@ -96,12 +96,21 @@ export default function ConnectedAppsPanel() {
         {error && <p className="mb-3 text-sm text-[var(--color-danger)]">{error}</p>}
 
         {!loading && apps.length === 0 && (
-          <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-4 py-6 text-center text-sm text-[var(--color-text-muted)]">
-            {t('No apps connected yet. Connect one from Claude, ChatGPT or Cursor with this address:')}{' '}
-            <span dir="ltr" className="font-mono text-xs text-[var(--color-text-secondary)]">
+          <div className="flex flex-col items-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-4 py-7 text-center">
+            <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
+              <Plug className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('No apps connected yet')}</p>
+            <p className="mt-1 max-w-[360px] text-xs leading-relaxed text-[var(--color-text-muted)]">
+              {t('Connect one from Claude, ChatGPT or Cursor with this address:')}
+            </p>
+            <span
+              dir="ltr"
+              className="mt-3 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-2.5 py-1 font-mono text-xs text-[var(--color-text-secondary)]"
+            >
               https://marktos.online/mcp
             </span>
-          </p>
+          </div>
         )}
 
         <ul className="space-y-2">
