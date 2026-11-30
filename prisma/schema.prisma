@@ -137,6 +137,7 @@ model Workspace {
   subscriptions     Subscription[]
   publishingConnections PublishingConnection[]
   publishJobs       PublishJob[]
+  aiProviders       AiProvider[]
 
   @@index([ownerId])
   @@map("workspaces")
@@ -880,4 +881,41 @@ model OauthKv {
 
   @@id([kind, key])
   @@map("oauth_kv")
+}
+
+// ============================================================
+// AI ASSISTANT (per-workspace, OpenAI-compatible providers)
+// ============================================================
+
+model AiProvider {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  baseUrl     String    @map("base_url")
+  secretEnc   String    @map("secret_enc")
+  keyHint     String    @default("") @map("key_hint")
+  enabled     Boolean   @default(true)
+  lastStatus  String?   @map("last_status")
+  lastError   String?   @map("last_error")
+  updatedBy   String?   @map("updated_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  models      AiModel[]
+
+  @@index([workspaceId])
+  @@map("ai_providers")
+}
+
+model AiModel {
+  id         String     @id @default(uuid())
+  providerId String     @map("provider_id")
+  provider   AiProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  modelId    String     @map("model_id")
+  label      String
+  isDefault  Boolean    @default(false) @map("is_default")
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  @@unique([providerId, modelId])
+  @@map("ai_models")
 }
