@@ -130,9 +130,9 @@ export function WorkspaceHeader({
   const roleLabel = role ? (ROLE_LABELS[role] ?? role) : null
 
   return (
-    <header className="flex h-[56px] shrink-0 items-center justify-between border-b border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface-secondary)] px-4 md:px-5">
+    <header className="flex h-[56px] shrink-0 items-center justify-between border-b border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface-secondary)] px-3 sm:px-4 md:px-5">
       {/* ──────────────── Left Side ──────────────── */}
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {/* Mobile menu hamburger toggle */}
         <button
           onClick={onMenuToggle}
@@ -147,7 +147,7 @@ export function WorkspaceHeader({
         <div ref={ref} className="relative flex min-w-0 items-center gap-2">
           <button
             onClick={() => setWorkspaceOpen((v) => !v)}
-            className="flex max-w-[140px] cursor-pointer items-center gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 ps-1.5 pe-2.5 transition-colors hover:bg-[var(--color-surface-hover)] shadow-xs sm:max-w-[220px]"
+            className="flex min-w-0 max-w-[104px] cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] py-1.5 ps-1.5 pe-2 transition-colors hover:bg-[var(--color-surface-hover)] shadow-xs sm:max-w-[220px] sm:gap-2.5 sm:pe-2.5"
             aria-haspopup="menu"
             aria-expanded={workspaceOpen}
             aria-label={t('Switch workspace')}
@@ -264,14 +264,14 @@ export function WorkspaceHeader({
       </div>
 
       {/* ──────────────── Right Side ──────────────── */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <AiAssistantButton workspaceId={workspace.id} role={role} />
 
         {/* Dark/Light mode toggle: icon button, 36px circle, subtle border */}
         <button
           type="button"
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] shadow-xs transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+          className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] shadow-xs transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] sm:flex"
           aria-label={t('Toggle theme')}
           title={mounted ? (resolvedTheme === 'dark' ? t('Switch to light mode') : t('Switch to dark mode')) : t('Toggle theme')}
         >
@@ -285,12 +285,12 @@ export function WorkspaceHeader({
             setLang(lang === 'en' ? 'ar' : 'en')
             router.refresh()
           }}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] px-3 text-xs font-semibold text-[var(--color-text-primary)] shadow-xs transition-colors hover:bg-[var(--color-surface-hover)] cursor-pointer"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)] bg-[var(--color-surface)] text-xs font-semibold text-[var(--color-text-primary)] shadow-xs transition-colors hover:bg-[var(--color-surface-hover)] sm:w-auto sm:px-3"
           title={t(lang === 'en' ? 'Arabic' : 'English')}
           aria-label={t('Switch language')}
         >
           <Languages className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-          <span>{lang === 'en' ? 'عربي' : 'EN'}</span>
+          <span className="hidden sm:inline">{lang === 'en' ? 'عربي' : 'EN'}</span>
         </button>
 
         {/* Separator */}
