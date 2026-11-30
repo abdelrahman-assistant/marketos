@@ -56,11 +56,12 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Strategy',
-    items: [
-      { href: 'swot', label: 'SWOT', icon: Layers },
-      { href: 'strategy', label: 'Strategy', icon: Target },
-      { href: 'planning', label: 'Planning', icon: FileText },
-    ],
+    // SWOT, Strategy and Planning are temporarily hidden from the sidebar
+    // (pages, routes and data remain intact). To restore, uncomment:
+    //   { href: 'swot', label: 'SWOT', icon: Layers },
+    //   { href: 'strategy', label: 'Strategy', icon: Target },
+    //   { href: 'planning', label: 'Planning', icon: FileText },
+    items: [],
   },
   {
     label: 'Calendar',
