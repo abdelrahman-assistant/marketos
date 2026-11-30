@@ -179,12 +179,39 @@ const CONTENT_DATE_FIELDS = new Set([
   'approved_at',
 ])
 
+const MAX_VERSIONS = 30
+
+/** Keep the previous title/caption when an edit changes them, so it can be restored. Never breaks a save. */
+async function snapshotIfChanged(
+  id: string,
+  prev: { title: string; caption: string; status: string },
+  updates: Partial<Content>,
+  userId: string,
+) {
+  try {
+    const nextTitle = updates.title !== undefined ? updates.title : prev.title
+    const nextCaption = updates.caption !== undefined ? updates.caption : prev.caption
+    if (nextTitle === prev.title && nextCaption === prev.caption) return
+    if (!prev.title.trim() && !prev.caption.trim()) return
+    const last = await prisma.contentVersion.findFirst({ where: { contentId: id }, orderBy: { version: 'desc' } })
+    const lastCaption = (last?.body as { caption?: string } | null)?.caption
+    if (last && last.title === prev.title && lastCaption === prev.caption) return
+    await prisma.contentVersion.create({
+      data: { contentId: id, version: (last?.version ?? 0) + 1, title: prev.title, body: { caption: prev.caption }, status: prev.status, createdBy: userId },
+    })
+    const old = await prisma.contentVersion.findMany({ where: { contentId: id }, orderBy: { version: 'desc' }, skip: MAX_VERSIONS, select: { id: true } })
+    if (old.length) await prisma.contentVersion.deleteMany({ where: { id: { in: old.map((o) => o.id) } } })
+  } catch (e) {
+    console.error('[content] version snapshot failed', e)
+  }
+}
+
 export async function updateContent(ctx: ApiCtx | null, id: string, updates: Partial<Content>) {
   const { user } = requireUserCtx(ctx)
 
   const content = await prisma.content.findUnique({
     where: { id },
-    select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true },
+    select: { id: true, workspaceId: true, title: true, caption: true, status: true, assignedTo: true },
   })
   if (!content) throw new Error('Content not found')
 
@@ -226,6 +253,7 @@ export async function updateContent(ctx: ApiCtx | null, id: string, updates: Par
   }
   data.updatedAt = new Date()
 
+  await snapshotIfChanged(id, content, updates, user.id)
   await prisma.content.update({ where: { id }, data })
 
   // Trigger 13 — content reassigned (fire-and-forget, never breaks save)

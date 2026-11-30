@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { encryptToken } from '@/lib/crypto'
 import { assertSafeBaseUrl, chatComplete } from '@/lib/ai'
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceOwnerCtx } from '../guards'
+import { requireUserCtx, requireWorkspaceOwnerCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 
 const MAX_NAME = 80
@@ -136,6 +136,98 @@ export async function testAiProvider(ctx: ApiCtx | null, workspaceId: string, pr
   }
 }
 
+// ---------------------------------------------------------------------------
+// Member-facing AI actions
+// ---------------------------------------------------------------------------
+
+const AI_WINDOW_MS = 10 * 60 * 1000
+const AI_MAX_CALLS = 20
+const aiCalls = new Map<string, number[]>()
+function aiAllowed(userId: string): boolean {
+  const now = Date.now()
+  const log = (aiCalls.get(userId) || []).filter((t) => now - t < AI_WINDOW_MS)
+  if (log.length >= AI_MAX_CALLS) { aiCalls.set(userId, log); return false }
+  log.push(now)
+  aiCalls.set(userId, log)
+  if (aiCalls.size > 5000) aiCalls.delete(aiCalls.keys().next().value as string)
+  return true
+}
+
+async function defaultModel(workspaceId: string) {
+  return prisma.aiModel.findFirst({
+    where: { provider: { workspaceId, enabled: true } },
+    orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+    include: { provider: true },
+  })
+}
+
+/** Lets the editor decide whether to show the AI buttons. Any workspace member. */
+export async function getAiAvailable(ctx: ApiCtx | null, workspaceId: string) {
+  await requireWorkspaceAccessCtx(ctx, workspaceId)
+  return { available: !!(await defaultModel(workspaceId)) }
+}
+
+const MAX_INPUT = 4000
+
+/** Suggest a better title or caption. Returns text only; the client previews it and the user accepts or discards. */
+export async function improveText(
+  ctx: ApiCtx | null,
+  contentId: string,
+  input: { field: 'title' | 'caption'; text: string; platform?: string },
+) {
+  const { user } = requireUserCtx(ctx)
+  const content = await prisma.content.findUnique({ where: { id: contentId }, select: { workspaceId: true, assignedTo: true } })
+  if (!content) throw new Error('Content not found')
+  const { role } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
+  const isManager = role === 'manager' || role === 'admin'
+  if (!isManager && content.assignedTo !== user.id) throw new Error('Forbidden')
+  if (input?.field !== 'title' && input?.field !== 'caption') throw new Error('Invalid field')
+  const text = typeof input.text === 'string' ? input.text.trim() : ''
+  if (!text) throw new Error('Write something first')
+  if (text.length > MAX_INPUT) throw new Error('Text is too long')
+  if (!aiAllowed(user.id)) throw new Error('Too many AI requests, try again in a few minutes')
+  const m = await defaultModel(content.workspaceId)
+  if (!m) throw new Error('AI is not set up for this workspace')
+  const platform = typeof input.platform === 'string' ? input.platform.slice(0, 30) : ''
+  const sys = input.field === 'title'
+    ? 'You improve social media post titles. Return ONE improved title only, under 80 characters, no quotes, no explanation. Keep the same language as the input and keep the meaning.'
+    : `You improve social media captions${platform ? ` for ${platform}` : ''}. Return the improved caption only, no preface, no explanation. Keep the same language, meaning, hashtags and any links. Make it clearer and more engaging without inventing facts.`
+  try {
+    const out = await chatComplete(m.provider, m.modelId, [
+      { role: 'system', content: sys },
+      { role: 'user', content: text },
+    ], input.field === 'title' ? 60 : 700)
+    return { suggestion: out.replace(/^["'“”]+|["'“”]+$/g, '').trim() }
+  } catch (e) {
+    console.error('[ai] improveText failed', e instanceof Error ? e.message : 'error')
+    throw new Error(e instanceof Error ? e.message : 'AI request failed')
+  }
+}
+
+async function contentForEditor(ctx: ApiCtx | null, contentId: string) {
+  const { user } = requireUserCtx(ctx)
+  const content = await prisma.content.findUnique({ where: { id: contentId }, select: { workspaceId: true, assignedTo: true } })
+  if (!content) throw new Error('Content not found')
+  const { role } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
+  const isManager = role === 'manager' || role === 'admin'
+  if (!isManager && content.assignedTo !== user.id) throw new Error('Forbidden')
+}
+
+export async function listContentVersions(ctx: ApiCtx | null, contentId: string) {
+  await contentForEditor(ctx, contentId)
+  const rows = await prisma.contentVersion.findMany({ where: { contentId }, orderBy: { version: 'desc' }, take: 30 })
+  const ids = [...new Set(rows.map((r) => r.createdBy).filter((x): x is string => !!x))]
+  const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, displayName: true } }) : []
+  return rows.map((r) => ({
+    id: r.id,
+    version: r.version,
+    title: r.title,
+    caption: (r.body as { caption?: string } | null)?.caption ?? '',
+    createdAt: r.createdAt.toISOString(),
+    by: users.find((u) => u.id === r.createdBy)?.displayName ?? null,
+  }))
+}
+
 export const aiHandlers: Record<string, Handler> = {
   getAiState: getAiState as Handler,
   saveAiProvider: saveAiProvider as Handler,
@@ -144,4 +236,7 @@ export const aiHandlers: Record<string, Handler> = {
   removeAiModel: removeAiModel as Handler,
   setDefaultAiModel: setDefaultAiModel as Handler,
   testAiProvider: testAiProvider as Handler,
+  getAiAvailable: getAiAvailable as Handler,
+  improveText: improveText as Handler,
+  listContentVersions: listContentVersions as Handler,
 }

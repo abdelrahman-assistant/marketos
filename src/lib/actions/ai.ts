@@ -26,3 +26,14 @@ export async function setDefaultAiModel(workspaceId: string, modelRowId: string)
 export async function testAiProvider(workspaceId: string, providerId: string): Promise<{ ok: boolean; error?: string }> {
   return rpc<{ ok: boolean; error?: string }>('ai', 'testAiProvider', workspaceId, providerId)
 }
+
+export async function getAiAvailable(workspaceId: string): Promise<{ available: boolean }> {
+  return rpc<{ available: boolean }>('ai', 'getAiAvailable', workspaceId)
+}
+export async function improveText(contentId: string, input: { field: 'title' | 'caption'; text: string; platform?: string }): Promise<{ suggestion: string }> {
+  return rpc<{ suggestion: string }>('ai', 'improveText', contentId, input)
+}
+export type ContentVersionRow = Awaited<ReturnType<typeof H.listContentVersions>>[number]
+export async function listContentVersions(contentId: string): Promise<ContentVersionRow[]> {
+  return rpc<ContentVersionRow[]>('ai', 'listContentVersions', contentId)
+}

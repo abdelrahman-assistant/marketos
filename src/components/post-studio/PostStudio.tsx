@@ -464,6 +464,7 @@ export function PostStudio({
             onOpenMediaBrowser={() => setShowMediaBrowser(true)}
             onPreviewMedia={(url) => setLightboxUrl(url)}
             reviewNotes={content.status === 'changes_requested' ? content.review_notes : null}
+            contentId={content.id}
             disabled={readOnly}
             assignmentSlot={
               <StudioAssignmentPanel

@@ -8,6 +8,15 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  'Improve title': 'تحسين العنوان',
+  'Improve caption': 'تحسين الكابشن',
+  'AI suggestion': 'اقتراح الذكاء الاصطناعي',
+  'Suggested': 'المقترح',
+  'Nothing changes until you accept. The previous text stays in version history.': 'مفيش حاجة بتتغير إلا لما توافق. النص السابق بيفضل في سجل النسخ.',
+  'Accept': 'قبول',
+  'History': 'السجل',
+  'No earlier versions yet. Versions are saved when you change the title or caption.': 'لا توجد نسخ سابقة بعد. بتتحفظ نسخة لما تغيّر العنوان أو الكابشن.',
+  'Restored into the editor. Save to keep it.': 'اتسترجعت في المحرر. احفظ عشان تثبّتها.',
   // --- AI assistant ---
   'AI': 'الذكاء الاصطناعي',
   'AI assistant': 'مساعد الذكاء الاصطناعي',

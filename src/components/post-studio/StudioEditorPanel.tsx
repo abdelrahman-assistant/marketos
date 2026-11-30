@@ -1,5 +1,6 @@
 'use client'
 
+import { AiImproveButton, VersionHistoryButton, useAiAvailable } from './AiAssist'
 import { useState, useRef, useMemo } from 'react'
 import {
   AlertCircle,
@@ -75,6 +76,7 @@ interface StudioEditorPanelProps {
   onPreviewMedia?: (url: string) => void
   assignmentSlot?: React.ReactNode
   reviewNotes?: string | null
+  contentId?: string
   disabled: boolean
 }
 
@@ -98,9 +100,11 @@ export function StudioEditorPanel({
   onPreviewMedia,
   assignmentSlot,
   reviewNotes,
+  contentId,
   disabled,
 }: StudioEditorPanelProps) {
   const { t } = useI18n()
+  const aiOn = useAiAvailable(workspaceId)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [showHooksDrawer, setShowHooksDrawer] = useState(false)
@@ -241,7 +245,10 @@ export function StudioEditorPanel({
             <PenSquare className="h-3.5 w-3.5 text-[var(--color-primary)]" />
             <span>{t('Post Title')}</span>
           </label>
-          <span className="text-[11px] tabular-nums text-[var(--color-text-muted)]">
+          <span className="flex items-center gap-2 text-[11px] tabular-nums text-[var(--color-text-muted)]">
+            {contentId && !disabled && aiOn && (
+              <AiImproveButton contentId={contentId} field="title" text={title} current={title} onApply={onTitleChange} />
+            )}
             {title.length} {t('chars')}
           </span>
         </div>
@@ -549,6 +556,12 @@ export function StudioEditorPanel({
 
             {/* Right Tools */}
             <div className="flex items-center gap-2">
+              {contentId && !disabled && aiOn && (
+                <AiImproveButton contentId={contentId} field="caption" text={caption} platform={activePlatform} current={caption} onApply={onCaptionChange} />
+              )}
+              {contentId && !disabled && (
+                <VersionHistoryButton contentId={contentId} onRestore={(v) => { onTitleChange(v.title); onCaptionChange(v.caption) }} />
+              )}
               <button
                 type="button"
                 onClick={handleCleanWhitespace}
