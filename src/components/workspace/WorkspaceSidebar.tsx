@@ -119,7 +119,7 @@ export function WorkspaceSidebar({
                     prefetch={true}
                     onClick={onClose}
                     title={collapsed ? t(item.label) : undefined}
-                    className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium transition-all duration-150 ${
+                    className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-[13px] font-medium transition-all duration-150 lg:py-1.5 ${
                       collapsed ? 'lg:justify-center lg:px-0' : ''
                     } ${
                       active
@@ -191,15 +191,27 @@ export function WorkspaceSidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black lg:hidden"
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] lg:hidden"
           onClick={onClose}
+          aria-hidden="true"
         />
       )}
       <aside
-        className={`fixed inset-y-0 start-0 z-40 w-64 -translate-x-full rtl:translate-x-full bg-[var(--color-surface-secondary)] border-e border-[var(--color-border)] transition-transform duration-200 lg:hidden ${
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-y-0 start-0 z-40 w-64 -translate-x-full rtl:translate-x-full border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] shadow-[var(--shadow-xl)] transition-transform duration-200 lg:hidden ${
           mobileOpen ? 'translate-x-0 rtl:translate-x-0' : ''
         }`}
       >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('Close menu')}
+          className="absolute end-2 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+        >
+          <X className="h-4 w-4" />
+        </button>
         {sidebarContent}
       </aside>
 

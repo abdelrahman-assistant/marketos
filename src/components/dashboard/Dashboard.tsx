@@ -2,7 +2,7 @@
 
 import { AskAi } from './AskAi'
 import Link from 'next/link'
-import { Plus, Calendar, PenTool, LayoutDashboard } from 'lucide-react'
+import { Plus, Calendar, PenTool } from 'lucide-react'
 import { DashboardMetrics } from './DashboardMetrics'
 import { DashboardUpcoming } from './DashboardUpcoming'
 import { DashboardActivity } from './DashboardActivity'
@@ -33,28 +33,25 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
     : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   return (
-    <div className="w-full space-y-8 p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6 lg:p-8">
       {/* ────────── Header: Greeting + Workspace name + Status ────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[var(--color-border)]/40">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text-primary)] mb-1 flex items-center gap-2">
-            <LayoutDashboard className="w-6 h-6 text-[var(--color-primary)] opacity-80" />
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
             {data.workspaceName || t('Workspace Dashboard')}
           </h1>
-          <p className="text-sm text-[var(--color-text-secondary)] flex items-center gap-1.5">
-            <span className="font-medium text-[var(--color-text-primary)]">{greeting}{isAr ? '،' : ','}</span> 
-            <span>{todayFormatted}</span>
+          <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
+            {greeting}
+            {isAr ? '، ' : ', '}
+            {todayFormatted}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 pb-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 shadow-xs">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span>{t('Active')}</span>
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-success)]/10 px-2.5 py-1 text-xs font-medium text-[var(--color-success)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" aria-hidden="true" />
+            {t('Active')}
+          </span>
         </div>
       </div>
 
@@ -64,19 +61,19 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
       {workspaceId && <AskAi workspaceId={workspaceId} />}
 
       {/* ────────── Two Columns: 60% Left (Activity) / 40% Right (Upcoming + Quick Actions) ────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 w-full items-start">
+      <div className="grid w-full grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Left Column (60%): Activity feed / recent items */}
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-8">
+        <div className="flex flex-col gap-5 lg:col-span-7 xl:col-span-8">
           <DashboardActivity items={data.activity} workspaceId={workspaceId} />
         </div>
 
         {/* Right Column (40%): Quick actions + Upcoming deadlines */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-8">
+        <div className="space-y-5 lg:col-span-5 xl:col-span-4">
           {/* Quick actions - Bento style grid */}
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-3">
+            <h2 className="mb-3 text-sm font-semibold text-[var(--color-text-primary)]">
               {t('Quick Actions')}
-            </h3>
+            </h2>
             <div className="grid grid-cols-2 gap-3">
               <Link
                 href={`${baseUrl}/content/new`}
@@ -92,7 +89,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
                 href={`${baseUrl}/tasks`}
                 className="group flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xs transition-all hover:border-[var(--color-primary)]/50 hover:shadow-[var(--shadow-md)]"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/10 text-indigo-500 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white transition-colors">
                   <Plus className="h-4 w-4" />
                 </div>
                 <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('Add Task')}</span>
@@ -102,7 +99,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
                 href={`${baseUrl}/calendar`}
                 className="col-span-2 group flex flex-row items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xs transition-all hover:border-[var(--color-primary)]/50 hover:shadow-[var(--shadow-md)]"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/10 text-amber-500 group-hover:bg-amber-500 group-hover:text-white transition-colors shrink-0">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white transition-colors shrink-0">
                   <Calendar className="h-4 w-4" />
                 </div>
                 <div className="flex flex-col text-start">

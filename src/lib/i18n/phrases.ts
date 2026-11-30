@@ -34,6 +34,7 @@ export const phrases: Record<string, string> = {
   'Needs attention': 'محتاج انتباهك',
   'Nothing needs attention right now.': 'مفيش حاجة محتاجة انتباه دلوقتي.',
   'All clear': 'كله تمام',
+  'Close menu': 'قفل القائمة',
   '1 draft': 'مسودة واحدة',
   'No apps connected yet': 'مفيش تطبيقات متصلة لسه',
   'Connect one from Claude, ChatGPT or Cursor with this address:': 'وصّل تطبيق من Claude أو ChatGPT أو Cursor بالعنوان ده:',
