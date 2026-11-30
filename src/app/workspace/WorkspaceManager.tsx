@@ -503,11 +503,13 @@ function WorkspaceListRow({
 export function WorkspaceTopBar({
   user,
   unreadCount = 0,
+  maxWidth = 'max-w-6xl',
 }: {
   user: WorkspaceUser
   canCreateWorkspace?: boolean
   workspaceId?: string | null
   unreadCount?: number
+  maxWidth?: string
 }) {
   const { t, lang, setLang } = useI18n()
   const router = useRouter()
@@ -548,7 +550,7 @@ export function WorkspaceTopBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className={`mx-auto flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 ${maxWidth}`}>
         <Link
           href="/workspace"
           className="group flex items-center gap-2.5 shrink-0 transition-opacity hover:opacity-90"
@@ -650,7 +652,7 @@ export function WorkspaceTopBar({
         </div>
         </div>
       </div>
-      <AgencyTabs />
+      <AgencyTabs maxWidth={maxWidth} />
     </header>
   )
 }

@@ -92,10 +92,16 @@ function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
   }
 
   return (
-    <Card className="p-6">
+    <Card
+      className={`p-4 sm:p-5 ${
+        emailVerified
+          ? 'border-[var(--color-success)]/25 bg-[var(--color-success)]/5'
+          : 'border-amber-500/30 bg-amber-500/5'
+      }`}
+    >
       <div dir={dir} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+          <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
             {t('تأكيد البريد الإلكتروني')}
           </h2>
           {emailVerified ? (
@@ -322,7 +328,7 @@ export default function SettingsClient({
     .toUpperCase()
 
   return (
-    <div className="mx-auto w-full max-w-[860px]" dir={dir}>
+    <div className="w-full" dir={dir}>
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
@@ -334,21 +340,27 @@ export default function SettingsClient({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto mb-8 border-b border-[var(--color-border)] pb-px">
+      <div
+        role="tablist"
+        aria-label={t('الإعدادات')}
+        className="mb-6 flex gap-1 overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-1 [scrollbar-width:none]"
+      >
         {tabs.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.id
           return (
             <button
               key={tab.id}
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-4 sm:gap-2 py-2.5 text-[13px] sm:text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex min-w-fit flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] px-3 py-2 text-[13px] font-medium transition-colors sm:px-4 sm:text-sm ${
                 isActive
-                  ? 'border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
-                  : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-border)]'
+                  ? 'bg-[var(--color-surface)] font-semibold text-[var(--color-primary)] shadow-[var(--shadow-sm)]'
+                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4 shrink-0" />
               <span>{t(tab.label)}</span>
             </button>
           )
@@ -357,13 +369,16 @@ export default function SettingsClient({
 
       {/* ── TAB 1: Account (NEW) ── */}
       {activeTab === 'account' && (
-        <div className="space-y-8">
+        <div className="space-y-4 sm:space-y-5">
           <EmailVerificationCard emailVerified={user.emailVerified} />
           {/* GROUP 1: Personal Info */}
-          <Card className="p-6">
-            <h2 className="text-base font-semibold text-[var(--color-text-primary)] mb-1">
-              {t('Personal Info')}
-            </h2>
+          <Card className="p-5 sm:p-6">
+            <div className="mb-1 flex items-center gap-2">
+              <User className="h-4 w-4 text-[var(--color-text-primary)]" />
+              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+                {t('Personal Info')}
+              </h2>
+            </div>
             <p className="text-xs text-[var(--color-text-muted)] mb-6">
               {t('Update your public profile details and avatar.')}
             </p>
@@ -374,27 +389,33 @@ export default function SettingsClient({
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
                   {t('Profile Photo')}
                 </label>
-                <div className="flex items-center gap-4">
-                  {avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={avatarUrl}
-                      alt={displayName}
-                      className="h-16 w-16 rounded-full object-cover border border-[var(--color-border)] shadow-xs"
-                    />
-                  ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-primary)] text-lg font-bold text-white shadow-xs">
-                      {userInitials}
-                    </div>
-                  )}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    aria-label={t('Upload')}
+                    className="group relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-full border border-[var(--color-border)] shadow-xs transition-shadow hover:shadow-[var(--shadow-md)]"
+                  >
+                    {avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center bg-[var(--color-primary)] text-lg font-bold text-white">
+                        {userInitials}
+                      </span>
+                    )}
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                      <Upload className="h-5 w-5" />
+                    </span>
+                  </button>
 
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <Input
                         value={avatarUrl}
                         onChange={(e) => setAvatarUrl(e.target.value)}
                         placeholder="https://example.com/photo.jpg"
-                        className="flex-1 text-xs"
+                        className="min-w-0 flex-1 text-sm"
                       />
                       <Button
                         type="button"
@@ -407,18 +428,18 @@ export default function SettingsClient({
                         <Upload className="h-3.5 w-3.5" />
                         {t('Upload')}
                       </Button>
-                      <input
-                        ref={photoInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => handlePhotoUpload(e.target.files?.[0] || null)}
-                      />
                     </div>
-                    <p className="text-[11px] text-[var(--color-text-muted)]">
+                    <p className="text-[11px] leading-relaxed text-[var(--color-text-muted)]">
                       {t('Enter an image URL or upload a file (JPG, PNG, WebP up to 5MB).')}
                     </p>
                   </div>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handlePhotoUpload(e.target.files?.[0] || null)}
+                  />
                 </div>
               </div>
 
@@ -451,7 +472,7 @@ export default function SettingsClient({
                 </p>
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex justify-end border-t border-[var(--color-border)] pt-4">
                 <Button type="submit" variant="primary" loading={savingPersonal}>
                   {t('Save Personal Info')}
                 </Button>
@@ -460,7 +481,7 @@ export default function SettingsClient({
           </Card>
 
           {/* GROUP 2: Security */}
-          <Card className="p-6">
+          <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-1">
               <Lock className="h-4 w-4 text-[var(--color-text-primary)]" />
               <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
@@ -513,7 +534,7 @@ export default function SettingsClient({
                 />
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex justify-end border-t border-[var(--color-border)] pt-4">
                 <Button type="submit" variant="primary" loading={savingPassword}>
                   {t('Save Password')}
                 </Button>
@@ -522,10 +543,13 @@ export default function SettingsClient({
           </Card>
 
           {/* GROUP 3: Preferences */}
-          <Card className="p-6">
-            <h2 className="text-base font-semibold text-[var(--color-text-primary)] mb-1">
-              {t('Preferences')}
-            </h2>
+          <Card className="p-5 sm:p-6">
+            <div className="mb-1 flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[var(--color-text-primary)]" />
+              <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+                {t('Preferences')}
+              </h2>
+            </div>
             <p className="text-xs text-[var(--color-text-muted)] mb-6">
               {t('Customize your language and visual appearance.')}
             </p>
@@ -602,7 +626,7 @@ export default function SettingsClient({
 
       {/* ── TAB 2: Plan & Billing ── */}
       {activeTab === 'plan' && (
-        <div className="space-y-8">
+        <div className="space-y-4 sm:space-y-5">
           {/* Monthly / Annual toggle */}
           <div className="flex justify-center">
             <div className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group" aria-label={t('دورة الفوترة')}>
@@ -752,7 +776,7 @@ export default function SettingsClient({
           </div>
 
           {/* Current Usage Stats (Progress Bars) */}
-          <Card className="p-6">
+          <Card className="p-5 sm:p-6">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-5">
               {t('الاستخدام الحالي')}
             </h3>
@@ -798,7 +822,7 @@ export default function SettingsClient({
 
           {/* Subscription Status & Management (if active) */}
           {subscription && currentPlanName !== 'free' && (
-            <Card className="p-6">
+            <Card className="p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
                   <h4 className="text-sm font-semibold text-[var(--color-text-primary)]">
