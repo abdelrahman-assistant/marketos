@@ -21,6 +21,7 @@ export function AskAi({ workspaceId }: { workspaceId: string }) {
     setBusy(true)
     try {
       const r = await askAboutContent(workspaceId, q)
+      if (r.error || !r.answer) throw new Error(r.error || 'AI request failed')
       setRes({ q, a: r.answer, mine: r.scope === 'mine' })
     } catch (e) {
       toast('error', e instanceof Error ? e.message : 'AI request failed')

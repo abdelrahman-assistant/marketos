@@ -30,13 +30,14 @@ export async function testAiProvider(workspaceId: string, providerId: string): P
 export async function getAiAvailable(workspaceId: string): Promise<{ available: boolean }> {
   return rpc<{ available: boolean }>('ai', 'getAiAvailable', workspaceId)
 }
-export async function improveText(contentId: string, input: { field: 'title' | 'caption'; text: string; platform?: string }): Promise<{ suggestion: string }> {
-  return rpc<{ suggestion: string }>('ai', 'improveText', contentId, input)
+// These two return errors as data: Next hides thrown server-action messages in production.
+export async function improveText(contentId: string, input: { field: 'title' | 'caption'; text: string; platform?: string }): Promise<{ suggestion?: string; error?: string }> {
+  try { return await rpc<{ suggestion: string }>('ai', 'improveText', contentId, input) } catch (e) { return { error: e instanceof Error ? e.message : 'AI request failed' } }
 }
 export type ContentVersionRow = Awaited<ReturnType<typeof H.listContentVersions>>[number]
 export async function listContentVersions(contentId: string): Promise<ContentVersionRow[]> {
   return rpc<ContentVersionRow[]>('ai', 'listContentVersions', contentId)
 }
-export async function askAboutContent(workspaceId: string, question: string): Promise<{ answer: string; scope: 'workspace' | 'mine' }> {
-  return rpc<{ answer: string; scope: 'workspace' | 'mine' }>('ai', 'askAboutContent', workspaceId, question)
+export async function askAboutContent(workspaceId: string, question: string): Promise<{ answer?: string; scope?: 'workspace' | 'mine'; error?: string }> {
+  try { return await rpc<{ answer: string; scope: 'workspace' | 'mine' }>('ai', 'askAboutContent', workspaceId, question) } catch (e) { return { error: e instanceof Error ? e.message : 'AI request failed' } }
 }

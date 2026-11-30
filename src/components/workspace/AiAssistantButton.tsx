@@ -18,6 +18,7 @@ export function AiAssistantButton({ workspaceId, role }: { workspaceId: string; 
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [turns, setTurns] = useState<Turn[]>([])
+  const [pending, setPending] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const canSetup = role === 'admin' || role === 'manager'
@@ -36,13 +37,15 @@ export function AiAssistantButton({ workspaceId, role }: { workspaceId: string; 
     const text = q.trim()
     if (!text || busy) return
     setBusy(true)
+    setPending(text)
     setQ('')
     try {
       const r = await askAboutContent(workspaceId, text)
-      setTurns((p) => [...p, { q: text, a: r.answer, mine: r.scope === 'mine' }])
+      if (r.error || !r.answer) throw new Error(r.error || t('AI request failed'))
+      setTurns((p) => [...p, { q: text, a: r.answer as string, mine: r.scope === 'mine' }])
     } catch (e) {
       setTurns((p) => [...p, { q: text, a: e instanceof Error ? e.message : t('AI request failed'), mine: false, err: true }])
-    } finally { setBusy(false) }
+    } finally { setBusy(false); setPending(null) }
   }
 
   return (
@@ -93,7 +96,7 @@ export function AiAssistantButton({ workspaceId, role }: { workspaceId: string; 
           ) : (
             <>
               <div className="min-h-[140px] flex-1 space-y-4 overflow-y-auto p-4">
-                {turns.length === 0 && (
+                {turns.length === 0 && !busy && (
                   <div className="space-y-2 text-sm text-[var(--color-text-secondary)]">
                     <p>{t('Ask about your content. Answers are based on your real posts and counts.')}</p>
                     {[t('How many posts do we have?'), t('How many posts are waiting for review?')].map((s) => (
@@ -108,6 +111,7 @@ export function AiAssistantButton({ workspaceId, role }: { workspaceId: string; 
                     {m.mine && !m.err && <p className="text-[11px] text-[var(--color-text-muted)]">{t('Based on your assigned work only.')}</p>}
                   </div>
                 ))}
+                {busy && pending && <p className="ms-auto w-fit max-w-[85%] rounded-2xl bg-[var(--color-primary)] px-3 py-2 text-sm text-white">{pending}</p>}
                 {busy && <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('Thinking...')}</div>}
                 <div ref={endRef} />
               </div>

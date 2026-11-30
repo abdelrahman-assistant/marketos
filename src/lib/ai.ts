@@ -3,7 +3,7 @@ import net from 'net'
 import { decryptToken } from '@/lib/crypto'
 
 const MAX_TOKENS = 600
-const TIMEOUT_MS = 30_000
+const TIMEOUT_MS = 60_000
 
 function isPrivateIp(ip: string): boolean {
   if (net.isIPv4(ip)) {

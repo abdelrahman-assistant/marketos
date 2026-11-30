@@ -31,6 +31,7 @@ export function AiImproveButton({ contentId, field, text, platform, current, onA
     setBusy(true)
     try {
       const r = await improveText(contentId, { field, text, platform })
+      if (r.error || !r.suggestion) throw new Error(r.error || 'AI request failed')
       setSuggestion(r.suggestion)
     } catch (e) {
       toast('error', e instanceof Error ? e.message : 'AI request failed')
