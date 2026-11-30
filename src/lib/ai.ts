@@ -62,9 +62,9 @@ export async function chatComplete(p: ProviderCfg, model: string, messages: Chat
       // surface the provider's reason without echoing anything key-like
       let msg = `Provider returned ${res.status}`
       try {
-        const j = JSON.parse(raw) as { error?: { message?: string } | string }
-        const m = typeof j.error === 'string' ? j.error : j.error?.message
-        if (m) msg += `: ${m.slice(0, 200)}`
+        const j = JSON.parse(raw) as { error?: { message?: string } | string; detail?: string; message?: string; title?: string }
+        const m = (typeof j.error === 'string' ? j.error : j.error?.message) || j.detail || j.message || j.title
+        if (typeof m === 'string' && m) msg += `: ${m.slice(0, 200)}`
       } catch { /* non-JSON body */ }
       throw new Error(msg.split(key).join('***'))
     }
