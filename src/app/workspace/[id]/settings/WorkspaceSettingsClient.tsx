@@ -163,8 +163,9 @@ export function WorkspaceSettingsClient({
         setLogoFile(null)
         router.refresh()
       }
-    } catch {
-      toast('error', t('Failed to save settings'))
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? err.message : ''
+      toast('error', reason ? `${t('Failed to save settings')}: ${reason}` : t('Failed to save settings'))
     } finally {
       setSavingGeneral(false)
     }

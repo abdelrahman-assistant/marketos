@@ -231,8 +231,9 @@ export default function SettingsClient({
         toast('success', t('Profile photo uploaded'))
         router.refresh()
       }
-    } catch {
-      toast('error', t('Failed to upload profile photo'))
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? err.message : ''
+      toast('error', reason ? `${t('Failed to upload profile photo')}: ${reason}` : t('Failed to upload profile photo'))
     } finally {
       setUploadingPhoto(false)
     }

@@ -897,8 +897,9 @@ export function WorkspaceManager({
         await refreshWorkspaces()
         toast('success', t('Workspace created'))
       }
-    } catch {
-      toast('error', t('Failed to create workspace'))
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? err.message : ''
+      toast('error', reason ? `${t('Failed to create workspace')}: ${reason}` : t('Failed to create workspace'))
     } finally {
       setCreating(false)
     }
@@ -968,8 +969,9 @@ export function WorkspaceManager({
         await refreshWorkspaces()
         toast('success', t('Workspace updated'))
       }
-    } catch {
-      toast('error', t('Failed to update workspace'))
+    } catch (err) {
+      const reason = err instanceof Error && err.message ? err.message : ''
+      toast('error', reason ? `${t('Failed to update workspace')}: ${reason}` : t('Failed to update workspace'))
     } finally {
       setSaving(false)
     }
