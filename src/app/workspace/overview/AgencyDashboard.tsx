@@ -42,7 +42,7 @@ function Kpi({
   const filled = value > 0
   return (
     <div className="group bg-[var(--color-surface)] p-4 transition-colors duration-200 hover:bg-[var(--color-surface-secondary)]">
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-[28px] items-center gap-2">
         <span
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] ${
             filled ? TONE[tone] : TONE.neutral
