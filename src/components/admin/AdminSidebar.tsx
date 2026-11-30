@@ -10,6 +10,7 @@ import {
   Settings,
   ScrollText,
   Plug,
+  Sparkles,
   ArrowLeft,
   LogOut,
 } from 'lucide-react'
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: '/admin/workspaces', label: 'Workspaces', icon: Building2 },
   { href: '/admin/revenue', label: 'Revenue', icon: CreditCard },
   { href: '/admin/publishing', label: 'Publishing', icon: Plug },
+  { href: '/admin/ai', label: 'AI', icon: Sparkles },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
   { href: '/admin/audit', label: 'Audit Log', icon: ScrollText },
 ] as const

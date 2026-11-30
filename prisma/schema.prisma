@@ -889,8 +889,8 @@ model OauthKv {
 
 model AiProvider {
   id          String    @id @default(uuid())
-  workspaceId String    @map("workspace_id")
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String?    @map("workspace_id") // null = platform-level provider (set by the platform owner)
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   name        String
   baseUrl     String    @map("base_url")
   secretEnc   String    @map("secret_enc")

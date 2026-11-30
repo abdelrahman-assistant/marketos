@@ -38,7 +38,6 @@ import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
 import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan, Subscription } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
-import { AiSettings } from './AiSettings'
 import { Sparkles } from 'lucide-react'
 
 export interface WorkspaceData {
@@ -51,7 +50,7 @@ export interface WorkspaceData {
   isOwner: boolean
 }
 
-export type SettingsTabId = 'general' | 'billing' | 'members' | 'ai' | 'danger'
+export type SettingsTabId = 'general' | 'billing' | 'members' | 'danger'
 
 interface WorkspaceSettingsClientProps {
   workspace: WorkspaceData
@@ -298,21 +297,6 @@ export function WorkspaceSettingsClient({
             <Users className="h-4 w-4" />
             <span>{t('Members')}</span>
           </button>
-
-          {(role === 'admin' || role === 'manager') && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('ai')}
-              className={`flex cursor-pointer items-center gap-2 border-b-2 px-4 pb-3 text-sm font-medium transition-colors ${
-                activeTab === 'ai'
-                  ? 'border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
-                  : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-              }`}
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>{t('AI')}</span>
-            </button>
-          )}
 
           <button
             type="button"
@@ -692,7 +676,6 @@ export function WorkspaceSettingsClient({
         )}
 
 
-        {activeTab === 'ai' && (role === 'admin' || role === 'manager') && <AiSettings workspaceId={workspace.id} />}
 
         {/* ── TAB 4: Danger Zone ── */}
         {activeTab === 'danger' && (

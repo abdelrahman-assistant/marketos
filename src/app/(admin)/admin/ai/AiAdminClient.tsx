@@ -19,7 +19,7 @@ const PRESETS = [
   { name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free' },
 ]
 
-export function AiSettings({ workspaceId }: { workspaceId: string }) {
+export function AiAdminClient() {
   const { t } = useI18n()
   const { toast } = useToast()
   const [state, setState] = useState<AiState | null>(null)
@@ -27,13 +27,13 @@ export function AiSettings({ workspaceId }: { workspaceId: string }) {
   const [adding, setAdding] = useState(false)
 
   const load = useCallback(async () => {
-    try { setState(await getAiState(workspaceId)); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'Failed to load') }
-  }, [workspaceId])
+    try { setState(await getAiState()); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'Failed to load') }
+  }, [])
   useEffect(() => {
     let off = false
-    getAiState(workspaceId).then((s) => !off && setState(s)).catch((e) => !off && setError(e instanceof Error ? e.message : 'Failed to load'))
+    getAiState().then((s) => !off && setState(s)).catch((e) => !off && setError(e instanceof Error ? e.message : 'Failed to load'))
     return () => { off = true }
-  }, [workspaceId])
+  }, [])
 
   if (error) return <Card className="p-6 text-sm text-[var(--color-danger)]">{error}</Card>
   if (!state) return <Card className="p-6 text-sm text-[var(--color-text-muted)]">{t('Loading…')}</Card>
@@ -43,19 +43,19 @@ export function AiSettings({ workspaceId }: { workspaceId: string }) {
       <Card className="p-6">
         <div className="mb-1 flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('AI assistant')}</h2>
+          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Platform AI provider')}</h2>
         </div>
         <p className="text-sm text-[var(--color-text-muted)]">
-          {t('Connect any OpenAI-compatible provider with your own API key. Keys are stored encrypted and are never shown again. Your team can then improve titles and captions and ask questions about their content.')}
+          {t('One AI provider for the whole platform. Keys are stored encrypted and are never shown again. Every workspace can then improve titles and captions and ask questions about its content. Workspace admins never see or enter keys.')}
         </p>
         <div className="mt-4">
           <Button onClick={() => setAdding(true)} disabled={adding}><Plus className="h-4 w-4" /> {t('Add provider')}</Button>
         </div>
       </Card>
 
-      {adding && <ProviderCard key="new" workspaceId={workspaceId} onDone={async () => { setAdding(false); await load() }} onCancel={() => setAdding(false)} />}
+      {adding && <ProviderCard key="new" onDone={async () => { setAdding(false); await load() }} onCancel={() => setAdding(false)} />}
       {state.providers.map((p) => (
-        <ProviderCard key={p.id} workspaceId={workspaceId} provider={p} onDone={load} toast={toast} />
+        <ProviderCard key={p.id} provider={p} onDone={load} toast={toast} />
       ))}
       {!adding && state.providers.length === 0 && (
         <Card className="p-6 text-sm text-[var(--color-text-muted)]">{t('No AI provider yet. Add one to turn on the AI buttons.')}</Card>
@@ -64,8 +64,8 @@ export function AiSettings({ workspaceId }: { workspaceId: string }) {
   )
 }
 
-function ProviderCard({ workspaceId, provider, onDone, onCancel, toast: toastProp }: {
-  workspaceId: string; provider?: Prov; onDone: () => Promise<unknown>; onCancel?: () => void; toast?: ReturnType<typeof useToast>['toast']
+function ProviderCard({ provider, onDone, onCancel, toast: toastProp }: {
+  provider?: Prov; onDone: () => Promise<unknown>; onCancel?: () => void; toast?: ReturnType<typeof useToast>['toast']
 }) {
   const { t } = useI18n()
   const hook = useToast()
@@ -85,20 +85,20 @@ function ProviderCard({ workspaceId, provider, onDone, onCancel, toast: toastPro
     try { await fn() } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } finally { setBusy('') }
   }
   const save = () => run('save', async () => {
-    await saveAiProvider(workspaceId, { id: provider?.id, name, baseUrl, apiKey, enabled })
+    await saveAiProvider({ id: provider?.id, name, baseUrl, apiKey, enabled })
     setApiKey('')
     toast('success', t('Saved'))
     await onDone()
   })
   const test = () => run('test', async () => {
-    const r = await testAiProvider(workspaceId, provider!.id)
+    const r = await testAiProvider(provider!.id)
     setResult({ ok: r.ok, text: r.ok ? t('Connection works') : r.error || t('Connection failed') })
     await onDone()
   })
-  const remove = () => run('remove', async () => { await deleteAiProvider(workspaceId, provider!.id); await onDone() })
+  const remove = () => run('remove', async () => { await deleteAiProvider(provider!.id); await onDone() })
   const addModel = () => run('model', async () => {
     if (!modelId.trim()) return
-    await addAiModel(workspaceId, provider!.id, { modelId })
+    await addAiModel(provider!.id, { modelId })
     setModelId('')
     await onDone()
   })
@@ -152,9 +152,9 @@ function ProviderCard({ workspaceId, provider, onDone, onCancel, toast: toastPro
                 {m.isDefault ? (
                   <span className="flex items-center gap-1 rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-xs text-[var(--color-primary)]"><Star className="h-3 w-3" /> {t('Default')}</span>
                 ) : (
-                  <button type="button" className="cursor-pointer text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)]" onClick={() => run('def', async () => { await setDefaultAiModel(workspaceId, m.id); await onDone() })}>{t('Make default')}</button>
+                  <button type="button" className="cursor-pointer text-xs text-[var(--color-text-muted)] hover:text-[var(--color-primary)]" onClick={() => run('def', async () => { await setDefaultAiModel(m.id); await onDone() })}>{t('Make default')}</button>
                 )}
-                <button type="button" aria-label={t('Remove')} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-danger)]" onClick={() => run('rm', async () => { await removeAiModel(workspaceId, m.id); await onDone() })}><Trash2 className="h-4 w-4" /></button>
+                <button type="button" aria-label={t('Remove')} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-danger)]" onClick={() => run('rm', async () => { await removeAiModel(m.id); await onDone() })}><Trash2 className="h-4 w-4" /></button>
               </li>
             ))}
           </ul>

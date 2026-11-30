@@ -44,7 +44,7 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
     isOwner: workspace.ownerId === access.user.id,
   }
 
-  const validTabs: SettingsTabId[] = ['general', 'billing', 'members', 'ai', 'danger']
+  const validTabs: SettingsTabId[] = ['general', 'billing', 'members', 'danger']
   const initialTab: SettingsTabId = validTabs.includes(sp?.tab as SettingsTabId)
     ? (sp.tab as SettingsTabId)
     : 'general'

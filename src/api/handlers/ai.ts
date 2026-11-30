@@ -2,7 +2,8 @@ import { prisma } from '@/lib/prisma'
 import { encryptToken } from '@/lib/crypto'
 import { assertSafeBaseUrl, chatComplete } from '@/lib/ai'
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceOwnerCtx, requireWorkspaceAccessCtx } from '../guards'
+import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import { isAdminUser } from './admin'
 import type { Handler } from '../rpc'
 
 const MAX_NAME = 80
@@ -16,16 +17,25 @@ function clean(v: unknown, max: number, label: string): string {
   return s
 }
 
-async function ownedProvider(workspaceId: string, providerId: string) {
-  const p = await prisma.aiProvider.findFirst({ where: { id: providerId, workspaceId } })
+/** The AI provider is a platform-level setting: only the platform owner (users.is_admin) may change it. */
+async function requirePlatformOwner(ctx: ApiCtx | null) {
+  const { user } = requireUserCtx(ctx)
+  if (!(await isAdminUser(user.id))) throw new Error('Forbidden')
+  return user
+}
+
+const PLATFORM = { workspaceId: null } as const
+
+async function ownedProvider(providerId: string) {
+  const p = await prisma.aiProvider.findFirst({ where: { id: providerId, ...PLATFORM } })
   if (!p) throw new Error('Provider not found')
   return p
 }
 
-export async function getAiState(ctx: ApiCtx | null, workspaceId: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+export async function getAiState(ctx: ApiCtx | null) {
+  await requirePlatformOwner(ctx)
   const providers = await prisma.aiProvider.findMany({
-    where: { workspaceId },
+    where: PLATFORM,
     orderBy: { createdAt: 'asc' },
     include: { models: { orderBy: { createdAt: 'asc' } } },
   })
@@ -45,11 +55,9 @@ export async function getAiState(ctx: ApiCtx | null, workspaceId: string) {
 
 export async function saveAiProvider(
   ctx: ApiCtx | null,
-  workspaceId: string,
   input: { id?: string; name: string; baseUrl: string; apiKey?: string; enabled?: boolean },
 ) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
-  const user = requireUserCtx(ctx)
+  const owner = await requirePlatformOwner(ctx)
   const name = clean(input?.name, MAX_NAME, 'Name')
   const baseUrl = await assertSafeBaseUrl(clean(input?.baseUrl, 300, 'Base URL'))
   const apiKey = typeof input?.apiKey === 'string' ? input.apiKey.trim() : ''
@@ -57,11 +65,11 @@ export async function saveAiProvider(
   const enabled = input?.enabled !== false
 
   if (input?.id) {
-    await ownedProvider(workspaceId, input.id)
+    await ownedProvider(input.id)
     await prisma.aiProvider.update({
       where: { id: input.id },
       data: {
-        name, baseUrl, enabled, updatedBy: user.user.id, lastStatus: null, lastError: null,
+        name, baseUrl, enabled, updatedBy: owner.id, lastStatus: null, lastError: null,
         // blank key = keep the stored one
         ...(apiKey ? { secretEnc: encryptToken(apiKey), keyHint: apiKey.slice(-4) } : {}),
       },
@@ -69,57 +77,57 @@ export async function saveAiProvider(
     return { id: input.id }
   }
   if (!apiKey) throw new Error('API key is required')
-  const count = await prisma.aiProvider.count({ where: { workspaceId } })
+  const count = await prisma.aiProvider.count({ where: PLATFORM })
   if (count >= MAX_PROVIDERS) throw new Error('Provider limit reached')
   const created = await prisma.aiProvider.create({
-    data: { workspaceId, name, baseUrl, enabled, secretEnc: encryptToken(apiKey), keyHint: apiKey.slice(-4), updatedBy: user.user.id },
+    data: { workspaceId: null, name, baseUrl, enabled, secretEnc: encryptToken(apiKey), keyHint: apiKey.slice(-4), updatedBy: owner.id },
   })
   return { id: created.id }
 }
 
-export async function deleteAiProvider(ctx: ApiCtx | null, workspaceId: string, providerId: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
-  await ownedProvider(workspaceId, providerId)
+export async function deleteAiProvider(ctx: ApiCtx | null, providerId: string) {
+  await requirePlatformOwner(ctx)
+  await ownedProvider(providerId)
   await prisma.aiProvider.delete({ where: { id: providerId } })
 }
 
-export async function addAiModel(ctx: ApiCtx | null, workspaceId: string, providerId: string, input: { modelId: string; label?: string }) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
-  await ownedProvider(workspaceId, providerId)
+export async function addAiModel(ctx: ApiCtx | null, providerId: string, input: { modelId: string; label?: string }) {
+  await requirePlatformOwner(ctx)
+  await ownedProvider(providerId)
   const modelId = clean(input?.modelId, 200, 'Model id')
   const label = (typeof input?.label === 'string' && input.label.trim()) || modelId
   if (label.length > MAX_NAME * 2) throw new Error('Label is too long')
   const count = await prisma.aiModel.count({ where: { providerId } })
   if (count >= MAX_MODELS_PER_PROVIDER) throw new Error('Model limit reached')
-  const hasDefault = await prisma.aiModel.count({ where: { isDefault: true, provider: { workspaceId } } })
+  const hasDefault = await prisma.aiModel.count({ where: { isDefault: true, provider: PLATFORM } })
   await prisma.aiModel.create({ data: { providerId, modelId, label, isDefault: hasDefault === 0 } })
 }
 
-export async function removeAiModel(ctx: ApiCtx | null, workspaceId: string, modelRowId: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
-  const m = await prisma.aiModel.findFirst({ where: { id: modelRowId, provider: { workspaceId } } })
+export async function removeAiModel(ctx: ApiCtx | null, modelRowId: string) {
+  await requirePlatformOwner(ctx)
+  const m = await prisma.aiModel.findFirst({ where: { id: modelRowId, provider: PLATFORM } })
   if (!m) throw new Error('Model not found')
   await prisma.aiModel.delete({ where: { id: m.id } })
   if (m.isDefault) {
-    const next = await prisma.aiModel.findFirst({ where: { provider: { workspaceId } }, orderBy: { createdAt: 'asc' } })
+    const next = await prisma.aiModel.findFirst({ where: { provider: PLATFORM }, orderBy: { createdAt: 'asc' } })
     if (next) await prisma.aiModel.update({ where: { id: next.id }, data: { isDefault: true } })
   }
 }
 
-export async function setDefaultAiModel(ctx: ApiCtx | null, workspaceId: string, modelRowId: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
-  const m = await prisma.aiModel.findFirst({ where: { id: modelRowId, provider: { workspaceId } } })
+export async function setDefaultAiModel(ctx: ApiCtx | null, modelRowId: string) {
+  await requirePlatformOwner(ctx)
+  const m = await prisma.aiModel.findFirst({ where: { id: modelRowId, provider: PLATFORM } })
   if (!m) throw new Error('Model not found')
   await prisma.$transaction([
-    prisma.aiModel.updateMany({ where: { provider: { workspaceId } }, data: { isDefault: false } }),
+    prisma.aiModel.updateMany({ where: { provider: PLATFORM }, data: { isDefault: false } }),
     prisma.aiModel.update({ where: { id: m.id }, data: { isDefault: true } }),
   ])
 }
 
 /** One tiny call to confirm key + URL + model work. */
-export async function testAiProvider(ctx: ApiCtx | null, workspaceId: string, providerId: string, modelRowId?: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
-  const p = await ownedProvider(workspaceId, providerId)
+export async function testAiProvider(ctx: ApiCtx | null, providerId: string, modelRowId?: string) {
+  await requirePlatformOwner(ctx)
+  const p = await ownedProvider(providerId)
   const model = await prisma.aiModel.findFirst({
     where: { providerId, ...(modelRowId ? { id: modelRowId } : {}) },
     orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
@@ -153,9 +161,9 @@ function aiAllowed(userId: string): boolean {
   return true
 }
 
-async function defaultModel(workspaceId: string) {
+async function defaultModel() {
   return prisma.aiModel.findFirst({
-    where: { provider: { workspaceId, enabled: true } },
+    where: { provider: { workspaceId: null, enabled: true } },
     orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
     include: { provider: true },
   })
@@ -164,7 +172,7 @@ async function defaultModel(workspaceId: string) {
 /** Lets the editor decide whether to show the AI buttons. Any workspace member. */
 export async function getAiAvailable(ctx: ApiCtx | null, workspaceId: string) {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
-  return { available: !!(await defaultModel(workspaceId)) }
+  return { available: !!(await defaultModel()) }
 }
 
 const MAX_INPUT = 4000
@@ -186,7 +194,7 @@ export async function improveText(
   if (!text) throw new Error('Write something first')
   if (text.length > MAX_INPUT) throw new Error('Text is too long')
   if (!aiAllowed(user.id)) throw new Error('Too many AI requests, try again in a few minutes')
-  const m = await defaultModel(content.workspaceId)
+  const m = await defaultModel()
   if (!m) throw new Error('AI is not set up for this workspace')
   const platform = typeof input.platform === 'string' ? input.platform.slice(0, 30) : ''
   const sys = input.field === 'title'
@@ -283,7 +291,7 @@ export async function askAboutContent(ctx: ApiCtx | null, workspaceId: string, q
   if (!q) throw new Error('Ask a question first')
   if (q.length > MAX_QUESTION) throw new Error('Question is too long')
   if (!aiAllowed(user.id)) throw new Error('Too many AI requests, try again in a few minutes')
-  const m = await defaultModel(workspaceId)
+  const m = await defaultModel()
   if (!m) throw new Error('AI is not set up for this workspace')
   const manager = role === 'manager' || role === 'admin'
   const facts = await getAnalyticsFacts(workspaceId, manager ? null : user.id)

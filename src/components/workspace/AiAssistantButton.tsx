@@ -1,8 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { Sparkles, Loader2, Send, X, Settings } from 'lucide-react'
+import { Sparkles, Loader2, Send, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { askAboutContent } from '@/lib/actions/ai'
 import { useAiAvailable } from '@/components/post-studio/AiAssist'
@@ -11,7 +10,7 @@ import type { WorkspaceRole } from '@/types/roles'
 type Turn = { q: string; a: string; mine: boolean; err?: boolean }
 
 /** Header entry point for the AI assistant. Always visible; the panel explains setup when no provider is connected. */
-export function AiAssistantButton({ workspaceId, role }: { workspaceId: string; role?: WorkspaceRole | null }) {
+export function AiAssistantButton({ workspaceId }: { workspaceId: string; role?: WorkspaceRole | null }) {
   const { t } = useI18n()
   const on = useAiAvailable(workspaceId)
   const [open, setOpen] = useState(false)
@@ -21,7 +20,6 @@ export function AiAssistantButton({ workspaceId, role }: { workspaceId: string; 
   const [pending, setPending] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
-  const canSetup = role === 'admin' || role === 'manager'
 
   useEffect(() => {
     if (!open) return
@@ -82,16 +80,7 @@ export function AiAssistantButton({ workspaceId, role }: { workspaceId: string; 
           {!on ? (
             <div className="space-y-3 p-5 text-sm">
               <p className="font-medium text-[var(--color-text-primary)]">{t('The AI assistant is not connected yet.')}</p>
-              <p className="text-[var(--color-text-secondary)]">
-                {canSetup
-                  ? t('Add an AI provider and key in Workspace Settings to turn on title and caption suggestions and questions about your content.')
-                  : t('Ask a workspace admin or manager to connect an AI provider.')}
-              </p>
-              {canSetup && (
-                <Link href={`/workspace/${workspaceId}/settings?tab=ai`} onClick={() => setOpen(false)} className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white hover:opacity-90">
-                  <Settings className="h-3.5 w-3.5" /> {t('Open AI settings')}
-                </Link>
-              )}
+              <p className="text-[var(--color-text-secondary)]">{t('The platform owner connects the AI provider. Once it is on, title and caption suggestions and questions about your content appear here.')}</p>
             </div>
           ) : (
             <>

@@ -8,6 +8,9 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  'One AI provider for the whole platform. Keys are stored encrypted and are never shown again. Every workspace can then improve titles and captions and ask questions about its content. Workspace admins never see or enter keys.': 'مزود ذكاء اصطناعي واحد للمنصة كلها. المفاتيح مخزنة مشفرة ولا تُعرض مرة أخرى. بعدها يستطيع كل مساحة عمل تحسين العناوين والنصوص والسؤال عن محتواها. مديرو مساحات العمل لا يرون المفاتيح ولا يدخلونها.',
+  'The platform owner connects the AI provider. Once it is on, title and caption suggestions and questions about your content appear here.': 'مالك المنصة هو من يربط مزود الذكاء الاصطناعي. بعد التفعيل تظهر هنا اقتراحات العناوين والنصوص والأسئلة عن المحتوى.',
+  'Platform AI provider': 'مزود الذكاء الاصطناعي للمنصة',
   'AI request failed': 'فشل طلب الذكاء الاصطناعي',
   'Thinking...': 'جارٍ التفكير...',
   'How many posts are waiting for review?': 'كم منشورًا بانتظار المراجعة؟',
