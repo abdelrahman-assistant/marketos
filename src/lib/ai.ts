@@ -74,6 +74,7 @@ export async function chatComplete(p: ProviderCfg, model: string, messages: Chat
     return text.trim()
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') throw new Error('Provider timed out')
+    if (e instanceof TypeError) throw new Error('Could not reach the provider. Check the base URL.')
     throw e
   } finally {
     clearTimeout(timer)
