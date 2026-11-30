@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useI18n } from '@/components/I18nProvider'
 
 export interface SubscribeWhatsAppButtonProps {
   billingCycle: 'monthly' | 'annual'
@@ -28,7 +29,8 @@ function buildWhatsAppUrl(props: SubscribeWhatsAppButtonProps): string {
 }
 
 export function SubscribeWhatsAppButton(props: SubscribeWhatsAppButtonProps) {
-  const { isLoggedIn, className = '', label = 'اشترك الآن عبر واتساب ←' } = props
+  const { t } = useI18n()
+  const { isLoggedIn, className = '', label = t('اشترك الآن عبر واتساب ←') } = props
 
   const baseClassName = `inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-md)] px-6 py-3 text-sm font-medium transition-all active:translate-y-px bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-hover)] text-white shadow-[0_8px_24px_rgba(0,102,204,0.25)] hover:shadow-[0_12px_32px_rgba(0,102,204,0.35)] ${className}`
 

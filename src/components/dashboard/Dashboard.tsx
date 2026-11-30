@@ -29,7 +29,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
   // Simple time-based greeting
   const hour = new Date().getHours()
   const greeting = isAr
-    ? hour < 12 ? 'صباح الخير' : hour < 18 ? 'مساء الخير' : 'مساء الخير'
+    ? hour < 12 ? t('صباح الخير') : hour < 18 ? t('مساء الخير') : t('مساء الخير')
     : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   return (
@@ -42,7 +42,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
             {data.workspaceName || t('Workspace Dashboard')}
           </h1>
           <p className="text-sm text-[var(--color-text-secondary)] flex items-center gap-1.5">
-            <span className="font-medium text-[var(--color-text-primary)]">{greeting}،</span> 
+            <span className="font-medium text-[var(--color-text-primary)]">{greeting}{isAr ? '،' : ','}</span> 
             <span>{todayFormatted}</span>
           </p>
         </div>
@@ -107,7 +107,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
                 </div>
                 <div className="flex flex-col text-start">
                   <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('Calendar')}</span>
-                  <span className="text-[10px] text-[var(--color-text-muted)] mt-0.5">خطط وشوف كل المحتوى في مكان واحد</span>
+                  <span className="text-[10px] text-[var(--color-text-muted)] mt-0.5">{t('خطط وشوف كل المحتوى في مكان واحد')}</span>
                 </div>
               </Link>
             </div>

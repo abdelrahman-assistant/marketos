@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import type { Lang } from './dictionary'
 import { lookupPhrase } from './phrases'
 import { pick } from './pick'
+import { arToEn } from './arabic-source'
 
 export { pick }
 
@@ -22,5 +23,6 @@ export async function getServerLang(): Promise<Lang> {
  * English-source phrase map as the client, driven by the language cookie.
  */
 export function makeServerT(lang: Lang) {
-  return (source: string): string => (lang === 'ar' ? lookupPhrase(source) ?? source : source)
+  return (source: string): string =>
+    lang === 'ar' ? lookupPhrase(source) ?? source : /[\u0600-\u06FF]/.test(source) ? arToEn[source] ?? source : source
 }

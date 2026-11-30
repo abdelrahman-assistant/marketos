@@ -58,6 +58,32 @@ export function StudioActionBar({
     }
   }
 
+  // Published posts are view-only
+  if (status === 'published') {
+    return (
+      <footer
+        data-qa="action-bar"
+        className="sticky bottom-0 z-20 flex shrink-0 items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 px-4 py-2.5 text-xs text-[var(--color-text-muted)] backdrop-blur-md"
+      >
+        <span className="flex items-center gap-1.5">
+          <Check className="h-3.5 w-3.5 text-emerald-500" />
+          {t('This post is published and cannot be edited.')}
+        </span>
+        {canManage && (
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={busy}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>{t('Delete')}</span>
+          </button>
+        )}
+      </footer>
+    )
+  }
+
   // Approved State Bar
   if (status === 'approved') {
     return (

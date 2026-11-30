@@ -65,16 +65,16 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
       }
       await navigator.clipboard.writeText(`${window.location.origin}/share/calendar/${row.slug}`)
       setCopied(true)
-      toast('success', 'Share link copied to clipboard')
+      toast('success', t('Share link copied to clipboard'))
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast('error', 'Failed to copy share link')
+      toast('error', t('Failed to copy share link'))
     }
   }, [workspaceId, toast])
 
   const handleExportPDF = () => {
     setMenuOpen(false)
-    toast('info', 'Preparing print/PDF view...')
+    toast('info', t('Preparing print/PDF view...'))
     setTimeout(() => {
       window.print()
     }, 300)

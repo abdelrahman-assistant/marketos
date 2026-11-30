@@ -193,9 +193,9 @@ export function PlanningShareClient({
 
   return (
     <SharePageLayout
-      badgeText="التخطيط · مشارك معك"
-      title="خطة المحتوى الشهرية"
-      subtitle="عرض للقراءة فقط"
+      badgeText={t('التخطيط · مشارك معك')}
+      title={t('خطة المحتوى الشهرية')}
+      subtitle={t('عرض للقراءة فقط')}
       workspaceName={brandName}
       workspaceLogoUrl={workspace.logo_url}
       platformName={platformName}

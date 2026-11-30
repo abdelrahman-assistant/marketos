@@ -5,6 +5,7 @@ import { Bell } from 'lucide-react'
 import { getNotifications, getUnreadCount, markAsRead, markAllAsRead } from '@/lib/actions/notifications'
 import { useRouter } from 'next/navigation'
 import { useViewportClamp } from '@/lib/use-viewport-clamp'
+import { useI18n } from '@/components/I18nProvider'
 
 type Notification = {
   id: string
@@ -16,6 +17,7 @@ type Notification = {
 }
 
 export function NotificationBell({ initialCount = 0 }: { initialCount: number }) {
+  const { t, dir } = useI18n()
   const [open, setOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadCount, setUnreadCount] = useState(initialCount)
@@ -74,11 +76,11 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
   function timeAgo(dateString: string) {
     const diff = (now || Date.parse(dateString)) - new Date(dateString).getTime()
     const mins = Math.floor(diff / 60000)
-    if (mins < 1) return 'الآن'
-    if (mins < 60) return `منذ ${mins} دقيقة`
+    if (mins < 1) return t('الآن')
+    if (mins < 60) return t('منذ {n} دقيقة', { n: mins })
     const hours = Math.floor(mins / 60)
-    if (hours < 24) return `منذ ${hours} ساعة`
-    return `منذ ${Math.floor(hours / 24)} يوم`
+    if (hours < 24) return t('منذ {n} ساعة', { n: hours })
+    return t('منذ {n} يوم', { n: Math.floor(hours / 24) })
   }
 
   return (
@@ -86,7 +88,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
       {/* Bell Button */}
       <button
         onClick={handleOpen}
-        aria-label="الإشعارات"
+        aria-label={t('الإشعارات')}
         className="relative flex items-center justify-center h-9 w-9 rounded-full hover:bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
       >
         <Bell aria-hidden="true" className="w-5 h-5" />
@@ -99,10 +101,10 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
 
       {/* Dropdown */}
       {open && (
-        <div ref={panelRef} dir="rtl" className="fixed inset-x-2 top-16 w-auto sm:absolute sm:start-auto sm:end-0 sm:top-[calc(100%+0.5rem)] sm:mt-2 sm:w-[380px] max-w-[calc(100vw-1rem)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] z-50 overflow-hidden">
+        <div ref={panelRef} dir={dir} className="fixed inset-x-2 top-16 w-auto sm:absolute sm:start-auto sm:end-0 sm:top-[calc(100%+0.5rem)] sm:mt-2 sm:w-[380px] max-w-[calc(100vw-1rem)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] z-50 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">
-            <span className="text-sm font-bold text-[var(--color-text-primary)]">الإشعارات</span>
+            <span className="text-sm font-bold text-[var(--color-text-primary)]">{t('الإشعارات')}</span>
             {notifications.some((n) => !n.isRead) && (
               <button
                 onClick={() => {
@@ -110,7 +112,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
                 }}
                 className="text-xs font-medium text-[var(--color-primary)] hover:underline"
               >
-                تحديد الكل كمقروء
+                {t('تحديد الكل كمقروء')}
               </button>
             )}
           </div>
@@ -120,14 +122,14 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
             {loading ? (
               <div className="py-12 text-center text-sm text-[var(--color-text-muted)] flex flex-col items-center gap-3">
                 <div className="w-5 h-5 border-2 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin"></div>
-                جاري التحميل...
+                {t('جاري التحميل...')}
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-12 text-center flex flex-col items-center gap-3">
                 <div className="w-12 h-12 rounded-full bg-[var(--color-surface-secondary)] flex items-center justify-center">
                   <Bell className="w-6 h-6 text-[var(--color-text-muted)]" aria-hidden="true" />
                 </div>
-                <p className="text-sm font-medium text-[var(--color-text-secondary)]">لا توجد إشعارات</p>
+                <p className="text-sm font-medium text-[var(--color-text-secondary)]">{t('لا توجد إشعارات')}</p>
               </div>
             ) : (
               <div className="flex flex-col">

@@ -49,7 +49,7 @@ export function AdminPageClient({
   planFilter: initialPlanFilter,
   userId: currentUserId,
 }: AdminPageClientProps) {
-  const { t } = useI18n()
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [users, setUsers] = useState(usersData.users)
   const [total, setTotal] = useState(usersData.total)
@@ -342,9 +342,9 @@ export function AdminPageClient({
   }
 
   const inferCycleLabel = (startedAt: string, expiresAt: string | null) => {
-    if (!expiresAt) return 'شهري'
+    if (!expiresAt) return t('شهري')
     const ms = new Date(expiresAt).getTime() - new Date(startedAt).getTime()
-    return ms > 60 * 24 * 60 * 60 * 1000 ? 'سنوي' : 'شهري'
+    return ms > 60 * 24 * 60 * 60 * 1000 ? t('سنوي') : t('شهري')
   }
 
   // Deterministic UTC formatter — toLocaleDateString('ar-EG') differs
@@ -356,7 +356,7 @@ export function AdminPageClient({
     if (active && active.plan_name === 'pro') {
       return (
         <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] bg-emerald-500/10 text-emerald-500">
-          🟢 Pro نشط — حتى {formatDateAr(active.expires_at)}
+          {t('🟢 Pro نشط — حتى {date}', {date: formatDateAr(active.expires_at)})}
         </span>
       )
     }
@@ -364,13 +364,13 @@ export function AdminPageClient({
     if (latestPro) {
       return (
         <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] bg-amber-500/10 text-amber-500">
-          🟡 Pro منتهي — منذ {formatDateAr(latestPro.expires_at)}
+          {t('🟡 Pro منتهي — منذ {date}', {date: formatDateAr(latestPro.expires_at)})}
         </span>
       )
     }
     return (
       <span className="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 text-xs font-medium rounded-[var(--radius-sm)] bg-zinc-500/10 text-zinc-400">
-        ⚪ مجاني
+        {t('⚪ مجاني')}
       </span>
     )
   }
@@ -378,7 +378,7 @@ export function AdminPageClient({
   const handleActivateSub = async () => {
     if (!subModalUser) return
     if (!subStart || !subEnd) {
-      toast('error', 'حدد تاريخ البداية والنهاية')
+      toast('error', t('حدد تاريخ البداية والنهاية'))
       return
     }
     setSubSaving(true)
@@ -392,13 +392,13 @@ export function AdminPageClient({
       if (res.error) {
         toast('error', res.error)
       } else {
-        toast('success', 'تم تفعيل الاشتراك')
+        toast('success', t('تم تفعيل الاشتراك'))
         closeSubModal()
         loadUsers()
       }
     } catch (err) {
       console.error('Failed to activate subscription:', err)
-      toast('error', 'فشل تفعيل الاشتراك')
+      toast('error', t('فشل تفعيل الاشتراك'))
     } finally {
       setSubSaving(false)
     }
@@ -412,14 +412,14 @@ export function AdminPageClient({
       if (res.error) {
         toast('error', res.error)
       } else {
-        toast('success', 'تم إلغاء الاشتراك')
+        toast('success', t('تم إلغاء الاشتراك'))
         setConfirmCancelSub(false)
         closeSubModal()
         loadUsers()
       }
     } catch (err) {
       console.error('Failed to cancel subscription:', err)
-      toast('error', 'فشل إلغاء الاشتراك')
+      toast('error', t('فشل إلغاء الاشتراك'))
     } finally {
       setSubCancelling(false)
     }
@@ -428,7 +428,7 @@ export function AdminPageClient({
   const handleExtendSub = async () => {
     if (!subModalUser) return
     if (extendDays === 'custom' && !extendCustomDate) {
-      toast('error', 'حدد التاريخ المخصص')
+      toast('error', t('حدد التاريخ المخصص'))
       return
     }
     setExtending(true)
@@ -442,13 +442,13 @@ export function AdminPageClient({
       if (res.error) {
         toast('error', res.error)
       } else {
-        toast('success', 'تم تمديد الاشتراك')
+        toast('success', t('تم تمديد الاشتراك'))
         closeSubModal()
         loadUsers()
       }
     } catch (err) {
       console.error('Failed to extend subscription:', err)
-      toast('error', 'فشل تمديد الاشتراك')
+      toast('error', t('فشل تمديد الاشتراك'))
     } finally {
       setExtending(false)
     }
@@ -609,7 +609,7 @@ export function AdminPageClient({
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('User')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Email')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Plan')}</th>
-                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">الاشتراك</th>
+                  <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('الاشتراك')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Workspaces')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Created')}</th>
                   <th scope="col" className="px-4 py-3 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('Status')}</th>
@@ -690,8 +690,8 @@ export function AdminPageClient({
                           <button
                             onClick={() => openSubModal(user)}
                             className="p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-primary)] rounded-[var(--radius-sm)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] cursor-pointer"
-                            title="إدارة الاشتراك"
-                            aria-label="إدارة الاشتراك"
+                            title={t('إدارة الاشتراك')}
+                            aria-label={t('إدارة الاشتراك')}
                           >
                             <Wallet className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -1047,16 +1047,16 @@ export function AdminPageClient({
 
       {/* إدارة الاشتراك اليدوي */}
       {subModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs" dir="rtl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs" dir={dir}>
           <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
-                إدارة الاشتراك — {subModalUser.display_name || subModalUser.email}
+                {t('إدارة الاشتراك — {name}', {name: subModalUser.display_name || subModalUser.email})}
               </h3>
               <button
                 onClick={closeSubModal}
                 className="p-1.5 rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
-                aria-label="إغلاق"
+                aria-label={t('إغلاق')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1070,11 +1070,11 @@ export function AdminPageClient({
                   const latest = subModalUser.subscriptions[0]
                   return (
                     <>
-                      <p className="text-[var(--color-text-secondary)]">الباقة: <strong className="text-[var(--color-text-primary)]">مجاني</strong></p>
-                      <p className="text-[var(--color-text-secondary)]">الحالة: <strong className="text-[var(--color-text-primary)]">free</strong></p>
+                      <p className="text-[var(--color-text-secondary)]">{t('الباقة:')} <strong className="text-[var(--color-text-primary)]">{t('مجاني')}</strong></p>
+                      <p className="text-[var(--color-text-secondary)]">{t('الحالة:')} <strong className="text-[var(--color-text-primary)]">free</strong></p>
                       {latest && (
                         <p className="text-xs text-[var(--color-text-muted)]">
-                          آخر اشتراك: {latest.plan_name} ({latest.status})
+                          {t('آخر اشتراك: {plan} ({status})', {plan: latest.plan_name, status: latest.status})}
                         </p>
                       )}
                     </>
@@ -1082,11 +1082,11 @@ export function AdminPageClient({
                 }
                 return (
                   <>
-                    <p className="text-[var(--color-text-secondary)]">الباقة: <strong className="text-[var(--color-text-primary)]">{active.plan_name}</strong></p>
-                    <p className="text-[var(--color-text-secondary)]">الحالة: <strong className="text-[var(--color-text-primary)]">{active.status}</strong></p>
-                    <p className="text-[var(--color-text-secondary)] tabular-nums">تاريخ البداية: {formatDateAr(active.started_at)}</p>
-                    <p className="text-[var(--color-text-secondary)] tabular-nums">تاريخ النهاية: {formatDateAr(active.expires_at)}</p>
-                    <p className="text-[var(--color-text-secondary)]">دورة الفوترة: <strong className="text-[var(--color-text-primary)]">{inferCycleLabel(active.started_at, active.expires_at)}</strong></p>
+                    <p className="text-[var(--color-text-secondary)]">{t('الباقة:')} <strong className="text-[var(--color-text-primary)]">{active.plan_name}</strong></p>
+                    <p className="text-[var(--color-text-secondary)]">{t('الحالة:')} <strong className="text-[var(--color-text-primary)]">{active.status}</strong></p>
+                    <p className="text-[var(--color-text-secondary)] tabular-nums">{t('تاريخ البداية: {date}', {date: formatDateAr(active.started_at)})}</p>
+                    <p className="text-[var(--color-text-secondary)] tabular-nums">{t('تاريخ النهاية: {date}', {date: formatDateAr(active.expires_at)})}</p>
+                    <p className="text-[var(--color-text-secondary)]">{t('دورة الفوترة:')} <strong className="text-[var(--color-text-primary)]">{inferCycleLabel(active.started_at, active.expires_at)}</strong></p>
                   </>
                 )
               })()}
@@ -1094,22 +1094,22 @@ export function AdminPageClient({
 
             {/* تفعيل اشتراك Pro يدوي */}
             <div className="mt-5 space-y-3">
-              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">تفعيل اشتراك Pro يدوي</h4>
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">{t('تفعيل اشتراك Pro يدوي')}</h4>
               <div>
-                <label htmlFor="sub-cycle" className="block text-xs text-[var(--color-text-muted)] mb-1">نوع الاشتراك</label>
+                <label htmlFor="sub-cycle" className="block text-xs text-[var(--color-text-muted)] mb-1">{t('نوع الاشتراك')}</label>
                 <select
                   id="sub-cycle"
                   value={subCycle}
                   onChange={(e) => handleCycleChange(e.target.value as 'monthly' | 'annual')}
                   className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 >
-                  <option value="monthly">شهري (30 يوم)</option>
-                  <option value="annual">سنوي (365 يوم)</option>
+                  <option value="monthly">{t('شهري (30 يوم)')}</option>
+                  <option value="annual">{t('سنوي (365 يوم)')}</option>
                 </select>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="sub-start" className="block text-xs text-[var(--color-text-muted)] mb-1">تاريخ البداية</label>
+                  <label htmlFor="sub-start" className="block text-xs text-[var(--color-text-muted)] mb-1">{t('تاريخ البداية')}</label>
                   <input
                     id="sub-start"
                     type="date"
@@ -1119,7 +1119,7 @@ export function AdminPageClient({
                   />
                 </div>
                 <div>
-                  <label htmlFor="sub-end" className="block text-xs text-[var(--color-text-muted)] mb-1">تاريخ النهاية</label>
+                  <label htmlFor="sub-end" className="block text-xs text-[var(--color-text-muted)] mb-1">{t('تاريخ النهاية')}</label>
                   <input
                     id="sub-end"
                     type="date"
@@ -1130,50 +1130,50 @@ export function AdminPageClient({
                 </div>
               </div>
               <div>
-                <label htmlFor="sub-note" className="block text-xs text-[var(--color-text-muted)] mb-1">ملاحظة داخلية (اختياري)</label>
+                <label htmlFor="sub-note" className="block text-xs text-[var(--color-text-muted)] mb-1">{t('ملاحظة داخلية (اختياري)')}</label>
                 <textarea
                   id="sub-note"
                   value={subNote}
                   onChange={(e) => setSubNote(e.target.value)}
                   rows={2}
-                  placeholder="مثال: تم الدفع عبر واتساب…"
+                  placeholder={t('مثال: تم الدفع عبر واتساب…')}
                   className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
               <Button variant="primary" onClick={handleActivateSub} loading={subSaving} className="w-full">
-                تفعيل الاشتراك
+                {t('تفعيل الاشتراك')}
               </Button>
             </div>
 
             {/* تمديد الاشتراك */}
             <div className="mt-5 space-y-3 border-t border-[var(--color-border)] pt-5">
-              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">تمديد الاشتراك</h4>
-              <div className="flex items-center gap-2" role="group" aria-label="خيارات التمديد">
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">{t('تمديد الاشتراك')}</h4>
+              <div className="flex items-center gap-2" role="group" aria-label={t('خيارات التمديد')}>
                 <button
                   type="button"
                   onClick={() => setExtendDays(30)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors cursor-pointer ${extendDays === 30 ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'}`}
                 >
-                  +30 يوم
+                  {t('+30 يوم')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setExtendDays(365)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors cursor-pointer ${extendDays === 365 ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'}`}
                 >
-                  +365 يوم
+                  {t('+365 يوم')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setExtendDays('custom')}
                   className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors cursor-pointer ${extendDays === 'custom' ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'}`}
                 >
-                  تاريخ مخصص
+                  {t('تاريخ مخصص')}
                 </button>
               </div>
               {extendDays === 'custom' && (
                 <div>
-                  <label htmlFor="extend-custom-date" className="block text-xs text-[var(--color-text-muted)] mb-1">تاريخ النهاية الجديد</label>
+                  <label htmlFor="extend-custom-date" className="block text-xs text-[var(--color-text-muted)] mb-1">{t('تاريخ النهاية الجديد')}</label>
                   <input
                     id="extend-custom-date"
                     type="date"
@@ -1184,18 +1184,18 @@ export function AdminPageClient({
                 </div>
               )}
               <div>
-                <label htmlFor="extend-note" className="block text-xs text-[var(--color-text-muted)] mb-1">ملاحظة (اختياري)</label>
+                <label htmlFor="extend-note" className="block text-xs text-[var(--color-text-muted)] mb-1">{t('ملاحظة (اختياري)')}</label>
                 <input
                   id="extend-note"
                   type="text"
                   value={extendNote}
                   onChange={(e) => setExtendNote(e.target.value)}
-                  placeholder="سبب التمديد…"
+                  placeholder={t('سبب التمديد…')}
                   className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
               <Button variant="secondary" onClick={handleExtendSub} loading={extending} className="w-full">
-                تمديد
+                {t('تمديد')}
               </Button>
             </div>
 
@@ -1204,15 +1204,15 @@ export function AdminPageClient({
               {confirmCancelSub ? (
                 <div className="flex items-center gap-2">
                   <Button variant="ghost" onClick={() => setConfirmCancelSub(false)} disabled={subCancelling} className="flex-1">
-                    تراجع
+                    {t('تراجع')}
                   </Button>
                   <Button variant="danger" onClick={handleCancelSub} loading={subCancelling} className="flex-1">
-                    تأكيد الإلغاء
+                    {t('تأكيد الإلغاء')}
                   </Button>
                 </div>
               ) : (
                 <Button variant="danger" onClick={() => setConfirmCancelSub(true)} className="w-full">
-                  إلغاء الاشتراك
+                  {t('إلغاء الاشتراك')}
                 </Button>
               )}
             </div>

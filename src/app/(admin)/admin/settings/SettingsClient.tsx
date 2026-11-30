@@ -5,6 +5,7 @@ import { Settings, Edit2, Plus, ExternalLink, Save, Sparkles, MessageCircle } fr
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
+import { useI18n } from '@/components/I18nProvider'
 
 interface PlanItem {
   id: string
@@ -34,6 +35,7 @@ interface SettingsClientProps {
 }
 
 export function SettingsClient({ initialPlans, initialSettings }: SettingsClientProps) {
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [plans, setPlans] = useState<PlanItem[]>(initialPlans)
   const [settings] = useState<SettingItem[]>(initialSettings)
@@ -118,10 +120,10 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ type: 'setting', ...u }),
         })
-        if (!res.ok) throw new Error(`فشل حفظ إعداد: ${u.key}`)
+        if (!res.ok) throw new Error(`Failed to save setting: ${u.key}`)
       }
 
-      toast('success', 'تم حفظ إعدادات النظام بنجاح')
+      toast('success', t('تم حفظ إعدادات النظام بنجاح'))
     } catch (err) {
       toast('error', (err as Error).message)
     } finally {
@@ -153,7 +155,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
   const handleSavePlan = async () => {
     if (!planForm.name?.trim()) {
-      toast('error', 'اسم الخطة مطلوب')
+      toast('error', t('اسم الخطة مطلوب'))
       return
     }
 
@@ -182,11 +184,11 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
       if (!res.ok) {
         const err = await res.json()
-        throw new Error(err.error || 'فشل حفظ الخطة')
+        throw new Error(err.error || t('فشل حفظ الخطة'))
       }
 
       await res.json()
-      toast('success', 'تم حفظ الخطة بنجاح')
+      toast('success', t('تم حفظ الخطة بنجاح'))
 
       // Refresh plans
       const ref = await fetch('/admin/api/settings')
@@ -203,12 +205,12 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
   }
 
   return (
-    <div className="min-h-screen space-y-8 p-4 lg:p-6" dir="rtl">
+    <div className="min-h-screen space-y-8 p-4 lg:p-6" dir={dir}>
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
-          إعدادات النظام والخطط
+          {t('إعدادات النظام والخطط')}
         </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">التحكم في باقات الأسعار، وحدود الاستخدام، وقنوات التواصل المباشرة.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('التحكم في باقات الأسعار، وحدود الاستخدام، وقنوات التواصل المباشرة.')}</p>
       </div>
 
       {/* القسم الأول: خطط الاشتراك */}
@@ -217,31 +219,31 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2 text-balance">
               <Sparkles className="w-5 h-5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-              خطط وباقات الاشتراك
+              {t('خطط وباقات الاشتراك')}
             </h2>
-            <p className="text-xs text-[var(--color-text-muted)] mt-1">تعديل أسعار وحدود الباقات الفعالة على المنصة.</p>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1">{t('تعديل أسعار وحدود الباقات الفعالة على المنصة.')}</p>
           </div>
           {!editingPlanId && (
             <Button variant="primary" onClick={handleStartCreatePlan} className="text-xs">
               <Plus className="w-4 h-4 ml-1 shrink-0" aria-hidden="true" />
-              إنشاء خطة جديدة
+              {t('إنشاء خطة جديدة')}
             </Button>
           )}
         </div>
 
         <Card className="glass-card shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-right" aria-label="جدول خطط الاشتراك">
+            <table className="w-full text-right" aria-label={t('جدول خطط الاشتراك')}>
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">اسم الخطة</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السعر الشهري</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السعر السنوي</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">مساحات العمل</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المنشورات/شهر</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المساحة</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الإجراء</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('اسم الخطة')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('السعر الشهري')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('السعر السنوي')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('مساحات العمل')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المنشورات/شهر')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المساحة')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الحالة')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الإجراء')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -249,14 +251,14 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   return (
                     <tr key={p.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
                       <td className="px-4 py-4 font-bold text-white uppercase">{p.name}</td>
-                      <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgp} ج.م</td>
-                      <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgpAnnual ? `${p.priceEgpAnnual} ج.م` : '—'}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgp} {t('ج.م')}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgpAnnual ? `${p.priceEgpAnnual} ${t('ج.م')}` : '—'}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.workspaceLimit}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.postsPerMonth}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.storageMb >= 1024 ? `${Math.round(p.storageMb / 1024)}GB` : `${p.storageMb}MB`}</td>
                       <td className="px-4 py-4">
                         <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${p.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
-                          {p.isActive ? 'نشطة' : 'معطلة'}
+                          {p.isActive ? t('نشطة') : t('معطلة')}
                         </span>
                       </td>
                       <td className="px-4 py-4">
@@ -264,10 +266,10 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                           variant="secondary"
                           className="h-8 px-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                           onClick={() => handleStartEditPlan(p)}
-                          aria-label={`تعديل خطة ${p.name}`}
+                          aria-label={t('تعديل خطة {name}', {name: p.name})}
                         >
                           <Edit2 className="w-3.5 h-3.5 ml-1 shrink-0" aria-hidden="true" />
-                          تعديل
+                          {t('تعديل')}
                         </Button>
                       </td>
                     </tr>
@@ -282,13 +284,13 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         {editingPlanId && (
           <Card className="glass-card shadow-sm border-[var(--color-primary)] p-6 space-y-4">
             <h3 className="text-base font-bold text-white flex items-center gap-2 text-balance">
-              {isCreatingPlan ? 'إنشاء خطة اشتراك جديدة' : `تعديل الخطة: ${planForm.name}`}
+              {isCreatingPlan ? t('إنشاء خطة اشتراك جديدة') : t('تعديل الخطة: {name}', { name: planForm.name || '' })}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <div>
                 <label htmlFor="plan-name-input" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  اسم الخطة (بالإنجليزية)
+                  {t('اسم الخطة (بالإنجليزية)')}
                 </label>
                 <input
                   id="plan-name-input"
@@ -304,7 +306,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
               <div>
                 <label htmlFor="plan-price-monthly" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  السعر الشهري (ج.م)
+                  {t('السعر الشهري (ج.م)')}
                 </label>
                 <input
                   id="plan-price-monthly"
@@ -319,7 +321,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
               <div>
                 <label htmlFor="plan-price-annual" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  السعر السنوي (ج.م)
+                  {t('السعر السنوي (ج.م)')}
                 </label>
                 <input
                   id="plan-price-annual"
@@ -334,7 +336,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
               <div>
                 <label htmlFor="plan-workspace-limit" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  حد مساحات العمل
+                  {t('حد مساحات العمل')}
                 </label>
                 <input
                   id="plan-workspace-limit"
@@ -349,7 +351,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
               <div>
                 <label htmlFor="plan-posts-month" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  منشورات شهرياً
+                  {t('منشورات شهرياً')}
                 </label>
                 <input
                   id="plan-posts-month"
@@ -364,7 +366,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
               <div>
                 <label htmlFor="plan-storage-mb" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  سعة التخزين (MB)
+                  {t('سعة التخزين (MB)')}
                 </label>
                 <input
                   id="plan-storage-mb"
@@ -379,7 +381,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
               <div>
                 <label htmlFor="plan-trial-days" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  أيام التجربة المجانية
+                  {t('أيام التجربة المجانية')}
                 </label>
                 <input
                   id="plan-trial-days"
@@ -403,16 +405,16 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   onChange={(e) => setPlanForm({ ...planForm, isActive: e.target.checked })}
                   className="rounded border-[var(--color-border)] w-4 h-4 text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
-                الخطة نشطة ومتاحة للاشتراك
+                {t('الخطة نشطة ومتاحة للاشتراك')}
               </label>
             </div>
 
             <div className="flex justify-end gap-3 pt-3 border-t border-[var(--color-border)]">
               <Button variant="ghost" onClick={() => setEditingPlanId(null)} disabled={savingPlan}>
-                إلغاء
+                {t('إلغاء')}
               </Button>
               <Button variant="primary" onClick={handleSavePlan} loading={savingPlan}>
-                حفظ التعديلات
+                {t('حفظ التعديلات')}
               </Button>
             </div>
           </Card>
@@ -426,15 +428,15 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
             <MessageCircle className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white text-balance">إعدادات الاشتراك والتواصل</h3>
-            <p className="text-xs text-[var(--color-text-muted)]">رقم الواتساب وأسعار باقة Pro المعروضة في صفحة الأسعار وداخل التطبيق.</p>
+            <h3 className="text-base font-bold text-white text-balance">{t('إعدادات الاشتراك والتواصل')}</h3>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('رقم الواتساب وأسعار باقة Pro المعروضة في صفحة الأسعار وداخل التطبيق.')}</p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
           <div className="sm:col-span-2">
             <label htmlFor="sub-whatsapp-number" className="text-xs text-[var(--color-text-secondary)] block mb-1">
-              رقم الواتساب (WHATSAPP_NUMBER)
+              {t('رقم الواتساب (WHATSAPP_NUMBER)')}
             </label>
             <input
               id="sub-whatsapp-number"
@@ -453,7 +455,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
           <div>
             <label htmlFor="sub-monthly-price" className="text-xs text-[var(--color-text-secondary)] block mb-1">
-              سعر الباقة الشهرية بالجنيه (PLAN_PRO_MONTHLY_PRICE)
+              {t('سعر الباقة الشهرية بالجنيه (PLAN_PRO_MONTHLY_PRICE)')}
             </label>
             <input
               id="sub-monthly-price"
@@ -470,7 +472,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
           <div>
             <label htmlFor="sub-annual-price" className="text-xs text-[var(--color-text-secondary)] block mb-1">
-              سعر الباقة السنوية بالجنيه (PLAN_PRO_ANNUAL_PRICE)
+              {t('سعر الباقة السنوية بالجنيه (PLAN_PRO_ANNUAL_PRICE)')}
             </label>
             <input
               id="sub-annual-price"
@@ -487,7 +489,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
           <div>
             <label htmlFor="sub-annual-savings" className="text-xs text-[var(--color-text-secondary)] block mb-1">
-              نسبة التوفير السنوي % (PLAN_PRO_ANNUAL_SAVINGS)
+              {t('نسبة التوفير السنوي % (PLAN_PRO_ANNUAL_SAVINGS)')}
             </label>
             <input
               id="sub-annual-savings"
@@ -511,7 +513,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
-                اختبار الرابط
+                {t('اختبار الرابط')}
                 <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
               </a>
             </div>
@@ -529,15 +531,15 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               <MessageCircle className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white text-balance">رقم واتساب المباشر للترقية</h3>
-              <p className="text-xs text-[var(--color-text-muted)]">يتم توجيه العملاء إلى هذا الرقم عند الضغط على زر الترقية.</p>
+              <h3 className="text-base font-bold text-white text-balance">{t('رقم واتساب المباشر للترقية')}</h3>
+              <p className="text-xs text-[var(--color-text-muted)]">{t('يتم توجيه العملاء إلى هذا الرقم عند الضغط على زر الترقية.')}</p>
             </div>
           </div>
 
           <div className="space-y-3 pt-2">
             <div>
               <label htmlFor="whatsapp-number-input" className="text-xs text-[var(--color-text-secondary)] block mb-1">
-                رقم الهاتف (مع كود الدولة، مثال: 201000000000)
+                {t('رقم الهاتف (مع كود الدولة، مثال: 201000000000)')}
               </label>
               <input
                 id="whatsapp-number-input"
@@ -563,7 +565,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[var(--color-primary)] hover:underline rounded-[var(--radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 >
-                  اختبار الرابط
+                  {t('اختبار الرابط')}
                   <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                 </a>
               </div>
@@ -578,15 +580,15 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               <Settings className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white text-balance">قواعد النظام والفوترة</h3>
-              <p className="text-xs text-[var(--color-text-muted)]">إعدادات التسجيل، الصيانة، وفترة السماح عند الإلغاء.</p>
+              <h3 className="text-base font-bold text-white text-balance">{t('قواعد النظام والفوترة')}</h3>
+              <p className="text-xs text-[var(--color-text-muted)]">{t('إعدادات التسجيل، الصيانة، وفترة السماح عند الإلغاء.')}</p>
             </div>
           </div>
 
           <div className="space-y-4 pt-2">
             <div>
               <label htmlFor="grace-period-input" className="text-xs text-[var(--color-text-secondary)] block mb-1">
-                فترة السماح بعد الإلغاء (بالأيام)
+                {t('فترة السماح بعد الإلغاء (بالأيام)')}
               </label>
               <input
                 id="grace-period-input"
@@ -601,7 +603,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
             <div className="space-y-2.5">
               <label htmlFor="signups-enabled-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
-                <span className="text-sm text-white">السماح بتسجيل حسابات جديدة</span>
+                <span className="text-sm text-white">{t('السماح بتسجيل حسابات جديدة')}</span>
                 <input
                   id="signups-enabled-toggle"
                   name="signupsEnabled"
@@ -613,7 +615,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               </label>
 
               <label htmlFor="auto-create-free-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
-                <span className="text-sm text-white">إنشاء اشتراك مجاني تلقائياً لكل مساحة</span>
+                <span className="text-sm text-white">{t('إنشاء اشتراك مجاني تلقائياً لكل مساحة')}</span>
                 <input
                   id="auto-create-free-toggle"
                   name="autoCreateFree"
@@ -625,7 +627,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               </label>
 
               <label htmlFor="maintenance-mode-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
-                <span className="text-sm text-red-400">وضع الصيانة (Maintenance Mode)</span>
+                <span className="text-sm text-red-400">{t('وضع الصيانة (Maintenance Mode)')}</span>
                 <input
                   id="maintenance-mode-toggle"
                   name="maintenanceMode"
@@ -643,7 +645,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       <div className="flex justify-end pt-2">
         <Button variant="primary" onClick={handleSaveSettings} loading={savingSettings} className="px-6 py-2.5 text-sm">
           <Save className="w-4 h-4 ml-2 shrink-0" aria-hidden="true" />
-          حفظ جميع إعدادات النظام
+          {t('حفظ جميع إعدادات النظام')}
         </Button>
       </div>
     </div>

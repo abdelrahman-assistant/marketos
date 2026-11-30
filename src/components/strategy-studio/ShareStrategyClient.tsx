@@ -115,9 +115,9 @@ export function ShareStrategyClient({
 
   return (
     <SharePageLayout
-      badgeText="الاستراتيجية · مشاركة معك"
+      badgeText={t('الاستراتيجية · مشاركة معك')}
       title={strategy.title || t('Strategy Document')}
-      subtitle="عرض للقراءة فقط"
+      subtitle={t('عرض للقراءة فقط')}
       workspaceName={brandName}
       workspaceLogoUrl={heroLogo}
       platformName={platformName}

@@ -92,9 +92,9 @@ export function FileShareClient({
 
   return (
     <SharePageLayout
-      badgeText="الملف · مشارك معك"
+      badgeText={t('الملف · مشارك معك')}
       title={file.filename || t('Shared File')}
-      subtitle="عرض للقراءة فقط"
+      subtitle={t('عرض للقراءة فقط')}
       platformName={platformName}
       registerUrl={registerUrl}
     >

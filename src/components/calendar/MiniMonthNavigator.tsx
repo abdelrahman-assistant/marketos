@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { CalendarEvent } from '@/lib/calendar/types'
 import { fmtDate } from '@/lib/format-localized'
+import { useI18n } from '@/components/I18nProvider'
 
 interface MiniMonthNavigatorProps {
   currentDate: Date
@@ -31,6 +32,7 @@ export function MiniMonthNavigator({
   onSelectDate,
   events = [],
 }: MiniMonthNavigatorProps) {
+  const { t } = useI18n()
   const [navDate, setNavDate] = useState<Date>(() => new Date(currentDate.getFullYear(), currentDate.getMonth(), 1))
 
   // Sync internal display month when center date changes to a different month
@@ -119,7 +121,7 @@ export function MiniMonthNavigator({
           <button
             type="button"
             onClick={prevMonth}
-            aria-label="Previous month"
+            aria-label={t('Previous month')}
             className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
           >
             <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -127,7 +129,7 @@ export function MiniMonthNavigator({
           <button
             type="button"
             onClick={nextMonth}
-            aria-label="Next month"
+            aria-label={t('Next month')}
             className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
           >
             <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />

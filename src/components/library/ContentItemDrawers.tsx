@@ -18,6 +18,7 @@ import {
 import { createContentItem, updateContentItem } from '@/lib/actions/content-library'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { ContentItem, ContentItemStatus, ContentItemType } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
 
 function contentItemTypeBadge(type: ContentItemType, className = 'h-3.5 w-3.5') {
   const Icon = contentItemTypeMeta(type).icon
@@ -60,10 +61,11 @@ function StatusField({
   value: ContentItemStatus
   onChange: (value: ContentItemStatus) => void
 }) {
+  const { t } = useI18n()
   const statuses: ContentItemStatus[] = ['draft', 'published', 'archived']
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-sm font-medium text-[var(--color-text-secondary)]">الحالة</label>
+      <label className="text-sm font-medium text-[var(--color-text-secondary)]">{t('الحالة')}</label>
       <div className="grid grid-cols-3 gap-2">
         {statuses.map((s) => {
           const active = value === s
@@ -78,7 +80,7 @@ function StatusField({
                   : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
               }`}
             >
-              {CONTENT_ITEM_STATUS_META[s].label}
+              {t(CONTENT_ITEM_STATUS_META[s].label)}
             </button>
           )
         })}
@@ -94,6 +96,7 @@ function TypePicker({
   value: ContentItemType | null
   onChange: (type: ContentItemType) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {CONTENT_ITEM_TYPE_META.map((meta) => {
@@ -112,7 +115,7 @@ function TypePicker({
           >
             <Icon className={`h-5 w-5 ${active ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`} />
             <span className={`text-sm font-medium ${active ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-primary)]'}`}>
-              {meta.label}
+              {t(meta.label)}
             </span>
           </button>
         )
@@ -136,6 +139,7 @@ export function ContentCreateDrawer({
   workspaceId: string
   onCreated: (item: ContentItem) => void
 }) {
+  const { t } = useI18n()
   const { toast } = useToast()
   const [step, setStep] = useState<'type' | 'form'>('type')
   const [type, setType] = useState<ContentItemType | null>(null)
@@ -164,24 +168,24 @@ export function ContentCreateDrawer({
         status,
       })
       onCreated(item)
-      toast('success', 'تم إنشاء المحتوى بنجاح')
+      toast('success', t('تم إنشاء المحتوى بنجاح'))
       handleClose()
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'تعذر إنشاء المحتوى')
+      toast('error', err instanceof Error ? err.message : t('تعذر إنشاء المحتوى'))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <Drawer open={open} onClose={handleClose} title="إنشاء محتوى">
+    <Drawer open={open} onClose={handleClose} title={t('إنشاء محتوى')}>
       {step === 'type' ? (
         <div className="flex flex-col gap-5">
-          <p className="text-sm text-[var(--color-text-secondary)]">اختر نوع المحتوى الذي تريد إنشاءه:</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t('اختر نوع المحتوى الذي تريد إنشاءه:')}</p>
           <TypePicker value={type} onChange={setType} />
           <Button disabled={!type} onClick={() => setStep('form')} className="w-full">
             <ArrowRight className="h-4 w-4" />
-            متابعة
+            {t('متابعة')}
           </Button>
         </div>
       ) : (
@@ -192,29 +196,29 @@ export function ContentCreateDrawer({
             className="inline-flex w-fit cursor-pointer items-center gap-1.5 text-sm text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
           >
             <ArrowRight className="h-4 w-4 rotate-180" />
-            تغيير النوع
+            {t('تغيير النوع')}
           </button>
           {type && (
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-[var(--color-text-secondary)]">النوع:</span>
+              <span className="text-[var(--color-text-secondary)]">{t('النوع:')}</span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary)]/10 px-3 py-1 text-[var(--color-primary)]">
                 {contentItemTypeBadge(type)}
-                {contentItemTypeMeta(type).label}
+                {t(contentItemTypeMeta(type).label)}
               </span>
             </div>
           )}
           <Input
-            label="العنوان"
-            placeholder="أدخل عنوان المحتوى"
+            label={t('العنوان')}
+            placeholder={t('أدخل عنوان المحتوى')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus
           />
-          <TextAreaField label="الوصف (اختياري)" placeholder="ملخص قصير عن هذا المحتوى" value={description} onChange={setDescription} />
+          <TextAreaField label={t('الوصف (اختياري)')} placeholder={t('ملخص قصير عن هذا المحتوى')} value={description} onChange={setDescription} />
           <StatusField value={status} onChange={setStatus} />
           <Button onClick={handleSubmit} loading={submitting} disabled={!title.trim()} className="w-full">
             <FilePlus2 className="h-4 w-4" />
-            إنشاء
+            {t('إنشاء')}
           </Button>
         </div>
       )}
@@ -256,6 +260,7 @@ function EditForm({
   onUpdated: (item: ContentItem) => void
   toast: ReturnType<typeof useToast>['toast']
 }) {
+  const { t } = useI18n()
   const [type, setType] = useState<ContentItemType>(item.type)
   const [title, setTitle] = useState(item.title)
   const [description, setDescription] = useState(item.description ?? '')
@@ -272,28 +277,28 @@ function EditForm({
         status,
       })
       onUpdated(updated)
-      toast('success', 'تم تحديث المحتوى بنجاح')
+      toast('success', t('تم تحديث المحتوى بنجاح'))
       onClose()
     } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'تعذر تحديث المحتوى')
+      toast('error', err instanceof Error ? err.message : t('تعذر تحديث المحتوى'))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <Drawer open={open} onClose={onClose} title="تعديل محتوى">
+    <Drawer open={open} onClose={onClose} title={t('تعديل محتوى')}>
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-[var(--color-text-secondary)]">النوع</label>
+          <label className="text-sm font-medium text-[var(--color-text-secondary)]">{t('النوع')}</label>
           <TypePicker value={type} onChange={setType} />
         </div>
-        <Input label="العنوان" placeholder="أدخل عنوان المحتوى" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <TextAreaField label="الوصف (اختياري)" placeholder="ملخص قصير عن هذا المحتوى" value={description} onChange={setDescription} />
+        <Input label={t('العنوان')} placeholder={t('أدخل عنوان المحتوى')} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <TextAreaField label={t('الوصف (اختياري)')} placeholder={t('ملخص قصير عن هذا المحتوى')} value={description} onChange={setDescription} />
         <StatusField value={status} onChange={setStatus} />
         <Button onClick={handleSubmit} loading={submitting} disabled={!title.trim()} className="w-full">
           <Check className="h-4 w-4" />
-          حفظ التغييرات
+          {t('حفظ التغييرات')}
         </Button>
       </div>
     </Drawer>
@@ -319,6 +324,7 @@ export function ContentDetailsDrawer({
   onDelete: (item: ContentItem) => void
   workspaceId: string
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [confirmOpen, setConfirmOpen] = useState(false)
   if (!item) return null
@@ -330,7 +336,7 @@ export function ContentDetailsDrawer({
 
   return (
     <>
-      <Drawer open={open} onClose={onClose} title="تفاصيل المحتوى">
+      <Drawer open={open} onClose={onClose} title={t('تفاصيل المحتوى')}>
         <div className="flex flex-col gap-5">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
@@ -341,10 +347,10 @@ export function ContentDetailsDrawer({
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-surface-secondary)] px-3 py-1 text-xs font-medium text-[var(--color-text-secondary)]">
                   {contentItemTypeBadge(item.type)}
-                  {meta.label}
+                  {t(meta.label)}
                 </span>
                 <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${statusMeta.badge}`}>
-                  {statusMeta.label}
+                  {t(statusMeta.label)}
                 </span>
               </div>
             </div>
@@ -352,27 +358,27 @@ export function ContentDetailsDrawer({
 
           {item.description ? (
             <div>
-              <p className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">الوصف</p>
+              <p className="mb-1 text-xs font-medium text-[var(--color-text-muted)]">{t('الوصف')}</p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--color-text-secondary)]">{item.description}</p>
             </div>
           ) : (
-            <p className="text-sm text-[var(--color-text-muted)]">لا يوجد وصف.</p>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('لا يوجد وصف.')}</p>
           )}
 
           <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 p-4 text-sm">
             <div>
-              <p className="text-xs text-[var(--color-text-muted)]">تاريخ الإنشاء</p>
+              <p className="text-xs text-[var(--color-text-muted)]">{t('تاريخ الإنشاء')}</p>
               <p className="mt-0.5 text-[var(--color-text-primary)]">{formatDate(item.created_at)}</p>
             </div>
             <div>
-              <p className="text-xs text-[var(--color-text-muted)]">آخر تحديث</p>
+              <p className="text-xs text-[var(--color-text-muted)]">{t('آخر تحديث')}</p>
               <p className="mt-0.5 text-[var(--color-text-primary)]">{timeAgo(item.updated_at)}</p>
             </div>
           </div>
 
           {isLegacy && (
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-info-border,var(--color-border))] bg-[var(--color-surface-secondary)] p-4 text-sm text-[var(--color-text-secondary)]">
-              هذا المحتوى منشور قائم في نظام Posts ويُعرض هنا للمراجعة فقط. تُدار التعديلات من محرر المنشورات.
+              {t('هذا المحتوى منشور قائم في نظام Posts ويُعرض هنا للمراجعة فقط. تُدار التعديلات من محرر المنشورات.')}
             </div>
           )}
 
@@ -386,13 +392,13 @@ export function ContentDetailsDrawer({
               }}
             >
               <ExternalLink className="h-4 w-4" />
-              فتح المنشور
+              {t('فتح المنشور')}
             </Button>
           ) : (
             <div className="flex gap-3">
               <Button variant="secondary" className="flex-1" onClick={() => onEdit(item)}>
                 <Pencil className="h-4 w-4" />
-                تعديل
+                {t('تعديل')}
               </Button>
               <Button
                 variant="danger"
@@ -400,7 +406,7 @@ export function ContentDetailsDrawer({
                 onClick={() => setConfirmOpen(true)}
               >
                 <Trash2 className="h-4 w-4" />
-                حذف
+                {t('حذف')}
               </Button>
             </div>
           )}
@@ -414,9 +420,9 @@ export function ContentDetailsDrawer({
           setConfirmOpen(false)
           onDelete(item)
         }}
-        title="حذف المحتوى؟"
-        message="سيتم نقل هذا المحتوى إلى الحذف ولن يظهر في المكتبة بعد الآن."
-        confirmLabel="حذف"
+        title={t('حذف المحتوى؟')}
+        message={t('سيتم نقل هذا المحتوى إلى الحذف ولن يظهر في المكتبة بعد الآن.')}
+        confirmLabel={t('حذف')}
       />
     </>
   )

@@ -72,9 +72,9 @@ export function ContentShareClient({
 
   return (
     <SharePageLayout
-      badgeText="المحتوى · مشارك معك"
-      title="قطعة المحتوى"
-      subtitle="عرض للقراءة فقط"
+      badgeText={t('المحتوى · مشارك معك')}
+      title={t('قطعة المحتوى')}
+      subtitle={t('عرض للقراءة فقط')}
       workspaceName={workspaceName}
       workspaceLogoUrl={brandLogoUrl}
       platformName={platformName}

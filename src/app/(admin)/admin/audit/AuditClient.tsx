@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Loader2, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
+import { useI18n } from '@/components/I18nProvider'
 
 interface AuditLogItem {
   id: string
@@ -29,6 +30,7 @@ interface AuditClientProps {
 }
 
 export function AuditClient({ initialData }: AuditClientProps) {
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [logs, setLogs] = useState<AuditLogItem[]>(initialData.logs)
   const [total, setTotal] = useState(initialData.total)
@@ -43,7 +45,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
       const params = new URLSearchParams({ page: newPage.toString(), limit: '25' })
       if (newAction) params.set('action', newAction)
       const res = await fetch(`/admin/api/audit?${params.toString()}`)
-      if (!res.ok) throw new Error('فشل جلب سجل العمليات')
+      if (!res.ok) throw new Error(t('فشل جلب سجل العمليات'))
       const data = await res.json()
       setLogs(data.logs)
       setTotal(data.total)
@@ -85,12 +87,12 @@ export function AuditClient({ initialData }: AuditClientProps) {
   }
 
   return (
-    <div className="min-h-screen space-y-6 p-4 lg:p-6" dir="rtl">
+    <div className="min-h-screen space-y-6 p-4 lg:p-6" dir={dir}>
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
-          سجل عمليات المشرفين <span translate="no">(Audit Log)</span>
+          {t('سجل عمليات المشرفين')}
         </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">تتبع جميع الإجراءات الإدارية، تعديلات الخطط، والأنشطة الرقابية.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('تتبع جميع الإجراءات الإدارية، تعديلات الخطط، والأنشطة الرقابية.')}</p>
       </div>
 
       <Card className="glass-card shadow-xs">
@@ -98,11 +100,11 @@ export function AuditClient({ initialData }: AuditClientProps) {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto">
               {[
-                { label: 'جميع العمليات', val: '' },
-                { label: 'تغيير الخطط', val: 'plan' },
-                { label: 'مساحات العمل', val: 'workspace' },
-                { label: 'تعديل الإعدادات', val: 'setting' },
-                { label: 'الملاحظات', val: 'note' },
+                { label: t('جميع العمليات'), val: '' },
+                { label: t('تغيير الخطط'), val: 'plan' },
+                { label: t('مساحات العمل'), val: 'workspace' },
+                { label: t('تعديل الإعدادات'), val: 'setting' },
+                { label: t('الملاحظات'), val: 'note' },
               ].map((b) => (
                 <button
                   key={b.val}
@@ -120,14 +122,14 @@ export function AuditClient({ initialData }: AuditClientProps) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-right" aria-label="سجل عمليات المشرفين">
+            <table className="w-full text-right" aria-label={t('سجل عمليات المشرفين')}>
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المشرف</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">نوع الإجراء</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الهدف</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">السبب والبيانات</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">التاريخ والوقت</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المشرف')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('نوع الإجراء')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الهدف')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('السبب والبيانات')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('التاريخ والوقت')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,7 +142,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                 ) : logs.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-sm text-[var(--color-text-muted)]">
-                      لا توجد عمليات مسجلة
+                      {t('لا توجد عمليات مسجلة')}
                     </td>
                   </tr>
                 ) : (
@@ -150,8 +152,8 @@ export function AuditClient({ initialData }: AuditClientProps) {
                         <div className="flex items-center gap-2">
                           <Shield className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
                           <div>
-                            <p className="font-semibold text-white">{l.admin?.displayName || 'المشرف'}</p>
-                            <p className="text-xs text-[var(--color-text-muted)]">{l.admin?.email || 'النظام'}</p>
+                            <p className="font-semibold text-white">{l.admin?.displayName || t('المشرف')}</p>
+                            <p className="text-xs text-[var(--color-text-muted)]">{l.admin?.email || t('النظام')}</p>
                           </div>
                         </div>
                       </td>
@@ -159,7 +161,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                       <td className="px-4 py-3 text-sm">
                         {l.targetUser ? (
                           <div>
-                            <p className="font-medium text-white">{l.targetUser.displayName || 'مستخدم'}</p>
+                            <p className="font-medium text-white">{l.targetUser.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{l.targetUser.email}</p>
                           </div>
                         ) : l.targetId ? (
@@ -169,7 +171,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                         )}
                       </td>
                       <td className="px-4 py-3 text-sm max-w-xs min-w-0">
-                        {l.reason && <p className="font-medium text-white text-xs mb-1">السبب: {l.reason}</p>}
+                        {l.reason && <p className="font-medium text-white text-xs mb-1">{t('السبب: {reason}', {reason: l.reason})}</p>}
                         {l.metadata && Object.keys(l.metadata).length > 0 && (
                           <p className="font-mono text-[11px] text-[var(--color-text-muted)] truncate">
                             {JSON.stringify(l.metadata)}
@@ -189,14 +191,14 @@ export function AuditClient({ initialData }: AuditClientProps) {
           {totalPages > 1 && (
             <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
               <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
-                صفحة {page} من {totalPages} ({total} عملية مسجلة)
+                {t('صفحة {page} من {totalPages} ({total} عملية مسجلة)', {page, totalPages, total})}
               </p>
               <div className="flex gap-2">
                 <Button
                   variant="ghost"
                   onClick={() => loadLogs(page - 1)}
                   disabled={page <= 1 || loading}
-                  aria-label="الصفحة السابقة"
+                  aria-label={t('الصفحة السابقة')}
                   className="h-8 w-8 p-0"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -205,7 +207,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                   variant="ghost"
                   onClick={() => loadLogs(page + 1)}
                   disabled={page >= totalPages || loading}
-                  aria-label="الصفحة التالية"
+                  aria-label={t('الصفحة التالية')}
                   className="h-8 w-8 p-0"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />

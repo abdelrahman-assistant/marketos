@@ -42,17 +42,18 @@ export const CONTENT_ITEM_STATUS_META: Record<ContentItemStatus, { label: string
 }
 
 export function timeAgo(iso: string): string {
+  const en = typeof document !== 'undefined' && document.documentElement.lang === 'en'
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'الآن'
-  if (mins < 60) return `منذ ${mins} دقيقة`
+  if (mins < 1) return en ? 'Just now' : 'الآن'
+  if (mins < 60) return en ? `${mins} min ago` : `منذ ${mins} دقيقة`
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `منذ ${hours} ساعة`
+  if (hours < 24) return en ? `${hours}h ago` : `منذ ${hours} ساعة`
   const days = Math.floor(hours / 24)
-  if (days < 30) return `منذ ${days} يوم`
+  if (days < 30) return en ? `${days}d ago` : `منذ ${days} يوم`
   const months = Math.floor(days / 30)
-  if (months < 12) return `منذ ${months} شهر`
-  return `منذ ${Math.floor(months / 12)} سنة`
+  if (months < 12) return en ? `${months}mo ago` : `منذ ${months} شهر`
+  return en ? `${Math.floor(months / 12)}y ago` : `منذ ${Math.floor(months / 12)} سنة`
 }
 
 export function formatDate(iso: string): string {

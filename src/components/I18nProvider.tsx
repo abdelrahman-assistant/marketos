@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { dictionaries, type Lang, type TranslationKey } from '@/lib/i18n/dictionary'
 import { lookupPhrase } from '@/lib/i18n/phrases'
+import { arToEn } from '@/lib/i18n/arabic-source'
 
 const STORAGE_KEY = 'marketos-lang'
 
@@ -74,6 +75,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     (input: string, vars?: Record<string, string | number>) => {
       // 1) Named dictionary keys (landing/auth pages) take precedence.
       let out: string = dictionaries[lang][input as TranslationKey] ?? input
+      if (out === input && lang === 'en' && /[\u0600-\u06FF]/.test(input)) {
+        // 3) Arabic-source strings shown in English mode.
+        out = arToEn[input] ?? input
+      }
       if (out === input && lang === 'ar') {
         // 2) English-source phrase map for the dashboard/admin.
         out = lookupPhrase(input) ?? input
@@ -111,7 +116,7 @@ export function useI18n() {
  * directly; not reactive — fine for transient loading UI.
  */
 export function tStatic(input: string): string {
-  if (currentLang !== 'ar') return input
+  if (currentLang !== 'ar') return /[\u0600-\u06FF]/.test(input) ? arToEn[input] ?? input : input
   const keyed = dictionaries.ar[input as TranslationKey]
   return keyed ?? lookupPhrase(input) ?? input
 }

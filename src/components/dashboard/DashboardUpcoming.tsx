@@ -21,9 +21,9 @@ export function DashboardUpcoming({ items, workspaceId }: DashboardUpcomingProps
     const diffMs = due.getTime() - now.getTime()
     const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
 
-    if (diffDays < 0) return { label: isAr ? 'متأخر' : 'Overdue', color: 'text-red-600 bg-red-500/10 border-red-500/20' }
-    if (diffDays === 0) return { label: isAr ? 'اليوم' : 'Today', color: 'text-amber-600 bg-amber-500/10 border-amber-500/20' }
-    if (diffDays === 1) return { label: isAr ? 'غداً' : 'Tomorrow', color: 'text-[var(--color-primary)] bg-[var(--color-primary)]/10 border-[var(--color-primary)]/20' }
+    if (diffDays < 0) return { label: isAr ? t('متأخر') : 'Overdue', color: 'text-red-600 bg-red-500/10 border-red-500/20' }
+    if (diffDays === 0) return { label: isAr ? t('اليوم') : 'Today', color: 'text-amber-600 bg-amber-500/10 border-amber-500/20' }
+    if (diffDays === 1) return { label: isAr ? t('غداً') : 'Tomorrow', color: 'text-[var(--color-primary)] bg-[var(--color-primary)]/10 border-[var(--color-primary)]/20' }
 
     return { 
       label: due.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', { month: 'short', day: 'numeric' }), 

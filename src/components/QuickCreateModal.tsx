@@ -82,7 +82,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
     setSaving(true)
     try {
       await createContent(workspaceId, buildPayload())
-      toast('success', 'Post created as draft')
+      toast('success', t('Post created as draft'))
       onCreated()
       onClose()
     } catch (err) {

@@ -5,6 +5,7 @@ import { CreditCard, CheckCircle2, Clock, XCircle, Plus, ChevronLeft, ChevronRig
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
+import { useI18n } from '@/components/I18nProvider'
 
 interface PaymentItem {
   id: string
@@ -54,6 +55,7 @@ interface RevenueClientProps {
 }
 
 export function RevenueClient({ stats, initialPayments, initialSubscriptions }: RevenueClientProps) {
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<'payments' | 'subscriptions'>('payments')
 
@@ -95,7 +97,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
       const params = new URLSearchParams({ type: 'payments', page: page.toString() })
       if (status) params.set('status', status)
       const res = await fetch(`/admin/api/revenue?${params.toString()}`)
-      if (!res.ok) throw new Error('فشل جلب المدفوعات')
+      if (!res.ok) throw new Error(t('فشل جلب المدفوعات'))
       const data = await res.json()
       setPayments(data.payments)
       setPaymentsTotal(data.total)
@@ -114,7 +116,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
       const params = new URLSearchParams({ type: 'subscriptions', page: page.toString() })
       if (status) params.set('status', status)
       const res = await fetch(`/admin/api/revenue?${params.toString()}`)
-      if (!res.ok) throw new Error('فشل جلب الاشتراكات')
+      if (!res.ok) throw new Error(t('فشل جلب الاشتراكات'))
       const data = await res.json()
       setSubscriptions(data.subscriptions)
       setSubsTotal(data.total)
@@ -129,7 +131,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
 
   const handleGrantSubscription = async () => {
     if (!grantUserEmail.trim()) {
-      toast('error', 'يرجى إدخال البريد الإلكتروني للمستخدم')
+      toast('error', t('يرجى إدخال البريد الإلكتروني للمستخدم'))
       return
     }
     setGrantLoading(true)
@@ -140,7 +142,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
       const found = usersData.users?.find((u: { email: string }) => u.email.toLowerCase() === grantUserEmail.trim().toLowerCase())
       
       if (!found) {
-        throw new Error('لم يتم العثور على مستخدم بهذا البريد الإلكتروني')
+        throw new Error(t('لم يتم العثور على مستخدم بهذا البريد الإلكتروني'))
       }
 
       const res = await fetch(`/admin/api/${found.id}`, {
@@ -149,16 +151,16 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
         body: JSON.stringify({
           action: 'grant_subscription',
           billingCycle: grantCycle,
-          reason: grantReason || 'ترقية يدوية عبر الإدارة (واتساب)',
+          reason: grantReason || t('ترقية يدوية عبر الإدارة (واتساب)'),
         }),
       })
 
       if (!res.ok) {
         const err = await res.json()
-        throw new Error(err.error || 'فشلت الترقية')
+        throw new Error(err.error || t('فشلت الترقية'))
       }
 
-      toast('success', `تم تفعيل خطة Pro بنجاح للمستخدم ${found.email}`)
+      toast('success', t('تم تفعيل خطة Pro بنجاح للمستخدم {email}', {email: found.email}))
       setGrantModalOpen(false)
       setGrantUserEmail('')
       setGrantReason('')
@@ -192,19 +194,19 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
       case 'completed':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-            <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" /> مكتمل
+            <CheckCircle2 className="w-3 h-3 shrink-0" aria-hidden="true" /> {t('مكتمل')}
           </span>
         )
       case 'pending':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20">
-            <Clock className="w-3 h-3 shrink-0" aria-hidden="true" /> معلّق
+            <Clock className="w-3 h-3 shrink-0" aria-hidden="true" /> {t('معلّق')}
           </span>
         )
       case 'failed':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-500/10 text-red-500 border border-red-500/20">
-            <XCircle className="w-3 h-3 shrink-0" aria-hidden="true" /> فاشل
+            <XCircle className="w-3 h-3 shrink-0" aria-hidden="true" /> {t('فاشل')}
           </span>
         )
       default:
@@ -217,12 +219,12 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
   }
 
   return (
-    <div className="min-h-screen space-y-6 p-4 lg:p-6" dir="rtl">
+    <div className="min-h-screen space-y-6 p-4 lg:p-6" dir={dir}>
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
-          الإيرادات والاشتراكات
+          {t('الإيرادات والاشتراكات')}
         </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">متابعة الدفعات النقدية، سجل العمليات، وإدارة التراخيص والاشتراكات اليدوية.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('متابعة الدفعات النقدية، سجل العمليات، وإدارة التراخيص والاشتراكات اليدوية.')}</p>
       </div>
 
       {/* KPI Cards */}
@@ -233,7 +235,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               <CreditCard className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">إجمالي الإيرادات</p>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">{t('إجمالي الإيرادات')}</p>
               <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{formatCurrency(stats.totalRevenue)}</p>
             </div>
           </div>
@@ -245,7 +247,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">اشتراكات نشطة</p>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">{t('اشتراكات نشطة')}</p>
               <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.activeCount}</p>
             </div>
           </div>
@@ -257,7 +259,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               <Clock className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">فترة تجريبية</p>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">{t('فترة تجريبية')}</p>
               <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.trialCount}</p>
             </div>
           </div>
@@ -269,7 +271,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               <XCircle className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">عمليات فاشلة</p>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">{t('عمليات فاشلة')}</p>
               <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.failedCount}</p>
             </div>
           </div>
@@ -280,7 +282,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
       <Card className="glass-card shadow-xs">
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--color-border)] pb-4">
-            <div className="flex items-center gap-2" role="tablist" aria-label="أقسام الإيرادات">
+            <div className="flex items-center gap-2" role="tablist" aria-label={t('أقسام الإيرادات')}>
               <button
                 role="tab"
                 aria-selected={activeTab === 'payments'}
@@ -291,7 +293,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                     : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
                 }`}
               >
-                سجل المدفوعات
+                {t('سجل المدفوعات')}
               </button>
               <button
                 role="tab"
@@ -303,7 +305,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                     : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
                 }`}
               >
-                الاشتراكات
+                {t('الاشتراكات')}
               </button>
             </div>
 
@@ -314,7 +316,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                 className="inline-flex items-center gap-2"
               >
                 <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                منح اشتراك يدوي
+                {t('منح اشتراك يدوي')}
               </Button>
             )}
           </div>
@@ -333,21 +335,21 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                       paymentStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                     }`}
                   >
-                    {st === '' ? 'الكل' : st === 'completed' ? 'مكتمل' : st === 'pending' ? 'معلق' : 'فاشل'}
+                    {st === '' ? t('الكل') : st === 'completed' ? t('مكتمل') : st === 'pending' ? t('معلق') : t('فاشل')}
                   </button>
                 ))}
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-right" aria-label="سجل المدفوعات">
+                <table className="w-full text-right" aria-label={t('سجل المدفوعات')}>
                   <thead>
                     <tr className="border-b border-[var(--color-border)]">
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المبلغ</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">التاريخ</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المستخدم')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الخطة')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المبلغ')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الحالة')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المزود')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('التاريخ')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -360,14 +362,14 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                     ) : payments.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-12 text-center text-sm text-[var(--color-text-muted)]">
-                          لا توجد عمليات دفع مسجلة
+                          {t('لا توجد عمليات دفع مسجلة')}
                         </td>
                       </tr>
                     ) : (
                       payments.map((p) => (
                         <tr key={p.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
                           <td className="px-4 py-4 text-sm">
-                            <p className="font-medium text-[var(--color-text-primary)]">{p.user.displayName || 'مستخدم'}</p>
+                            <p className="font-medium text-[var(--color-text-primary)]">{p.user.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{p.user.email}</p>
                           </td>
                           <td className="px-4 py-4 text-sm font-semibold capitalize text-white">{p.planName || '—'}</td>
@@ -385,14 +387,14 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               {paymentsTotalPages > 1 && (
                 <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
                   <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
-                    صفحة {paymentsPage} من {paymentsTotalPages} ({paymentsTotal} عملية دفع)
+                    {t('صفحة {page} من {totalPages} ({total} عملية دفع)', {page: paymentsPage, totalPages: paymentsTotalPages, total: paymentsTotal})}
                   </p>
                   <div className="flex gap-2">
                     <Button
                       variant="ghost"
                       onClick={() => loadPayments(paymentsPage - 1)}
                       disabled={paymentsPage <= 1}
-                      aria-label="الصفحة السابقة"
+                      aria-label={t('الصفحة السابقة')}
                       className="h-8 w-8 p-0"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -401,7 +403,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                       variant="ghost"
                       onClick={() => loadPayments(paymentsPage + 1)}
                       disabled={paymentsPage >= paymentsTotalPages}
-                      aria-label="الصفحة التالية"
+                      aria-label={t('الصفحة التالية')}
                       className="h-8 w-8 p-0"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -424,21 +426,21 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                       subStatus === st ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                     }`}
                   >
-                    {st === '' ? 'الكل' : st === 'active' ? 'نشط' : st === 'trial' ? 'تجريبي' : st === 'canceled' ? 'ملغي' : 'منتهي'}
+                    {st === '' ? t('الكل') : st === 'active' ? t('نشط') : st === 'trial' ? t('تجريبي') : st === 'canceled' ? t('ملغي') : t('منتهي')}
                   </button>
                 ))}
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-right" aria-label="قائمة الاشتراكات">
+                <table className="w-full text-right" aria-label={t('قائمة الاشتراكات')}>
                   <thead>
                     <tr className="border-b border-[var(--color-border)]">
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المستخدم</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الخطة</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الحالة</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">المزود</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">البداية</th>
-                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">الانتهاء</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المستخدم')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الخطة')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الحالة')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المزود')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('البداية')}</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الانتهاء')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -451,14 +453,14 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                     ) : subscriptions.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-12 text-center text-sm text-[var(--color-text-muted)]">
-                          لا توجد اشتراكات
+                          {t('لا توجد اشتراكات')}
                         </td>
                       </tr>
                     ) : (
                       subscriptions.map((s) => (
                         <tr key={s.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
                           <td className="px-4 py-4 text-sm">
-                            <p className="font-medium text-[var(--color-text-primary)]">{s.user.displayName || 'مستخدم'}</p>
+                            <p className="font-medium text-[var(--color-text-primary)]">{s.user.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{s.user.email}</p>
                           </td>
                           <td className="px-4 py-4 text-sm font-bold capitalize text-white">{s.plan.name}</td>
@@ -482,14 +484,14 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               {subsTotalPages > 1 && (
                 <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
                   <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
-                    صفحة {subsPage} من {subsTotalPages} ({subsTotal} اشتراك)
+                    {t('صفحة {page} من {totalPages} ({total} اشتراك)', {page: subsPage, totalPages: subsTotalPages, total: subsTotal})}
                   </p>
                   <div className="flex gap-2">
                     <Button
                       variant="ghost"
                       onClick={() => loadSubscriptions(subsPage - 1)}
                       disabled={subsPage <= 1}
-                      aria-label="الصفحة السابقة"
+                      aria-label={t('الصفحة السابقة')}
                       className="h-8 w-8 p-0"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -498,7 +500,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                       variant="ghost"
                       onClick={() => loadSubscriptions(subsPage + 1)}
                       disabled={subsPage >= subsTotalPages}
-                      aria-label="الصفحة التالية"
+                      aria-label={t('الصفحة التالية')}
                       className="h-8 w-8 p-0"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -521,16 +523,16 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
         >
           <div className="w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-2xl space-y-4">
             <h3 id="grant-modal-title" className="text-lg font-bold text-[var(--color-text-primary)] text-balance">
-              منح اشتراك يدوي (خطة Pro)
+              {t('منح اشتراك يدوي (خطة Pro)')}
             </h3>
             <p className="text-sm text-[var(--color-text-muted)]">
-              استخدم هذا الخيار لتفعيل اشتراك لمستخدم بعد إتمام التحويل عبر إنستاباي أو فودافون كاش / واتساب.
+              {t('استخدم هذا الخيار لتفعيل اشتراك لمستخدم بعد إتمام التحويل عبر إنستاباي أو فودافون كاش / واتساب.')}
             </p>
 
             <div className="space-y-3">
               <div>
                 <label htmlFor="grant-user-email" className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">
-                  البريد الإلكتروني للمستخدم *
+                  {t('البريد الإلكتروني للمستخدم *')}
                 </label>
                 <input
                   id="grant-user-email"
@@ -546,7 +548,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               </div>
 
               <div>
-                <span className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">دورة الفوترة *</span>
+                <span className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">{t('دورة الفوترة *')}</span>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -557,7 +559,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                         : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
                   >
-                    شهري (150 جنيه)
+                    {t('شهري (150 جنيه)')}
                   </button>
                   <button
                     type="button"
@@ -568,20 +570,20 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
                         : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
                   >
-                    سنوي (1,200 جنيه)
+                    {t('سنوي (1,200 جنيه)')}
                   </button>
                 </div>
               </div>
 
               <div>
                 <label htmlFor="grant-reason" className="text-xs font-semibold text-[var(--color-text-secondary)] block mb-1">
-                  سبب المنح / رقم العملية
+                  {t('سبب المنح / رقم العملية')}
                 </label>
                 <input
                   id="grant-reason"
                   name="reason"
                   type="text"
-                  placeholder="مثال: تحويل إنستاباي رقم #987654"
+                  placeholder={t('مثال: تحويل إنستاباي رقم #987654')}
                   value={grantReason}
                   onChange={(e) => setGrantReason(e.target.value)}
                   className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
@@ -591,10 +593,10 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
 
             <div className="flex justify-end gap-3 pt-4">
               <Button variant="ghost" onClick={() => setGrantModalOpen(false)} disabled={grantLoading}>
-                إلغاء
+                {t('إلغاء')}
               </Button>
               <Button variant="primary" onClick={handleGrantSubscription} loading={grantLoading}>
-                تأكيد التفعيل
+                {t('تأكيد التفعيل')}
               </Button>
             </div>
           </div>

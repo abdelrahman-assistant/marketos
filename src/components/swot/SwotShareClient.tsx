@@ -88,9 +88,9 @@ export function SwotShareClient({
 
   return (
     <SharePageLayout
-      badgeText="تحليل رباعي · مشارك معك"
-      title="نقاط القوة والضعف والفرص والتهديدات"
-      subtitle="عرض للقراءة فقط"
+      badgeText={t('تحليل رباعي · مشارك معك')}
+      title={t('نقاط القوة والضعف والفرص والتهديدات')}
+      subtitle={t('عرض للقراءة فقط')}
       workspaceName={workspaceName}
       workspaceLogoUrl={brandLogoUrl}
       platformName={platformName}

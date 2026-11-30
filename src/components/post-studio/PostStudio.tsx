@@ -49,7 +49,7 @@ export function PostStudio({
 
   const isManager = role === 'admin' || role === 'manager'
   const isAssigned = !!content && !!currentUserId && content.assigned_to === currentUserId
-  const readOnly = !isManager && !isAssigned
+  const canEditPerm = isManager || isAssigned
 
   // Main post states
   const [title, setTitle] = useState(content?.title ?? '')
@@ -73,6 +73,8 @@ export function PostStudio({
   const availablePlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active').map((a) => a.network))]
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
+  const locked = status === 'published'
+  const readOnly = !canEditPerm || locked
   const [assignedTo, setAssignedTo] = useState<string | null>(content?.assigned_to ?? null)
   const [reviewerId, setReviewerId] = useState<string | null>(content?.reviewer_id ?? null)
   const [plannedAt, setPlannedAt] = useState<string | null>(content?.planned_at ?? null)
@@ -158,7 +160,7 @@ export function PostStudio({
   // Cloud Autosave
   const handleSave = useCallback(
     async (data: typeof currentData) => {
-      if (!content) return
+      if (!content || locked) return
       const trimmed: Partial<Content> = {}
       if (data.title !== content.title) trimmed.title = data.title
       if (data.caption !== content.caption) trimmed.caption = data.caption
@@ -423,7 +425,7 @@ export function PostStudio({
         onRequestChanges={handleRequestChanges}
         onDuplicate={handleDuplicate}
         onDelete={() => setConfirmDelete(true)}
-        canManage={!readOnly}
+        canManage={canEditPerm}
         canSubmit={canSubmit}
         canApprove={canApprove}
         submitting={submitting}
@@ -514,7 +516,7 @@ export function PostStudio({
         <StudioActionBar
           saveStatus={saveStatus}
           busy={busy}
-          canManage={!readOnly}
+          canManage={canEditPerm}
           canSubmit={canSubmit}
           submitting={submitting}
           canApprove={canApprove}

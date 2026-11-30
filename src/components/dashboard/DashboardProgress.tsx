@@ -11,40 +11,40 @@ interface DashboardProgressProps {
 }
 
 export function DashboardProgress({ data, workspaceId }: DashboardProgressProps) {
-  const { lang } = useI18n()
+  const { lang, t } = useI18n()
   const isAr = lang === 'ar'
   const baseUrl = workspaceId ? `/workspace/${workspaceId}` : ''
 
   const rows = [
     {
       key: 'tasks',
-      label: isAr ? 'المهام التنفيذية' : 'Task Execution',
+      label: isAr ? t('المهام التنفيذية') : 'Task Execution',
       icon: CheckCircle2,
       progress: data.tasks,
       color: 'bg-[var(--color-primary)]',
       textColor: 'text-[var(--color-primary)]',
       href: `${baseUrl}/tasks`,
-      hint: isAr ? 'المهام المنجزة مقارنة بإجمالي المهام' : 'Completed tasks out of total',
+      hint: isAr ? t('المهام المنجزة مقارنة بإجمالي المهام') : 'Completed tasks out of total',
     },
     {
       key: 'content',
-      label: isAr ? 'جاهزية ونشر المحتوى' : 'Content Pipeline',
+      label: isAr ? t('جاهزية ونشر المحتوى') : 'Content Pipeline',
       icon: FileText,
       progress: data.content,
       color: 'bg-emerald-500',
       textColor: 'text-emerald-600 dark:text-emerald-400',
       href: `${baseUrl}/content`,
-      hint: isAr ? 'المحتوى الجاهز أو المنشور' : 'Ready or published content items',
+      hint: isAr ? t('المحتوى الجاهز أو المنشور') : 'Ready or published content items',
     },
     {
       key: 'campaigns',
-      label: isAr ? 'الحملات التسويقية' : 'Marketing Campaigns',
+      label: isAr ? t('الحملات التسويقية') : 'Marketing Campaigns',
       icon: Target,
       progress: data.campaigns,
       color: 'bg-purple-500',
       textColor: 'text-purple-600 dark:text-purple-400',
       href: `${baseUrl}/strategy`,
-      hint: isAr ? 'الحملات المرتبطة باستراتيجية العمل' : 'Campaigns aligned with strategy',
+      hint: isAr ? t('الحملات المرتبطة باستراتيجية العمل') : 'Campaigns aligned with strategy',
     },
   ]
 
@@ -59,10 +59,10 @@ export function DashboardProgress({ data, workspaceId }: DashboardProgressProps)
             </span>
             <div>
               <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-                {isAr ? 'معدل الإنجاز والإنتاجية' : 'Execution & Pipeline Progress'}
+                {isAr ? t('معدل الإنجاز والإنتاجية') : 'Execution & Pipeline Progress'}
               </h3>
               <p className="text-[11px] text-[var(--color-text-muted)]">
-                {isAr ? 'نظرة شمولية على معدل إتمام المهام وجاهزية المواد التسويقية' : 'Overall health and completion metrics across operations'}
+                {isAr ? t('نظرة شمولية على معدل إتمام المهام وجاهزية المواد التسويقية') : 'Overall health and completion metrics across operations'}
               </p>
             </div>
           </div>
@@ -76,7 +76,7 @@ export function DashboardProgress({ data, workspaceId }: DashboardProgressProps)
                 {data.tasks.percentage}%
               </span>
               <p className="mt-1 text-xs font-semibold text-[var(--color-text-secondary)]">
-                {isAr ? 'نسبة إنجاز المهام الإجمالية' : 'Overall Task Completion Rate'}
+                {isAr ? t('نسبة إنجاز المهام الإجمالية') : 'Overall Task Completion Rate'}
               </p>
             </div>
             <div className="text-end">
@@ -84,7 +84,7 @@ export function DashboardProgress({ data, workspaceId }: DashboardProgressProps)
                 {data.tasks.completed} / {data.tasks.total}
               </span>
               <p className="text-[10px] text-[var(--color-text-muted)]">
-                {isAr ? 'مهام منجزة' : 'tasks done'}
+                {isAr ? t('مهام منجزة') : 'tasks done'}
               </p>
             </div>
           </div>
@@ -136,7 +136,7 @@ export function DashboardProgress({ data, workspaceId }: DashboardProgressProps)
                       href={row.href}
                       className="inline-flex items-center gap-1 font-semibold text-[var(--color-primary)] hover:underline opacity-80 group-hover:opacity-100 transition-opacity"
                     >
-                      <span>{isAr ? 'عرض' : 'View'}</span>
+                      <span>{isAr ? t('عرض') : 'View'}</span>
                       <ArrowUpRight className="h-3 w-3" />
                     </Link>
                   )}

@@ -87,7 +87,7 @@ export function WorkspaceSettingsClient({
   userName,
   userEmail,
 }: WorkspaceSettingsClientProps) {
-  const { t } = useI18n()
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const router = useRouter()
 
@@ -442,7 +442,7 @@ export function WorkspaceSettingsClient({
 
         {/* ── TAB 2: Billing ── */}
         {activeTab === 'billing' && (
-          <div className="space-y-6" dir="rtl">
+          <div className="space-y-6" dir={dir}>
             {/* Current Plan Overview */}
             <Card className="p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -470,27 +470,27 @@ export function WorkspaceSettingsClient({
                     if (isFree) {
                       return (
                         <p className="mt-2 text-sm font-medium text-[var(--color-text-secondary)]">
-                          أنت على الباقة المجانية
+                          {t('أنت على الباقة المجانية')}
                         </p>
                       )
                     }
                     if (isActive && expiresAt) {
                       return (
                         <p className="mt-2 text-sm font-medium text-emerald-500">
-                          اشتراكك Pro نشط حتى {formatDateArUTC(expiresAt)}
+                          {t('اشتراكك Pro نشط حتى {date}', {date: formatDateArUTC(expiresAt)})}
                         </p>
                       )
                     }
                     if (isActive) {
                       return (
                         <p className="mt-2 text-sm font-medium text-emerald-500">
-                          اشتراكك Pro نشط
+                          {t('اشتراكك Pro نشط')}
                         </p>
                       )
                     }
                     return (
                       <p className="mt-2 text-sm font-medium text-[var(--color-danger)]">
-                        اشتراكك انتهى — جدد دلوقتي
+                        {t('اشتراكك انتهى — جدد دلوقتي')}
                       </p>
                     )
                   })()}
@@ -552,14 +552,14 @@ export function WorkspaceSettingsClient({
                 <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
                   {t('Available Plans')}
                 </h2>
-                <div className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group" aria-label="دورة الفوترة">
+                <div className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group" aria-label={t('دورة الفوترة')}>
                   <button
                     type="button"
                     onClick={() => setBillingCycle('monthly')}
                     aria-pressed={billingCycle === 'monthly'}
                     className={`cursor-pointer rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'monthly' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
                   >
-                    شهري
+                    {t('شهري')}
                   </button>
                   <button
                     type="button"
@@ -567,9 +567,9 @@ export function WorkspaceSettingsClient({
                     aria-pressed={billingCycle === 'annual'}
                     className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'annual' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
                   >
-                    سنوي
+                    {t('سنوي')}
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${billingCycle === 'annual' ? 'bg-white/20 text-white' : 'bg-[var(--color-success)]/10 text-[var(--color-success)]'}`}>
-                      وفّر {subSettings.annualSavings}%
+                      {t('وفّر {n}%', {n: subSettings.annualSavings})}
                     </span>
                   </button>
                 </div>
@@ -648,10 +648,10 @@ export function WorkspaceSettingsClient({
                               annualSavings={subSettings.annualSavings}
                               userName={userName}
                               userEmail={userEmail}
-                              label="اشترك الآن عبر واتساب ←"
+                              label={t('اشترك الآن عبر واتساب ←')}
                             />
                             <p className="mt-2 text-center text-xs text-[var(--color-text-muted)]">
-                              سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك
+                              {t('سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك')}
                             </p>
                           </div>
                         ) : (

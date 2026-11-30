@@ -2,6 +2,7 @@ import { Users, Activity, TrendingUp, TrendingDown, CreditCard } from 'lucide-re
 import { Card } from '@/components/ui/Card'
 import { LineChart, BarChart } from '@/components/admin/AdminCharts'
 import { getAdminAnalytics } from '@/lib/actions/admin'
+import { Tx } from '@/components/Tx'
 
 export default async function AnalyticsPage() {
   const data = await getAdminAnalytics()
@@ -21,7 +22,7 @@ export default async function AnalyticsPage() {
     <div className="min-h-screen space-y-6 p-4 lg:p-6">
       <div className="space-y-4">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
-          Analytics
+          <Tx s="Analytics" />
         </h1>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -31,7 +32,7 @@ export default async function AnalyticsPage() {
                 <Users className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Total Users</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Total Users" /></p>
                 <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{data.total_users}</p>
               </div>
             </div>
@@ -60,7 +61,7 @@ export default async function AnalyticsPage() {
                 <TrendingUp className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Conversion</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Conversion" /></p>
                 <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{data.conversion_rate}%</p>
                 <p className="text-xs text-[var(--color-text-muted)]">Free → Paid</p>
               </div>
@@ -73,7 +74,7 @@ export default async function AnalyticsPage() {
                 <TrendingDown className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Churn</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Churn" /></p>
                 <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{data.churn_rate}%</p>
               </div>
             </div>
@@ -100,7 +101,7 @@ export default async function AnalyticsPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="glass-card shadow-xs">
           <h3 className="mb-4 text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider text-balance">
-            Plan Distribution
+            <Tx s="Plan Distribution" />
           </h3>
           <div className="space-y-3">
             {data.plan_distribution.map((p) => {
@@ -130,21 +131,21 @@ export default async function AnalyticsPage() {
 
         <Card className="glass-card shadow-xs">
           <h3 className="mb-4 text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider text-balance">
-            Top Users by Workspaces
+            <Tx s="Top Users by Workspaces" />
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-start" aria-label="Top users by workspaces">
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th scope="col" className="px-3 py-2 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">User</th>
-                  <th scope="col" className="px-3 py-2 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Plan</th>
-                  <th scope="col" className="px-3 py-2 text-end text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">Workspaces</th>
+                  <th scope="col" className="px-3 py-2 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]"><Tx s="User" /></th>
+                  <th scope="col" className="px-3 py-2 text-start text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]"><Tx s="Plan" /></th>
+                  <th scope="col" className="px-3 py-2 text-end text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]"><Tx s="Workspaces" /></th>
                 </tr>
               </thead>
               <tbody>
                 {data.top_users.length === 0 ? (
                   <tr>
-                    <td colSpan={3} className="px-3 py-6 text-center text-sm text-[var(--color-text-muted)]">No data</td>
+                    <td colSpan={3} className="px-3 py-6 text-center text-sm text-[var(--color-text-muted)]"><Tx s="No data" /></td>
                   </tr>
                 ) : (
                   data.top_users.map((u) => (
@@ -170,7 +171,7 @@ export default async function AnalyticsPage() {
             <CreditCard className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">Total Revenue</p>
+            <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Total Revenue" /></p>
             <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{formatCurrency(data.total_revenue)}</p>
           </div>
         </div>

@@ -58,6 +58,7 @@ interface SettingsClientProps {
 }
 
 function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -79,10 +80,10 @@ function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
       } else {
         setSent(true)
         setCooldown(60)
-        toast('success', '✅ اتبعت! تحقق من بريدك الوارد.')
+        toast('success', t('✅ اتبعت! تحقق من بريدك الوارد.'))
       }
     } catch {
-      toast('error', 'حصل خطأ، حاول تاني')
+      toast('error', t('حصل خطأ، حاول تاني'))
     } finally {
       setSending(false)
     }
@@ -90,15 +91,15 @@ function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
 
   return (
     <Card className="p-6">
-      <div dir="rtl" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div dir={dir} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
-            تأكيد البريد الإلكتروني
+            {t('تأكيد البريد الإلكتروني')}
           </h2>
           {emailVerified ? (
-            <p className="mt-1 text-sm text-[var(--color-success)]">✅ بريدك الإلكتروني متأكد</p>
+            <p className="mt-1 text-sm text-[var(--color-success)]">{t('✅ بريدك الإلكتروني متأكد')}</p>
           ) : (
-            <p className="mt-1 text-sm text-[var(--color-warning)]">⚠️ بريدك الإلكتروني لسه متأكدش</p>
+            <p className="mt-1 text-sm text-[var(--color-warning)]">{t('⚠️ بريدك الإلكتروني لسه متأكدش')}</p>
           )}
         </div>
         {!emailVerified && (
@@ -109,12 +110,12 @@ function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
             className="shrink-0"
           >
             {sent
-              ? '✅ اتبعت! تحقق من بريدك الوارد.'
+              ? t('✅ اتبعت! تحقق من بريدك الوارد.')
               : sending
-                ? 'جاري الإرسال...'
+                ? t('جاري الإرسال...')
                 : cooldown > 0
-                  ? `إرسال رابط التأكيد مرة أخرى (${cooldown})`
-                  : 'إرسال رابط التأكيد مرة أخرى'}
+                  ? t('إرسال رابط التأكيد مرة أخرى ({n})', {n: cooldown})
+                  : t('إرسال رابط التأكيد مرة أخرى')}
           </Button>
         )}
       </div>
@@ -138,7 +139,7 @@ export default function SettingsClient({
   userName,
   userEmail,
 }: SettingsClientProps) {
-  const { t, lang, setLang } = useI18n()
+  const { t, lang, setLang, dir } = useI18n()
   const { toast } = useToast()
   const { theme, setTheme } = useTheme()
   const router = useRouter()
@@ -318,14 +319,14 @@ export default function SettingsClient({
     .toUpperCase()
 
   return (
-    <div className="mx-auto w-full max-w-[860px]" dir="rtl">
+    <div className="mx-auto w-full max-w-[860px]" dir={dir}>
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
-          الإعدادات
+          {t('الإعدادات')}
         </h1>
         <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-          إدارة حسابك الشخصي وخطة اشتراكك
+          {t('إدارة حسابك الشخصي وخطة اشتراكك')}
         </p>
       </div>
 
@@ -345,7 +346,7 @@ export default function SettingsClient({
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
+              <span>{t(tab.label)}</span>
             </button>
           )
         })}
@@ -541,7 +542,7 @@ export default function SettingsClient({
                   className="w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-primary)] focus:outline-none cursor-pointer"
                 >
                   <option value="en">English (US)</option>
-                  <option value="ar">العربية (Arabic)</option>
+                  <option value="ar">{t('العربية (Arabic)')}</option>
                 </select>
               </div>
 
@@ -601,14 +602,14 @@ export default function SettingsClient({
         <div className="space-y-8">
           {/* Monthly / Annual toggle */}
           <div className="flex justify-center">
-            <div className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group" aria-label="دورة الفوترة">
+            <div className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group" aria-label={t('دورة الفوترة')}>
               <button
                 type="button"
                 onClick={() => setBillingCycle('monthly')}
                 aria-pressed={billingCycle === 'monthly'}
                 className={`cursor-pointer rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'monthly' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
               >
-                شهري
+                {t('شهري')}
               </button>
               <button
                 type="button"
@@ -616,9 +617,9 @@ export default function SettingsClient({
                 aria-pressed={billingCycle === 'annual'}
                 className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${billingCycle === 'annual' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
               >
-                سنوي
+                {t('سنوي')}
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${billingCycle === 'annual' ? 'bg-white/20 text-white' : 'bg-[var(--color-success)]/10 text-[var(--color-success)]'}`}>
-                  وفّر {subSettings.annualSavings}%
+                  {t('وفّر {n}%', {n: subSettings.annualSavings})}
                 </span>
               </button>
             </div>
@@ -634,30 +635,30 @@ export default function SettingsClient({
             >
               <div>
                 <h3 className="text-lg font-bold text-[var(--color-text-primary)]">
-                  مجاني
+                  {t('مجاني')}
                 </h3>
                 <div className="mt-2 mb-4">
                   <span className="text-3xl font-extrabold text-[var(--color-text-primary)]">
-                    0 ج.م
+                    {t('0 ج.م')}
                   </span>
                 </div>
 
                 <ul className="space-y-2.5 text-xs text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-4">
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>3</strong> ورك سبيس</span>
+                    <span><strong>3</strong> {t('ورك سبيس')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span>مشاركة برابط مباشر</span>
+                    <span>{t('مشاركة برابط مباشر')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>30</strong> محتوى/شهر</span>
+                    <span><strong>30</strong> {t('محتوى/شهر')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span>عضو واحد</span>
+                    <span>{t('عضو واحد')}</span>
                   </li>
                 </ul>
               </div>
@@ -668,7 +669,7 @@ export default function SettingsClient({
                   className="w-full"
                   disabled
                 >
-                  {currentPlanName === 'free' ? 'باقتك الحالية' : 'مجاني'}
+                  {currentPlanName === 'free' ? t('باقتك الحالية') : t('مجاني')}
                 </Button>
               </div>
             </Card>
@@ -677,45 +678,45 @@ export default function SettingsClient({
             <Card className="relative flex flex-col justify-between p-5 border-2 border-[var(--color-primary)] shadow-md">
               {/* Most Popular Badge */}
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[var(--color-primary)] px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-xs">
-                الأكثر شعبية
+                {t('الأكثر شعبية')}
               </div>
 
               <div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold text-[var(--color-primary)] flex items-center gap-1.5">
                     <Sparkles className="h-4 w-4" />
-                    برو
+                    {t('برو')}
                   </h3>
                 </div>
                 <div className="mt-2 mb-1">
                   <span className="text-3xl font-extrabold text-[var(--color-text-primary)]">
                     {billingCycle === 'monthly'
-                      ? `${subSettings.monthlyPrice} ج.م/شهر`
-                      : `${subSettings.annualPrice} ج.م/سنة`}
+                      ? t('{price} ج.م/شهر', {price: subSettings.monthlyPrice})
+                      : t('{price} ج.م/سنة', {price: subSettings.annualPrice})}
                   </span>
                 </div>
                 {billingCycle === 'annual' && (
                   <span className="inline-flex w-fit items-center rounded-full bg-[var(--color-success)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-success)]">
-                    وفّر {subSettings.annualSavings}%
+                    {t('وفّر {n}%', {n: subSettings.annualSavings})}
                   </span>
                 )}
 
                 <ul className="mt-4 space-y-2.5 text-xs text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-4">
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>10</strong> ورك سبيس</span>
+                    <span><strong>10</strong> {t('ورك سبيس')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span>إحصائيات متقدمة</span>
+                    <span>{t('إحصائيات متقدمة')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span>محتوى غير محدود</span>
+                    <span>{t('محتوى غير محدود')}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                    <span><strong>10</strong> أعضاء</span>
+                    <span><strong>10</strong> {t('أعضاء')}</span>
                   </li>
                 </ul>
               </div>
@@ -723,7 +724,7 @@ export default function SettingsClient({
               <div className="mt-6 pt-4 border-t border-[var(--color-border)]">
                 {currentPlanName === 'pro' ? (
                   <Button variant="secondary" className="w-full" disabled>
-                    باقتك الحالية
+                    {t('باقتك الحالية')}
                   </Button>
                 ) : (
                   <div>
@@ -736,10 +737,10 @@ export default function SettingsClient({
                       annualSavings={subSettings.annualSavings}
                       userName={userName}
                       userEmail={userEmail}
-                      label="اشترك الآن عبر واتساب ←"
+                      label={t('اشترك الآن عبر واتساب ←')}
                     />
                     <p className="mt-2 text-center text-xs text-[var(--color-text-muted)]">
-                      سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك
+                      {t('سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك')}
                     </p>
                   </div>
                 )}
@@ -750,7 +751,7 @@ export default function SettingsClient({
           {/* Current Usage Stats (Progress Bars) */}
           <Card className="p-6">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-5">
-              الاستخدام الحالي
+              {t('الاستخدام الحالي')}
             </h3>
 
             <div className="space-y-5">
@@ -758,7 +759,7 @@ export default function SettingsClient({
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-semibold text-[var(--color-text-primary)]">
-                    ورك سبيس مستخدمة
+                    {t('ورك سبيس مستخدمة')}
                   </span>
                   <span className="text-[var(--color-text-muted)]">
                     {usageStats.workspacesUsed} / {maxWorkspaces === Infinity ? t('Unlimited') : maxWorkspaces}
@@ -776,7 +777,7 @@ export default function SettingsClient({
               <div>
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span className="font-semibold text-[var(--color-text-primary)]">
-                    محتوى هذا الشهر
+                    {t('محتوى هذا الشهر')}
                   </span>
                   <span className="text-[var(--color-text-muted)]">
                     {usageStats.postsThisMonth} / {maxPosts === Infinity ? t('Unlimited') : maxPosts}

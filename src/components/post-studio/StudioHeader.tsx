@@ -122,6 +122,7 @@ export function StudioHeader({
   const [requestingChanges, setRequestingChanges] = useState(false)
 
   const statusCfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.draft
+  const locked = status === 'published'
 
   const handleSendChanges = async () => {
     if (!requestNotes.trim() || !onRequestChanges) return
@@ -155,7 +156,7 @@ export function StudioHeader({
 
           {/* Post title (editable inline) */}
           <div className="flex items-center gap-2 min-w-0">
-            {canManage ? (
+            {canManage && !locked ? (
               <input
                 type="text"
                 value={title}
@@ -226,7 +227,7 @@ export function StudioHeader({
         {/* ────────── Right: Autosave + Actions ────────── */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Cloud autosave indicator */}
-          <div className="hidden xl:flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] px-1">
+          <div className={`${locked ? 'hidden' : 'hidden xl:flex'} items-center gap-1.5 text-xs text-[var(--color-text-muted)] px-1`}>
             {saveStatus === 'saving' && (
               <>
                 <RefreshCw className="h-3.5 w-3.5 animate-spin text-[var(--color-primary)]" />
@@ -279,7 +280,7 @@ export function StudioHeader({
           )}
 
           {/* Save Draft Button */}
-          {onSaveDraft && canManage && (
+          {onSaveDraft && canManage && !locked && (
             <Button
               variant="secondary"
               size="sm"
@@ -287,7 +288,7 @@ export function StudioHeader({
               loading={busy}
               className="h-8 px-2.5 sm:px-3 text-xs font-semibold"
             >
-              <span>{status === 'published' ? t('Save changes') : t('Save Draft')}</span>
+              <span>{t('Save Draft')}</span>
             </Button>
           )}
 
@@ -309,7 +310,7 @@ export function StudioHeader({
           )}
 
           {/* Submit for Review Button */}
-          {onSubmitForReview && canManage && canSubmit && (
+          {onSubmitForReview && canManage && canSubmit && !locked && (
             <Button
               variant="primary"
               size="sm"

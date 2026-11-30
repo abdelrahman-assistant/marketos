@@ -279,9 +279,9 @@ export function PublicCalendarClient({
 
   return (
     <SharePageLayout
-      badgeText="التقويم · مشارك معك"
-      title="تقويم المحتوى"
-      subtitle="عرض للقراءة فقط"
+      badgeText={t('التقويم · مشارك معك')}
+      title={t('تقويم المحتوى')}
+      subtitle={t('عرض للقراءة فقط')}
       workspaceName={workspaceName}
       workspaceLogoUrl={brandLogoUrl}
       platformName={platformName}

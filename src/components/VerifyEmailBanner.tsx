@@ -4,10 +4,12 @@ import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useToast } from '@/components/ui/Toast'
 import { resendVerificationEmail } from '@/lib/actions/resend-verification'
+import { useI18n } from '@/components/I18nProvider'
 
 const DISMISS_KEY = 'verify_banner_dismissed'
 
 export function VerifyEmailBanner({ emailVerified }: { emailVerified: boolean }) {
+  const { t, dir } = useI18n()
   const [dismissed, setDismissed] = useState(false)
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
@@ -52,7 +54,7 @@ export function VerifyEmailBanner({ emailVerified }: { emailVerified: boolean })
         setCooldown(60)
       }
     } catch {
-      toast('error', 'حصل خطأ، حاول تاني')
+      toast('error', t('حصل خطأ، حاول تاني'))
     } finally {
       setSending(false)
     }
@@ -61,28 +63,28 @@ export function VerifyEmailBanner({ emailVerified }: { emailVerified: boolean })
   if (emailVerified || dismissed) return null
 
   return (
-    <div dir="rtl" className="sticky top-0 z-50 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2.5">
+    <div dir={dir} className="sticky top-0 z-50 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2.5">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
           <span aria-hidden="true">⚠️</span>
           {sent ? (
-            <span>✅ اتبعت الإيميل! تحقق من بريدك الوارد.</span>
+            <span>{t('✅ اتبعت الإيميل! تحقق من بريدك الوارد.')}</span>
           ) : (
             <>
-              <span>بريدك الإلكتروني لسه متأكدش — بعض المميزات مش متاحة.</span>
+              <span>{t('بريدك الإلكتروني لسه متأكدش — بعض المميزات مش متاحة.')}</span>
               <button
                 onClick={handleResend}
                 disabled={sending || cooldown > 0}
                 className="font-medium underline hover:no-underline disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {sending ? 'جاري الإرسال...' : cooldown > 0 ? `إرسال رابط التأكيد (${cooldown})` : 'إرسال رابط التأكيد'}
+                {sending ? t('جاري الإرسال...') : cooldown > 0 ? `إرسال رابط التأكيد (${cooldown})` : t('إرسال رابط التأكيد')}
               </button>
             </>
           )}
         </div>
         <button
           onClick={handleDismiss}
-          aria-label="إغلاق"
+          aria-label={t('إغلاق')}
           className="shrink-0 text-amber-500 hover:text-amber-700"
         >
           ✕
@@ -93,12 +95,13 @@ export function VerifyEmailBanner({ emailVerified }: { emailVerified: boolean })
 }
 
 function VerifiedToastInner() {
+  const { t, dir } = useI18n()
   const searchParams = useSearchParams()
   const { toast } = useToast()
 
   useEffect(() => {
     if (searchParams.get('verified') === 'true') {
-      toast('success', '✅ تم تأكيد بريدك الإلكتروني بنجاح!')
+      toast('success', t('✅ تم تأكيد بريدك الإلكتروني بنجاح!'))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

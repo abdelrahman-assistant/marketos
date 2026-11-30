@@ -5,6 +5,7 @@ import { Search, Building2, ChevronLeft, ChevronRight, ShieldAlert, Archive, Rot
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
+import { useI18n } from '@/components/I18nProvider'
 
 interface WorkspaceItem {
   id: string
@@ -25,6 +26,7 @@ interface WorkspacesClientProps {
 }
 
 export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>(initialData.workspaces)
   const [total, setTotal] = useState(initialData.total)
@@ -65,7 +67,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
       if (newStatus) params.set('status', newStatus)
 
       const res = await fetch(`/admin/api/workspaces?${params.toString()}`)
-      if (!res.ok) throw new Error('فشل جلب البيانات')
+      if (!res.ok) throw new Error(t('فشل جلب البيانات'))
       const data = await res.json()
       setWorkspaces(data.workspaces)
       setTotal(data.total)
@@ -104,9 +106,9 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
       })
       if (!res.ok) {
         const err = await res.json()
-        throw new Error(err.error || 'فشلت العملية')
+        throw new Error(err.error || t('فشلت العملية'))
       }
-      toast('success', 'تم تحديث حالة مساحة العمل بنجاح')
+      toast('success', t('تم تحديث حالة مساحة العمل بنجاح'))
       setActiveModal(null)
       setReason('')
       loadData(page, search, statusFilter)
@@ -128,35 +130,35 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
   const getStatusBadge = (status: WorkspaceItem['status']) => {
     switch (status) {
       case 'active':
-        return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">نشط</span>
+        return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">{t('نشط')}</span>
       case 'suspended':
-        return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20">معلّق</span>
+        return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20">{t('معلّق')}</span>
       case 'archived':
-        return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-zinc-500/10 text-zinc-400 border border-zinc-500/20">مؤرشف</span>
+        return <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-full bg-zinc-500/10 text-zinc-400 border border-zinc-500/20">{t('مؤرشف')}</span>
     }
   }
 
   return (
-    <div className="min-h-screen space-y-6 p-4 lg:p-6" dir="rtl">
+    <div className="min-h-screen space-y-6 p-4 lg:p-6" dir={dir}>
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
-          مساحات العمل
+          {t('مساحات العمل')}
         </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">إدارة ومراقبة مساحات العمل الخاصة بالمستخدمين عبر المنصة.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('إدارة ومراقبة مساحات العمل الخاصة بالمستخدمين عبر المنصة.')}</p>
       </div>
 
       <Card className="glass-card shadow-xs">
         <div className="space-y-4">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <form onSubmit={handleSearch} className="flex-1" aria-label="البحث في مساحات العمل">
+            <form onSubmit={handleSearch} className="flex-1" aria-label={t('البحث في مساحات العمل')}>
               <div className="relative">
                 <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" aria-hidden="true" />
                 <input
                   id="workspace-search"
                   name="search"
                   type="search"
-                  aria-label="ابحث بالاسم أو البريد"
-                  placeholder="ابحث بالاسم أو البريد…"
+                  aria-label={t('ابحث بالاسم أو البريد')}
+                  placeholder={t('ابحث بالاسم أو البريد…')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   autoComplete="off"
@@ -173,7 +175,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                   !statusFilter ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                 }`}
               >
-                الكل
+                {t('الكل')}
               </button>
               <button
                 onClick={() => handleStatusFilter('active')}
@@ -181,7 +183,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                   statusFilter === 'active' ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                 }`}
               >
-                النشطة
+                {t('النشطة')}
               </button>
               <button
                 onClick={() => handleStatusFilter('suspended')}
@@ -189,7 +191,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                   statusFilter === 'suspended' ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                 }`}
               >
-                المعلّقة
+                {t('المعلّقة')}
               </button>
               <button
                 onClick={() => handleStatusFilter('archived')}
@@ -197,22 +199,22 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                   statusFilter === 'archived' ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                 }`}
               >
-                المؤرشفة
+                {t('المؤرشفة')}
               </button>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-right" aria-label="جدول مساحات العمل">
+            <table className="w-full text-right" aria-label={t('جدول مساحات العمل')}>
               <thead>
                 <tr className="border-b border-[var(--color-border)]">
-                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">مساحة العمل</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">المالك</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">الأعضاء</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">المحتوى</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">الحالة</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">تاريخ الإنشاء</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">الإجراءات</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('مساحة العمل')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('المالك')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('الأعضاء')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('المحتوى')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('الحالة')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('تاريخ الإنشاء')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{t('الإجراءات')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -225,7 +227,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                 ) : workspaces.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-12 text-center text-sm text-[var(--color-text-muted)]">
-                      لا توجد مساحات عمل مطابقة
+                      {t('لا توجد مساحات عمل مطابقة')}
                     </td>
                   </tr>
                 ) : (
@@ -241,7 +243,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                       </td>
                       <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">
                         <div>
-                          <p className="font-medium text-[var(--color-text-primary)]">{w.owner.displayName || 'بدون اسم'}</p>
+                          <p className="font-medium text-[var(--color-text-primary)]">{w.owner.displayName || t('بدون اسم')}</p>
                           <p className="text-xs text-[var(--color-text-muted)]">{w.owner.email}</p>
                         </div>
                       </td>
@@ -258,7 +260,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                               onClick={() => setActiveModal({ workspaceId: w.id, workspaceName: w.name, action: 'unsuspend' })}
                             >
                               <CheckCircle className="h-3.5 w-3.5 ml-1 shrink-0" aria-hidden="true" />
-                              إلغاء التعليق
+                              {t('إلغاء التعليق')}
                             </Button>
                           ) : (
                             <Button
@@ -267,7 +269,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                               onClick={() => setActiveModal({ workspaceId: w.id, workspaceName: w.name, action: 'suspend' })}
                             >
                               <ShieldAlert className="h-3.5 w-3.5 ml-1 shrink-0" aria-hidden="true" />
-                              تعليق
+                              {t('تعليق')}
                             </Button>
                           )}
 
@@ -278,7 +280,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                               onClick={() => setActiveModal({ workspaceId: w.id, workspaceName: w.name, action: 'restore' })}
                             >
                               <RotateCcw className="h-3.5 w-3.5 ml-1 shrink-0" aria-hidden="true" />
-                              استعادة
+                              {t('استعادة')}
                             </Button>
                           ) : (
                             <Button
@@ -287,7 +289,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                               onClick={() => setActiveModal({ workspaceId: w.id, workspaceName: w.name, action: 'archive' })}
                             >
                               <Archive className="h-3.5 w-3.5 ml-1 shrink-0" aria-hidden="true" />
-                              أرشفة
+                              {t('أرشفة')}
                             </Button>
                           )}
                         </div>
@@ -302,14 +304,14 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
           {totalPages > 1 && (
             <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
               <p className="text-sm text-[var(--color-text-muted)] tabular-nums">
-                عرض {page} من {totalPages} صفحات ({total} مساحة عمل)
+                {t('عرض {page} من {totalPages} صفحات ({total} مساحة عمل)', {page, totalPages, total})}
               </p>
               <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
                   onClick={() => loadData(page - 1)}
                   disabled={page <= 1 || loading}
-                  aria-label="الصفحة السابقة"
+                  aria-label={t('الصفحة السابقة')}
                   className="h-8 w-8 p-0"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -319,7 +321,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                   variant="ghost"
                   onClick={() => loadData(page + 1)}
                   disabled={page >= totalPages || loading}
-                  aria-label="الصفحة التالية"
+                  aria-label={t('الصفحة التالية')}
                   className="h-8 w-8 p-0"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -340,24 +342,24 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
         >
           <div className="w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-6 shadow-2xl space-y-4">
             <h3 id="workspace-modal-title" className="text-lg font-bold text-[var(--color-text-primary)] text-balance">
-              {activeModal.action === 'suspend' && 'تأكيد تعليق مساحة العمل'}
-              {activeModal.action === 'unsuspend' && 'تأكيد إلغاء تعليق مساحة العمل'}
-              {activeModal.action === 'archive' && 'تأكيد أرشفة مساحة العمل'}
-              {activeModal.action === 'restore' && 'تأكيد استعادة مساحة العمل'}
+              {activeModal.action === 'suspend' && t('تأكيد تعليق مساحة العمل')}
+              {activeModal.action === 'unsuspend' && t('تأكيد إلغاء تعليق مساحة العمل')}
+              {activeModal.action === 'archive' && t('تأكيد أرشفة مساحة العمل')}
+              {activeModal.action === 'restore' && t('تأكيد استعادة مساحة العمل')}
             </h3>
             <p className="text-sm text-[var(--color-text-muted)]">
-              هل أنت متأكد من رغبتك في تطبيق هذا الإجراء على مساحة العمل: <strong className="text-white">{activeModal.workspaceName}</strong>؟
+              {t('هل أنت متأكد من رغبتك في تطبيق هذا الإجراء على مساحة العمل:')} <strong className="text-white">{activeModal.workspaceName}</strong>
             </p>
 
             <div className="space-y-1.5">
               <label htmlFor="workspace-action-reason" className="text-xs font-semibold text-[var(--color-text-secondary)]">
-                سبب الإجراء (اختياري)
+                {t('سبب الإجراء (اختياري)')}
               </label>
               <input
                 id="workspace-action-reason"
                 name="reason"
                 type="text"
-                placeholder="اكتب السبب هنا…"
+                placeholder={t('اكتب السبب هنا…')}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
@@ -373,14 +375,14 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                 }}
                 disabled={actionLoading}
               >
-                إلغاء
+                {t('إلغاء')}
               </Button>
               <Button
                 variant={activeModal.action === 'suspend' || activeModal.action === 'archive' ? 'danger' : 'primary'}
                 onClick={handleExecuteAction}
                 loading={actionLoading}
               >
-                تأكيد
+                {t('تأكيد')}
               </Button>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { getPlatformName } from '@/lib/platform'
 import { getAppUrl } from '@/lib/urls'
 import { ShareStrategyClient } from '@/components/strategy-studio/ShareStrategyClient'
 import '@/styles/strategy-editor.css'
+import { useI18n } from '@/components/I18nProvider'
 
 // Public page: cache the rendered route for 60s (ISR) instead of
 // rendering on every hit; content edits reappear within a minute.
@@ -31,15 +32,16 @@ function extractText(doc: Record<string, unknown> | null): string {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { t } = useI18n()
   const { slug } = await params
   const data = await getPublicStrategy(slug)
 
   if (!data) {
-    return { title: 'الاستراتيجية غير موجودة' }
+    return { title: t('الاستراتيجية غير موجودة') }
   }
 
   const platformName = await getPlatformName()
-  const title = `${data.strategy.title || 'استراتيجية'} — ${data.workspace.brand_name || data.workspace.name}`
+  const title = `${data.strategy.title || t('استراتيجية')} — ${data.workspace.brand_name || data.workspace.name}`
   const excerpt = extractText(data.strategy.content).slice(0, 160)
   const url = `${getAppUrl()}/share/strategy/${slug}`
 
@@ -65,6 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ShareStrategyPage({ params }: Props) {
+  const { t } = useI18n()
   const { slug } = await params
   const [data, platformName] = await Promise.all([
     getPublicStrategy(slug),
@@ -79,7 +82,7 @@ export default async function ShareStrategyPage({ params }: Props) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: data.strategy.title || 'استراتيجية',
+    headline: data.strategy.title || t('استراتيجية'),
     author: { '@type': 'Person', name: data.authorEmail || data.workspace.brand_name || 'Owner' },
     publisher: { '@type': 'Organization', name: platformName, url: getAppUrl() },
     dateModified: data.strategy.updated_at,

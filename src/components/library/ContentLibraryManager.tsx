@@ -15,6 +15,7 @@ import { listContentItems, deleteContentItem } from '@/lib/actions/content-libra
 import { CONTENT_ITEM_TYPE_META, contentItemTypeMeta } from '@/lib/content-library'
 import type { ContentItem, ContentItemType } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
+import { useI18n } from '@/components/I18nProvider'
 
 type TypeFilter = ContentItemType | 'all'
 
@@ -38,6 +39,7 @@ export function ContentLibraryManager({
   initialItems,
   initialError = null,
 }: ContentLibraryManagerProps) {
+  const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
 
@@ -73,7 +75,7 @@ export function ContentLibraryManager({
     try {
       setItems(await fetchAll(workspaceId))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر تحميل المحتوى')
+      setError(err instanceof Error ? err.message : t('تعذر تحميل المحتوى'))
     } finally {
       setLoading(false)
     }
@@ -104,9 +106,9 @@ export function ContentLibraryManager({
         await deleteContentItem(item.id)
         setItems((prev) => prev.filter((x) => x.id !== item.id))
         if (detailsFor?.id === item.id) setDetailsFor(null)
-        toast('success', 'تم حذف المحتوى')
+        toast('success', t('تم حذف المحتوى'))
       } catch (err) {
-        toast('error', err instanceof Error ? err.message : 'تعذر حذف المحتوى')
+        toast('error', err instanceof Error ? err.message : t('تعذر حذف المحتوى'))
       } finally {
         setDeleting(false)
         setDeleteFor(null)
@@ -153,15 +155,15 @@ export function ContentLibraryManager({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">مكتبة المحتوى</h1>
+          <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('مكتبة المحتوى')}</h1>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            إدارة وتنظيم كل أعمالك ومحتواك في مكان واحد.
+            {t('إدارة وتنظيم كل أعمالك ومحتواك في مكان واحد.')}
           </p>
         </div>
         {canManage && (
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            إنشاء محتوى
+            {t('إنشاء محتوى')}
           </Button>
         )}
       </div>
@@ -171,7 +173,7 @@ export function ContentLibraryManager({
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
           <Input
             className="pl-10"
-            placeholder="ابحث في العنوان أو الوصف..."
+            placeholder={t('ابحث في العنوان أو الوصف...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -192,7 +194,7 @@ export function ContentLibraryManager({
                 }`}
               >
                 {filter.key !== 'all' && filterLabelIcon(filter.key, active)}
-                {filter.label}
+                {t(filter.label)}
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
                     active ? 'bg-white/20 text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]'
@@ -210,7 +212,7 @@ export function ContentLibraryManager({
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <p className="mb-4 text-sm text-[var(--color-danger)]">{error}</p>
           <Button variant="secondary" onClick={() => { void refresh() }}>
-            إعادة المحاولة
+            {t('إعادة المحاولة')}
           </Button>
         </div>
       ) : loading ? (
@@ -222,16 +224,16 @@ export function ContentLibraryManager({
       ) : items.length === 0 ? (
         <EmptyState
           icon={Library}
-          title="لا يوجد محتوى بعد"
-          description="ابدأ بإضافة أول عمل لك إلى مكتبة المحتوى."
-          actionLabel={canManage ? 'إنشاء محتوى' : undefined}
+          title={t('لا يوجد محتوى بعد')}
+          description={t('ابدأ بإضافة أول عمل لك إلى مكتبة المحتوى.')}
+          actionLabel={canManage ? t('إنشاء محتوى') : undefined}
           onAction={canManage ? () => setCreateOpen(true) : undefined}
         />
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <LayoutGrid className="mb-4 h-10 w-10 text-[var(--color-text-muted)]" />
           <p className="text-sm text-[var(--color-text-muted)]">
-            لا توجد عناصر تطابق البحث أو الفلتر الحالي.
+            {t('لا توجد عناصر تطابق البحث أو الفلتر الحالي.')}
           </p>
         </div>
       ) : (
@@ -282,9 +284,9 @@ export function ContentLibraryManager({
           if (deleteFor) void handleDelete(deleteFor)
         }}
         loading={deleting}
-        title="حذف المحتوى؟"
-        message={`سيتم حذف «${deleteFor?.title ?? ''}» من مكتبة المحتوى.`}
-        confirmLabel="حذف"
+        title={t('حذف المحتوى؟')}
+        message={t('سيتم حذف «{title}» من مكتبة المحتوى.', {title: deleteFor?.title ?? ''})}
+        confirmLabel={t('حذف')}
       />
     </div>
   )

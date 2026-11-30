@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { useI18n } from '@/components/I18nProvider'
 
 interface SeriesPoint {
   date: string
@@ -25,6 +26,7 @@ export function LineChart({
   stroke?: string
   label?: string
 }) {
+  const { t } = useI18n()
   const gradientId = useId()
   const titleId = useId()
   const width = 600
@@ -36,7 +38,7 @@ export function LineChart({
   if (!data || data.length === 0) {
     return (
       <div className="flex h-[180px] w-full items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-4 text-xs text-[var(--color-text-muted)]">
-        No data available
+        {t('No data available')}
       </div>
     )
   }
@@ -92,6 +94,7 @@ export function BarChart({
   color?: string
   label?: string
 }) {
+  const { t } = useI18n()
   const titleId = useId()
   const width = 600
   const pad = 8
@@ -103,7 +106,7 @@ export function BarChart({
   if (!data || data.length === 0) {
     return (
       <div className="flex h-[180px] w-full items-center justify-center rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-4 text-xs text-[var(--color-text-muted)]">
-        No data available
+        {t('No data available')}
       </div>
     )
   }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MoreHorizontal, ExternalLink, Pencil, Trash2, Eye } from 'lucide-react'
 import { contentItemTypeMeta, CONTENT_ITEM_STATUS_META, timeAgo } from '@/lib/content-library'
 import type { ContentItem } from '@/types'
+import { useI18n } from '@/components/I18nProvider'
 
 interface ContentItemCardProps {
   item: ContentItem
@@ -14,6 +15,7 @@ interface ContentItemCardProps {
 }
 
 export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: ContentItemCardProps) {
+  const { t } = useI18n()
   const meta = contentItemTypeMeta(item.type)
   const Icon = meta.icon
   const statusMeta = CONTENT_ITEM_STATUS_META[item.status]
@@ -40,10 +42,10 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-[var(--color-text-muted)]">{meta.label}</span>
+              <span className="text-xs font-medium text-[var(--color-text-muted)]">{t(meta.label)}</span>
               {isLegacy && (
                 <span className="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">
-                  منشور حالي
+                  {t('منشور حالي')}
                 </span>
               )}
             </div>
@@ -59,7 +61,7 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
-              aria-label="المزيد من الإجراءات"
+              aria-label={t('المزيد من الإجراءات')}
             >
               <MoreHorizontal className="h-4 w-4" />
             </button>
@@ -74,7 +76,7 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
                   className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  تعديل
+                  {t('تعديل')}
                 </button>
                 <button
                   type="button"
@@ -85,7 +87,7 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
                   className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-sm text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/10"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  حذف
+                  {t('حذف')}
                 </button>
               </div>
             )}
@@ -94,13 +96,13 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
       </div>
 
       <p className="mb-4 line-clamp-2 flex-1 text-sm leading-relaxed text-[var(--color-text-secondary)]">
-        {item.description || (isLegacy ? 'منشور قائم في نظام Posts.' : 'لا يوجد وصف.')}
+        {item.description || (isLegacy ? t('منشور قائم في نظام Posts.') : t('لا يوجد وصف.'))}
       </p>
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
         <div className="flex items-center gap-2">
           <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusMeta.badge}`}>
-            {statusMeta.label}
+            {t(statusMeta.label)}
           </span>
           <span className="text-xs text-[var(--color-text-muted)]">{timeAgo(item.updated_at)}</span>
         </div>
@@ -111,7 +113,7 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
         >
           {isLegacy && <ExternalLink className="h-3.5 w-3.5" />}
           {!isLegacy && <Eye className="h-3.5 w-3.5" />}
-          فتح
+          {t('فتح')}
         </button>
       </div>
     </div>
