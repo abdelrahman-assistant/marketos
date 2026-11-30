@@ -342,7 +342,7 @@ export default function SettingsClient({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-4 sm:gap-2 py-2.5 text-[13px] sm:text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer whitespace-nowrap ${
                 isActive
                   ? 'border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
                   : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-border)]'

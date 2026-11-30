@@ -7,17 +7,18 @@ import { Button } from '@/components/ui/Button'
 import { useI18n } from '@/components/I18nProvider'
 import { createPersonalToken, getConnectedApps, revokeConnectedApp, type ConnectedApps } from '@/lib/actions/mcp'
 
-function fmt(iso: string | null) {
+function fmt(iso: string | null, locale: string) {
   if (!iso) return '-'
   try {
-    return new Date(iso).toLocaleString()
+    return new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
   } catch {
     return iso
   }
 }
 
 export default function ConnectedAppsPanel() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US'
   const [data, setData] = useState<ConnectedApps | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -112,8 +113,8 @@ export default function ConnectedAppsPanel() {
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">{app.clientName}</p>
                 <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                  {app.kind === 'token' ? t('Personal token') : t('Connected app')} · {t('Added')} {fmt(app.createdAt)}
-                  {app.lastUsedAt ? ` · ${t('Last used')} ${fmt(app.lastUsedAt)}` : ''}
+                  {app.kind === 'token' ? t('Personal token') : t('Connected app')} · {t('Added')} {fmt(app.createdAt, locale)}
+                  {app.lastUsedAt ? ` · ${t('Last used')} ${fmt(app.lastUsedAt, locale)}` : ''}
                 </p>
               </div>
               <Button
@@ -168,7 +169,7 @@ export default function ConnectedAppsPanel() {
                 <span className="truncate font-mono text-xs" dir="ltr">
                   {call.tool}
                 </span>
-                <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{fmt(call.createdAt)}</span>
+                <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{fmt(call.createdAt, locale)}</span>
               </li>
             ))}
           </ul>
