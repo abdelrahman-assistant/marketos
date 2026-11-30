@@ -8,13 +8,16 @@ import {
 } from '@/lib/content/workflow'
 
 describe('Content Workflow Transitions', () => {
-  it('defines the full 5-step status set', () => {
+  it('defines the full status set (workflow + publishing states)', () => {
     expect(CONTENT_STATUSES).toEqual([
       'draft',
       'in_review',
       'changes_requested',
       'approved',
       'ready',
+      'scheduled',
+      'published',
+      'failed',
     ])
   })
 
@@ -59,8 +62,8 @@ describe('Content Workflow Transitions', () => {
   })
 
   it('rejects unknown statuses and unknown transitions', () => {
-    expect(isContentStatus('scheduled')).toBe(false)
-    expect(isContentStatus('published')).toBe(false)
+    expect(isContentStatus('archived')).toBe(false)
+    expect(isContentStatus('deleted')).toBe(false)
     expect(isContentStatus(null)).toBe(false)
     expect(isContentStatus(undefined)).toBe(false)
     expect(canTransition('draft' as 'draft', 'scheduled' as never)).toBe(false)

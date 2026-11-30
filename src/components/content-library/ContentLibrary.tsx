@@ -156,6 +156,12 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
       .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
   }, [contents, debouncedSearch, statusFilter])
 
+  const isApprover = role === 'admin' || role === 'manager'
+  const reviewCount = useMemo(
+    () => (isApprover ? contents.filter((c) => c.status === 'in_review').length : 0),
+    [contents, isApprover],
+  )
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
   const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
@@ -206,6 +212,7 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
           onNew={handleCreate}
           canCreate={role !== 'employee'}
           totalCount={filtered.length}
+          reviewCount={reviewCount}
         />
       </div>
 

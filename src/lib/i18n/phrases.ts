@@ -111,6 +111,7 @@ export const phrases: Record<string, string> = {
   'Pending': 'قيد الانتظار',
   'In review': 'قيد المراجعة',
   'Review': 'مراجعة',
+  'Needs review': 'بحاجة إلى مراجعة',
   'Approved': 'معتمد',
   'Rejected': 'مرفوض',
   'Admin': 'مدير',

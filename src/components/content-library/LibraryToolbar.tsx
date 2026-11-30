@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus, Search } from 'lucide-react'
+import { ClipboardCheck, Plus, Search } from 'lucide-react'
 import { CONTENT_STATUS_LABELS, CONTENT_STATUSES } from '@/lib/content/workflow'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -15,6 +15,7 @@ interface LibraryToolbarProps {
   onNew: () => void
   canCreate: boolean
   totalCount: number
+  reviewCount?: number
 }
 
 const selectClass =
@@ -28,6 +29,7 @@ export function LibraryToolbar({
   onNew,
   canCreate,
   totalCount,
+  reviewCount = 0,
 }: LibraryToolbarProps) {
   const { t } = useI18n()
   return (
@@ -60,6 +62,29 @@ export function LibraryToolbar({
             className="w-full h-10 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
           />
         </div>
+
+        {reviewCount > 0 && (
+          <button
+            type="button"
+            onClick={() => onStatusChange(status === 'in_review' ? 'all' : 'in_review')}
+            aria-pressed={status === 'in_review'}
+            className={`inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border px-3 text-xs font-medium cursor-pointer transition-colors ${
+              status === 'in_review'
+                ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-primary)] hover:text-[var(--color-text-primary)]'
+            }`}
+          >
+            <ClipboardCheck className="h-4 w-4" />
+            {t('Needs review')}
+            <span
+              className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
+                status === 'in_review' ? 'bg-white/20 text-white' : 'bg-[var(--color-primary)] text-white'
+              }`}
+            >
+              {reviewCount}
+            </span>
+          </button>
+        )}
 
         <div className="relative">
           <select
