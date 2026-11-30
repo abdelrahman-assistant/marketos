@@ -11,6 +11,7 @@ interface PlannedDateFieldProps {
   value: string | null
   onChange: (iso: string | null) => void
   disabled: boolean
+  proposed?: boolean
 }
 
 function toDateInput(date: Date) {
@@ -24,7 +25,7 @@ function toTimeInput(date: Date) {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-export function PlannedDateField({ value, onChange, disabled }: PlannedDateFieldProps) {
+export function PlannedDateField({ value, onChange, disabled, proposed }: PlannedDateFieldProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [openUp, setOpenUp] = useState(false)
@@ -103,7 +104,7 @@ export function PlannedDateField({ value, onChange, disabled }: PlannedDateField
       <div className="flex items-center justify-between">
         <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
           <CalendarDays className="h-3.5 w-3.5" />
-          {t('Schedule Date')}
+          {proposed ? t('Proposed date & time') : t('Schedule Date')}
         </label>
         {value && !disabled && (
           <button

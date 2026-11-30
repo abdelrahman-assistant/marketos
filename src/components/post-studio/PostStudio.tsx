@@ -416,6 +416,7 @@ export function PostStudio({
         onSubmitForReview={handleSubmitForReview}
         onPublish={handlePublish}
         publishing={publishingNow}
+        canPublish={isManager}
         publishLabel={plannedAt && status !== 'published' ? t('Schedule') : undefined}
         publishDisabledReason={publishDisabledReason}
         onApprove={handleApprove}
@@ -471,6 +472,7 @@ export function PostStudio({
                 reviewerId={reviewerId}
                 onReviewerChange={handleReviewerChange}
                 plannedAt={plannedAt}
+                proposedDate={!isManager}
                 onPlannedAtChange={handlePlannedAtChange}
                 members={members}
                 canEdit={isManager}

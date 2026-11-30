@@ -11,6 +11,7 @@ interface StudioAssignmentPanelProps {
   reviewerId: string | null
   onReviewerChange: (userId: string | null) => void
   plannedAt?: string | null
+  proposedDate?: boolean
   onPlannedAtChange?: (iso: string | null) => void
   members: MemberWithProfile[]
   canEdit: boolean
@@ -26,6 +27,7 @@ export function StudioAssignmentPanel({
   reviewerId,
   onReviewerChange,
   plannedAt,
+  proposedDate,
   onPlannedAtChange,
   members,
   canEdit,
@@ -94,6 +96,7 @@ export function StudioAssignmentPanel({
           value={plannedAt}
           onChange={onPlannedAtChange}
           disabled={disabled || !canEdit}
+          proposed={proposedDate}
         />
       )}
     </div>

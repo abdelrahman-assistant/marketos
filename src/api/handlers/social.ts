@@ -99,6 +99,8 @@ export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string,
 
 export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string }) {
   const userId = await me(ctx, workspaceId)
+  const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
   const text = String(input?.text ?? '').trim()
   if (!text) throw new Error('Post text is required')
   if (text.length > MAX_TEXT) throw new Error('Post text is too long')

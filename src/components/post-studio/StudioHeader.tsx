@@ -23,6 +23,7 @@ interface StudioHeaderProps {
   onPublish?: () => void
   publishing?: boolean
   publishLabel?: string
+  canPublish?: boolean
   publishDisabledReason?: string | null
   onApprove?: () => void
   onRequestChanges?: (notes: string) => Promise<void>
@@ -101,6 +102,7 @@ export function StudioHeader({
   onPublish,
   publishing,
   publishLabel,
+  canPublish = true,
   publishDisabledReason,
   onApprove,
   onRequestChanges,
@@ -290,7 +292,7 @@ export function StudioHeader({
           )}
 
           {/* Publish Button */}
-          {onPublish && canManage && (
+          {onPublish && canManage && canPublish && (
             <span title={publishDisabledReason ?? t('Publish')}>
               <Button
                 variant="primary"
