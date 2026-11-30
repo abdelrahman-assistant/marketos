@@ -69,7 +69,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
         {(() => {
           const list = Array.isArray(content.platforms) ? content.platforms : content.platform ? [content.platform] : []
           return list.length ? (
-            <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+            <div className="absolute top-2.5 start-2.5 flex flex-wrap gap-1">
               {list.slice(0, 2).map((p) => <PlatformBadge key={p} platform={p} />)}
             </div>
           ) : null
@@ -117,7 +117,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
       </div>
 
       {canManage && (
-        <div className="absolute top-2 right-2">
+        <div className="absolute top-2 end-2">
           <button
             onClick={(e) => {
               e.stopPropagation()
@@ -138,7 +138,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
                     setMenuOpen(false)
                     onOpen()
                   }}
-                  className="w-full px-3 py-2 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
+                  className="w-full px-3 py-2 text-start text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
                 >
                   {t('Edit')}
                 </button>
@@ -149,7 +149,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
                       setMenuOpen(false)
                       onShare()
                     }}
-                    className="w-full px-3 py-2 text-left text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
+                    className="w-full px-3 py-2 text-start text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] cursor-pointer"
                   >
                     {t('Share')}
                   </button>
@@ -160,7 +160,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
                     setMenuOpen(false)
                     onDelete()
                   }}
-                  className="w-full px-3 py-2 text-left text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger)]/5 cursor-pointer"
+                  className="w-full px-3 py-2 text-start text-xs text-[var(--color-danger)] hover:bg-[var(--color-danger)]/5 cursor-pointer"
                 >
                   {t('Delete')}
                 </button>
