@@ -30,7 +30,7 @@ interface AuditClientProps {
 }
 
 export function AuditClient({ initialData }: AuditClientProps) {
-  const { t, dir } = useI18n()
+  const { t, dir, lang } = useI18n()
   const { toast } = useToast()
   const [logs, setLogs] = useState<AuditLogItem[]>(initialData.logs)
   const [total, setTotal] = useState(initialData.total)
@@ -64,7 +64,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
   }
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleString('ar-EG', {
+    return new Date(dateStr).toLocaleString((lang === 'en' ? 'en-US' : 'ar-EG'), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

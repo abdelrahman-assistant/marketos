@@ -55,7 +55,7 @@ interface RevenueClientProps {
 }
 
 export function RevenueClient({ stats, initialPayments, initialSubscriptions }: RevenueClientProps) {
-  const { t, dir } = useI18n()
+  const { t, dir, lang } = useI18n()
   const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<'payments' | 'subscriptions'>('payments')
 
@@ -173,7 +173,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
   }
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('ar-EG', {
+    return new Intl.NumberFormat((lang === 'en' ? 'en-US' : 'ar-EG'), {
       style: 'currency',
       currency: 'EGP',
       minimumFractionDigits: 0,
@@ -182,7 +182,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '—'
-    return new Date(dateStr).toLocaleDateString('ar-EG', {
+    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG'), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

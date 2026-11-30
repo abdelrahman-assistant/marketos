@@ -26,7 +26,7 @@ interface WorkspacesClientProps {
 }
 
 export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
-  const { t, dir } = useI18n()
+  const { t, dir, lang } = useI18n()
   const { toast } = useToast()
   const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>(initialData.workspaces)
   const [total, setTotal] = useState(initialData.total)
@@ -120,7 +120,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
   }
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('ar-EG', {
+    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG'), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
