@@ -223,6 +223,8 @@ export async function processClientApprovals(): Promise<{ reminded: number; auto
 export function startApprovalWorker() {
   const t = setInterval(() => void processClientApprovals().catch((e) => console.error('[approval] tick', e)), 10 * 60_000)
   t.unref?.()
+  const first = setTimeout(() => void processClientApprovals().catch((e) => console.error('[approval] first tick', e)), 60_000)
+  first.unref?.()
   console.log('[approval] worker started (10m tick)')
 }
 
