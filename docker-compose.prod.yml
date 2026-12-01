@@ -35,7 +35,7 @@ services:
     mem_limit: 64m
 
   app:
-    image: ghcr.io/cavlen-team/marketos:latest
+    image: ghcr.io/abdelrahman-assistant/marketos:latest
     build:
       context: .
       args:
@@ -75,7 +75,7 @@ services:
     mem_limit: 768m
 
   api:
-    image: ghcr.io/cavlen-team/marketos-api:latest
+    image: ghcr.io/abdelrahman-assistant/marketos-api:latest
     build:
       context: .
       dockerfile: Dockerfile.api
