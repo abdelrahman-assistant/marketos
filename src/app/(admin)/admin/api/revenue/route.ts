@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
-import { isAdminUser, getAdminPayments, getAdminSubscriptions, adminGrantManualSubscription } from '@/lib/actions/admin'
+import { getAdminPayments, getAdminSubscriptions, adminGrantManualSubscription } from '@/lib/actions/admin'
+import { mustAsync } from '@/lib/action-result'
+import { isAdminUser } from '@/lib/auth'
 
 export async function GET(req: Request) {
   const user = await getCurrentUser()
@@ -16,11 +18,11 @@ export async function GET(req: Request) {
 
   try {
     if (type === 'subscriptions') {
-      const data = await getAdminSubscriptions(page, 20, status, planId)
+      const data = await mustAsync(getAdminSubscriptions(page, 20, status, planId))
       return NextResponse.json(data)
     }
 
-    const data = await getAdminPayments(page, 20, status)
+    const data = await mustAsync(getAdminPayments(page, 20, status))
     return NextResponse.json(data)
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message || 'Failed to fetch revenue data' }, { status: 500 })
@@ -40,7 +42,10 @@ export async function POST(req: Request) {
       if (!userId) {
         return NextResponse.json({ error: 'userId is required' }, { status: 400 })
       }
-      await adminGrantManualSubscription(userId, 'pro', billingCycle, user.id, reason)
+      const grant = await adminGrantManualSubscription(userId, 'pro', billingCycle, user.id, reason)
+      if (!grant.ok) {
+        return NextResponse.json({ error: grant.error || 'Grant failed' }, { status: 400 })
+      }
       return NextResponse.json({ success: true })
     }
 

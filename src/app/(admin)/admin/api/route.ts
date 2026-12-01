@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { getAdminUsers, isAdminUser } from '@/lib/actions/admin'
-import { getCurrentUser } from '@/lib/auth'
+import { getAdminUsers } from '@/lib/actions/admin'
+import { mustAsync } from '@/lib/action-result'
+import { getCurrentUser, isAdminUser } from '@/lib/auth'
 
 export async function GET(request: Request) {
   const user = await getCurrentUser()
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const plan = searchParams.get('plan') || undefined
 
   try {
-    const usersData = await getAdminUsers(page, 20, search, plan)
+    const usersData = await mustAsync(getAdminUsers(page, 20, search, plan))
     return NextResponse.json(usersData)
   } catch {
     return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 })

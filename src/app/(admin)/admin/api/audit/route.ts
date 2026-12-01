@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
-import { isAdminUser, getGlobalAuditLog } from '@/lib/actions/admin'
+import { getGlobalAuditLog } from '@/lib/actions/admin'
+import { mustAsync } from '@/lib/action-result'
+import { isAdminUser } from '@/lib/auth'
 
 export async function GET(req: Request) {
   const user = await getCurrentUser()
@@ -16,7 +18,7 @@ export async function GET(req: Request) {
   const targetUserId = searchParams.get('targetUserId') || undefined
 
   try {
-    const data = await getGlobalAuditLog(page, limit, { action, adminId, targetUserId })
+    const data = await mustAsync(getGlobalAuditLog(page, limit, { action, adminId, targetUserId }))
     return NextResponse.json(data)
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message || 'Failed to fetch audit log' }, { status: 500 })

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, isAdminUser, adminGrantManualSubscription } from '@/lib/actions/admin'
-import { getCurrentUser } from '@/lib/auth'
+import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, adminGrantManualSubscription } from '@/lib/actions/admin'
+import { getCurrentUser, isAdminUser } from '@/lib/auth'
 
 async function requireAdmin() {
   const user = await getCurrentUser()
@@ -23,12 +23,11 @@ export async function PUT(
 
   if (body.action === 'grant_subscription') {
     const { billingCycle = 'monthly', reason = 'Manual grant by admin' } = body
-    try {
-      await adminGrantManualSubscription(userId, 'pro', billingCycle, admin.id, reason)
-      return NextResponse.json({ success: true })
-    } catch (err) {
-      return NextResponse.json({ error: (err as Error).message }, { status: 400 })
+    const grant = await adminGrantManualSubscription(userId, 'pro', billingCycle, admin.id, reason)
+    if (!grant.ok) {
+      return NextResponse.json({ error: grant.error || 'Grant failed' }, { status: 400 })
     }
+    return NextResponse.json({ success: true })
   }
 
   const { displayName, email, planName, reason } = body
@@ -80,12 +79,11 @@ export async function PATCH(
 
   if (body.action === 'grant_subscription') {
     const { billingCycle = 'monthly', reason = 'Manual grant by admin' } = body
-    try {
-      await adminGrantManualSubscription(userId, 'pro', billingCycle, admin.id, reason)
-      return NextResponse.json({ success: true })
-    } catch (err) {
-      return NextResponse.json({ error: (err as Error).message }, { status: 400 })
+    const grant = await adminGrantManualSubscription(userId, 'pro', billingCycle, admin.id, reason)
+    if (!grant.ok) {
+      return NextResponse.json({ error: grant.error || 'Grant failed' }, { status: 400 })
     }
+    return NextResponse.json({ success: true })
   }
 
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 })

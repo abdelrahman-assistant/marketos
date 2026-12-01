@@ -142,7 +142,8 @@ export async function DELETE(req: Request) {
     const id = searchParams.get('id')
     if (!id) return Response.json({ error: 'id مطلوب' }, { status: 400 })
 
-    await deleteMediaFileHard(id, user.id)
+    const del = await deleteMediaFileHard(id, user.id)
+    if (!del.ok) return Response.json({ error: del.error || 'فشل الحذف' }, { status: 400 })
     return Response.json({ success: true })
   } catch (err) {
     console.error('[upload DELETE]', err)

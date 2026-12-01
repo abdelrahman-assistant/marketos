@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { getUserWorkspaces, isAdminUser } from '@/lib/actions/admin'
-import { getCurrentUser } from '@/lib/auth'
+import { getUserWorkspaces } from '@/lib/actions/admin'
+import { mustAsync } from '@/lib/action-result'
+import { getCurrentUser, isAdminUser } from '@/lib/auth'
 
 export async function GET(
   request: Request,
@@ -19,7 +20,7 @@ export async function GET(
   const { userId } = await params
 
   try {
-    const workspaces = await getUserWorkspaces(userId)
+    const workspaces = await mustAsync(getUserWorkspaces(userId))
     return NextResponse.json(workspaces)
   } catch {
     return NextResponse.json({ error: 'Failed to fetch user workspaces' }, { status: 500 })

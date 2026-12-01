@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
-import { isAdminUser, getSystemSettings, updateSystemSetting, getAdminAllPlans, upsertPlan } from '@/lib/actions/admin'
+import { getSystemSettings, updateSystemSetting, getAdminAllPlans, upsertPlan } from '@/lib/actions/admin'
+import { mustAsync } from '@/lib/action-result'
+import { isAdminUser } from '@/lib/auth'
 
 export async function GET() {
   const user = await getCurrentUser()
@@ -10,8 +12,8 @@ export async function GET() {
 
   try {
     const [settings, plans] = await Promise.all([
-      getSystemSettings(),
-      getAdminAllPlans(),
+      mustAsync(getSystemSettings()),
+      mustAsync(getAdminAllPlans()),
     ])
     return NextResponse.json({ settings, plans })
   } catch (err) {
@@ -33,7 +35,7 @@ export async function POST(req: Request) {
       if (!key) {
         return NextResponse.json({ error: 'Key is required' }, { status: 400 })
       }
-      const updated = await updateSystemSetting(key, value, user.id)
+      const updated = await mustAsync(updateSystemSetting(key, value, user.id))
       return NextResponse.json({ success: true, setting: updated })
     }
 
@@ -42,7 +44,7 @@ export async function POST(req: Request) {
       if (!planData.name || planData.priceEgp === undefined) {
         return NextResponse.json({ error: 'Name and priceEgp are required' }, { status: 400 })
       }
-      const plan = await upsertPlan(id || null, planData, user.id)
+      const plan = await mustAsync(upsertPlan(id || null, planData, user.id))
       return NextResponse.json({ success: true, plan })
     }
 
