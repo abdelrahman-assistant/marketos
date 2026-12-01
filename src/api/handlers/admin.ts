@@ -1551,7 +1551,7 @@ Object.assign(adminHandlers, {
     }
     const plans = [...planMap.values()].sort((a, b) => b.mrrEgp - a.mrrEgp)
 
-    const activeSubs = subs.filter((s) => s.status === 'active').length
+    const activeSubs = subs.filter((s) => s.status === 'active' && s.plan?.name !== 'free').length
     const trialSubs = subs.filter((s) => s.status === 'trial').length
     const canceledSubs = subs.filter((s) => s.status === 'canceled').length
     const mrrEgp = plans.reduce((sum, p) => sum + p.mrrEgp, 0)
