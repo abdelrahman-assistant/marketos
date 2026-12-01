@@ -680,6 +680,10 @@ export default function SettingsClient({
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
                     <span>{t('عضو واحد')}</span>
                   </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
+                    <span>{t('الـ API وموافقات العملاء مضمّنة')}</span>
+                  </li>
                 </ul>
               </div>
 
@@ -737,6 +741,14 @@ export default function SettingsClient({
                   <li className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
                     <span><strong>10</strong> {t('أعضاء')}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
+                    <span>{t('الـ API وموافقات العملاء مضمّنة')}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
+                    <span>{t('سعر ثابت بالجنيه، من غير رسوم لكل عضو')}</span>
                   </li>
                 </ul>
               </div>

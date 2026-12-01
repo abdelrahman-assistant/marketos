@@ -483,4 +483,6 @@ export const arToEn: Record<string, string> = {
   'ستوري / ريلز 9:16': 'Story / Reel 9:16',
   'عرضي 16:9': 'Landscape 16:9',
   'كارت لينك 1.91:1': 'Link card 1.91:1',
+  'الـ API وموافقات العملاء مضمّنة': 'API and client approvals included',
+  'سعر ثابت بالجنيه، من غير رسوم لكل عضو': 'Flat EGP price, no per-seat fees',
 }
