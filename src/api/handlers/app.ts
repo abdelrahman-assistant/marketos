@@ -70,7 +70,16 @@ export const appHandlers: Record<string, Handler> = {
       }),
       prisma.notification.count({ where: { userId: access.user.id, isRead: false } }),
     ])
-    return { user: access.user, role: access.role, workspace, profile, unread }
+    let publishAlerts: { reconnect: { id: string; network: string; handle: string }[]; failedCount: number } | null = null
+    if (access.role === 'admin' || access.role === 'manager') {
+      const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      const [reconnect, failedCount] = await Promise.all([
+        prisma.socialAccount.findMany({ where: { workspaceId: id as string, status: { not: 'active' } }, select: { id: true, network: true, handle: true } }),
+        prisma.publishJob.count({ where: { workspaceId: id as string, status: 'failed', updatedAt: { gte: since } } }),
+      ])
+      if (reconnect.length || failedCount) publishAlerts = { reconnect, failedCount }
+    }
+    return { user: access.user, role: access.role, workspace, profile, unread, publishAlerts }
   }),
   workspaceShell: h(async (ctx, id) => {
     await requireWorkspaceAccessCtx(ctx, id as string, 'viewer')

@@ -18,9 +18,10 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
     workspace: { id: string; name: string; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; archivedAt: string | null; deletedAt: string | null } | null
     profile: { displayName: string | null; avatarUrl: string | null } | null
     unread: number
+    publishAlerts?: { reconnect: { id: string; network: string; handle: string }[]; failedCount: number } | null
   }>('app', 'workspaceLayout', id).catch(() => null)
   if (!data) redirect('/workspace')
-  const { user, role, workspace, profile, unread: unreadCount } = data
+  const { user, role, workspace, profile, unread: unreadCount, publishAlerts } = data
 
   if (!workspace || workspace.deletedAt) redirect('/workspace')
 
@@ -39,7 +40,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   }
 
   return (
-    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role} unreadCount={unreadCount}>
+    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role} unreadCount={unreadCount} publishAlerts={publishAlerts ?? null}>
       {children}
     </WorkspaceShell>
   )

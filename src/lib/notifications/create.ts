@@ -14,6 +14,8 @@ export type NotificationType =
   | 'CONTENT_APPROVED'
   | 'CONTENT_CHANGES_REQUESTED'
   | 'CONTENT_ASSIGNED'
+  | 'PUBLISH_FAILED'
+  | 'ACCOUNT_RECONNECT'
 
 export async function createNotification({
   userId,

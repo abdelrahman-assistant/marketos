@@ -5,16 +5,18 @@ import { WorkspaceSidebar, type ShellWorkspace } from './WorkspaceSidebar'
 import { WorkspaceHeader, type ShellUser } from './WorkspaceHeader'
 import { WorkspaceContentWidth } from './WorkspaceContentWidth'
 import type { WorkspaceRole } from '@/types/roles'
+import { PublishAlertsBanner, type PublishAlerts } from './PublishAlertsBanner'
 
 export interface WorkspaceShellProps {
   workspace: ShellWorkspace
   user: ShellUser
   role?: WorkspaceRole | null
   unreadCount?: number
+  publishAlerts?: PublishAlerts | null
   children: React.ReactNode
 }
 
-export function WorkspaceShell({ workspace, user, role, unreadCount = 0, children }: WorkspaceShellProps) {
+export function WorkspaceShell({ workspace, user, role, unreadCount = 0, publishAlerts = null, children }: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
@@ -33,6 +35,7 @@ export function WorkspaceShell({ workspace, user, role, unreadCount = 0, childre
           unreadCount={unreadCount}
           onMenuToggle={() => setMobileOpen(true)}
         />
+        <PublishAlertsBanner workspaceId={workspace.id} alerts={publishAlerts} />
         <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-clip">
           <WorkspaceContentWidth>{children}</WorkspaceContentWidth>
         </main>

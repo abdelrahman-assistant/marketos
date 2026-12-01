@@ -2,6 +2,30 @@ import { prisma } from '@/lib/prisma'
 import { decryptToken } from '@/lib/crypto'
 import { getPublisher, PublishError, type ProviderConfig } from '.'
 import { blueskyPublisher } from './bluesky'
+import { createNotification } from '@/lib/notifications/create'
+
+/** Tell the people who can act (poster + workspace owner) that a post failed for good. */
+async function alertFailure(job: { id: string; workspaceId: string; createdBy: string | null; text: string; provider: string }, error: string, reconnect: boolean) {
+  try {
+    const ws = await prisma.workspace.findUnique({ where: { id: job.workspaceId }, select: { ownerId: true, name: true } })
+    const recipients = new Set<string>([ws?.ownerId, job.createdBy].filter((x): x is string => !!x))
+    const snippet = job.text.replace(/\s+/g, ' ').slice(0, 80)
+    for (const userId of recipients) {
+      await createNotification({
+        userId,
+        type: reconnect ? 'ACCOUNT_RECONNECT' : 'PUBLISH_FAILED',
+        title: reconnect ? 'Reconnect your account' : 'A scheduled post failed to publish',
+        body: reconnect ? `Publishing to ${job.provider} stopped: ${error}. "${snippet}" was not posted.` : `"${snippet}" could not be published after retries: ${error}`,
+        link: `/workspace/${job.workspaceId}/connect`,
+      })
+    }
+    const { sendPublishFailedEmail } = await import('@/lib/resend/send')
+    const users = await prisma.user.findMany({ where: { id: { in: [...recipients] } }, select: { email: true } })
+    for (const u of users) if (u.email) await sendPublishFailedEmail(u.email, { workspaceName: ws?.name ?? '', snippet, error, reconnect, url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online'}/workspace/${job.workspaceId}/connect` }).catch(() => {})
+  } catch (e) {
+    console.error('[publishing] alert failed', e)
+  }
+}
 
 const MAX_ATTEMPTS = 3
 let running = false
@@ -31,6 +55,7 @@ async function runJob(id: string) {
   const fail = async (error: string) => {
     await prisma.publishJob.update({ where: { id }, data: { status: 'failed', error: error.slice(0, 500) } })
     await markContent({ status: 'failed' })
+    await alertFailure(job, error, /reconnect/i.test(error))
   }
   try {
     if (job.accountId) {
