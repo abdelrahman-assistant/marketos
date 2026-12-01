@@ -5,7 +5,7 @@ import { getPlatformName } from '@/lib/platform'
 import { getAppUrl } from '@/lib/urls'
 import { ShareStrategyClient } from '@/components/strategy-studio/ShareStrategyClient'
 import '@/styles/strategy-editor.css'
-import { useI18n } from '@/components/I18nProvider'
+import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 // Public page: cache the rendered route for 60s (ISR) instead of
 // rendering on every hit; content edits reappear within a minute.
@@ -32,7 +32,7 @@ function extractText(doc: Record<string, unknown> | null): string {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { t } = useI18n()
+  const t = makeServerT(await getServerLang())
   const { slug } = await params
   const data = (await getPublicStrategy(slug)).data ?? null
 
@@ -67,7 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ShareStrategyPage({ params }: Props) {
-  const { t } = useI18n()
+  const t = makeServerT(await getServerLang())
   const { slug } = await params
   const [data, platformName] = await Promise.all([
     getPublicStrategy(slug).then((r) => r.data ?? null),

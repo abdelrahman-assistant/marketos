@@ -7,6 +7,7 @@ import { DashboardMetrics } from './DashboardMetrics'
 import { DashboardUpcoming } from './DashboardUpcoming'
 import { DashboardActivity } from './DashboardActivity'
 import type { DashboardData } from '@/lib/actions/dashboard'
+import { useEffect, useState } from 'react'
 import { useI18n } from '@/components/I18nProvider'
 
 interface DashboardProps {
@@ -19,18 +20,27 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
   const isAr = lang === 'ar'
   const baseUrl = workspaceId ? `/workspace/${workspaceId}` : ''
 
-  const todayFormatted = new Date().toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  // Time-based greeting and date are computed after mount: rendering them on
+  // the server (UTC) and hydrating on the client (local time) caused React
+  // hydration error #418.
+  const [now, setNow] = useState<Date | null>(null)
+  useEffect(() => setNow(new Date()), [])
 
-  // Simple time-based greeting
-  const hour = new Date().getHours()
-  const greeting = isAr
-    ? hour < 12 ? t('صباح الخير') : hour < 18 ? t('مساء الخير') : t('مساء الخير')
-    : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const todayFormatted = now
+    ? now.toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : ''
+
+  const hour = now?.getHours() ?? 12
+  const greeting = !now
+    ? ''
+    : isAr
+      ? hour < 12 ? t('صباح الخير') : hour < 18 ? t('مساء الخير') : t('مساء الخير')
+      : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6 lg:p-8">

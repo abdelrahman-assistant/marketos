@@ -1,3 +1,7 @@
+import { redirect } from 'next/navigation'
+
+// Placeholder route kept for backwards compatibility; send visitors to the
+// homepage instead of a blank page.
 export default function OwnerPage() {
-  return <div className="min-h-screen bg-white"></div>
+  redirect('/')
 }
