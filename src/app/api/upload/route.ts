@@ -76,6 +76,9 @@ async function handleImageUpload(
   // Process on upload: auto-rotate, strip all metadata (EXIF/GPS), resize, convert to WebP.
   // GIFs are kept as-is (animation). Only the file path is stored in the database.
   if (file.type === 'image/gif') return handleDocumentUpload(buffer, file, userId, 'image', purpose)
+  // Content media (library + post attachments) is stored byte-for-byte: no re-compression, no resizing.
+  // Only avatars, logos and other UI images are optimized.
+  if (purpose === 'media' || purpose === 'post') return handleDocumentUpload(buffer, file, userId, 'image', purpose)
   const sharp = (await import('sharp')).default
   const max = purpose === 'logo' || purpose === 'avatar' ? 512 : 2048
   let out: Buffer

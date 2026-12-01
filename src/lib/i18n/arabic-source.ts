@@ -476,4 +476,11 @@ export const arToEn: Record<string, string> = {
   'آخر': 'last',
   'شهور': 'months',
   'مقابل': 'vs',
+  'قص حسب المنصة (بدون ضغط)': 'Crop for a platform (no compression)',
+  'الأصل بيفضل زي ما هو. بتنزل نسخة مقصوصة بجودة كاملة.': 'The original stays untouched. You download a full-quality cropped copy.',
+  'إنستجرام 4:5': 'Instagram 4:5',
+  'مربع 1:1': 'Square 1:1',
+  'ستوري / ريلز 9:16': 'Story / Reel 9:16',
+  'عرضي 16:9': 'Landscape 16:9',
+  'كارت لينك 1.91:1': 'Link card 1.91:1',
 }

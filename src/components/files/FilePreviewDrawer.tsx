@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { Check, Copy, ExternalLink, FileText, Trash2 } from 'lucide-react'
+import { Check, Copy, Crop, ExternalLink, FileText, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Drawer } from '@/components/ui/Drawer'
 import type { MediaItem } from '@/types'
@@ -49,6 +49,20 @@ export function FilePreviewDrawer({ item, canManage, copied, onClose, onCopy, on
             >
               <ExternalLink className="h-3.5 w-3.5" /> {t('Open file')}
             </a>
+          </div>
+        )}
+
+        {category === 'image' && item.cloudinary_id?.startsWith('local:') && item.mime_type !== 'image/gif' && (
+          <div className="space-y-2 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4" data-testid="crop-presets">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--color-text-primary)]"><Crop className="h-4 w-4" />{t('قص حسب المنصة (بدون ضغط)')}</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('الأصل بيفضل زي ما هو. بتنزل نسخة مقصوصة بجودة كاملة.')}</p>
+            <div className="flex flex-wrap gap-2">
+              {[['ig_feed', 'إنستجرام 4:5'], ['square', 'مربع 1:1'], ['story', 'ستوري / ريلز 9:16'], ['landscape', 'عرضي 16:9'], ['link', 'كارت لينك 1.91:1']].map(([k, label]) => (
+                <a key={k} href={`/api/media-crop?id=${encodeURIComponent(item.cloudinary_id.slice(6))}&preset=${k}`} download className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)]">
+                  {t(label)}
+                </a>
+              ))}
+            </div>
           </div>
         )}
 
