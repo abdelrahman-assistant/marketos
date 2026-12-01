@@ -14,6 +14,7 @@ export const phrases: Record<string, string> = {
   "Authorized, no calls yet": "متصل، لسه ما استخدمش",
   "This app registered more than once; disconnecting removes all of its registrations.": "التطبيق ده سجّل نفسه أكتر من مرة؛ لو فصلته هيتشال كل التسجيلات بتاعته.",
   "Keep it": "سيبه",
+  "registration": "تسجيل",
   "registrations": "تسجيلات",
   "This revokes this personal token. Nothing else is affected.": "ده هيلغي التوكن الشخصي ده بس، ومش هيأثر على أي حاجة تانية.",
   "Every credential this app registered is revoked, including repeat registrations. No other app is affected.": "كل التوكنات اللي التطبيق ده سجّلها هتتلغي، بما فيها التسجيلات المتكررة. مفيش تطبيق تاني هيتأثر.",

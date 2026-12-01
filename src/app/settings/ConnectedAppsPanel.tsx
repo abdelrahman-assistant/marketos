@@ -239,7 +239,7 @@ export default function ConnectedAppsPanel() {
                       <p className="font-medium text-[var(--color-text-primary)]">
                         {app.clientName}
                         {app.origin ? ` · ${app.origin.replace(/^https?:\/\//, '')}` : ''}
-                        {` · ${app.clientIds.length} ${t('registrations')}`}
+                        {` · ${app.clientIds.length} ${app.clientIds.length === 1 ? t('registration') : t('registrations')}`}
                       </p>
                       <p className="mt-1">
                         {t('Every credential this app registered is revoked, including repeat registrations. No other app is affected.')}

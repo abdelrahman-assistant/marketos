@@ -393,6 +393,9 @@ export async function POST(req: Request) {
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
+    // upload_media carries files as base64, which inflates by ~4/3, so a 10MB
+    // image is a ~14MB request. Give the transport room for the 10MB limit.
+    maxRequestBodySize: 20 * 1024 * 1024,
   })
   await server.connect(transport)
   return transport.handleRequest(req)
