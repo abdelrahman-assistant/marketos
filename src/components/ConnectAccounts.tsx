@@ -106,7 +106,10 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           {state.networks.map((n) => {
             const mine = state.accounts.filter((a) => a.network === n.id)
             return (
-              <div key={n.id} className="flex items-center gap-3 rounded-[14px] border border-[var(--color-border)] p-4">
+              <div key={n.id} className={`relative flex items-center gap-3 rounded-[14px] border border-[var(--color-border)] p-4 ${n.available && state.canManage && n.id !== 'mastodon' ? 'cursor-pointer transition-colors hover:bg-[var(--color-surface)]' : ''}`}>
+                {n.available && state.canManage && n.id !== 'mastodon' && (
+                  <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} aria-label={`${t('Connect')} ${n.name}`} className="absolute inset-0 z-0 rounded-[14px]" />
+                )}
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface)]">
                   {n.id === 'bluesky' ? <BlueskyIcon /> : n.id === 'mastodon' ? <MastodonIcon /> : <Lock className="h-5 w-5 text-[var(--color-text-muted)]" />}
                 </div>
@@ -129,7 +132,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                     <button type="submit" className="inline-flex cursor-pointer items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</button>
                   </form>
                 )}
-                {n.available && state.canManage && n.id !== 'mastodon' && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
+                {n.available && state.canManage && n.id !== 'mastodon' && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="relative z-10 inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
               </div>
             )
           })}
