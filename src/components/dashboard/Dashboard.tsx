@@ -1,6 +1,7 @@
 'use client'
 
 import { AskAi } from './AskAi'
+import { OnboardingGuide } from '@/components/onboarding/OnboardingGuide'
 import Link from 'next/link'
 import { Plus, Calendar, PenTool } from 'lucide-react'
 import { DashboardMetrics } from './DashboardMetrics'
@@ -44,6 +45,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-6 lg:p-8">
+      <OnboardingGuide />
       {/* ────────── Header: Greeting + Workspace name + Status ────────── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
