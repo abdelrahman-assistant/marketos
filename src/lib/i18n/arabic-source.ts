@@ -395,7 +395,7 @@ export const arToEn: Record<string, string> = {
   'مقارنة بالشهر الماضي': 'vs last month',
   'التقرير الشهري': 'Monthly report',
   'محتاج إعادة ربط الحساب:': 'Account needs reconnecting:',
-  'منشورات فشل نشرها في آخر 7 أيام': 'posts failed to publish in the last 7 days',
+  'منشورات فشلت في آخر 7 أيام:': 'Failed posts in the last 7 days:',
   'أعد الربط الآن': 'Reconnect now',
   'راجع وأعد المحاولة': 'Review and retry',
   'تم إرسال طلب الموافقة للعميل': 'Approval request sent to the client',

@@ -17,10 +17,10 @@ export function PublishAlertsBanner({ workspaceId, alerts }: { workspaceId: stri
       <span className="font-medium">
         {alerts.reconnect.length > 0
           ? `${t('محتاج إعادة ربط الحساب:')} ${names}`
-          : `${alerts.failedCount} ${t('منشورات فشل نشرها في آخر 7 أيام')}`}
+          : `${t('منشورات فشلت في آخر 7 أيام:')} ${alerts.failedCount}`}
       </span>
       {alerts.reconnect.length > 0 && alerts.failedCount > 0 && (
-        <span>{`${alerts.failedCount} ${t('منشورات فشل نشرها في آخر 7 أيام')}`}</span>
+        <span>{`${t('منشورات فشلت في آخر 7 أيام:')} ${alerts.failedCount}`}</span>
       )}
       <Link href={`/workspace/${workspaceId}/connect`} className="ms-auto rounded-md bg-red-600 px-3 py-1 text-white hover:bg-red-700">
         {alerts.reconnect.length > 0 ? t('أعد الربط الآن') : t('راجع وأعد المحاولة')}
