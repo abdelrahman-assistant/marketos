@@ -40,24 +40,24 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
 
   const handleRemove = useCallback(async () => {
     setRemoving(true)
-    try {
-      await removeMember(workspaceId, member.id)
+    const r = await removeMember(workspaceId, member.id)
+    if (r.ok) {
       toast('success', t('Member removed'))
       onUpdate()
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to remove member')
+    } else {
+      toast('error', r.error)
       setRemoving(false)
     }
   }, [workspaceId, member.id, toast, onUpdate, t])
 
   const handleRoleChange = useCallback(async (newRole: WorkspaceRole) => {
     setChanging(true)
-    try {
-      await changeMemberRole(workspaceId, member.id, newRole)
+    const r = await changeMemberRole(workspaceId, member.id, newRole)
+    if (r.ok) {
       toast('success', t('Role changed to {role}', { role: newRole }))
       onUpdate()
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to change role')
+    } else {
+      toast('error', r.error)
       setChanging(false)
     }
   }, [workspaceId, member.id, toast, onUpdate, t])
@@ -66,12 +66,12 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
     const newPassword = window.prompt(t('Enter a new password (at least 6 characters)'))
     if (newPassword === null) return
     setResetting(true)
-    try {
-      await resetMemberPassword(workspaceId, member.id, newPassword)
+    const r = await resetMemberPassword(workspaceId, member.id, newPassword)
+    if (r.ok) {
       toast('success', t('Password reset — share the new password with the member'))
       onUpdate()
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : 'Failed to reset password')
+    } else {
+      toast('error', r.error)
       setResetting(false)
     }
   }, [workspaceId, member.id, toast, onUpdate, t])

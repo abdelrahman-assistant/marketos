@@ -200,23 +200,17 @@ export default function SettingsClient({
     }
 
     setSavingPersonal(true)
-    try {
-      const res = await updateAccountPersonalInfo({
-        displayName: displayName.trim(),
-        avatarUrl: avatarUrl.trim() || null,
-      })
-
-      if (res?.error) {
-        toast('error', res.error)
-      } else {
-        toast('success', t('Personal info updated successfully'))
-        router.refresh()
-      }
-    } catch {
-      toast('error', t('Failed to update personal info'))
-    } finally {
-      setSavingPersonal(false)
+    const r = await updateAccountPersonalInfo({
+      displayName: displayName.trim(),
+      avatarUrl: avatarUrl.trim() || null,
+    })
+    if (!r.ok || r.data?.error) {
+      toast('error', r.ok ? r.data.error || t('Failed to update personal info') : r.error)
+    } else {
+      toast('success', t('Personal info updated successfully'))
+      router.refresh()
     }
+    setSavingPersonal(false)
   }
 
   // Handler: Upload Profile Photo
@@ -237,9 +231,11 @@ export default function SettingsClient({
         displayName: displayName.trim() || user.displayName,
         avatarUrl: result.url,
       })
-      if (!res?.error) {
+      if (res.ok && !res.data?.error) {
         toast('success', t('Profile photo uploaded'))
         router.refresh()
+      } else {
+        toast('error', res.ok ? res.data?.error || t('Failed to upload profile photo') : res.error)
       }
     } catch (err) {
       const reason = err instanceof Error && err.message ? err.message : ''
@@ -262,26 +258,20 @@ export default function SettingsClient({
     }
 
     setSavingPassword(true)
-    try {
-      const res = await changeAccountPassword({
-        currentPassword,
-        newPassword,
-        confirmPassword,
-      })
-
-      if (res?.error) {
-        toast('error', res.error)
-      } else {
-        toast('success', t('Password changed successfully'))
-        setCurrentPassword('')
-        setNewPassword('')
-        setConfirmPassword('')
-      }
-    } catch {
-      toast('error', t('Failed to change password'))
-    } finally {
-      setSavingPassword(false)
+    const r = await changeAccountPassword({
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    })
+    if (!r.ok || r.data?.error) {
+      toast('error', r.ok ? r.data.error || t('Failed to change password') : r.error)
+    } else {
+      toast('success', t('Password changed successfully'))
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
     }
+    setSavingPassword(false)
   }
 
   // Handler: Cancel Subscription

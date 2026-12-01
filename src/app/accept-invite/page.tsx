@@ -43,12 +43,12 @@ function AcceptInviteGate({ token }: { token: string | null }) {
 
   const handleAccept = useCallback(async () => {
     setAccepting(true)
-    try {
-      await acceptInvite(token)
+    const r = await acceptInvite(token)
+    if (r.ok) {
       setState({ status: 'accepted' })
       router.replace('/workspace')
-    } catch (err) {
-      const message = err instanceof Error ? err.message : t('Failed to accept invite')
+    } else {
+      const message = r.error
       if (message.includes('Unauthorized')) {
         setState({
           status: 'needs-auth',

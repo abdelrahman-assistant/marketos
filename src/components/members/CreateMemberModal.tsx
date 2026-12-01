@@ -114,25 +114,26 @@ export function CreateMemberModal({
     }
 
     setLoading(true)
-    try {
-      const result = await createMember(workspaceId, {
-        name,
-        email,
-        password,
-        role,
-        workspaceIds: showWorkspaceSelector ? selectedWorkspaceIds : [workspaceId],
-      })
-      toast(
-        'success',
-        result.status === 'created'
-          ? t('Account created — {name} can now sign in', { name: name.trim() })
-          : t('{email} already had an account and is now a member', { email }),
-      )
-      onCreated(result.status)
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : t('Failed to create member'))
+    const r = await createMember(workspaceId, {
+      name,
+      email,
+      password,
+      role,
+      workspaceIds: showWorkspaceSelector ? selectedWorkspaceIds : [workspaceId],
+    })
+    if (!r.ok) {
+      toast('error', r.error)
       setLoading(false)
+      return
     }
+    const result = r.data
+    toast(
+      'success',
+      result.status === 'created'
+        ? t('Account created — {name} can now sign in', { name: name.trim() })
+        : t('{email} already had an account and is now a member', { email }),
+    )
+    onCreated(result.status)
   }, [name, email, password, role, showWorkspaceSelector, selectedWorkspaceIds, workspaceId, toast, onCreated, t])
 
   return (

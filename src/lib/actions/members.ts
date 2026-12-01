@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { rpc } from '@/lib/api-client'
+import { safe, type ActionResult } from '@/lib/action-result'
 import type { WorkspaceRole } from '@/types/roles'
 import type * as H from '@/api/handlers/members'
 
@@ -28,32 +29,37 @@ export async function createMember(
     role: WorkspaceRole
     workspaceIds?: string[]
   },
-): Promise<CreateMemberResult> {
-  const result = await rpc<R<typeof H.createMember>>('members', 'createMember', workspaceId, input)
-  revalidatePath('/settings')
-  revalidatePath('/', 'layout')
-  return result
+): Promise<ActionResult<CreateMemberResult>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.createMember>>('members', 'createMember', workspaceId, input)
+    revalidatePath('/settings')
+    revalidatePath('/', 'layout')
+    return result
+  })
 }
 
-export async function resetMemberPassword(workspaceId: string, memberId: string, newPassword: string) {
-  const result = await rpc<R<typeof H.resetMemberPassword>>('members', 'resetMemberPassword', workspaceId, memberId, newPassword)
-  revalidatePath('/settings')
-  return result
+export async function resetMemberPassword(workspaceId: string, memberId: string, newPassword: string): Promise<ActionResult<R<typeof H.resetMemberPassword>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.resetMemberPassword>>('members', 'resetMemberPassword', workspaceId, memberId, newPassword)
+    revalidatePath('/settings')
+    return result
+  })
 }
 
 export async function inviteMember(
   workspaceId: string,
   email: string,
   role: WorkspaceRole,
-): Promise<InviteMemberResult> {
-  const result = await rpc<R<typeof H.inviteMember>>('members', 'inviteMember', workspaceId, email, role)
-  revalidatePath('/settings')
-  return result
+): Promise<ActionResult<InviteMemberResult>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.inviteMember>>('members', 'inviteMember', workspaceId, email, role)
+    revalidatePath('/settings')
+    return result
+  })
 }
 
-export async function assignManagerToWorkspace(workspaceId: string, email: string): Promise<InviteMemberResult> {
-  const result = await rpc<R<typeof H.assignManagerToWorkspace>>('members', 'assignManagerToWorkspace', workspaceId, email)
-  return result
+export async function assignManagerToWorkspace(workspaceId: string, email: string): Promise<ActionResult<InviteMemberResult>> {
+  return safe(() => rpc<R<typeof H.assignManagerToWorkspace>>('members', 'assignManagerToWorkspace', workspaceId, email))
 }
 
 export async function getInviteContext(token: string | null): Promise<InviteContext | null> {
@@ -61,22 +67,28 @@ export async function getInviteContext(token: string | null): Promise<InviteCont
   return result
 }
 
-export async function acceptInvite(token: string | null) {
-  const result = await rpc<R<typeof H.acceptInvite>>('members', 'acceptInvite', token)
-  revalidatePath('/', 'layout')
-  return result
+export async function acceptInvite(token: string | null): Promise<ActionResult<R<typeof H.acceptInvite>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.acceptInvite>>('members', 'acceptInvite', token)
+    revalidatePath('/', 'layout')
+    return result
+  })
 }
 
-export async function removeMember(workspaceId: string, memberId: string) {
-  const result = await rpc<R<typeof H.removeMember>>('members', 'removeMember', workspaceId, memberId)
-  revalidatePath('/settings')
-  return result
+export async function removeMember(workspaceId: string, memberId: string): Promise<ActionResult<R<typeof H.removeMember>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.removeMember>>('members', 'removeMember', workspaceId, memberId)
+    revalidatePath('/settings')
+    return result
+  })
 }
 
-export async function changeMemberRole(workspaceId: string, memberId: string, newRole: WorkspaceRole) {
-  const result = await rpc<R<typeof H.changeMemberRole>>('members', 'changeMemberRole', workspaceId, memberId, newRole)
-  revalidatePath('/settings')
-  return result
+export async function changeMemberRole(workspaceId: string, memberId: string, newRole: WorkspaceRole): Promise<ActionResult<R<typeof H.changeMemberRole>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.changeMemberRole>>('members', 'changeMemberRole', workspaceId, memberId, newRole)
+    revalidatePath('/settings')
+    return result
+  })
 }
 
 export async function getWorkspaceRole(workspaceId: string): Promise<WorkspaceRole | null> {

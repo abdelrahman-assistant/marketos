@@ -19,13 +19,12 @@ function AuthCallbackInner() {
         // realtime disabled: no socket server in Prisma migration
         const token = searchParams.get('token')
         if (token) {
-          try {
-            await acceptInvite(token)
+          const r = await acceptInvite(token)
+          if (r.ok) {
             if (!cancelled) router.replace('/workspace')
             return
-          } catch {
-            // fall through to default redirect
           }
+          // fall through to default redirect
         }
         if (!cancelled) router.replace('/workspace')
       } catch {

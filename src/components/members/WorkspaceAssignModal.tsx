@@ -33,8 +33,9 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
       return
     }
     setLoading(true)
-    try {
-      const result = await assignManagerToWorkspace(workspaceId, email)
+    const r = await assignManagerToWorkspace(workspaceId, email)
+    if (r.ok) {
+      const result = r.data
       if (result.sentByEmail) {
         setSentByEmail(true)
         toast('success', t('Manager invited'))
@@ -42,11 +43,10 @@ export function WorkspaceAssignModal({ workspaceId, onClose }: WorkspaceAssignMo
         setInviteUrl(result.inviteUrl)
         toast('success', t('Manager assigned'))
       }
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : t('Failed to assign manager'))
-    } finally {
-      setLoading(false)
+    } else {
+      toast('error', r.error)
     }
+    setLoading(false)
   }, [email, workspaceId, toast, t])
 
   const handleCopy = useCallback(async () => {

@@ -51,8 +51,9 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
       return
     }
     setLoading(true)
-    try {
-      const result = await inviteMember(workspaceId, email, role)
+    const r = await inviteMember(workspaceId, email, role)
+    if (r.ok) {
+      const result = r.data
       if (result.sentByEmail) {
         setSentByEmail(true)
         toast('success', t('Invitation sent'))
@@ -60,11 +61,10 @@ export function InviteMemberModal({ workspaceId, currentRole, onClose }: InviteM
         setInviteUrl(result.inviteUrl)
         toast('success', t('Invitation created'))
       }
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : t('Failed to create invitation'))
-    } finally {
-      setLoading(false)
+    } else {
+      toast('error', r.error)
     }
+    setLoading(false)
   }, [email, role, workspaceId, toast, t])
 
   const handleCopy = useCallback(async () => {
