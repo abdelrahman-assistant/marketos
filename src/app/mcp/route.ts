@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { z } from 'zod'
 import { rpcAs } from '@/lib/api-client'
+import { FILE_SIZE_LIMITS, getFileType, matchesMagic, saveFileLocally } from '@/lib/upload'
 
 /**
  * MarketOS MCP endpoint (Model Context Protocol, Streamable HTTP, stateless).
@@ -54,7 +55,7 @@ function buildServer(token: string) {
     { name: 'marketos', version: '1.0.0' },
     {
       instructions:
-        'MarketOS is a marketing content workspace for agencies and their clients. Use list_workspaces first to discover workspace ids, then read content, tasks and calendar for that workspace. Scheduling sets a post to "scheduled" at a date/time and, when the workspace has a publishing provider connected, also queues the actual publish job.',
+        'MarketOS is a marketing content workspace for agencies and their clients. Use list_workspaces first to discover workspace ids, then read content, tasks and calendar for that workspace. To post a picture, call upload_media with the image bytes in base64 and pass the returned url in create_content or update_content media_urls. Scheduling sets a post to "scheduled" at a date/time and, when the workspace has a publishing provider connected, also queues the actual publish job.',
     },
   )
 
@@ -175,6 +176,66 @@ function buildServer(token: string) {
     },
   )
 
+  // ---------------- media ----------------
+
+  tool(
+    'upload_media',
+    'Upload one image (or PDF/video) into MarketOS from base64 bytes and get a URL to attach to a content item. Use this whenever a post needs a picture: call it first, then pass the returned url in create_content or update_content media_urls. Images are converted to WebP and resized to 2048px, GIFs keep their animation.',
+    {
+      filename: z.string().describe('File name with its extension, e.g. post.png'),
+      mime_type: z.string().describe('image/jpeg, image/png, image/webp, image/gif, video/mp4, application/pdf ...'),
+      data_base64: z.string().describe('The file bytes as base64; a data:image/...;base64, prefix is accepted'),
+      purpose: z.string().optional().describe('content (default), avatar, document'),
+    },
+    async (a) => {
+      const raw = String(a.data_base64 ?? '').replace(/^data:[^;]*;base64,/, '').replace(/\s+/g, '')
+      if (!raw) return fail('data_base64 is required')
+      const buffer = Buffer.from(raw, 'base64')
+      if (!buffer.length) return fail('data_base64 did not decode to any bytes')
+      const mimeType = String(a.mime_type ?? '')
+      const fileType = getFileType(mimeType)
+      if (!fileType) return fail(`Unsupported mime_type ${mimeType || '(empty)'}`)
+      const limit = fileType === 'image' ? FILE_SIZE_LIMITS.image : fileType === 'video' ? FILE_SIZE_LIMITS.video : FILE_SIZE_LIMITS.document
+      if (buffer.length > limit) return fail(`File is ${Math.round(buffer.length / 1024 / 1024)}MB; the limit for ${fileType} is ${Math.round(limit / 1024 / 1024)}MB`)
+      if (!matchesMagic(buffer, mimeType)) return fail('The bytes do not match mime_type')
+
+      let bytes = buffer
+      let name = String(a.filename || 'upload').replace(/[^\w.-]+/g, '-')
+      let mime = mimeType
+      if (fileType === 'image' && mimeType !== 'image/gif') {
+        try {
+          const sharp = (await import('sharp')).default
+          bytes = await sharp(buffer, { limitInputPixels: 80_000_000 })
+            .rotate()
+            .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 82 })
+            .toBuffer()
+          mime = 'image/webp'
+          name = `${name.replace(/\.[^.]+$/, '') || 'image'}.webp`
+        } catch {
+          return fail('The image is corrupt or in an unsupported format')
+        }
+      }
+
+      const saved = await saveFileLocally(bytes, name, mime, '')
+      const row = await call<{ id: string; url: string }>('mediaFile', 'registerUploaded', {
+        storedName: saved.storedName,
+        filename: name,
+        mimeType: mime,
+        size: bytes.length,
+        purpose: a.purpose ?? 'content',
+      })
+      return ok({
+        media_file_id: row.id,
+        url: row.url,
+        filename: name,
+        mime_type: mime,
+        size: bytes.length,
+        next: 'Pass this url in create_content or update_content media_urls, then schedule_content.',
+      })
+    },
+  )
+
   // ---------------- write ----------------
 
   tool(
@@ -186,6 +247,10 @@ function buildServer(token: string) {
       caption: z.string().optional(),
       platform: z.string().optional().describe('instagram, facebook, tiktok, linkedin, x, youtube ...'),
       status: z.enum(['draft', 'in_review']).optional(),
+      media_urls: z
+        .array(z.string())
+        .optional()
+        .describe('Image URLs from upload_media, in the order they should appear on the post'),
     },
     async (a) =>
       ok(
@@ -194,6 +259,7 @@ function buildServer(token: string) {
           caption: a.caption ?? '',
           platform: a.platform ?? 'instagram',
           status: a.status ?? 'draft',
+          media_urls: a.media_urls ?? [],
         }),
       ),
   )
@@ -206,11 +272,16 @@ function buildServer(token: string) {
       title: z.string().optional(),
       caption: z.string().optional(),
       status: z.enum(['draft', 'in_review', 'changes_requested', 'approved', 'ready', 'scheduled']).optional(),
+      media_urls: z
+        .array(z.string())
+        .optional()
+        .describe('Replace the post attachments with these URLs from upload_media (send [] to remove them)'),
     },
     async (a) => {
       const updates: Record<string, unknown> = {}
       if (a.title !== undefined) updates.title = a.title
       if (a.caption !== undefined) updates.caption = a.caption
+      if (a.media_urls !== undefined) updates.media_urls = a.media_urls
       if (a.status !== undefined) updates.status = a.status
       if (!Object.keys(updates).length) return fail('Nothing to update')
       await call('content', 'updateContent', a.content_id, updates)

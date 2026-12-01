@@ -136,13 +136,16 @@ export async function schedulePost(
   const active = await prisma.publishingConnection.findFirst({ where: { workspaceId, isActive: true } })
   if (!active) throw new Error('Choose an active publishing provider first')
   let contentId: string | null = null
+  let mediaUrls: string[] = []
   if (input.contentId) {
-    const c = await prisma.content.findFirst({ where: { id: input.contentId, workspaceId, deletedAt: null }, select: { id: true } })
+    const c = await prisma.content.findFirst({ where: { id: input.contentId, workspaceId, deletedAt: null }, select: { id: true, mediaUrls: true } })
     if (!c) throw new Error('Content not found')
     contentId = c.id
+    // Publish what the post actually shows: the content item's own attachments.
+    mediaUrls = (c.mediaUrls ?? []).map(String).filter((u) => u.startsWith('/uploads/') || /^https?:\/\//.test(u))
   }
   const job = await prisma.publishJob.create({
-    data: { workspaceId, contentId, provider: active.provider, text, mediaUrls: [], scheduledFor: when, createdBy: user.user.id },
+    data: { workspaceId, contentId, provider: active.provider, text, mediaUrls, scheduledFor: when, createdBy: user.user.id },
   })
   return { id: job.id }
 }

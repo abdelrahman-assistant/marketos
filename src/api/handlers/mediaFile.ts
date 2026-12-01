@@ -2,6 +2,8 @@
 import { prisma } from '@/lib/prisma'
 
 import fs from 'fs/promises'
+import path from 'path'
+import { getFileType, UPLOAD_DIR } from '@/lib/upload'
 
 export interface MediaFileItem {
   id: string
@@ -67,8 +69,43 @@ export async function getMediaFileByShareToken(
   if (!file) return null
   return { ...file, source: 'local' as const }
 }
+/**
+ * Record a file that the caller has already written to UPLOAD_DIR (the MCP
+ * endpoint writes it in-process, so the bytes never travel through the API).
+ * Only the metadata crosses this boundary.
+ */
+export async function registerUploaded(
+  ctx: ApiCtx | null,
+  input: { storedName?: string; filename?: string; mimeType?: string; size?: number; purpose?: string },
+) {
+  const user = ctx?.user ?? null
+  if (!user) throw new Error('Unauthorized')
+  const storedName = String(input?.storedName ?? '')
+  if (!/^[A-Za-z0-9._-]+$/.test(storedName) || storedName.includes('..')) throw new Error('Invalid stored file name')
+  const mimeType = String(input?.mimeType ?? '')
+  const fileType = getFileType(mimeType)
+  if (!fileType) throw new Error('Unsupported file type')
+  const size = Number(input?.size)
+  if (!Number.isFinite(size) || size <= 0) throw new Error('Invalid file size')
+  const mediaFile = await prisma.mediaFile.create({
+    data: {
+      userId: user.id,
+      fileType,
+      mimeType,
+      filename: String(input?.filename || storedName).slice(0, 200),
+      storedName,
+      path: path.join(UPLOAD_DIR, storedName),
+      publicUrl: `/uploads/${storedName}`,
+      size,
+      purpose: String(input?.purpose || 'content').slice(0, 40),
+    },
+  })
+  return { id: mediaFile.id, url: mediaFile.publicUrl, filename: mediaFile.filename, mime_type: mediaFile.mimeType, size: mediaFile.size }
+}
+
 export const mediaFileHandlers: Record<string, Handler> = {
   getMediaFiles: getMediaFiles as unknown as Handler,
   deleteMediaFileHard: deleteMediaFileHard as unknown as Handler,
+  registerUploaded: registerUploaded as unknown as Handler,
   getMediaFileByShareToken: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getMediaFileByShareToken) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
 }

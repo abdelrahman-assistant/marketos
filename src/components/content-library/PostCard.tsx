@@ -42,7 +42,10 @@ interface PostCardProps {
 export function PostCard({ content, canManage, onOpen, onDelete, onShare }: PostCardProps) {
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
-  const cover = content.media_urls?.[0]
+  // A cover that fails to load (deleted upload, expired link) falls back to the
+  // placeholder instead of the browser's broken-image icon.
+  const [coverBroken, setCoverBroken] = useState(false)
+  const cover = coverBroken ? undefined : content.media_urls?.[0]
 
   return (
     <div
@@ -60,7 +63,12 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
       <div className="relative aspect-video bg-[var(--color-surface-secondary)] overflow-hidden">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+          <img
+            src={cover}
+            alt=""
+            onError={() => setCoverBroken(true)}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <ImageIcon className="h-8 w-8 text-[var(--color-text-muted)]/50" />
