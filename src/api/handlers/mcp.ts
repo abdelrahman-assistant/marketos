@@ -70,20 +70,6 @@ async function issueTokens(input: {
       },
     })
   }
-  if (input.kind !== 'pat' && input.clientName) {
-    // A client that re-registers (new clientId, same app name) leaves the previous
-    // authorization live. Retire it so the user has exactly one credential per app
-    // and Settings shows one row.
-    await prisma.mcpToken.updateMany({
-      where: {
-        userId: input.userId,
-        clientName: input.clientName,
-        clientId: { not: input.clientId ?? undefined },
-        revokedAt: null,
-      },
-      data: { revokedAt: new Date() },
-    }).catch(() => {})
-  }
   return {
     access_token: access,
     token_type: 'Bearer',
@@ -248,6 +234,19 @@ export async function oauthRevoke(_ctx: ApiCtx | null, input: { token?: string }
 // Connected apps (Settings page) and personal access tokens
 // ---------------------------------------------------------------------------
 
+/** Origin (scheme + host + port) of a registered redirect URI, used to tell two
+ *  different apps that share a display name apart. */
+function redirectOrigin(uris: string[] | null | undefined): string | null {
+  for (const uri of uris ?? []) {
+    try {
+      return new URL(uri).origin
+    } catch {
+      // ignore malformed entries
+    }
+  }
+  return null
+}
+
 export async function listConnectedApps(ctx: ApiCtx | null) {
   const { user } = requireUserCtx(ctx)
   const rows = await prisma.mcpToken.findMany({
@@ -256,9 +255,21 @@ export async function listConnectedApps(ctx: ApiCtx | null) {
   })
   const now = Date.now()
   const live = rows.filter((r) => !r.expiresAt || r.expiresAt.getTime() > now)
+  // App identity for grouping is name + redirect origin, never the name alone:
+  // agents like Manus register a new OAuth client per attempt (same name, same
+  // callback), while two unrelated apps can share a display name (different
+  // callbacks) and must stay separate rows.
+  const clientIds = [...new Set(live.map((r) => r.clientId).filter((v): v is string => !!v))]
+  const clients = clientIds.length
+    ? await prisma.mcpClient.findMany({ where: { clientId: { in: clientIds } } })
+    : []
+  const originByClient = new Map<string, string | null>(
+    clients.map((c) => [c.clientId, redirectOrigin(c.redirectUris)]),
+  )
   type AppRow = {
     clientId: string | null
     clientIds: string[]
+    origin: string | null
     tokenId: string | null
     clientName: string
     kind: 'app' | 'token'
@@ -270,11 +281,16 @@ export async function listConnectedApps(ctx: ApiCtx | null) {
   }
   const apps = new Map<string, AppRow>()
   for (const r of live) {
-    // Personal tokens are one row each. App connections collapse to ONE row per
-    // app: a client that registers again (Manus and other agents do this on every
-    // attempt) gets a new clientId, and the user should still see one "Manus".
     const name = (r.clientName || r.label || 'Connected app').trim()
-    const key = r.kind === 'pat' ? `pat:${r.id}` : `app:${name.toLowerCase()}`
+    const origin = r.clientId ? originByClient.get(r.clientId) ?? null : null
+    // A registered client with no callback we can read is grouped on its own id,
+    // so an unknown connection is never merged with a same-named stranger.
+    const key =
+      r.kind === 'pat'
+        ? `pat:${r.id}`
+        : origin
+          ? `app:${name.toLowerCase()}|${origin}`
+          : `app:id:${r.clientId ?? r.id}`
     const existing = apps.get(key)
     if (existing) {
       if (r.clientId && !existing.clientIds.includes(r.clientId)) existing.clientIds.push(r.clientId)
@@ -288,6 +304,7 @@ export async function listConnectedApps(ctx: ApiCtx | null) {
     apps.set(key, {
       clientId: r.clientId,
       clientIds: r.clientId ? [r.clientId] : [],
+      origin,
       tokenId: r.kind === 'pat' ? r.id : null,
       clientName: name,
       kind: r.kind === 'pat' ? 'token' : 'app',

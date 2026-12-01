@@ -6,6 +6,7 @@ export type ConnectedApps = {
   apps: {
     clientId: string | null
     clientIds: string[]
+    origin: string | null
     tokenId: string | null
     clientName: string
     kind: 'app' | 'token'

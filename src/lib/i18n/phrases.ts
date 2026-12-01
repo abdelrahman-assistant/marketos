@@ -12,6 +12,7 @@ export const phrases: Record<string, string> = {
   "Workspace app connections": "اتصالات التطبيقات بمساحات العمل",
   "Copy setup prompt": "انسخ برومبت التجهيز",
   "Authorized, no calls yet": "متصل، لسه ما استخدمش",
+  "This app registered more than once; disconnecting removes all of its registrations.": "التطبيق ده سجّل نفسه أكتر من مرة؛ لو فصلته هيتشال كل التسجيلات بتاعته.",
   "Paste this into Claude, ChatGPT or Cursor and it walks you through connecting this account, step by step, with the steps for its own app.": "الصق ده في Claude أو ChatGPT أو Cursor وهو هيوّديك خطوة خطوة لربط الحساب، بخطوات التطبيق نفسه.",
   "Copy prompt": "انسخ البرومبت",
   "Prompt copied": "تم نسخ البرومبت",

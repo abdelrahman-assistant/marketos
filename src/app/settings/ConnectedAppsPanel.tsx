@@ -181,7 +181,13 @@ export default function ConnectedAppsPanel() {
                   {app.lastUsedAt
                     ? ` · ${t('Last used')} ${fmt(app.lastUsedAt, locale)}`
                     : ` · ${t('Authorized, no calls yet')}`}
+                  {app.origin ? ` · ${app.origin.replace(/^https?:\/\//, '')}` : ''}
                 </p>
+                {app.clientIds.length > 1 && (
+                  <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
+                    {t('This app registered more than once; disconnecting removes all of its registrations.')}
+                  </p>
+                )}
               </div>
               <Button
                 variant="secondary"
