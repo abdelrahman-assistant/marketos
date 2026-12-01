@@ -451,4 +451,5 @@ export const arToEn: Record<string, string> = {
   'أيام': 'days',
   'افتح التقويم': 'Open calendar',
   'المخطط': 'Planner',
+  'تم النشر': 'Published',
 }

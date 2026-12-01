@@ -105,7 +105,7 @@ export function PlannerBoard({ data }: { data: PlannerOverview }) {
                 <p className="mt-3 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"><Target className="h-3.5 w-3.5" />{t('لسه مفيش حصة شهرية لعميل ده')}</p>
               )}
               <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                {`${t('مجدول')} ${c.scheduled} · ${t('منشور')} ${c.published} · ${t('مسودات')} ${c.drafts}`}
+                {`${t('مجدول')} ${c.scheduled} · ${t('تم النشر')} ${c.published} · ${t('مسودات')} ${c.drafts}`}
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {c.alerts.includes('met') && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" />{t('الحصة اكتملت')}</span>}
