@@ -16,7 +16,8 @@ export default async function AgencyTasksPage() {
   const workspaces = await getWorkspaceManagementData()
   if (workspaces.length === 0) redirect('/workspace')
 
-  const [tasks, unreadCount] = await Promise.all([getAgencyTasks(), getUnreadCount()])
+  const [tasks, unreadRes] = await Promise.all([getAgencyTasks(), getUnreadCount()])
+  const unreadCount = unreadRes.ok ? unreadRes.data : 0
 
   const workspaceUser: WorkspaceUser = {
     name: profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Admin',

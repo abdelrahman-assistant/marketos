@@ -21,7 +21,8 @@ export default async function AgencyOverviewPage() {
   if (workspaces.length === 0) redirect('/workspace')
   if (!isOwner && workspaces.length === 1) redirect(`/workspace/${workspaces[0].id}/dashboard`)
 
-  const [data, unreadCount] = await Promise.all([getAgencyOverview(), getUnreadCount()])
+  const [data, unreadRes] = await Promise.all([getAgencyOverview(), getUnreadCount()])
+  const unreadCount = unreadRes.ok ? unreadRes.data : 0
 
   const workspaceUser: WorkspaceUser = {
     name: profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Admin',

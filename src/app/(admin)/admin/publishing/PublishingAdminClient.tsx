@@ -13,13 +13,16 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
 
   const save = async (network: string, provider: string, enabled: boolean) => {
     setBusy(network)
-    try {
-      await setPlatformPublishing(network, { provider, enabled })
-      setRows(await getPlatformPublishing())
-      toast('success', t('Saved'))
-    } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Failed')
-    } finally { setBusy(null) }
+    const r = await setPlatformPublishing(network, { provider, enabled })
+    if (!r.ok) {
+      toast('error', r.error)
+      setBusy(null)
+      return
+    }
+    const rows = await getPlatformPublishing()
+    if (rows.ok) setRows(rows.data)
+    toast('success', t('Saved'))
+    setBusy(null)
   }
 
   return (

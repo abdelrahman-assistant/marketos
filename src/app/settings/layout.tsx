@@ -14,10 +14,11 @@ export default async function SettingsLayout({
   children: React.ReactNode
 }) {
   const user = await requireUser()
-  const [profile, unreadCount] = await Promise.all([
+  const [profile, unreadRes] = await Promise.all([
     rpc<{ displayName: string | null; avatarUrl: string | null } | null>('app', 'profileBasic'),
     getUnreadCount(),
   ])
+  const unreadCount = unreadRes.ok ? unreadRes.data : 0
 
   const workspaceUser: WorkspaceUser = {
     name: profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Admin',

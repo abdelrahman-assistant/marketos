@@ -26,11 +26,11 @@ export default function ConsentForm({
   async function allow() {
     setBusy(true)
     setError(null)
-    try {
-      const { redirectUrl } = await approveMcpConnection(params)
-      window.location.href = redirectUrl
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not authorize this app')
+    const r = await approveMcpConnection(params)
+    if (r.ok) {
+      window.location.href = r.data.redirectUrl
+    } else {
+      setError(r.error)
       setBusy(false)
     }
   }

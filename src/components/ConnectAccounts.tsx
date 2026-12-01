@@ -45,7 +45,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [accountId, setAccountId] = useState('')
 
   const load = useCallback(async () => {
-    try { setState(await getSocialState(workspaceId)) } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') }
+    const r = await getSocialState(workspaceId)
+    if (r.ok) setState(r.data)
+    else toast('error', r.error)
   }, [workspaceId, toast])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load() }, [load])
@@ -58,18 +60,22 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
 
   if (!state) return <Card className="p-6"><Loader2 className="h-5 w-5 animate-spin" /></Card>
   const fmt = (iso: string) => new Date(iso).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-  const act = async (fn: () => Promise<void>) => { try { await fn(); await load() } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } }
+  const act = async (fn: () => Promise<{ ok: boolean; error?: string }>) => { const r = await fn(); if (!r.ok) { toast('error', r.error || 'Failed'); return } await load() }
   const selected = accountId || state.accounts[0]?.id || ''
 
   const submit = async () => {
     if (!text.trim() || !when || !selected) return toast('error', t('Write the post and pick a time'))
     setBusy(true)
     try {
-      await scheduleSocialPost(workspaceId, { accountId: selected, text, scheduledFor: new Date(when).toISOString() })
+      const r = await scheduleSocialPost(workspaceId, { accountId: selected, text, scheduledFor: new Date(when).toISOString() })
+      if (!r.ok) {
+        toast('error', r.error)
+        return
+      }
       setText(''); setWhen('')
       await load()
       toast('success', t('Post scheduled'))
-    } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } finally { setBusy(false) }
+    } finally { setBusy(false) }
   }
 
   return (

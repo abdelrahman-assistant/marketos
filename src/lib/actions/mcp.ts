@@ -1,6 +1,7 @@
 'use server'
 
 import { rpc, rpcPublic } from '@/lib/api-client'
+import { safe, type ActionResult } from '@/lib/action-result'
 
 export type ConnectedApps = {
   apps: {
@@ -26,20 +27,20 @@ export type ConnectedApps = {
   }[]
 }
 
-export async function getConnectedApps(): Promise<ConnectedApps> {
-  return rpc<ConnectedApps>('mcp', 'listConnectedApps')
+export async function getConnectedApps(): Promise<ActionResult<ConnectedApps>> {
+  return safe(() => rpc<ConnectedApps>('mcp', 'listConnectedApps'))
 }
 
 export async function revokeConnectedApp(input: {
   clientId?: string | null
   clientIds?: string[] | null
   tokenId?: string | null
-}): Promise<void> {
-  await rpc('mcp', 'revokeConnectedApp', input)
+}): Promise<ActionResult<null>> {
+  return safe(async () => { await rpc('mcp', 'revokeConnectedApp', input); return null })
 }
 
-export async function createPersonalToken(label: string): Promise<{ token: string; label: string }> {
-  return rpc<{ token: string; label: string }>('mcp', 'createPersonalToken', { label })
+export async function createPersonalToken(label: string): Promise<ActionResult<{ token: string; label: string }>> {
+  return safe(() => rpc<{ token: string; label: string }>('mcp', 'createPersonalToken', { label }))
 }
 
 /** Consent screen: exchange the authenticated session for a one-time OAuth code. */
@@ -50,10 +51,10 @@ export async function approveMcpConnection(input: {
   code_challenge_method: string
   state?: string
   scope?: string
-}): Promise<{ redirectUrl: string }> {
-  return rpc<{ redirectUrl: string }>('mcp', 'oauthAuthorize', input)
+}): Promise<ActionResult<{ redirectUrl: string }>> {
+  return safe(() => rpc<{ redirectUrl: string }>('mcp', 'oauthAuthorize', input))
 }
 
-export async function getMcpClientInfo(clientId: string): Promise<{ clientId: string; clientName: string } | null> {
-  return rpcPublic<{ clientId: string; clientName: string } | null>('mcp', 'oauthClientInfo', clientId)
+export async function getMcpClientInfo(clientId: string): Promise<ActionResult<{ clientId: string; clientName: string } | null>> {
+  return safe(() => rpcPublic<{ clientId: string; clientName: string } | null>('mcp', 'oauthClientInfo', clientId))
 }

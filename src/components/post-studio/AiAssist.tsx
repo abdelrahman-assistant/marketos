@@ -13,7 +13,7 @@ export function useAiAvailable(workspaceId: string) {
   const [ok, setOk] = useState(false)
   useEffect(() => {
     let off = false
-    getAiAvailable(workspaceId).then((r) => !off && setOk(r.available)).catch(() => {})
+    getAiAvailable(workspaceId).then((r) => !off && r.ok && setOk(r.data.available)).catch(() => {})
     return () => { off = true }
   }, [workspaceId])
   return ok
@@ -82,7 +82,9 @@ export function VersionHistoryButton({ contentId, onRestore }: { contentId: stri
   const show = async () => {
     setOpen(true)
     setRows(null)
-    try { setRows(await listContentVersions(contentId)) } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed'); setOpen(false) }
+    const r = await listContentVersions(contentId)
+    if (r.ok) setRows(r.data)
+    else { toast('error', r.error); setOpen(false) }
   }
   const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 

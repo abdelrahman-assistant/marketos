@@ -27,11 +27,17 @@ export function AiAdminClient() {
   const [adding, setAdding] = useState(false)
 
   const load = useCallback(async () => {
-    try { setState(await getAiState()); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'Failed to load') }
+    const r = await getAiState()
+    if (r.ok) { setState(r.data); setError('') }
+    else setError(r.error)
   }, [])
   useEffect(() => {
     let off = false
-    getAiState().then((s) => !off && setState(s)).catch((e) => !off && setError(e instanceof Error ? e.message : 'Failed to load'))
+    getAiState().then((r) => {
+      if (off) return
+      if (r.ok) setState(r.data)
+      else setError(r.error)
+    })
     return () => { off = true }
   }, [])
 

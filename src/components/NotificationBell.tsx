@@ -33,7 +33,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
     const interval = setInterval(async () => {
       if (!open) {
         const count = await getUnreadCount()
-        setUnreadCount(count)
+        if (count.ok) setUnreadCount(count.data)
       }
     }, 30000)
     return () => clearInterval(interval)
@@ -59,7 +59,7 @@ export function NotificationBell({ initialCount = 0 }: { initialCount: number })
     setOpen(true)
     setLoading(true)
     const data = await getNotifications()
-    setNotifications(data)
+    if (data.ok) setNotifications(data.data)
     setUnreadCount(0)
     setLoading(false)
     await markAllAsRead()

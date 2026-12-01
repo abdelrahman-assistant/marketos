@@ -1,22 +1,11 @@
 'use server'
 
 import { rpc } from '@/lib/api-client'
+import { safe, type ActionResult } from '@/lib/action-result'
 import type * as H from '@/api/handlers/publishing'
 type R<F> = F extends (...a: never[]) => Promise<infer T> ? T : never
 
 export type PublishingState = R<typeof H.getPublishingState>
-
-export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string }
-
-// Next hides thrown server-action errors in production ("Minified React error
-// #441"), so these actions return their errors as values the UI can show.
-async function safe<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
-  try {
-    return { ok: true, data: await fn() }
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'Failed' }
-  }
-}
 
 export async function getPublishingState(workspaceId: string): Promise<ActionResult<PublishingState>> {
   return safe(() => rpc<PublishingState>('publishing', 'getPublishingState', workspaceId))

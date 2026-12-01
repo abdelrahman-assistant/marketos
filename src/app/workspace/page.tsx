@@ -15,7 +15,8 @@ export default async function WorkspacesPage() {
   const profile = await rpc<{ displayName: string | null; avatarUrl: string | null } | null>('app', 'profileBasic')
 
   const workspaces = await getWorkspaceManagementData()
-  const unreadCount = await getUnreadCount()
+  const unreadRes = await getUnreadCount()
+  const unreadCount = unreadRes.ok ? unreadRes.data : 0
 
   const isAdmin = workspaces.some((w) => w.is_owner)
 

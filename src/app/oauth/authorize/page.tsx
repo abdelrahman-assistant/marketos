@@ -37,7 +37,8 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const user = await getCurrentUser()
   if (!user) redirect(`/login?redirect=${encodeURIComponent(selfPath)}`)
 
-  const client = clientId ? await getMcpClientInfo(clientId) : null
+  const clientRes = clientId ? await getMcpClientInfo(clientId) : null
+  const client = clientRes && clientRes.ok ? clientRes.data : null
 
   if (!clientId || !redirectUri || !challenge || responseType !== 'code') {
     return (

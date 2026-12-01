@@ -42,10 +42,9 @@ export default function ConnectedAppsPanel() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setData(await getConnectedApps())
-      setError(null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load connected apps')
+      const r = await getConnectedApps()
+      if (r.ok) { setData(r.data); setError(null) }
+      else setError(r.error)
     } finally {
       setLoading(false)
     }
@@ -76,10 +75,9 @@ export default function ConnectedAppsPanel() {
     setToken(null)
     try {
       const res = await createPersonalToken('Personal token')
-      setToken(res.token)
+      if (!res.ok) { setError(res.error); return }
+      setToken(res.data.token)
       await load()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create a token')
     } finally {
       setBusy(false)
     }

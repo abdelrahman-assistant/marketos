@@ -68,7 +68,7 @@ export function PostStudio({
   const [socialAccounts, setSocialAccounts] = useState<{ id: string; network: string; handle: string; status: string }[]>([])
   useEffect(() => {
     if (!workspaceId) return
-    getSocialState(workspaceId).then((st) => setSocialAccounts(st.accounts)).catch(() => {})
+    getSocialState(workspaceId).then((r) => { if (r.ok) setSocialAccounts(r.data.accounts) }).catch(() => {})
   }, [workspaceId])
   const availablePlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active').map((a) => a.network))]
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
@@ -385,12 +385,16 @@ export function PostStudio({
     setPublishingNow(true)
     try {
       const scheduleLater = !!plannedAt && new Date(plannedAt).getTime() > Date.now() + 2 * 60_000
-      const { id } = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: scheduleLater ? plannedAt! : new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
+      const scheduled = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: scheduleLater ? plannedAt! : new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
+      if (!scheduled.ok) { toast('error', scheduled.error); return }
+      const { id } = scheduled.data
       if (scheduleLater) { setStatus('scheduled'); toast('success', t('Post scheduled')); router.refresh(); return }
       toast('success', t('Publishing…'))
       for (let i = 0; i < 24; i++) {
         await new Promise((r) => setTimeout(r, 5000))
-        const st = await getSocialState(workspaceId)
+        const str = await getSocialState(workspaceId)
+        if (!str.ok) continue
+        const st = str.data
         const job = st.jobs.find((j) => j.id === id)
         if (job?.status === 'published') { setStatus('published'); toast('success', t('Published')); router.refresh(); return }
         if (job?.status === 'failed') { setStatus('failed'); toast('error', job.error || t('Publishing failed')); router.refresh(); return }
