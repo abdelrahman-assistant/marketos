@@ -135,7 +135,7 @@ export function ShareDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       onClick={onClose}
     >
       <div
@@ -167,7 +167,7 @@ export function ShareDialog({
         ) : (
           <div className="space-y-4">
             <p className="text-xs text-[var(--color-text-muted)]">
-               {t('Anyone with this link can view this')} {t(resourceLabel)} {t('— it&apos;s read-only and separate from workspace access.')}
+               {t('Anyone with this link can view this')} {t(resourceLabel)} {t("— it's read-only and separate from workspace access.")}
             </p>
 
             <div className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2">
