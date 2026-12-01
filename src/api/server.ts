@@ -10,6 +10,7 @@ import { calendarHandlers } from './handlers/calendar'
 import { campaignHandlers } from './handlers/campaign'
 import { contentLibraryHandlers } from './handlers/content-library'
 import { contentSharesHandlers } from './handlers/content-shares'
+import { reportsHandlers } from './handlers/reports'
 import { plannerHandlers } from './handlers/planner'
 import { clientApprovalHandlers, startApprovalWorker } from './handlers/client-approval'
 import { contentWorkflowHandlers } from './handlers/content-workflow'
@@ -58,6 +59,7 @@ registerHandlers('content-library', contentLibraryHandlers)
 registerHandlers('content-shares', contentSharesHandlers)
 registerHandlers('client-approval', clientApprovalHandlers)
 registerHandlers('planner', plannerHandlers)
+registerHandlers('reports', reportsHandlers)
 registerHandlers('content-workflow', contentWorkflowHandlers)
 registerHandlers('content', contentHandlers)
 registerHandlers('dashboard', dashboardHandlers)

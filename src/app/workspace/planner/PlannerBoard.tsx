@@ -119,7 +119,10 @@ export function PlannerBoard({ data }: { data: PlannerOverview }) {
               )}
               <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
                 <QuotaEditor client={c} />
-                <Link href={`/workspace/${c.id}/calendar`} className="text-xs font-medium text-[var(--color-primary)] hover:underline">{t('افتح التقويم')}</Link>
+                <span className="flex items-center gap-3">
+                  <Link href={`/workspace/report/${c.id}?month=${data.month}`} data-testid="report-link" className="text-xs font-medium text-[var(--color-primary)] hover:underline">{t('تقرير PDF')}</Link>
+                  <Link href={`/workspace/${c.id}/calendar`} className="text-xs font-medium text-[var(--color-primary)] hover:underline">{t('افتح التقويم')}</Link>
+                </span>
               </div>
             </div>
           )
