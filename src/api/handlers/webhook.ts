@@ -1,8 +1,127 @@
 import { prisma } from '@/lib/prisma'
 import { verifyWebhookHmac } from '@/lib/payments/paymob'
+import { getStripeWebhookSecret, verifyStripeWebhook } from '@/lib/payments/stripe'
 import type { Handler } from '../rpc'
 
 export const webhookHandlers: Record<string, Handler> = {
+  stripe: (async (_ctx: unknown, req: { rawBody?: string; headers?: Record<string, string> }) => {
+    try {
+      const rawBody = req.rawBody || ''
+      const signature = req.headers?.['stripe-signature'] || ''
+      const webhookSecret = await getStripeWebhookSecret()
+
+      if (!signature || !verifyStripeWebhook(rawBody, signature, webhookSecret)) {
+        return { status: 401, json: { error: 'Signature mismatch' } }
+      }
+
+      const event = JSON.parse(rawBody) as { type?: string; data?: { object?: Record<string, unknown> } }
+      if (event.type !== 'checkout.session.completed') {
+        return { status: 200, json: { received: true } }
+      }
+
+      const session = event.data?.object
+      const sessionId = session?.id as string | undefined
+      if (!session || !sessionId) {
+        return { status: 400, json: { error: 'Invalid payload' } }
+      }
+      if (session.payment_status !== 'paid') {
+        return { status: 200, json: { received: true } }
+      }
+
+      const existingSub = await prisma.subscription.findFirst({
+        where: { paymentId: sessionId, paymentProvider: 'stripe' },
+        select: {
+          id: true,
+          status: true,
+          planId: true,
+          userId: true,
+          amountEgp: true,
+          plan: { select: { name: true } },
+          user: { select: { email: true, displayName: true } },
+        },
+      })
+      if (!existingSub || existingSub.status === 'active') {
+        return { status: 200, json: { received: true } }
+      }
+
+      const metadata = (session.metadata || {}) as Record<string, string>
+      const billingCycle = metadata.billing_cycle === 'annual' ? 'annual' : 'monthly'
+      const amountTotal = typeof session.amount_total === 'number' ? session.amount_total : null
+      const amountEgp = amountTotal !== null ? Math.round(amountTotal / 100) : existingSub.amountEgp
+
+      const now = new Date()
+      const expiresAt = new Date(now.getTime() + (billingCycle === 'annual' ? 365 : 30) * 24 * 60 * 60 * 1000)
+
+      await prisma.subscription.update({
+        where: { id: existingSub.id },
+        data: { status: 'active', startedAt: now, expiresAt, amountEgp },
+      })
+
+      await prisma.subscriptionEvent.create({
+        data: {
+          subscriptionId: existingSub.id,
+          eventType: 'payment_received',
+          fromStatus: existingSub.status,
+          toStatus: 'active',
+          createdBy: existingSub.userId,
+          metadata: {
+            payment_provider: 'stripe',
+            payment_id: sessionId,
+            payment_intent: session.payment_intent ?? null,
+            billing_cycle: billingCycle,
+            amount_total: amountTotal,
+          },
+        },
+      })
+
+      if (amountEgp !== null) {
+        await prisma.payment.create({
+          data: {
+            subscriptionId: existingSub.id,
+            userId: existingSub.userId,
+            provider: 'stripe',
+            orderId: sessionId,
+            amountEgp,
+            currency: 'EGP',
+            status: 'completed',
+            metadata: { payment_intent: session.payment_intent ?? null, billing_cycle: billingCycle },
+            completedAt: now,
+          },
+        })
+      }
+
+      try {
+        const { sendSubscriptionConfirmed, sendOwnerPayment } = await import('@/lib/resend/send')
+        const payerEmail = existingSub.user?.email
+        if (payerEmail) {
+          const payerName = existingSub.user?.displayName || payerEmail.split('@')[0]
+          const planName = existingSub.plan?.name || 'Pro'
+          const amount = amountEgp !== null ? `${amountEgp} EGP` : '—'
+          await sendSubscriptionConfirmed(payerEmail, {
+            name: payerName,
+            plan: planName,
+            amount,
+            nextBillingDate: expiresAt.toISOString().slice(0, 10),
+          })
+          await sendOwnerPayment({
+            userName: payerName,
+            userEmail: payerEmail,
+            amount,
+            plan: planName,
+            paidAt: now.toISOString(),
+          })
+        }
+      } catch (err) {
+        console.error('[email] subscription confirmation failed:', err)
+      }
+
+      return { status: 200, json: { received: true } }
+    } catch (err) {
+      console.error('[stripe webhook]', err)
+      return { status: 500, json: { error: err instanceof Error ? err.message : 'Webhook failed' } }
+    }
+  }) as unknown as Handler,
+
   paymob: (async (_ctx: unknown, req: { rawBody?: string; headers?: Record<string, string> }) => {
   try {
     const rawBody = req.rawBody || ''

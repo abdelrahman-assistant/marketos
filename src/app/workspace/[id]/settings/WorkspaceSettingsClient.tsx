@@ -650,6 +650,11 @@ export function WorkspaceSettingsClient({
                               userEmail={userEmail}
                               label={t('اشترك الآن عبر واتساب ←')}
                             />
+                            <StripeCheckoutButton
+                              planName={plan.name}
+                              billingCycle={billingCycle}
+                              workspaceId={workspace.id}
+                            />
                             <p className="mt-2 text-center text-xs text-[var(--color-text-muted)]">
                               {t('سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك')}
                             </p>
@@ -792,5 +797,45 @@ export function WorkspaceSettingsClient({
         )}
       </main>
     </div>
+  )
+}
+
+function StripeCheckoutButton({
+  planName,
+  billingCycle,
+  workspaceId,
+}: {
+  planName: string
+  billingCycle: 'monthly' | 'annual'
+  workspaceId: string
+}) {
+  const { t } = useI18n()
+  const { toast } = useToast()
+  const [loading, setLoading] = useState(false)
+
+  const handleClick = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/payments/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planName, billingCycle, provider: 'stripe', workspaceId }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { checkoutUrl?: string; error?: string }
+      if (!res.ok || !data.checkoutUrl) {
+        throw new Error(data.error || t('تعذر بدء الدفع بالبطاقة'))
+      }
+      // Full navigation to Stripe Checkout is intentional.
+      window.location.href = data.checkoutUrl
+    } catch (err) {
+      toast('error', (err as Error).message)
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Button variant="secondary" className="mt-2 w-full" onClick={handleClick} loading={loading}>
+      {t('ادفع بالبطاقة')}
+    </Button>
   )
 }
