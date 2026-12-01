@@ -393,4 +393,5 @@ export const arToEn: Record<string, string> = {
   'مشتركون في فترة تجريبية': 'Trialing subscribers',
   'مشتركون نشطون': 'Active subscribers',
   'مقارنة بالشهر الماضي': 'vs last month',
+  'التقرير الشهري': 'Monthly report',
 }
