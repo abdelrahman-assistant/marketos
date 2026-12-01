@@ -297,6 +297,19 @@ export interface StrategyShare {
   revoked_at: string | null
 }
 
+export interface ClientApprovalInfo {
+  share_id: string | null
+  public_id: string | null
+  enabled: boolean
+  auto_approve_hours: number | null
+  client_email: string | null
+  requested_at: string | null
+  reminder_count: number
+  version: number
+  status: string
+  history: { id: string; version: number; decision: string; comment: string | null; client_name: string | null; source: string; created_at: string }[]
+}
+
 export interface ContentShare {
   id: string
   content_id: string

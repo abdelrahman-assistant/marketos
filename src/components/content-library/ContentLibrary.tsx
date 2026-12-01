@@ -13,6 +13,7 @@ import { SkeletonCard } from '@/components/ui/Skeleton'
 import { getContents, createContent, softDeleteContent, restoreContent } from '@/lib/actions/content'
 import { must } from '@/lib/action-result'
 import { getContentShare, createContentShare, revokeContentShare } from '@/lib/actions/content-shares'
+import { ClientApprovalPanel } from '@/components/content-library/ClientApprovalPanel'
 import { ShareDialog, type ShareDialogLink } from '@/components/ShareDialog'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
@@ -276,6 +277,7 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
           getLink={() => loadContentShareLink(shareFor.id)}
           createLink={() => createContentShareLink(shareFor.id)}
           revokeLink={() => revokeContentShareLink(shareFor.id)}
+          extra={<ClientApprovalPanel contentId={shareFor.id} canManage={isApprover} />}
         />
       )}
     </div>

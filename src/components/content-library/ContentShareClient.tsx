@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/Toast'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 import { SharePageLayout } from '@/components/share/SharePageLayout'
+import { ClientDecisionBox } from '@/components/content-library/ClientDecisionBox'
 
 interface ContentShareClientProps {
   content: Content
@@ -20,6 +21,7 @@ interface ContentShareClientProps {
   brandLogoUrl?: string | null
   platformName: string
   registerUrl: string
+  publicId?: string
 }
 
 export function ContentShareClient({
@@ -28,6 +30,7 @@ export function ContentShareClient({
   brandLogoUrl,
   platformName,
   registerUrl,
+  publicId,
 }: ContentShareClientProps) {
   const { t, lang } = useI18n()
   const mounted = useMounted()
@@ -214,6 +217,7 @@ export function ContentShareClient({
             )}
           </div>
         </div>
+        {publicId && <ClientDecisionBox publicId={publicId} />}
       </div>
     </SharePageLayout>
   )

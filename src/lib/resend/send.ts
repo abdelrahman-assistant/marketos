@@ -136,3 +136,21 @@ export async function sendPublishFailedEmail(to: string, props: { workspaceName:
     `<a href="${esc(props.url)}" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${esc(cta)}</a></div>`
   return resend.emails.send({ from: FROM, to, subject, html })
 }
+
+export async function sendClientApprovalEmail(to: string, props: { workspaceName: string; title: string; url: string; reminder: boolean; autoApproveHours: number | null; lang?: 'ar' | 'en' }) {
+  const en = (props.lang ?? 'ar') === 'en'
+  const subject = props.reminder
+    ? (en ? `Reminder: ${props.workspaceName} is waiting for your approval` : `تذكير: ${props.workspaceName} في انتظار موافقتك`)
+    : (en ? `${props.workspaceName} sent you a post to approve` : `${props.workspaceName} بعتلك منشور للموافقة`)
+  const note = props.autoApproveHours
+    ? (en ? `If we don't hear back within ${props.autoApproveHours} hours of the first request, it will be approved automatically.` : `لو مفيش رد خلال ${props.autoApproveHours} ساعة من أول طلب، هيتم اعتماده تلقائيا.`)
+    : ''
+  const cta = en ? 'Review and approve' : 'راجع ووافق'
+  const html = `<div dir="${en ? 'ltr' : 'rtl'}" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;max-width:520px;margin:auto;padding:24px;color:#111">` +
+    `<h2 style="margin:0 0 12px">${esc(en ? 'A post is ready for your approval' : 'منشور جاهز لموافقتك')}</h2>` +
+    `<p style="margin:0 0 8px;color:#555">${esc(props.workspaceName)}</p>` +
+    `<blockquote style="margin:12px 0;padding:10px 14px;background:#f5f5f5;border-radius:8px">${esc(props.title)}</blockquote>` +
+    (note ? `<p style="margin:0 0 16px;color:#555">${esc(note)}</p>` : '') +
+    `<a href="${esc(props.url)}" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${esc(cta)}</a></div>`
+  return resend.emails.send({ from: FROM, to, subject, html })
+}

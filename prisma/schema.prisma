@@ -198,6 +198,7 @@ model Content {
 
   @@index([workspaceId])
   @@index([workspaceId, deletedAt, plannedAt])
+  approvals ContentApproval[]
   @@map("content")
 }
 
@@ -209,10 +210,31 @@ model ContentShare {
   createdAt  DateTime @default(now()) @map("created_at")
   createdBy  String?  @map("created_by")
   revokedAt  DateTime? @map("revoked_at")
+  approvalEnabled     Boolean   @default(false) @map("approval_enabled")
+  autoApproveHours    Int?      @map("auto_approve_hours")
+  clientEmail         String?   @map("client_email")
+  approvalRequestedAt DateTime? @map("approval_requested_at")
+  reminderCount       Int       @default(0) @map("reminder_count")
+  lastReminderAt      DateTime? @map("last_reminder_at")
 
   @@unique([contentId, publicId])
   @@index([contentId])
   @@map("content_shares")
+}
+
+model ContentApproval {
+  id         String   @id @default(uuid())
+  contentId  String   @map("content_id")
+  content    Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  version    Int      @default(0)
+  decision   String
+  comment    String?
+  clientName String?  @map("client_name")
+  source     String   @default("client")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([contentId])
+  @@map("content_approvals")
 }
 
 model ContentComment {

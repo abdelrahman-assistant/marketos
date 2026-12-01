@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, type ReactNode } from 'react'
 import { X, Link, Copy, Check, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
@@ -31,6 +31,8 @@ interface ShareDialogProps {
   setEnabled?: (enabled: boolean) => Promise<void>
   /** Permanently revoke the link (per-resource shares). */
   revokeLink?: () => Promise<void>
+  /** Extra controls shown under the link once it exists. */
+  extra?: ReactNode
 }
 
 /**
@@ -50,6 +52,7 @@ export function ShareDialog({
   createLink,
   setEnabled,
   revokeLink,
+  extra,
 }: ShareDialogProps) {
   const { t } = useI18n()
   const [link, setLink] = useState<ShareDialogLink | null>(null)
@@ -137,7 +140,7 @@ export function ShareDialog({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="mx-4 w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]"
+        className="mx-4 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-xl)]"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--color-text-primary)]">
@@ -191,6 +194,8 @@ export function ShareDialog({
               <ExternalLink className="h-4 w-4" />
               {t('Open preview')}
             </a>
+
+            {extra}
 
             {setEnabled ? (
               <div className="flex items-center justify-between">

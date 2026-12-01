@@ -89,6 +89,7 @@ export default async function PublicContentPage({ params }: Props) {
         brandLogoUrl={data.workspace.logo_url}
         platformName={platformName}
         registerUrl={`/register${refParam}`}
+        publicId={publicId}
       />
     </div>
   )

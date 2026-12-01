@@ -10,6 +10,7 @@ import { calendarHandlers } from './handlers/calendar'
 import { campaignHandlers } from './handlers/campaign'
 import { contentLibraryHandlers } from './handlers/content-library'
 import { contentSharesHandlers } from './handlers/content-shares'
+import { clientApprovalHandlers, startApprovalWorker } from './handlers/client-approval'
 import { contentWorkflowHandlers } from './handlers/content-workflow'
 import { contentHandlers } from './handlers/content'
 import { dashboardHandlers } from './handlers/dashboard'
@@ -54,6 +55,7 @@ registerHandlers('calendar', calendarHandlers)
 registerHandlers('campaign', campaignHandlers)
 registerHandlers('content-library', contentLibraryHandlers)
 registerHandlers('content-shares', contentSharesHandlers)
+registerHandlers('client-approval', clientApprovalHandlers)
 registerHandlers('content-workflow', contentWorkflowHandlers)
 registerHandlers('content', contentHandlers)
 registerHandlers('dashboard', dashboardHandlers)
@@ -112,6 +114,7 @@ app.post('/rpc/:module/:fn', async (req, reply) => {
 
 const port = Number(process.env.API_PORT || 4000)
 startPublishWorker()
+startApprovalWorker()
 app.listen({ port, host: '0.0.0.0' }).catch((err) => {
   console.error(err)
   process.exit(1)
