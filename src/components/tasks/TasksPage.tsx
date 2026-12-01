@@ -81,13 +81,15 @@ export function TasksPage({ workspaceId, currentRole, currentUserId, initialTask
     // Server already sent the data with the page: no client round trips.
     if (initialTasks) {
       // Silent refresh (no skeleton) in case the page came from the router cache.
-      listTasks(workspaceId).then(setTasks).catch(() => {})
+      listTasks(workspaceId).then((r) => { if (r.ok) setTasks(r.data) }).catch(() => {})
       getWorkspaceMembers(workspaceId).then(setMembers).catch(() => {})
       return
     }
     listTasks(workspaceId)
-      .then(setTasks)
-      .catch((err) => toast('error', err instanceof Error ? err.message : t('Failed to load tasks')))
+      .then((r) => {
+        if (r.ok) setTasks(r.data)
+        else toast('error', r.error)
+      })
       .finally(() => setLoading(false))
     getWorkspaceMembers(workspaceId)
       .then(setMembers)
@@ -114,11 +116,10 @@ export function TasksPage({ workspaceId, currentRole, currentUserId, initialTask
     if (!canEditTask(task)) return
     const previous = tasks
     setTasks((current) => current.map((t) => (t.id === task.id ? { ...t, status } : t)))
-    try {
-      await updateTask(task.id, { status })
-    } catch (err) {
+    const r = await updateTask(task.id, { status })
+    if (!r.ok) {
       setTasks(previous)
-      toast('error', err instanceof Error ? err.message : t('Failed to update task'))
+      toast('error', r.error)
     }
   }
 
@@ -143,16 +144,15 @@ export function TasksPage({ workspaceId, currentRole, currentUserId, initialTask
   const handleDelete = async () => {
     if (!deleting) return
     setDeleteLoading(true)
-    try {
-      await deleteTask(deleting.id)
+    const r = await deleteTask(deleting.id)
+    if (r.ok) {
       setTasks((current) => current.filter((t) => t.id !== deleting.id))
       toast('success', t('Task deleted'))
       setDeleting(null)
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : t('Failed to delete task'))
-    } finally {
-      setDeleteLoading(false)
+    } else {
+      toast('error', r.error)
     }
+    setDeleteLoading(false)
   }
 
   const handleSaved = (saved: TaskRow, mode: 'created' | 'updated') => {
@@ -594,31 +594,38 @@ function TaskEditorModal({
       return
     }
     setLoading(true)
-    try {
+    {
       if (isNew) {
-        const created = await createTask(workspaceId, {
+        const r = await createTask(workspaceId, {
           title,
           description,
           status,
           due_date: dateInputToIso(dueDate),
           assignee_id: assigneeId || null,
         })
+        if (!r.ok) {
+          toast('error', r.error)
+          setLoading(false)
+          return
+        }
         toast('success', t('Task created'))
-        onSaved(created, 'created')
+        onSaved(r.data, 'created')
       } else {
-        const updated = await updateTask(task.id, {
+        const r = await updateTask(task.id, {
           title,
           description,
           status,
           due_date: dateInputToIso(dueDate),
           assignee_id: canReassign ? assigneeId || null : undefined,
         })
+        if (!r.ok) {
+          toast('error', r.error)
+          setLoading(false)
+          return
+        }
         toast('success', t('Task updated'))
-        onSaved(updated, 'updated')
+        onSaved(r.data, 'updated')
       }
-    } catch (err) {
-      toast('error', err instanceof Error ? err.message : t('Failed to save task'))
-      setLoading(false)
     }
   }
 

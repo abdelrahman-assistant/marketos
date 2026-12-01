@@ -16,7 +16,7 @@ export default async function WorkspaceTasksPage({ params }: PageProps) {
 
   const [role, initialTasks, initialMembers] = await Promise.all([
     getWorkspaceRole(id),
-    listTasks(id).catch(() => undefined),
+    listTasks(id).then((r) => (r.ok ? r.data : undefined)).catch(() => undefined),
     getWorkspaceMembers(id).catch(() => undefined),
   ])
 
