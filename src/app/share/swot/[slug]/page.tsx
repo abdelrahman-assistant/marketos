@@ -63,7 +63,7 @@ export default async function PublicSwotPage({ params }: Props) {
   }
 
   const [cards, brand, platformName] = await Promise.all([
-    getPublicSwotCards(link.workspace_id),
+    getPublicSwotCards(link.workspace_id).then((r) => r.data ?? []),
     getPublicWorkspaceBrand(link.workspace_id),
     getPlatformName(),
   ])

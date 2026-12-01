@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { getContents, createContent, softDeleteContent, restoreContent } from '@/lib/actions/content'
+import { must } from '@/lib/action-result'
 import { getContentShare, createContentShare, revokeContentShare } from '@/lib/actions/content-shares'
 import { ShareDialog, type ShareDialogLink } from '@/components/ShareDialog'
 import { wsContentPath } from '@/lib/workspace-paths'
@@ -47,7 +48,7 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
   }, [search])
 
   const fetchAll = useCallback(async (wsId: string) => {
-    return getContents(wsId)
+    return getContents(wsId).then((r) => must(r))
   }, [])
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
   const handleCreate = useCallback(async () => {
     if (!workspaceId) return
     try {
-      const newContent = await createContent(workspaceId)
+      const newContent = must(await createContent(workspaceId))
       router.push(wsContentPath(workspaceId, newContent.id))
     } catch {
       toast('error', t('Failed to create content'))
@@ -118,7 +119,9 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
         toast('success', t('Post deleted'), {
           label: t('Undo'),
           onClick: () => {
-            restoreContent(id).then((restored) => {
+            restoreContent(id).then((r) => {
+              const restored = r.data
+              if (!restored) return
               setContents((prev) => (prev.some((c) => c.id === restored.id) ? prev : [restored, ...prev]))
             }).catch(() => {})
           },
@@ -131,17 +134,17 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
   )
 
   const loadContentShareLink = useCallback(async (contentId: string): Promise<ShareDialogLink | null> => {
-    const share = await getContentShare(contentId)
+    const share = must(await getContentShare(contentId))
     return share ? { url: `${window.location.origin}/share/content/${share.public_id}`, enabled: true } : null
   }, [])
 
   const createContentShareLink = useCallback(async (contentId: string): Promise<ShareDialogLink> => {
-    const share = await createContentShare(contentId)
+    const share = must(await createContentShare(contentId))
     return { url: `${window.location.origin}/share/content/${share.public_id}`, enabled: true }
   }, [])
 
   const revokeContentShareLink = useCallback(async (contentId: string) => {
-    const share = await getContentShare(contentId)
+    const share = must(await getContentShare(contentId))
     if (share) await revokeContentShare(share.id)
   }, [])
 

@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast'
 import { useRealtime } from '@/hooks/useRealtime'
 import { ShareDialog, type ShareDialogLink } from '@/components/ShareDialog'
 import { getShareLink, createShareLink, toggleShareLink } from '@/lib/actions/shared-links'
+import { must } from '@/lib/action-result'
 import type { SharedLink } from '@/types'
 import {
   listSwotCards, createSwotCard, updateSwotCard, softDeleteSwotCard,
@@ -76,18 +77,18 @@ export function SwotBoard({
   })
 
   const loadShareLink = useCallback(async (): Promise<ShareDialogLink | null> => {
-    const row = await getShareLink(workspaceId)
+    const row = must(await getShareLink(workspaceId))
     return row ? toShareLink(row) : null
   }, [workspaceId])
 
   const createShareLinkFor = useCallback(async (): Promise<ShareDialogLink> => {
-    const row = await createShareLink(workspaceId)
+    const row = must(await createShareLink(workspaceId))
     return toShareLink(row)
   }, [workspaceId])
 
   const setShareEnabled = useCallback(
     async (enabled: boolean) => {
-      const row = await getShareLink(workspaceId)
+      const row = must(await getShareLink(workspaceId))
       if (row) await toggleShareLink(row.id, enabled)
     },
     [workspaceId],
@@ -103,7 +104,7 @@ export function SwotBoard({
   const refresh = useCallback(async () => {
     setRetrying(true)
     try {
-      setCards(await listSwotCards(workspaceId))
+      setCards(must(await listSwotCards(workspaceId)))
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Failed to load SWOT board'))
@@ -169,11 +170,11 @@ export function SwotBoard({
     async (category: SwotCategory, values: SwotFormValues, cardId?: string) => {
       try {
         if (cardId) {
-          const updated = await updateSwotCard(cardId, { ...values, category })
+          const updated = must(await updateSwotCard(cardId, { ...values, category }))
           setCards((prev) => prev.map((c) => (c.id === cardId ? updated : c)))
           toast('success', t('Card updated'))
         } else {
-          const created = await createSwotCard(workspaceId, { ...values, category })
+          const created = must(await createSwotCard(workspaceId, { ...values, category }))
           setCards((prev) => [...prev, created])
           toast('success', t('Card added'))
         }
@@ -276,7 +277,7 @@ export function SwotBoard({
 
   const handleExport = useCallback(async () => {
     try {
-      const csv = await exportSwotCards(workspaceId)
+      const csv = must(await exportSwotCards(workspaceId))
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')

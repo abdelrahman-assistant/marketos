@@ -2,15 +2,18 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { rpc } from '@/lib/api-client'
+import { safe, type ActionResult } from '@/lib/action-result'
 import type * as H from '@/api/handlers/admin'
 import type { Plan } from '@/types'
 import type { AdminUser, AdminWorkspace, AdminStats, AuditEntryInput, AdminAuditEntry, AdminUserNote, AdminAnalytics, ManualSubscriptionInput } from '@/api/handlers/admin'
 export type { AdminUser, AdminSubscription, AdminWorkspace, AdminStats, SubscriptionRow, AuditEntryInput, AdminAuditEntry, AdminUserNote, AnalyticsSeriesPoint, AnalyticsTopUser, AdminAnalytics, ManualSubscriptionInput } from '@/api/handlers/admin'
 type R<F> = F extends (...a: never[]) => Promise<infer T> ? T : never
 
-export async function getAdminStats(): Promise<AdminStats> {
-  const result = await rpc<R<typeof H.getAdminStats>>('admin', 'getAdminStats')
-  return result
+export async function getAdminStats(): Promise<ActionResult<R<typeof H.getAdminStats>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminStats>>('admin', 'getAdminStats')
+    return result
+  })
 }
 
 export async function getAdminUsers(
@@ -18,24 +21,32 @@ export async function getAdminUsers(
   limit: number = 20,
   search?: string,
   planFilter?: string,
-) {
-  const result = await rpc<R<typeof H.getAdminUsers>>('admin', 'getAdminUsers', page, limit, search, planFilter)
-  return result
+): Promise<ActionResult<R<typeof H.getAdminUsers>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminUsers>>('admin', 'getAdminUsers', page, limit, search, planFilter)
+    return result
+  })
 }
 
-export async function getUserDetails(userId: string): Promise<AdminUser | null> {
-  const result = await rpc<R<typeof H.getUserDetails>>('admin', 'getUserDetails', userId)
-  return result
+export async function getUserDetails(userId: string): Promise<ActionResult<R<typeof H.getUserDetails>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getUserDetails>>('admin', 'getUserDetails', userId)
+    return result
+  })
 }
 
-export async function getAllPlans(): Promise<Plan[]> {
-  const result = await rpc<R<typeof H.getAllPlans>>('admin', 'getAllPlans')
-  return result
+export async function getAllPlans(): Promise<ActionResult<R<typeof H.getAllPlans>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAllPlans>>('admin', 'getAllPlans')
+    return result
+  })
 }
 
-export async function getUserWorkspaces(userId: string): Promise<AdminWorkspace[]> {
-  const result = await rpc<R<typeof H.getUserWorkspaces>>('admin', 'getUserWorkspaces', userId)
-  return result
+export async function getUserWorkspaces(userId: string): Promise<ActionResult<R<typeof H.getUserWorkspaces>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getUserWorkspaces>>('admin', 'getUserWorkspaces', userId)
+    return result
+  })
 }
 
 export async function updateUserPlan(
@@ -44,66 +55,84 @@ export async function updateUserPlan(
   reason?: string,
   adminId?: string,
   billingCycle: 'monthly' | 'annual' = 'monthly'
-) {
-  const result = await rpc<R<typeof H.updateUserPlan>>('admin', 'updateUserPlan', userId, planId, reason, adminId, billingCycle)
+): Promise<ActionResult<R<typeof H.updateUserPlan>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.updateUserPlan>>('admin', 'updateUserPlan', userId, planId, reason, adminId, billingCycle)
   revalidatePath('/admin')
   revalidatePath('/admin/analytics')
-  return result
+    return result
+  })
 }
 
-export async function logAudit(input: AuditEntryInput): Promise<void> {
-  const result = await rpc<R<typeof H.logAudit>>('admin', 'logAudit', input)
-  return result
+export async function logAudit(input: AuditEntryInput): Promise<ActionResult<R<typeof H.logAudit>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.logAudit>>('admin', 'logAudit', input)
+    return result
+  })
 }
 
 export async function getAdminAuditLog(opts?: {
   targetUserId?: string
   action?: string
   limit?: number
-}): Promise<AdminAuditEntry[]> {
-  const result = await rpc<R<typeof H.getAdminAuditLog>>('admin', 'getAdminAuditLog', opts)
-  return result
+}): Promise<ActionResult<R<typeof H.getAdminAuditLog>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminAuditLog>>('admin', 'getAdminAuditLog', opts)
+    return result
+  })
 }
 
-export async function getUserNotes(userId: string): Promise<AdminUserNote[]> {
-  const result = await rpc<R<typeof H.getUserNotes>>('admin', 'getUserNotes', userId)
-  return result
+export async function getUserNotes(userId: string): Promise<ActionResult<R<typeof H.getUserNotes>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getUserNotes>>('admin', 'getUserNotes', userId)
+    return result
+  })
 }
 
 export async function addUserNote(
   userId: string,
   note: string,
   adminId?: string,
-) {
-  const result = await rpc<R<typeof H.addUserNote>>('admin', 'addUserNote', userId, note, adminId)
+): Promise<ActionResult<R<typeof H.addUserNote>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.addUserNote>>('admin', 'addUserNote', userId, note, adminId)
   revalidatePath('/admin')
-  return result
+    return result
+  })
 }
 
 export async function updateUserInfo(
   userId: string,
   displayName: string,
   email: string,
-) {
-  const result = await rpc<R<typeof H.updateUserInfo>>('admin', 'updateUserInfo', userId, displayName, email)
+): Promise<ActionResult<R<typeof H.updateUserInfo>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.updateUserInfo>>('admin', 'updateUserInfo', userId, displayName, email)
   revalidatePath('/admin')
-  return result
+    return result
+  })
 }
 
-export async function deleteUser(userId: string) {
-  const result = await rpc<R<typeof H.deleteUser>>('admin', 'deleteUser', userId)
+export async function deleteUser(userId: string): Promise<ActionResult<R<typeof H.deleteUser>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.deleteUser>>('admin', 'deleteUser', userId)
   revalidatePath('/admin')
-  return result
+    return result
+  })
 }
 
-export async function getAdminAnalytics(): Promise<AdminAnalytics> {
-  const result = await rpc<R<typeof H.getAdminAnalytics>>('admin', 'getAdminAnalytics')
-  return result
+export async function getAdminAnalytics(): Promise<ActionResult<R<typeof H.getAdminAnalytics>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminAnalytics>>('admin', 'getAdminAnalytics')
+    return result
+  })
 }
 
-export async function isAdminUser(userId: string): Promise<boolean> {
-  const result = await rpc<R<typeof H.isAdminUser>>('admin', 'isAdminUser', userId)
-  return result
+export async function isAdminUser(userId: string): Promise<ActionResult<R<typeof H.isAdminUser>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.isAdminUser>>('admin', 'isAdminUser', userId)
+    return result
+  })
 }
 
 export async function getAdminWorkspaces(
@@ -111,9 +140,11 @@ export async function getAdminWorkspaces(
   limit = 20,
   search?: string,
   status?: string
-) {
-  const result = await rpc<R<typeof H.getAdminWorkspaces>>('admin', 'getAdminWorkspaces', page, limit, search, status)
-  return result
+): Promise<ActionResult<R<typeof H.getAdminWorkspaces>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminWorkspaces>>('admin', 'getAdminWorkspaces', page, limit, search, status)
+    return result
+  })
 }
 
 export async function adminSetWorkspaceStatus(
@@ -121,18 +152,22 @@ export async function adminSetWorkspaceStatus(
   action: 'suspend' | 'unsuspend' | 'archive' | 'restore',
   adminId: string,
   reason?: string
-) {
-  const result = await rpc<R<typeof H.adminSetWorkspaceStatus>>('admin', 'adminSetWorkspaceStatus', workspaceId, action, adminId, reason)
-  return result
+): Promise<ActionResult<R<typeof H.adminSetWorkspaceStatus>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.adminSetWorkspaceStatus>>('admin', 'adminSetWorkspaceStatus', workspaceId, action, adminId, reason)
+    return result
+  })
 }
 
 export async function getAdminPayments(
   page = 1,
   limit = 20,
   status?: string
-) {
-  const result = await rpc<R<typeof H.getAdminPayments>>('admin', 'getAdminPayments', page, limit, status)
-  return result
+): Promise<ActionResult<R<typeof H.getAdminPayments>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminPayments>>('admin', 'getAdminPayments', page, limit, status)
+    return result
+  })
 }
 
 export async function getAdminSubscriptions(
@@ -140,30 +175,38 @@ export async function getAdminSubscriptions(
   limit = 20,
   status?: string,
   planId?: string
-) {
-  const result = await rpc<R<typeof H.getAdminSubscriptions>>('admin', 'getAdminSubscriptions', page, limit, status, planId)
-  return result
+): Promise<ActionResult<R<typeof H.getAdminSubscriptions>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminSubscriptions>>('admin', 'getAdminSubscriptions', page, limit, status, planId)
+    return result
+  })
 }
 
-export async function getSystemSettings() {
-  const result = await rpc<R<typeof H.getSystemSettings>>('admin', 'getSystemSettings')
-  return result
+export async function getSystemSettings(): Promise<ActionResult<R<typeof H.getSystemSettings>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getSystemSettings>>('admin', 'getSystemSettings')
+    return result
+  })
 }
 
 export async function updateSystemSetting(
   key: string,
   value: unknown,
   adminId: string
-) {
-  const result = await rpc<R<typeof H.updateSystemSetting>>('admin', 'updateSystemSetting', key, value, adminId)
+): Promise<ActionResult<R<typeof H.updateSystemSetting>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.updateSystemSetting>>('admin', 'updateSystemSetting', key, value, adminId)
   revalidateTag('subscription-settings', 'max')
   revalidateTag('platform-name', 'max')
-  return result
+    return result
+  })
 }
 
-export async function getAdminAllPlans() {
-  const result = await rpc<R<typeof H.getAdminAllPlans>>('admin', 'getAdminAllPlans')
-  return result
+export async function getAdminAllPlans(): Promise<ActionResult<R<typeof H.getAdminAllPlans>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminAllPlans>>('admin', 'getAdminAllPlans')
+    return result
+  })
 }
 
 export async function upsertPlan(
@@ -180,18 +223,22 @@ export async function upsertPlan(
     features?: Record<string, unknown>
   },
   adminId: string
-) {
-  const result = await rpc<R<typeof H.upsertPlan>>('admin', 'upsertPlan', id, data, adminId)
-  return result
+): Promise<ActionResult<R<typeof H.upsertPlan>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.upsertPlan>>('admin', 'upsertPlan', id, data, adminId)
+    return result
+  })
 }
 
 export async function getGlobalAuditLog(
   page = 1,
   limit = 50,
   filters?: { action?: string; adminId?: string; targetUserId?: string }
-) {
-  const result = await rpc<R<typeof H.getGlobalAuditLog>>('admin', 'getGlobalAuditLog', page, limit, filters)
-  return result
+): Promise<ActionResult<R<typeof H.getGlobalAuditLog>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getGlobalAuditLog>>('admin', 'getGlobalAuditLog', page, limit, filters)
+    return result
+  })
 }
 
 export async function adminGrantManualSubscription(
@@ -200,28 +247,34 @@ export async function adminGrantManualSubscription(
   billingCycle: 'monthly' | 'annual',
   adminId: string,
   reason: string
-) {
-  const result = await rpc<R<typeof H.adminGrantManualSubscription>>('admin', 'adminGrantManualSubscription', userId, planName, billingCycle, adminId, reason)
-  return result
+): Promise<ActionResult<R<typeof H.adminGrantManualSubscription>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.adminGrantManualSubscription>>('admin', 'adminGrantManualSubscription', userId, planName, billingCycle, adminId, reason)
+    return result
+  })
 }
 
 export async function activateManualSubscription(
   userId: string,
   data: ManualSubscriptionInput,
-) {
-  const result = await rpc<R<typeof H.activateManualSubscription>>('admin', 'activateManualSubscription', userId, data)
+): Promise<ActionResult<R<typeof H.activateManualSubscription>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.activateManualSubscription>>('admin', 'activateManualSubscription', userId, data)
   revalidatePath('/admin')
   revalidatePath('/admin/analytics')
-  return result
+    return result
+  })
 }
 
 export async function cancelManualSubscription(
   userId: string,
   note?: string,
-) {
-  const result = await rpc<R<typeof H.cancelManualSubscription>>('admin', 'cancelManualSubscription', userId, note)
+): Promise<ActionResult<R<typeof H.cancelManualSubscription>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.cancelManualSubscription>>('admin', 'cancelManualSubscription', userId, note)
   revalidatePath('/admin')
-  return result
+    return result
+  })
 }
 
 export async function extendManualSubscription(
@@ -229,9 +282,11 @@ export async function extendManualSubscription(
   days: number,
   note?: string,
   customEndDate?: string,
-) {
-  const result = await rpc<R<typeof H.extendManualSubscription>>('admin', 'extendManualSubscription', userId, days, note, customEndDate)
+): Promise<ActionResult<R<typeof H.extendManualSubscription>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.extendManualSubscription>>('admin', 'extendManualSubscription', userId, days, note, customEndDate)
   revalidatePath('/admin')
-  return result
+    return result
+  })
 }
 

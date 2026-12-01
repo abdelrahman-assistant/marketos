@@ -14,6 +14,7 @@ import {
   listPlanningDocuments, createPlanningDocument, duplicatePlanningDocument,
   renamePlanningDocument, deletePlanningDocument,
 } from '@/lib/actions/planning-documents'
+import { must } from '@/lib/action-result'
 import { PLANNING_TEMPLATES } from '@/lib/planning-templates'
 import { wsPlanningPath } from '@/lib/workspace-paths'
 import { PlatformIcon } from '@/components/PlatformIcon'
@@ -126,7 +127,7 @@ export function PlanningLibraryClient({
 
   const refresh = useCallback(async () => {
     try {
-      setDocuments(await listPlanningDocuments(workspaceId))
+      setDocuments(must(await listPlanningDocuments(workspaceId)))
       setError(null)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to load planning documents'))
@@ -145,7 +146,7 @@ export function PlanningLibraryClient({
     }) => {
       setCreating(true)
       try {
-        const doc = await createPlanningDocument(workspaceId, {
+        const doc = must(await createPlanningDocument(workspaceId, {
           name: data.name,
           brand: data.brand,
           month: data.month ? Number(data.month) : null,
@@ -153,7 +154,7 @@ export function PlanningLibraryClient({
           description: data.description,
           color: data.color,
           template: data.template,
-        })
+        }))
         toast('success', t('Planning document created'))
         setCreateOpen(false)
         router.push(wsPlanningPath(workspaceId, doc.id))

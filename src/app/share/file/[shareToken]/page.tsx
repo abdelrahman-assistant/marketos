@@ -16,7 +16,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shareToken } = await params
   const [file, platformName, lang] = await Promise.all([
-    getMediaFileByShareToken(shareToken),
+    getMediaFileByShareToken(shareToken).then((r) => r.data ?? null),
     getPlatformName(),
     getServerLang(),
   ])
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function FileSharePage({ params }: Props) {
   const { shareToken } = await params
   const [file, platformName] = await Promise.all([
-    getMediaFileByShareToken(shareToken),
+    getMediaFileByShareToken(shareToken).then((r) => r.data ?? null),
     getPlatformName(),
   ])
 

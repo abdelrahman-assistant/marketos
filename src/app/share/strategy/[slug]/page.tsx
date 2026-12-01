@@ -34,7 +34,7 @@ function extractText(doc: Record<string, unknown> | null): string {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { t } = useI18n()
   const { slug } = await params
-  const data = await getPublicStrategy(slug)
+  const data = (await getPublicStrategy(slug)).data ?? null
 
   if (!data) {
     return { title: t('الاستراتيجية غير موجودة') }
@@ -70,13 +70,13 @@ export default async function ShareStrategyPage({ params }: Props) {
   const { t } = useI18n()
   const { slug } = await params
   const [data, platformName] = await Promise.all([
-    getPublicStrategy(slug),
+    getPublicStrategy(slug).then((r) => r.data ?? null),
     getPlatformName(),
   ])
 
   if (!data) notFound()
 
-  const versionsData = await getPublicStrategyVersions(data.strategy.id)
+  const versionsData = (await getPublicStrategyVersions(data.strategy.id)).data ?? null
   const refParam = `?ref=${data.strategy.workspace_id}`
   const canonicalUrl = `${getAppUrl()}/share/strategy/${slug}`
   const jsonLd = {
@@ -101,7 +101,7 @@ export default async function ShareStrategyPage({ params }: Props) {
         workspace={data.workspace}
         authorName={data.authorEmail}
         versionCount={data.versionCount}
-        versions={versionsData}
+        versions={versionsData ?? []}
         platformName={platformName}
         registerUrl={`/register${refParam}`}
       />

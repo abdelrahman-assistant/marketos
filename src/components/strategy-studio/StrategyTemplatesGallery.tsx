@@ -12,6 +12,7 @@ import {
   listTemplatesSummary, createStrategyFromTemplate, deleteTemplate, toggleFavoriteTemplate, exportTemplate, importTemplate,
   duplicateTemplate,
 } from '@/lib/actions/strategy-templates'
+import { must } from '@/lib/action-result'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import type { StrategyTemplate } from '@/types'
 import { wsPath, wsStrategyPath } from '@/lib/workspace-paths'
@@ -41,7 +42,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setTemplates(await listTemplatesSummary(workspaceId))
+      setTemplates(must(await listTemplatesSummary(workspaceId)))
       setError(null)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to load templates'))
@@ -72,7 +73,7 @@ export function StrategyTemplatesGallery({ workspaceId, initialTemplates, initia
     async (tpl: StrategyTemplate) => {
       setUsingId(tpl.id)
       try {
-        const strategy = await createStrategyFromTemplate(workspaceId, tpl.id)
+        const strategy = must(await createStrategyFromTemplate(workspaceId, tpl.id))
         toast('success', t('Created strategy from template "{name}"', { name: tpl.name }))
         router.push(wsStrategyPath(workspaceId, strategy.id))
       } catch (err) {

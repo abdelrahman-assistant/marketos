@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { publicId } = await params
   const lang = await getServerLang()
   const t = makeServerT(lang)
-  const data = await getPublicContentShare(publicId)
+  const data = (await getPublicContentShare(publicId)).data ?? null
 
   if (!data) {
     return { title: t('Content not found') }
@@ -61,7 +61,7 @@ export default async function PublicContentPage({ params }: Props) {
   const lang = await getServerLang()
   const t = makeServerT(lang)
   const [data, platformName] = await Promise.all([
-    getPublicContentShare(publicId),
+    getPublicContentShare(publicId).then((r) => r.data ?? null),
     getPlatformName(),
   ])
 

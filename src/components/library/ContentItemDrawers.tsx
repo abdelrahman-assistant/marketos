@@ -16,6 +16,7 @@ import {
   timeAgo,
 } from '@/lib/content-library'
 import { createContentItem, updateContentItem } from '@/lib/actions/content-library'
+import { must } from '@/lib/action-result'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { ContentItem, ContentItemStatus, ContentItemType } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
@@ -161,12 +162,12 @@ export function ContentCreateDrawer({
     if (!type) return
     setSubmitting(true)
     try {
-      const item = await createContentItem(workspaceId, {
+      const item = must(await createContentItem(workspaceId, {
         title,
         type,
         description: description || null,
         status,
-      })
+      }))
       onCreated(item)
       toast('success', t('تم إنشاء المحتوى بنجاح'))
       handleClose()
@@ -270,12 +271,12 @@ function EditForm({
   const handleSubmit = async () => {
     setSubmitting(true)
     try {
-      const updated = await updateContentItem(item.id, {
+      const updated = must(await updateContentItem(item.id, {
         title,
         type,
         description: description || null,
         status,
-      })
+      }))
       onUpdated(updated)
       toast('success', t('تم تحديث المحتوى بنجاح'))
       onClose()

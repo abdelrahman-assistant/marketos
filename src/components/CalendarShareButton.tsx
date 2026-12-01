@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { ShareDialog, type ShareDialogLink } from './ShareDialog'
 import { useToast } from '@/components/ui/Toast'
 import { getShareLink, createShareLink, toggleShareLink } from '@/lib/actions/shared-links'
+import { must } from '@/lib/action-result'
 import type { SharedLink } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -38,18 +39,18 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
   })
 
   const loadLink = useCallback(async (): Promise<ShareDialogLink | null> => {
-    const row = await getShareLink(workspaceId)
+    const row = must(await getShareLink(workspaceId))
     return row ? toLink(row) : null
   }, [workspaceId])
 
   const createLink = useCallback(async (): Promise<ShareDialogLink> => {
-    const row = await createShareLink(workspaceId)
+    const row = must(await createShareLink(workspaceId))
     return toLink(row)
   }, [workspaceId])
 
   const setEnabled = useCallback(
     async (enabled: boolean) => {
-      const row = await getShareLink(workspaceId)
+      const row = must(await getShareLink(workspaceId))
       if (row) await toggleShareLink(row.id, enabled)
     },
     [workspaceId],
@@ -58,7 +59,7 @@ export function CalendarShareButton({ workspaceId }: CalendarShareButtonProps) {
   const handleCopyShareLink = useCallback(async () => {
     setMenuOpen(false)
     try {
-      const row = await getShareLink(workspaceId)
+      const row = must(await getShareLink(workspaceId))
       if (!row) {
         setModalOpen(true)
         return

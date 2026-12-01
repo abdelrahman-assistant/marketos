@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useToast } from '@/components/ui/Toast'
 import { deleteMediaSafe, getMedia } from '@/lib/actions/media'
+import { must, mustAsync } from '@/lib/action-result'
 import { getMediaFiles, type MediaFileItem } from '@/lib/actions/mediaFile'
 import { getFileCategory, type FileCategory } from '@/lib/cloudinary'
 import { useI18n } from '@/components/I18nProvider'
@@ -102,7 +103,7 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
     setLoading(true)
     setError(null)
     try {
-      const [cloudinary, local] = await Promise.all([getMedia(workspaceId), getMediaFiles(userId)])
+      const [cloudinary, local] = await Promise.all([mustAsync(getMedia(workspaceId)), mustAsync(getMediaFiles(userId))])
       setCloudinaryItems(cloudinary)
       setLocalItems(local)
     } catch (err) {
@@ -119,7 +120,7 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
     if (hasInitial && !firstFetchDone.current) {
       firstFetchDone.current = true
       // Silent refresh (no skeleton) in case the page came from the router cache.
-      Promise.all([getMedia(workspaceId), getMediaFiles(userId)])
+      Promise.all([mustAsync(getMedia(workspaceId)), mustAsync(getMediaFiles(userId))])
         .then(([c, l]) => { setCloudinaryItems(c); setLocalItems(l) })
         .catch(() => {})
       return
@@ -189,7 +190,7 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
           return
         }
 
-        const outcome = await deleteMediaSafe(item.id, workspaceId)
+        const outcome = must(await deleteMediaSafe(item.id, workspaceId))
         if (!outcome.deleted) {
           toast('error', t('Failed to delete file'))
         } else {

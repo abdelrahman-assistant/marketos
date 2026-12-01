@@ -1,5 +1,6 @@
 import { FilesLibrary } from '@/components/files/FilesLibrary'
 import { requireWorkspaceAccess } from '@/lib/actions/members'
+import { must, mustAsync } from '@/lib/action-result'
 import { getCurrentUser } from '@/lib/auth'
 import { getMedia } from '@/lib/actions/media'
 import { getMediaFiles } from '@/lib/actions/mediaFile'
@@ -16,8 +17,8 @@ export default async function WorkspaceFilesPage({ params }: PageProps) {
   const canManage = role === 'admin' || role === 'manager'
   const user = await getCurrentUser()
   const [initialCloudinary, initialLocal] = await Promise.all([
-    getMedia(id).catch(() => undefined),
-    user ? getMediaFiles(user.id).catch(() => undefined) : Promise.resolve([]),
+    mustAsync(getMedia(id)).catch(() => undefined),
+    user ? mustAsync(getMediaFiles(user.id)).catch(() => undefined) : Promise.resolve([]),
   ])
 
   return (

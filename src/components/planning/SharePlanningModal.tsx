@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast'
 import {
   createPlanningShare, getPlanningShare, revokePlanningShare,
 } from '@/lib/actions/planning-documents'
+import { must } from '@/lib/action-result'
 import { useI18n } from '@/components/I18nProvider'
 
 
@@ -27,7 +28,8 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
   useEffect(() => {
     if (!open || !documentId) return
     getPlanningShare(documentId)
-      .then((share) => {
+      .then((r) => {
+        const share = r.data ?? null
         if (share) setLink(`${window.location.origin}/share/planning/${share.public_id}`)
         else setLink(null)
       })
@@ -47,7 +49,7 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
     if (!documentId) return
     setLoading(true)
     try {
-      const created = await createPlanningShare(documentId)
+      const created = must(await createPlanningShare(documentId))
       setLink(`${window.location.origin}/share/planning/${created.public_id}`)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to create share link'))
@@ -60,7 +62,7 @@ export function SharePlanningModal({ documentId, documentName, open, onClose }: 
     if (!documentId) return
     setLoading(true)
     try {
-      const share = await getPlanningShare(documentId)
+      const share = must(await getPlanningShare(documentId))
       if (share) await revokePlanningShare(share.id)
       setLink(null)
       toast('success', t('Share link disabled'))

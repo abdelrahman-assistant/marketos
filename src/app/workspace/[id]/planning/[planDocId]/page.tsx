@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { rpc } from '@/lib/api-client'
 import { getPlanningDocument } from '@/lib/actions/planning-documents'
+import { must, mustAsync } from '@/lib/action-result'
 import { listPlanningItems } from '@/lib/actions/planning'
 import { PlanningSheet } from '@/components/planning/PlanningSheet'
 import type { PlanningItem } from '@/types'
@@ -17,8 +18,8 @@ export default async function WorkspacePlanningEditorPage({ params }: PageProps)
   if (!user) return null
 
   const [document, initialItems] = await Promise.all([
-    getPlanningDocument(planDocId).catch(() => null),
-    listPlanningItems(planDocId).catch(() => [] as PlanningItem[]),
+    mustAsync(getPlanningDocument(planDocId)).catch(() => null),
+    mustAsync(listPlanningItems(planDocId)).catch(() => [] as PlanningItem[]),
   ])
 
   if (!document) notFound()

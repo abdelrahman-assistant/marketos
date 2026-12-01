@@ -22,6 +22,7 @@ import { EventPreviewPopover } from './calendar/EventPreviewPopover'
 import { QuickCreatePopover } from './calendar/QuickCreatePopover'
 import { useToast } from '@/components/ui/Toast'
 import { getCalendarEvents, updateCalendarEvent } from '@/lib/actions/calendar'
+import { must } from '@/lib/action-result'
 import { updateContent } from '@/lib/actions/content'
 import { updateTask } from '@/lib/actions/tasks'
 import { updatePlanningItem } from '@/lib/actions/planning'
@@ -195,7 +196,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     const seq = ++fetchSeq.current
     lastFetched.current = { ws: workspaceId, start, end, country: holidayCountry }
     try {
-      const data = await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry })
+      const data = must(await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry }))
       if (seq !== fetchSeq.current) return
       setEvents(data)
       setError(null)
