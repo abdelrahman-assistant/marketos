@@ -113,13 +113,13 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface)]">
                   {n.id === 'bluesky' ? <BlueskyIcon /> : n.id === 'mastodon' ? <MastodonIcon /> : <Lock className="h-5 w-5 text-[var(--color-text-muted)]" />}
                 </div>
-                <div className="min-w-0 flex-1">
+                <div className="pointer-events-none relative z-10 min-w-0 flex-1">
                   <p className="text-sm font-medium text-[var(--color-text-primary)]">{n.name}</p>
                   {mine.map((a) => (
                     <p key={a.id} className="flex items-center gap-2 truncate text-xs text-[var(--color-text-muted)]">
                       @{a.handle}{a.status !== 'active' && <span className="text-[var(--color-warning)]">· {t('Reconnect needed')}</span>}
                       {state.canManage && (
-                        <button type="button" title={t('Disconnect')} className="cursor-pointer hover:text-[var(--color-danger)]" onClick={() => act(() => disconnectSocialAccount(workspaceId, a.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button type="button" title={t('Disconnect')} className="pointer-events-auto cursor-pointer hover:text-[var(--color-danger)]" onClick={() => act(() => disconnectSocialAccount(workspaceId, a.id))}><Trash2 className="h-3.5 w-3.5" /></button>
                       )}
                     </p>
                   ))}
