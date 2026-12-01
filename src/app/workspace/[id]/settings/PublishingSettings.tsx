@@ -38,23 +38,27 @@ export function PublishingSettings({ workspaceId }: { workspaceId: string }) {
   const [selected, setSelected] = useState<string>('bluesky')
 
   const load = useCallback(async () => {
-    try {
-      const s = await getPublishingState(workspaceId)
-      setState(s)
-      setError('')
-      return s
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load')
+    const r = await getPublishingState(workspaceId)
+    if (!r.ok) {
+      setError(r.error)
+      return undefined
     }
+    setState(r.data)
+    setError('')
+    return r.data
   }, [workspaceId])
 
   useEffect(() => {
     let cancelled = false
     getPublishingState(workspaceId)
-      .then((s) => {
+      .then((r) => {
         if (cancelled) return
-        setState(s)
-        if (s.activeProvider) setSelected(s.activeProvider)
+        if (!r.ok) {
+          setError(r.error)
+          return
+        }
+        setState(r.data)
+        if (r.data.activeProvider) setSelected(r.data.activeProvider)
       })
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : 'Failed to load'))
     return () => {
@@ -140,24 +144,41 @@ function ProviderForm({ workspaceId, provider, activeId, ar, onChanged, toast, t
     try { await fn() } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } finally { setBusy('') }
   }
   const save = () => run('save', async () => {
-    await savePublishingConnection(workspaceId, provider.id, values)
+    const r = await savePublishingConnection(workspaceId, provider.id, values)
+    if (!r.ok) {
+      setResult({ ok: false, text: r.error })
+      return
+    }
     setValues((v) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, provider.fields.find((f) => f.key === k)?.secret ? '' : x])))
     setResult(null)
     await onChanged()
     toast('success', t('Saved'))
   })
   const test = () => run('test', async () => {
-    const r = await testPublishingConnection(workspaceId, provider.id)
+    const res = await testPublishingConnection(workspaceId, provider.id)
+    if (!res.ok) {
+      setResult({ ok: false, text: res.error })
+      return
+    }
+    const r = res.data
     setResult({ ok: r.ok, text: r.ok ? `${t('Connection works')}${r.account ? ` (${r.account})` : ''}` : r.error || t('Connection failed') })
     await onChanged()
   })
   const activate = () => run('activate', async () => {
-    await setActivePublisher(workspaceId, isActive ? null : provider.id)
+    const r = await setActivePublisher(workspaceId, isActive ? null : provider.id)
+    if (!r.ok) {
+      toast('error', r.error)
+      return
+    }
     await onChanged()
     toast('success', isActive ? t('Publishing turned off') : t('Provider activated'))
   })
   const remove = () => run('remove', async () => {
-    await removePublishingConnection(workspaceId, provider.id)
+    const r = await removePublishingConnection(workspaceId, provider.id)
+    if (!r.ok) {
+      toast('error', r.error)
+      return
+    }
     setValues({}); setResult(null)
     await onChanged()
   })
@@ -237,15 +258,17 @@ function QueueCard({ workspaceId, state, ar, onChanged, toast, t }: {
     if (!text.trim() || !when) return toast('error', t('Write the post and pick a time'))
     setBusy(true)
     try {
-      await schedulePublishPost(workspaceId, { text, scheduledFor: new Date(when).toISOString() })
+      const r = await schedulePublishPost(workspaceId, { text, scheduledFor: new Date(when).toISOString() })
+      if (!r.ok) {
+        toast('error', r.error)
+        return
+      }
       setText(''); setWhen('')
       await onChanged()
       toast('success', t('Post scheduled'))
-    } catch (e) {
-      toast('error', e instanceof Error ? e.message : 'Failed')
     } finally { setBusy(false) }
   }
-  const act = async (fn: () => Promise<void>) => { try { await fn(); await onChanged() } catch (e) { toast('error', e instanceof Error ? e.message : 'Failed') } }
+  const act = async (fn: () => Promise<{ ok: boolean; error?: string }>) => { const r = await fn(); if (!r.ok) { toast('error', r.error || 'Failed'); return } await onChanged() }
 
   return (
     <Card className="space-y-5 p-6">
