@@ -21,6 +21,10 @@ function fmt(iso: string | null, locale: string) {
   }
 }
 
+function rowKey(app: { kind: string; clientId: string | null; clientName: string; createdAt: string; origin: string | null }) {
+  return `${app.kind}|${app.clientName}|${app.origin ?? app.clientId ?? ''}|${app.createdAt}`
+}
+
 export default function ConnectedAppsPanel() {
   const { t, lang } = useI18n()
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US'
@@ -32,6 +36,8 @@ export default function ConnectedAppsPanel() {
   const [copied, setCopied] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
   const [workspaces, setWorkspaces] = useState<WorkspaceRow[]>([])
+  // Which row is asking for confirmation before anything is revoked.
+  const [confirming, setConfirming] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -172,8 +178,9 @@ export default function ConnectedAppsPanel() {
           {apps.map((app) => (
             <li
               key={`${app.kind}-${app.clientId ?? app.clientName}-${app.createdAt}`}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-3"
+              className="rounded-[var(--radius-md)] border border-[var(--color-border)] px-4 py-3"
             >
+              <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">{app.clientName}</p>
                 <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
@@ -189,15 +196,58 @@ export default function ConnectedAppsPanel() {
                   </p>
                 )}
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={() => onRevoke(app.kind === 'token' ? { tokenId: app.tokenId } : { clientIds: app.clientIds })}
-              >
-                <Trash2 className="me-1.5 h-3.5 w-3.5" />
-                {t('Disconnect')}
-              </Button>
+              {confirming !== rowKey(app) ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  data-qa="disconnect-app"
+                  onClick={() => setConfirming(rowKey(app))}
+                >
+                  <Trash2 className="me-1.5 h-3.5 w-3.5" />
+                  {t('Disconnect')}
+                </Button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(null)}>
+                    {t('Keep it')}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    disabled={busy}
+                    data-qa="confirm-disconnect"
+                    onClick={() => {
+                      setConfirming(null)
+                      void onRevoke(app.kind === 'token' ? { tokenId: app.tokenId } : { clientIds: app.clientIds })
+                    }}
+                  >
+                    {t('Disconnect')}
+                  </Button>
+                </div>
+              )}
+              </div>
+              {confirming === rowKey(app) && (
+                <div
+                  data-qa="disconnect-scope"
+                  className="mt-3 rounded-[var(--radius-sm)] border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/5 px-3 py-2 text-xs text-[var(--color-text-secondary)]"
+                >
+                  {app.kind === 'token' ? (
+                    <p>{t('This revokes this personal token. Nothing else is affected.')}</p>
+                  ) : (
+                    <>
+                      <p className="font-medium text-[var(--color-text-primary)]">
+                        {app.clientName}
+                        {app.origin ? ` · ${app.origin.replace(/^https?:\/\//, '')}` : ''}
+                        {` · ${app.clientIds.length} ${t('registrations')}`}
+                      </p>
+                      <p className="mt-1">
+                        {t('Every credential this app registered is revoked, including repeat registrations. No other app is affected.')}
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
