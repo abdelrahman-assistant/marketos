@@ -1422,6 +1422,223 @@ Object.assign(adminHandlers, {
     ])
     return { totalRevenue: totalRevenueRes._sum.amountEgp || 0, activeCount, trialCount, failedCount }
   }) as unknown as Handler,
+  adminFinanceReport: (async (_ctx: ApiCtx | null, monthsArg: unknown) => {
+    const months = Math.min(Math.max(Number(monthsArg) || 12, 1), 36)
+    const now = new Date()
+    const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    const rangeStart = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1)
+
+    const [allTime, payments, subs, failedCount, pendingCount] = await Promise.all([
+      prisma.payment.aggregate({
+        where: { status: 'completed' },
+        _sum: { amountEgp: true },
+        _count: { _all: true },
+      }),
+      prisma.payment.findMany({
+        where: { createdAt: { gte: rangeStart } },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: { select: { id: true, email: true, displayName: true } },
+          subscription: { select: { plan: { select: { name: true } } } },
+        },
+      }),
+      prisma.subscription.findMany({
+        where: { deletedAt: null },
+        include: {
+          user: { select: { id: true, email: true, displayName: true } },
+          plan: { select: { id: true, name: true, priceEgp: true, priceEgpAnnual: true } },
+        },
+        orderBy: { startedAt: 'desc' },
+      }),
+      prisma.payment.count({ where: { status: 'failed' } }),
+      prisma.payment.count({ where: { status: 'pending' } }),
+    ])
+
+    // Monthly buckets (oldest -> newest, always contiguous so charts have a
+    // stable x axis even in months with no activity).
+    const buckets = new Map<
+      string,
+      { revenueEgp: number; payments: number; refundedEgp: number; failed: number; newSubs: number; cancellations: number }
+    >()
+    for (let i = months - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      buckets.set(monthKey(d), { revenueEgp: 0, payments: 0, refundedEgp: 0, failed: 0, newSubs: 0, cancellations: 0 })
+    }
+
+    let revenueThisMonthEgp = 0
+    let revenueLastMonthEgp = 0
+    let periodRevenueEgp = 0
+    let periodPayments = 0
+    let periodRefundedEgp = 0
+
+    for (const p of payments) {
+      const key = monthKey(p.createdAt)
+      const bucket = buckets.get(key)
+      const amount = p.amountEgp || 0
+      if (p.status === 'completed') {
+        periodRevenueEgp += amount
+        periodPayments++
+        if (bucket) {
+          bucket.revenueEgp += amount
+          bucket.payments++
+        }
+        if (p.createdAt >= thisMonthStart) revenueThisMonthEgp += amount
+        else if (p.createdAt >= lastMonthStart && p.createdAt < thisMonthStart) revenueLastMonthEgp += amount
+      } else if (p.status === 'refunded') {
+        periodRefundedEgp += amount
+        if (bucket) bucket.refundedEgp += amount
+      } else if (p.status === 'failed') {
+        if (bucket) bucket.failed++
+      }
+    }
+
+    for (const s of subs) {
+      const startedKey = monthKey(s.startedAt)
+      const startedBucket = buckets.get(startedKey)
+      if (startedBucket) startedBucket.newSubs++
+      if (s.canceledAt) {
+        const canceledBucket = buckets.get(monthKey(s.canceledAt))
+        if (canceledBucket) canceledBucket.cancellations++
+      }
+    }
+
+    const monthly = [...buckets.entries()].map(([month, v]) => ({
+      month,
+      revenueEgp: v.revenueEgp,
+      payments: v.payments,
+      refundedEgp: v.refundedEgp,
+      failed: v.failed,
+      newSubs: v.newSubs,
+      cancellations: v.cancellations,
+    }))
+
+    // Plan breakdown: active subscribers, MRR and revenue booked in the period.
+    const planMap = new Map<
+      string,
+      { id: string; name: string; priceEgp: number; priceEgpAnnual: number | null; activeCount: number; mrrEgp: number; revenueEgp: number }
+    >()
+    for (const s of subs) {
+      if (!s.plan) continue
+      const entry =
+        planMap.get(s.plan.id) ??
+        {
+          id: s.plan.id,
+          name: s.plan.name,
+          priceEgp: s.plan.priceEgp,
+          priceEgpAnnual: s.plan.priceEgpAnnual ?? null,
+          activeCount: 0,
+          mrrEgp: 0,
+          revenueEgp: 0,
+        }
+      if (s.status === 'active') {
+        entry.activeCount++
+        entry.mrrEgp += s.amountEgp ?? s.plan.priceEgp ?? 0
+      }
+      planMap.set(s.plan.id, entry)
+    }
+    for (const p of payments) {
+      if (p.status !== 'completed') continue
+      const planName = p.subscription?.plan?.name
+      if (!planName) continue
+      for (const entry of planMap.values()) {
+        if (entry.name === planName) {
+          entry.revenueEgp += p.amountEgp || 0
+          break
+        }
+      }
+    }
+    const plans = [...planMap.values()].sort((a, b) => b.mrrEgp - a.mrrEgp)
+
+    const activeSubs = subs.filter((s) => s.status === 'active').length
+    const trialSubs = subs.filter((s) => s.status === 'trial').length
+    const canceledSubs = subs.filter((s) => s.status === 'canceled').length
+    const mrrEgp = plans.reduce((sum, p) => sum + p.mrrEgp, 0)
+    const momPct =
+      revenueLastMonthEgp > 0
+        ? Math.round(((revenueThisMonthEgp - revenueLastMonthEgp) / revenueLastMonthEgp) * 1000) / 10
+        : null
+
+    const ledger = payments.slice(0, 500).map((p) => ({
+      id: p.id,
+      orderId: p.orderId,
+      amountEgp: p.amountEgp,
+      currency: p.currency,
+      status: p.status,
+      provider: p.provider,
+      planName: p.subscription?.plan?.name ?? null,
+      createdAt: p.createdAt.toISOString(),
+      completedAt: p.completedAt ? p.completedAt.toISOString() : null,
+      user: p.user,
+    }))
+
+    const subscribers = subs
+      .filter((s) => s.status === 'active' || s.status === 'trial' || s.status === 'past_due')
+      .map((s) => ({
+        id: s.id,
+        userId: s.userId,
+        user: s.user,
+        planName: s.plan?.name ?? null,
+        amountEgp: s.amountEgp ?? s.plan?.priceEgp ?? null,
+        status: s.status,
+        provider: s.paymentProvider,
+        startedAt: s.startedAt.toISOString(),
+        expiresAt: s.expiresAt ? s.expiresAt.toISOString() : null,
+        trialEndsAt: s.trialEndsAt ? s.trialEndsAt.toISOString() : null,
+      }))
+
+    return {
+      summary: {
+        totalRevenueEgp: allTime._sum.amountEgp || 0,
+        totalPayments: allTime._count._all,
+        revenueThisMonthEgp,
+        revenueLastMonthEgp,
+        momPct,
+        periodRevenueEgp,
+        periodPayments,
+        periodRefundedEgp,
+        activeSubs,
+        trialSubs,
+        canceledSubs,
+        mrrEgp,
+        failedPayments: failedCount,
+        pendingPayments: pendingCount,
+        avgPaymentEgp: periodPayments > 0 ? Math.round(periodRevenueEgp / periodPayments) : 0,
+      },
+      monthly,
+      plans,
+      ledger,
+      subscribers,
+    }
+  }) as unknown as Handler,
+  exportFinanceCsv: (async (_ctx: ApiCtx | null, monthsArg: unknown) => {
+    const months = Math.min(Math.max(Number(monthsArg) || 12, 1), 36)
+    const now = new Date()
+    const rangeStart = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1)
+    const payments = await prisma.payment.findMany({
+      where: { createdAt: { gte: rangeStart } },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { email: true, displayName: true } },
+        subscription: { select: { plan: { select: { name: true } } } },
+      },
+    })
+    const header = ['Date', 'Order ID', 'Customer', 'Email', 'Plan', 'Amount EGP', 'Currency', 'Status', 'Provider', 'Completed At']
+    const rows = payments.map((p) => [
+      p.createdAt.toISOString(),
+      p.orderId || p.id,
+      p.user.displayName || '',
+      p.user.email || '',
+      p.subscription?.plan?.name || '',
+      p.amountEgp,
+      p.currency,
+      p.status,
+      p.provider,
+      p.completedAt ? p.completedAt.toISOString() : '',
+    ])
+    return '\ufeff' + [header, ...rows].map((r) => r.map(escapeCsv).join(',')).join('\n')
+  }) as unknown as Handler,
   exportUsersCsv: (async (_ctx: ApiCtx | null, search: unknown, plan: unknown) => {
     const allUsers = await prisma.user.findMany({
       orderBy: { createdAt: 'asc' },
