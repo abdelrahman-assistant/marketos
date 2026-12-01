@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { MoreHorizontal, Image as ImageIcon, CalendarClock, Clock, Check } from 'lucide-react'
 import { PlatformBadge } from '@/components/PlatformBadge'
 import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
@@ -45,6 +45,13 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
   // A cover that fails to load (deleted upload, expired link) falls back to the
   // placeholder instead of the browser's broken-image icon.
   const [coverBroken, setCoverBroken] = useState(false)
+  const coverImgRef = useRef<HTMLImageElement | null>(null)
+  useEffect(() => {
+    // With SSR the cover request can fail before hydration attaches onError,
+    // so check the element's final state once mounted as well.
+    const el = coverImgRef.current
+    if (el && el.complete && el.naturalWidth === 0) setCoverBroken(true)
+  }, [])
   const cover = coverBroken ? undefined : content.media_urls?.[0]
 
   return (
@@ -64,6 +71,7 @@ export function PostCard({ content, canManage, onOpen, onDelete, onShare }: Post
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            ref={coverImgRef}
             src={cover}
             alt=""
             onError={() => setCoverBroken(true)}
