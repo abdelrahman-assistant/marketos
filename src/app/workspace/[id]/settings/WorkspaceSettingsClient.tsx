@@ -819,7 +819,7 @@ function StripeCheckoutButton({
       const res = await fetch('/api/payments/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planName, billingCycle, provider: 'stripe', workspaceId }),
+        body: JSON.stringify({ planName, billingCycle, provider: 'auto', workspaceId }),
       })
       const data = (await res.json().catch(() => ({}))) as { checkoutUrl?: string; error?: string }
       if (!res.ok || !data.checkoutUrl) {

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { verifyWebhookHmac } from '@/lib/payments/paymob'
 import { getStripeWebhookSecret, verifyStripeWebhook } from '@/lib/payments/stripe'
+import { getPolarWebhookSecret, verifyPolarWebhook } from '@/lib/payments/polar'
 import type { Handler } from '../rpc'
 
 export const webhookHandlers: Record<string, Handler> = {
@@ -272,4 +273,185 @@ export const webhookHandlers: Record<string, Handler> = {
     return { status: 500, json: { error: 'Webhook processing failed' } }
   }
   }) as unknown as Handler,
+
+  polar: (async (_ctx: unknown, req: { rawBody?: string; headers?: Record<string, string> }) => {
+    try {
+      const rawBody = req.rawBody || ''
+      const headers = (req.headers || {}) as Record<string, string | undefined>
+      const webhookSecret = await getPolarWebhookSecret()
+
+      if (!verifyPolarWebhook(rawBody, headers, webhookSecret)) {
+        return { status: 401, json: { error: 'Signature mismatch' } }
+      }
+
+      const payload = JSON.parse(rawBody) as { type?: string; data?: Record<string, unknown> }
+      const eventType = payload.type || ''
+      const data = (payload.data || {}) as Record<string, unknown>
+      if (eventType !== 'order.paid') {
+        return { status: 200, json: { received: true } }
+      }
+
+      const orderId = typeof data.id === 'string' ? data.id : null
+      const checkoutId = typeof data.checkout_id === 'string' ? data.checkout_id : null
+      const customer = (data.customer || {}) as Record<string, unknown>
+      const product = (data.product || {}) as Record<string, unknown>
+      const externalCustomerId = typeof customer.external_id === 'string' ? customer.external_id : null
+      const customerEmail = typeof customer.email === 'string' ? customer.email : null
+      const totalAmount = typeof data.total_amount === 'number' ? data.total_amount : null
+      const chargeCurrency = typeof data.currency === 'string' ? data.currency : null
+      const recurringInterval = typeof product.recurring_interval === 'string' ? product.recurring_interval : null
+
+      let existingSub = checkoutId
+        ? await prisma.subscription.findFirst({
+            where: { paymentId: checkoutId, paymentProvider: 'polar' },
+            select: {
+              id: true,
+              status: true,
+              planId: true,
+              userId: true,
+              amountEgp: true,
+              plan: { select: { name: true } },
+              user: { select: { email: true, displayName: true } },
+            },
+          })
+        : null
+
+      if (!existingSub && externalCustomerId) {
+        existingSub = await prisma.subscription.findFirst({
+          where: {
+            userId: externalCustomerId,
+            paymentProvider: 'polar',
+            status: { in: ['pending', 'active'] },
+          },
+          orderBy: { startedAt: 'desc' },
+          select: {
+            id: true,
+            status: true,
+            planId: true,
+            userId: true,
+            amountEgp: true,
+            plan: { select: { name: true } },
+            user: { select: { email: true, displayName: true } },
+          },
+        })
+      }
+
+      if (!existingSub && customerEmail) {
+        const payer = await prisma.user.findFirst({ where: { email: customerEmail }, select: { id: true } })
+        if (payer) {
+          existingSub = await prisma.subscription.findFirst({
+            where: { userId: payer.id, paymentProvider: 'polar', status: { in: ['pending', 'active'] } },
+            orderBy: { startedAt: 'desc' },
+            select: {
+              id: true,
+              status: true,
+              planId: true,
+              userId: true,
+              amountEgp: true,
+              plan: { select: { name: true } },
+              user: { select: { email: true, displayName: true } },
+            },
+          })
+        }
+      }
+
+      if (!existingSub) {
+        console.warn('[polar webhook] no matching subscription', { orderId, checkoutId, externalCustomerId })
+        return { status: 200, json: { received: true } }
+      }
+
+      if (existingSub.status === 'active') {
+        return { status: 200, json: { received: true } }
+      }
+
+      const billingCycle = recurringInterval === 'year' ? 'annual' : 'monthly'
+      const planRow = await prisma.plan.findUnique({
+        where: { id: existingSub.planId },
+        select: { priceEgp: true, priceEgpAnnual: true },
+      })
+      const planAmountEgp =
+        billingCycle === 'annual'
+          ? planRow?.priceEgpAnnual ?? planRow?.priceEgp ?? 0
+          : planRow?.priceEgp ?? 0
+      const amountEgp = existingSub.amountEgp ?? planAmountEgp
+
+      const now = new Date()
+      const expiresAt = new Date(now.getTime() + (billingCycle === 'annual' ? 365 : 30) * 24 * 60 * 60 * 1000)
+
+      await prisma.subscription.update({
+        where: { id: existingSub.id },
+        data: { status: 'active', startedAt: now, expiresAt, amountEgp },
+      })
+
+      await prisma.subscriptionEvent.create({
+        data: {
+          subscriptionId: existingSub.id,
+          eventType: 'payment_received',
+          fromStatus: existingSub.status,
+          toStatus: 'active',
+          createdBy: existingSub.userId,
+          metadata: {
+            payment_provider: 'polar',
+            payment_id: existingSub.id,
+            polar_order_id: orderId,
+            polar_checkout_id: checkoutId,
+            billing_cycle: billingCycle,
+            polar_amount: totalAmount,
+            polar_currency: chargeCurrency,
+          },
+        },
+      })
+
+      await prisma.payment.create({
+        data: {
+          subscriptionId: existingSub.id,
+          userId: existingSub.userId,
+          provider: 'polar',
+          orderId,
+          amountEgp,
+          currency: 'EGP',
+          status: 'completed',
+          metadata: {
+            polar_order_id: orderId,
+            polar_checkout_id: checkoutId,
+            polar_amount_cents: totalAmount,
+            polar_currency: chargeCurrency,
+            billing_cycle: billingCycle,
+          },
+          completedAt: now,
+        },
+      })
+
+      try {
+        const { sendSubscriptionConfirmed, sendOwnerPayment } = await import('@/lib/resend/send')
+        const payerEmail = existingSub.user?.email
+        if (payerEmail) {
+          const payerName = existingSub.user?.displayName || payerEmail.split('@')[0]
+          const planName = existingSub.plan?.name || 'Pro'
+          const amount = `${amountEgp} EGP`
+          await sendSubscriptionConfirmed(payerEmail, {
+            name: payerName,
+            plan: planName,
+            amount,
+            nextBillingDate: expiresAt.toISOString().slice(0, 10),
+          })
+          await sendOwnerPayment({
+            userName: payerName,
+            userEmail: payerEmail,
+            amount,
+            plan: planName,
+            paidAt: now.toISOString(),
+          })
+        }
+      } catch (err) {
+        console.error('[email] subscription confirmation failed:', err)
+      }
+
+      return { status: 200, json: { received: true } }
+    } catch (err) {
+      console.error('[polar webhook]', err)
+      return { status: 500, json: { error: err instanceof Error ? err.message : 'Webhook failed' } }
+    }
+  }) as unknown as Handler,
+
 }

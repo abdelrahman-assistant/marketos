@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { validateEmailVerificationToken, verifyUserEmail } from '../auth-core'
 import { createPaymentIntent } from '@/lib/payments/paymob'
+import { resolvePaymentProvider } from '@/lib/payments/config'
 import type { ApiCtx } from '../context'
 import type { Handler } from '../rpc'
 
@@ -71,6 +72,7 @@ export const routesHandlers: Record<string, Handler> = {
   }),
   paymentsWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.paymob(ctx as never, req as never)) as unknown as Handler,
   paymentsStripeWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.stripe(ctx as never, req as never)) as unknown as Handler,
+  paymentsPolarWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.polar(ctx as never, req as never)) as unknown as Handler,
   cronCheckExpired: (async (ctx: unknown, req: unknown) => (await import('./cron')).cronHandlers.checkExpired(ctx as never, req as never)) as unknown as Handler,
   verifyEmail: route(async (_ctx, req) => {
     const siteUrl = SITE_URL()
@@ -130,7 +132,44 @@ export const routesHandlers: Record<string, Handler> = {
       const planRow = await prisma.plan.findFirst({ where: { name: planName, isActive: true, deletedAt: null } })
       if (!planRow) return { status: 400, json: { error: 'Invalid plan' } }
 
-      if ((req.body?.provider as string) === 'stripe') {
+      const requestedProvider = ((req.body?.provider as string) || 'auto').toLowerCase()
+      const provider = requestedProvider === 'auto' ? await resolvePaymentProvider() : requestedProvider
+
+      if (provider === 'polar') {
+        const { createPolarCheckout } = await import('@/lib/payments/polar')
+        const billingCycle = (req.body?.billingCycle as string) === 'annual' ? 'annual' : 'monthly'
+        const amountEgp = billingCycle === 'annual' ? (planRow.priceEgpAnnual ?? planRow.priceEgp) : planRow.priceEgp
+        if (!amountEgp) return { status: 400, json: { error: 'This plan is free' } }
+        const workspaceId = (req.body?.workspaceId as string) || ''
+        const back = workspaceId
+          ? `${SITE_URL()}/workspace/${workspaceId}/settings?tab=billing`
+          : `${SITE_URL()}/workspace`
+        const { checkoutUrl, sessionId } = await createPolarCheckout({
+          planName,
+          billingCycle,
+          userId: user.id,
+          userEmail: user.email ?? undefined,
+          successUrl: `${back}&payment=success`,
+        })
+        const existingSub = await prisma.subscription.findFirst({
+          where: { userId: user.id, status: { in: ['active', 'pending'] } },
+        })
+        const subData = {
+          planId: planRow.id,
+          status: 'pending',
+          paymentProvider: 'polar',
+          paymentId: sessionId,
+          amountEgp,
+        }
+        if (existingSub) {
+          await prisma.subscription.update({ where: { id: existingSub.id }, data: subData })
+        } else {
+          await prisma.subscription.create({ data: { userId: user.id, ...subData } })
+        }
+        return { status: 200, json: { checkoutUrl } }
+      }
+
+      if (provider === 'stripe') {
         const { createStripeCheckout } = await import('@/lib/payments/stripe')
         const billingCycle = (req.body?.billingCycle as string) === 'annual' ? 'annual' : 'monthly'
         const amountEgp = billingCycle === 'annual' ? (planRow.priceEgpAnnual ?? planRow.priceEgp) : planRow.priceEgp
