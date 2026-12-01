@@ -890,6 +890,7 @@ export const phrases: Record<string, string> = {
   'Failed to save note': 'فشل حفظ الملاحظة',
   'Note added': 'تمت إضافة الملاحظة',
   'Coming soon': 'قريبًا',
+  'Mastodon server': 'سيرفر ماستودون',
   'Plan Distribution': 'توزيع الباقات',
   'New Users (30d)': 'مستخدمون جدد (30 يوم)',
   'Revenue (30d)': 'الإيرادات (30 يوم)',

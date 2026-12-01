@@ -61,7 +61,35 @@ async function runJob(id: string) {
     if (job.accountId) {
       const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId } })
       if (!acc || acc.status !== 'active') return void (await fail('Account is disconnected'))
-      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string }
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string }
+      if (acc.network === 'mastodon' && secret.mastodon && secret.instance && secret.token) {
+        const images: { bytes: Buffer; mime: string; name: string }[] = []
+        try {
+          const fsp = await import('fs/promises')
+          const pth = await import('path')
+          const { UPLOAD_DIR } = await import('../upload')
+          const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
+          for (const u of job.mediaUrls) {
+            const name = pth.basename(String(u).split('?')[0])
+            const mime = MIME[pth.extname(name).toLowerCase()]
+            if (!mime) return void (await fail('Only images can be posted to Mastodon for now'))
+            images.push({ bytes: await fsp.readFile(pth.join(UPLOAD_DIR, name)), mime, name })
+          }
+        } catch { return void (await fail('Attached media file was not found')) }
+        try {
+          const { publishToMastodon } = await import('./mastodon')
+          const r = await publishToMastodon(secret.instance, secret.token, job.id, job.text.trim(), images)
+          await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.id, externalUrl: r.url || null, error: null, publishedAt: new Date() } })
+          await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
+          return
+        } catch (e) {
+          if ((e as { reconnect?: boolean }).reconnect) {
+            await prisma.socialAccount.update({ where: { id: acc.id }, data: { status: 'reconnect' } })
+            return void (await fail('Reconnect your account'))
+          }
+          throw e
+        }
+      }
       if (secret.oauth && secret.did) {
         const { publishWithOAuth } = await import('../atproto-oauth')
         const { linkFacets } = await import('./bluesky')

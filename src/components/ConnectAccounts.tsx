@@ -19,6 +19,14 @@ const STATUS_STYLE: Record<string, string> = {
   canceled: 'bg-[var(--color-border)] text-[var(--color-text-muted)]',
 }
 
+function MastodonIcon({ className = 'h-6 w-6' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="#6364ff" aria-hidden="true">
+      <path d="M21.3 13.6c-.3 1.6-2.8 3.3-5.7 3.7-1.5.2-3 .3-4.6.2-2.6-.1-4.6-.6-4.6-.6 0 .3 0 .5.1.7.3 2 2 2.1 3.700 2.200 1.700.1 3.200-.4 3.200-.4l.1 1.500s-1.200.6-3.300.7c-1.200.1-2.600 0-4.300-.5-3.600-1-4.200-5-4.300-9 0-1.200 0-2.300 0-3.200 0-4 2.600-5.200 2.600-5.200C6.600 2 8.800 1.700 11.100 1.700h.1c2.300 0 4.500.3 5.800.9 0 0 2.600 1.200 2.600 5.200 0 0 .1 3-.3 5.800zM17.500 8.400v4.900h-2V8.600c0-1-.4-1.500-1.200-1.500-.9 0-1.300.6-1.300 1.800v2.600h-2V8.900c0-1.200-.4-1.800-1.300-1.800-.8 0-1.200.5-1.200 1.500v4.700h-2V8.400c0-1 .3-1.800.8-2.400.5-.6 1.200-.9 2.100-.9 1 0 1.800.4 2.300 1.200l.5.8.5-.8c.5-.8 1.300-1.200 2.300-1.200.9 0 1.600.3 2.100.9.5.6.8 1.400.8 2.400z" />
+    </svg>
+  )
+}
+
 function BlueskyIcon({ className = 'h-6 w-6' }: { className?: string }) {
   return (
     <svg viewBox="0 0 600 530" className={className} fill="#1185fe" aria-hidden="true">
@@ -100,7 +108,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
             return (
               <div key={n.id} className="flex items-center gap-3 rounded-[14px] border border-[var(--color-border)] p-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface)]">
-                  {n.id === 'bluesky' ? <BlueskyIcon /> : <Lock className="h-5 w-5 text-[var(--color-text-muted)]" />}
+                  {n.id === 'bluesky' ? <BlueskyIcon /> : n.id === 'mastodon' ? <MastodonIcon /> : <Lock className="h-5 w-5 text-[var(--color-text-muted)]" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-[var(--color-text-primary)]">{n.name}</p>
@@ -114,7 +122,14 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                   ))}
                   {!n.available && <p className="text-xs text-[var(--color-text-muted)]">{t('Coming soon')}</p>}
                 </div>
-                {n.available && state.canManage && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
+                {n.available && state.canManage && n.id === 'mastodon' && (
+                  <form method="GET" action="/api/social/mastodon/start" className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="workspaceId" value={workspaceId} />
+                    <input name="instance" required dir="ltr" placeholder="mastodon.social" aria-label={t('Mastodon server')} className="w-36 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm" />
+                    <button type="submit" className="inline-flex cursor-pointer items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</button>
+                  </form>
+                )}
+                {n.available && state.canManage && n.id !== 'mastodon' && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
               </div>
             )
           })}

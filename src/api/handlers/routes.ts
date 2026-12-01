@@ -70,6 +70,52 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
+  mastodonStart: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    const workspaceId = String(req.query.workspaceId || '')
+    const back = (q: string) => ({ status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?${q}` })
+    try {
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg()).mastodon.enabled) throw new Error('Mastodon is disabled by the platform owner')
+      const { cleanInstance, mastodonAuthorizeUrl } = await import('@/lib/publishing/mastodon')
+      const instance = cleanInstance(String(req.query.instance || ''))
+      return { status: 307, redirect: await mastodonAuthorizeUrl(instance, userId, workspaceId) }
+    } catch (e) {
+      console.error('[mastodon] start failed', e instanceof Error ? e.message : e)
+      return back('error=1')
+    }
+  }),
+  mastodonCallback: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    let workspaceId = ''
+    try {
+      const code = String(req.query.code || '')
+      const state = String(req.query.state || '')
+      if (!code || !state) throw new Error('Missing code')
+      const { mastodonExchange } = await import('@/lib/publishing/mastodon')
+      const r = await mastodonExchange(state, code)
+      workspaceId = r.w
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      const handle = `${r.username.split('@')[0]}@${r.i}`.toLowerCase()
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ mastodon: true, instance: r.i, token: r.token }))
+      await prisma.socialAccount.upsert({
+        where: { workspaceId_network_handle: { workspaceId, network: 'mastodon', handle } },
+        create: { userId, workspaceId, network: 'mastodon', handle, externalId: r.accountId, secretEnc },
+        update: { externalId: r.accountId, secretEnc, status: 'active' },
+      })
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=mastodon` }
+    } catch (e) {
+      console.error('[mastodon] callback failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+    }
+  }),
   paymentsWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.paymob(ctx as never, req as never)) as unknown as Handler,
   paymentsStripeWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.stripe(ctx as never, req as never)) as unknown as Handler,
   paymentsPolarWebhook: (async (ctx: unknown, req: unknown) => (await import('./webhook')).webhookHandlers.polar(ctx as never, req as never)) as unknown as Handler,
