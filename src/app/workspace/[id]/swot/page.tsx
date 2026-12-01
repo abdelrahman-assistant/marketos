@@ -1,6 +1,7 @@
 import { getCurrentUser } from '@/lib/auth'
 import { rpc } from '@/lib/api-client'
 import { listSwotCards } from '@/lib/actions/swot'
+import { must, mustAsync } from '@/lib/action-result'
 import { getWorkspaceMembers, getWorkspaceRole } from '@/lib/actions/members'
 import { SwotBoard } from '@/components/swot/SwotBoard'
 import type { SwotCard } from '@/types'
@@ -26,7 +27,7 @@ export default async function WorkspaceSwotPage({ params }: PageProps) {
   let cards: SwotCard[] = []
   let initialError: string | null = null
   try {
-    cards = await listSwotCards(id)
+    cards = must(await listSwotCards(id))
   } catch (err) {
     initialError = err instanceof Error ? err.message : t('Failed to load SWOT board')
   }

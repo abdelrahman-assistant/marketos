@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast'
 import { ContentItemCard } from './ContentItemCard'
 import { ContentCreateDrawer, ContentEditDrawer, ContentDetailsDrawer } from './ContentItemDrawers'
 import { listContentItems, deleteContentItem } from '@/lib/actions/content-library'
+import { must } from '@/lib/action-result'
 import { CONTENT_ITEM_TYPE_META, contentItemTypeMeta } from '@/lib/content-library'
 import type { ContentItem, ContentItemType } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
@@ -73,7 +74,7 @@ export function ContentLibraryManager({
     setLoading(true)
     setError(null)
     try {
-      setItems(await fetchAll(workspaceId))
+      setItems(must(await fetchAll(workspaceId)))
     } catch (err) {
       setError(err instanceof Error ? err.message : t('تعذر تحميل المحتوى'))
     } finally {

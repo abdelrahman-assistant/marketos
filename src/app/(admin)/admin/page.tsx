@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { AdminPageClient } from './AdminPageClient'
 import { getAdminStats, getAdminUsers, getAllPlans } from '@/lib/actions/admin'
+import { must, mustAsync } from '@/lib/action-result'
 
 export default async function AdminPage({
   searchParams,
@@ -21,9 +22,9 @@ export default async function AdminPage({
   const page = Math.max(1, parseInt(pageParam || '1') || 1)
 
   const [stats, usersData, plans] = await Promise.all([
-    getAdminStats(),
-    getAdminUsers(page, 20, search, planFilter),
-    getAllPlans(),
+    mustAsync(getAdminStats()),
+    mustAsync(getAdminUsers(page, 20, search, planFilter)),
+    mustAsync(getAllPlans()),
   ])
 
   return (

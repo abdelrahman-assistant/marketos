@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const lang = await getServerLang()
   const t = makeServerT(lang)
-  const data = await getPublicPlanning(slug)
+  const data = (await getPublicPlanning(slug)).data ?? null
 
   if (!data) {
     return { title: `${t('Planning not found')} | Marktos` }
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SharePlanningPage({ params }: Props) {
   const { slug } = await params
   const [data, platformName] = await Promise.all([
-    getPublicPlanning(slug),
+    getPublicPlanning(slug).then((r) => r.data ?? null),
     getPlatformName(),
   ])
 
@@ -61,7 +61,7 @@ export default async function SharePlanningPage({ params }: Props) {
 
   let allItems: PlanningItem[] = []
   try {
-    allItems = await getPublicPlanningItems(data.document.id)
+    allItems = (await getPublicPlanningItems(data.document.id)).data ?? []
   } catch {
     allItems = []
   }

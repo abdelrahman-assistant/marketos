@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth'
 import { rpc } from '@/lib/api-client'
 import { getCurrentPlanInfo } from '@/lib/actions/billing'
+import { must, mustAsync } from '@/lib/action-result'
 import { getSubscriptionSettings } from '@/lib/subscription-settings'
 import SettingsClient from './SettingsClient'
 
@@ -10,7 +11,7 @@ export default async function SettingsPage() {
   if (!user) redirect('/login')
 
   const [current, data, subscriptionSettings] = await Promise.all([
-    getCurrentPlanInfo(),
+    mustAsync(getCurrentPlanInfo()),
     rpc<{ profile: { displayName: string | null; avatarUrl: string | null } | null; workspacesUsed: number; postsThisMonth: number }>('app', 'settingsPageData'),
     getSubscriptionSettings(),
   ])

@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { StudioHeader } from './StudioHeader'
 import { getSocialState, scheduleSocialPost } from '@/lib/actions/social'
+import { must } from '@/lib/action-result'
 import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
@@ -272,7 +273,7 @@ export function PostStudio({
     if (!content || !workspaceId) return
     setDuplicating(true)
     try {
-      const copy = await duplicateContent(content.id)
+      const copy = must(await duplicateContent(content.id))
       toast('success', t('Post duplicated'))
       router.push(wsContentPath(workspaceId, copy.id))
     } catch (err) {

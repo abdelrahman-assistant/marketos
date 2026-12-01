@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { PlatformTile, PLATFORM_BRANDS } from './platform-icons'
 import { createContent } from '@/lib/actions/content'
+import { must } from '@/lib/action-result'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
@@ -95,7 +96,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
   const handleContinueEditing = async () => {
     setSaving(true)
     try {
-      const content = await createContent(workspaceId, buildPayload())
+      const content = must(await createContent(workspaceId, buildPayload()))
       onClose()
       router.push(wsContentPath(workspaceId, content.id))
     } catch (err) {

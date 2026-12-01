@@ -50,7 +50,7 @@ export async function PUT(
 
     if (planName) {
       const plans = await getAllPlans()
-      const plan = plans.find((p) => p.name === planName)
+      const plan = plans.data?.find((p: { name: string }) => p.name === planName)
       if (!plan) {
         return NextResponse.json({ error: `Unknown plan: ${planName}` }, { status: 400 })
       }

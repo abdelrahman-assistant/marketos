@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/Toast'
 import {
   updatePlanningItem, createPlanningItem, deletePlanningItem, duplicatePlanningItem,
 } from '@/lib/actions/planning'
+import { must } from '@/lib/action-result'
 import { createContent } from '@/lib/actions/content'
 import { PlatformIcon } from '@/components/PlatformIcon'
 import { useStoredState } from '@/lib/hooks/useStoredState'
@@ -615,7 +616,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
 
   const addRow = useCallback(async () => {
     try {
-      const item = await createPlanningItem(document.id, {})
+      const item = must(await createPlanningItem(document.id, {}))
       setItems((prev) => [...prev, item])
       setSelected({ rowId: item.id, colIdx: COLUMNS.findIndex((c) => c.key === 'topic') })
       startEditing(item.id, COLUMNS.findIndex((c) => c.key === 'topic'))
@@ -655,7 +656,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
           ? (item.platform as Content['platform'])
           : 'instagram'
 
-        const content = await createContent(workspaceId, {
+        const content = must(await createContent(workspaceId, {
           platform,
           title: item.topic || '',
           caption: [item.notes, item.cta ? `CTA: ${item.cta}` : '', item.goal ? `Goal: ${item.goal}` : '']
@@ -663,7 +664,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
             .join('\n\n'),
           campaign_id: null,
           status: 'draft',
-        })
+        }))
         await updatePlanningItem(item.id, { content_id: content.id, status: 'draft' })
         setItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, content_id: content.id, status: 'draft' } : i)),
@@ -709,7 +710,7 @@ export function PlanningSheet({ workspaceId, document, initialItems, strategyTit
   const handleDuplicateRow = useCallback(
     async (item: PlanningItem) => {
       try {
-        const copy = await duplicatePlanningItem(item.id)
+        const copy = must(await duplicatePlanningItem(item.id))
         setItems((prev) => [...prev, copy])
       toast('success', t('Row duplicated'))
     } catch (err) {

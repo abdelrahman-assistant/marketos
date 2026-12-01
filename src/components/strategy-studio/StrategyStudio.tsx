@@ -18,6 +18,7 @@ import {
   listStrategyVersions, restoreStrategyVersion,
   snapshotStrategyVersion,
 } from '@/lib/actions/strategy'
+import { must } from '@/lib/action-result'
 import {
   createStrategyShare, revokeStrategyShare, getStrategyShare,
 } from '@/lib/actions/strategy-shares'
@@ -105,7 +106,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
   const refreshVersions = useCallback(async () => {
     try {
-      setVersions(await listStrategyVersions(strategyId))
+      setVersions(must(await listStrategyVersions(strategyId)))
     } catch {
       // ignore
     }
@@ -113,15 +114,15 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
 
   const refreshComments = useCallback(async () => {
     try {
-      setComments(await listStrategyComments(strategyId))
+      setComments(must(await listStrategyComments(strategyId)))
     } catch {
       // ignore
     }
   }, [strategyId])
 
   useEffect(() => {
-    listStrategyVersions(strategyId).then(setVersions).catch(() => {})
-    listStrategyComments(strategyId).then(setComments).catch(() => {})
+    listStrategyVersions(strategyId).then((r) => setVersions(r.data ?? [])).catch(() => {})
+    listStrategyComments(strategyId).then((r) => setComments(r.data ?? [])).catch(() => {})
   }, [strategyId])
 
   // realtime disabled: no socket server in Prisma migration
@@ -353,8 +354,8 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
   const handleShare = useCallback(async () => {
     setShareLoading(true)
     try {
-      const existing = await getStrategyShare(strategyId)
-      const share = existing ?? (await createStrategyShare(strategyId))
+      const existing = must(await getStrategyShare(strategyId))
+      const share = existing ?? must(await createStrategyShare(strategyId))
       setShareUrl(`${window.location.origin}/share/strategy/${share.public_id}`)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to create share link'))
@@ -367,7 +368,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
     if (!shareUrl) return
     setShareLoading(true)
     try {
-      const existing = await getStrategyShare(strategyId)
+      const existing = must(await getStrategyShare(strategyId))
       if (existing) await revokeStrategyShare(existing.id)
       setShareUrl(null)
       toast('success', t('Sharing revoked'))

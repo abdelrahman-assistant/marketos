@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Image as ImageIcon, Video, Check, X, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { getMedia } from '@/lib/actions/media'
+import { must } from '@/lib/action-result'
 import { getMimeCategory } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
@@ -26,7 +27,7 @@ export function MediaBrowser({ workspaceId, selectedUrls, onAttach, onClose }: M
 
   const fetchMedia = useCallback(async () => {
     try {
-      const data = await getMedia(workspaceId)
+      const data = must(await getMedia(workspaceId))
       setItems(data)
       setError(null)
     } catch (err) {

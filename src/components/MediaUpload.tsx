@@ -4,6 +4,7 @@ import { useState, useRef, useCallback } from 'react'
 import { Upload, X, AlertCircle } from 'lucide-react'
 import { useToast } from '@/components/ui/Toast'
 import { createMedia } from '@/lib/actions/media'
+import { must } from '@/lib/action-result'
 import { uploadToCloudinary, validateFile, FILE_ACCEPT } from '@/lib/cloudinary'
 import type { MediaItem } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
@@ -62,7 +63,7 @@ export function MediaUpload({
       }
       const mimeType = file.type || `image/${result.format}`
 
-      const media = await createMedia(workspaceId, {
+      const media = must(await createMedia(workspaceId, {
         cloudinary_id: result.cloudinary_id,
         url: result.url,
         filename: file.name,
@@ -70,7 +71,7 @@ export function MediaUpload({
         size_bytes: result.bytes,
         width: result.width,
         height: result.height,
-      })
+      }))
 
       onUploaded(media)
     } catch (err) {

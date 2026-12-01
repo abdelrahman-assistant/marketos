@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/Toast'
 import {
   listStrategies, createStrategy, archiveStrategy, restoreStrategy, deleteStrategy,
 } from '@/lib/actions/strategy'
+import { must } from '@/lib/action-result'
 import { listTemplatesSummary, createStrategyFromTemplate } from '@/lib/actions/strategy-templates'
 import { wsPath, wsStrategyPath } from '@/lib/workspace-paths'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
@@ -119,7 +120,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
   const loadTemplates = useCallback(async () => {
     setTemplatesLoading(true)
     try {
-      setTemplates(await listTemplatesSummary(workspaceId))
+      setTemplates(must(await listTemplatesSummary(workspaceId)))
     } catch (err) {
       toast('error', err instanceof Error ? err.message : t('Failed to load templates'))
     } finally {
@@ -155,7 +156,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     async (tpl: StrategyTemplate) => {
       setCreating(true)
       try {
-        const strategy = await createStrategyFromTemplate(workspaceId, tpl.id)
+        const strategy = must(await createStrategyFromTemplate(workspaceId, tpl.id))
         toast('success', t('Created strategy from template "{name}"', { name: tpl.name }))
         router.push(wsStrategyPath(workspaceId, strategy.id))
       } catch (err) {
@@ -169,10 +170,10 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
   const handleCreate = useCallback(async () => {
     setCreating(true)
     try {
-      const strategy = await createStrategy(workspaceId, {
+      const strategy = must(await createStrategy(workspaceId, {
         title: newName.trim() || 'Untitled strategy',
         logo_url: newLogo,
-      })
+      }))
       toast('success', t('Strategy created'))
       router.push(wsStrategyPath(workspaceId, strategy.id))
     } catch (err) {
@@ -188,14 +189,14 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
     }
     setCreating(true)
     try {
-      const strategy = await createStrategy(workspaceId, {
+      const strategy = must(await createStrategy(workspaceId, {
         title: importName.trim() || t('Imported document'),
         logo_url: newLogo,
         content: parsedDoc ?? {
           type: 'doc',
           content: [{ type: 'paragraph', content: [{ type: 'text', text: importText.trim() }] }],
         },
-      })
+      }))
       toast('success', t('Document imported'))
       router.push(wsStrategyPath(workspaceId, strategy.id))
     } catch (err) {
@@ -279,8 +280,8 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
         <Button
           variant="secondary"
           onClick={() => {
-            listStrategies(workspaceId).then((data) => {
-              setStrategies(data)
+            listStrategies(workspaceId).then((r) => {
+              setStrategies(r.data ?? [])
               setError(null)
             }              ).catch((err) => setError(err instanceof Error ? err.message : t('Failed to load strategies')))
           }}

@@ -1,5 +1,6 @@
 import { ContentLibraryManager } from '@/components/library/ContentLibraryManager'
 import { listContentItems } from '@/lib/actions/content-library'
+import { must, type ActionData } from '@/lib/action-result'
 import { getWorkspaceRole } from '@/lib/actions/members'
 import { isContentItemType } from '@/types'
 
@@ -15,10 +16,10 @@ export default async function WorkspaceLibraryPage({ params, searchParams }: Pag
 
   const initialType = isContentItemType(type) ? type : null
 
-  let items: Awaited<ReturnType<typeof listContentItems>> = []
+  let items: ActionData<Awaited<ReturnType<typeof listContentItems>>> = []
   let initialError: string | null = null
   try {
-    items = await listContentItems(id)
+    items = must(await listContentItems(id))
   } catch (err) {
     initialError = err instanceof Error ? err.message : 'تعذر تحميل المحتوى'
   }

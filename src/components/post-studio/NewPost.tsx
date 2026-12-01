@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { createContent } from '@/lib/actions/content'
+import { must } from '@/lib/action-result'
 import { useToast } from '@/components/ui/Toast'
 import { wsContentPath, wsPath } from '@/lib/workspace-paths'
 import { useI18n } from '@/components/I18nProvider'
@@ -17,7 +18,8 @@ export function NewPost({ workspaceId }: { workspaceId: string | null }) {
     if (!workspaceId) return
     let cancelled = false
     createContent(workspaceId)
-      .then((content) => {
+      .then((r) => {
+        const content = must(r)
         if (!cancelled) router.replace(wsContentPath(workspaceId, content.id))
       })
       .catch((err) => {

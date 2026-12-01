@@ -163,8 +163,8 @@ export function AdminPageClient({
         getUserNotes(user.id),
         getAdminAuditLog({ targetUserId: user.id, limit: 50 }),
       ])
-      setNotes(userNotes)
-      setActivity(audit)
+      setNotes(userNotes.data ?? [])
+      setActivity(audit.data ?? [])
     } catch (error) {
       console.error('Failed to load user details:', error)
     }
@@ -192,7 +192,7 @@ export function AdminPageClient({
       } else {
         setNoteText('')
         const updated = await getUserNotes(selectedUser.id)
-        setNotes(updated)
+        setNotes(updated.data ?? [])
         toast('success', t('Note added'))
       }
     } catch (error) {

@@ -1,4 +1,5 @@
 import { getWorkspaceRole, getWorkspaceMembers, requireUser } from '@/lib/actions/members'
+import { must, mustAsync } from '@/lib/action-result'
 import { getContent } from '@/lib/actions/content'
 import { PostStudio } from '@/components/post-studio/PostStudio'
 
@@ -11,7 +12,7 @@ export default async function WorkspaceContentDetailPage({ params }: PageProps) 
 
   let content = null
   try {
-    content = await getContent(contentId)
+    content = must(await getContent(contentId))
   } catch {
     content = null
   }

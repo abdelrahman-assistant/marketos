@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { rpc } from '@/lib/api-client'
 import { getCurrentPlanInfo, getPlans } from '@/lib/actions/billing'
+import { must, mustAsync } from '@/lib/action-result'
 import { getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
 import { getWorkspaceModuleMinRole } from '@/lib/navigation'
 import { getSubscriptionSettings } from '@/lib/subscription-settings'
@@ -27,8 +28,8 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
   const [workspace, role, currentPlan, allPlans, subscriptionSettings] = await Promise.all([
     rpc<{ id: string; name: string; description: string | null; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; archivedAt: string | null; ownerId: string } | null>('app', 'workspaceSettingsRow', id),
     getWorkspaceRole(id),
-    getCurrentPlanInfo(),
-    getPlans(),
+    mustAsync(getCurrentPlanInfo()),
+    mustAsync(getPlans()),
     getSubscriptionSettings(),
   ])
 

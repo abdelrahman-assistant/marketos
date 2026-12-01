@@ -1,5 +1,6 @@
 import { StrategyTemplatesGallery } from '@/components/strategy-studio/StrategyTemplatesGallery'
 import { listTemplatesSummary } from '@/lib/actions/strategy-templates'
+import { must, type ActionData } from '@/lib/action-result'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 import '@/styles/strategy-editor.css'
 
@@ -16,10 +17,10 @@ export default async function WorkspaceStrategyTemplatesPage({ params }: PagePro
   const { id } = await params
   const t = makeServerT(await getServerLang())
 
-  let templates: Awaited<ReturnType<typeof listTemplatesSummary>> = []
+  let templates: ActionData<Awaited<ReturnType<typeof listTemplatesSummary>>> = []
   let initialError: string | null = null
   try {
-    templates = await listTemplatesSummary(id)
+    templates = must(await listTemplatesSummary(id))
   } catch (err) {
     initialError = err instanceof Error ? err.message : t('Failed to load templates')
   }

@@ -2,10 +2,11 @@ import { Users, Activity, TrendingUp, TrendingDown, CreditCard } from 'lucide-re
 import { Card } from '@/components/ui/Card'
 import { LineChart, BarChart } from '@/components/admin/AdminCharts'
 import { getAdminAnalytics } from '@/lib/actions/admin'
+import { must, mustAsync } from '@/lib/action-result'
 import { Tx } from '@/components/Tx'
 
 export default async function AnalyticsPage() {
-  const data = await getAdminAnalytics()
+  const data = must(await getAdminAnalytics())
 
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat('en-US').format(amount)
