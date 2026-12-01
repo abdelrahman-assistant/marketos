@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
   experimental: {
     // Keep prefetched/visited dynamic pages for 30s so sidebar clicks are instant.
     staleTimes: { dynamic: 30, static: 180 },
+    // Middleware truncates request bodies at 10MB by default. MCP upload_media
+    // carries images as base64 (~4/3 inflation), so a 10MB image is a ~14MB
+    // request; give it room up to the transport's own 20MB cap.
+    middlewareClientMaxBodySize: "20mb",
   },
   outputFileTracingRoot: process.cwd(),
   images: {
