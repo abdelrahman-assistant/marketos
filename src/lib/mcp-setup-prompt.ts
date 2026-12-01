@@ -35,9 +35,14 @@ export function buildMcpSetupPrompt(lang: string, serverUrl: string = MCP_SERVER
       '- ChatGPT: من ChatGPT Plugins > زر + > Add custom MCP server، سمّيه MarketOS، وفي Connection حط الـ Server URL، والمصادقة OAuth، ووافق على تحذير المخاطر واختار Create as a plugin، وبعدين ثبّته (Install).',
       '- Cursor: ضيف في mcp.json مدخل فيه "url" بالعنوان ده (Streamable HTTP)، أو من Customize > MCP ضيف سيرفر بعيد بنفس العنوان.',
       '',
+      'مهم لو انت وكيل بيشتغل لوحده (زي Manus):',
+      '- الموافقة بتحصل في المتصفح بتاعي، والتوكن بيتصدر بعد ما أخلصها. فمتقولش إن السيرفر "مش متصل" أو "مش مفعّل" قبل ما أقولك إني وافقت.',
+      '- لو أول محاولة فشلت بعد الموافقة على طول، استنى شوية وجرب list_workspaces تاني مرة أو مرتين قبل ما تعتبر إن فيه مشكلة.',
+      '- MarketOS بيسمح للعميل إنه يسجّل نفسه أكتر من مرة، فلو شفت تسجيلين أو طلب تسجيل دخول تاني، دي نفس الوصلة الواحدة وموافقة واحدة كفاية.',
+      '',
       'لو التطبيق مش بيدعم OAuth وطلب Header بدل تسجيل الدخول: اطلب مني Personal access token من MarketOS > Settings > AI apps > Personal access token، وابعته كده: Authorization: Bearer <token>',
       '',
-      'لما نخلص، نادي أداة list_workspaces وقولّي أسماء مساحات العمل اللي رجعت. لو رجعت بيانات، يبقى الاتصال شغال. وأقدر أفصله في أي وقت من MarketOS > Settings > AI apps > Disconnect، أو أشيل الـ connector من التطبيق نفسه.',
+      'لما نخلص، نادي أداة list_workspaces وقولّي أسماء مساحات العمل اللي رجعت. لو رجعت بيانات، يبقى الاتصال شغال (ولو رجعت خطأ مصادقة مرة واحدة، جرب تاني بعد ثانيتين قبل ما تحكم). وأقدر أفصله في أي وقت من MarketOS > Settings > AI apps > Disconnect، أو أشيل الـ connector من التطبيق نفسه.',
     ].join('\n')
   }
   return [
@@ -56,8 +61,13 @@ export function buildMcpSetupPrompt(lang: string, serverUrl: string = MCP_SERVER
     '- ChatGPT: ChatGPT Plugins > the + button > Add custom MCP server, name it MarketOS, set Connection > Server URL to the URL above, authentication OAuth, accept the risk warning, Create as a plugin, then install it.',
     '- Cursor: add an entry to mcp.json with "url" set to the URL above (Streamable HTTP), or use Customize > MCP to add a remote server with the same URL.',
     '',
+    'If you are an autonomous agent client (Manus and similar):',
+    '- The approval happens in my browser, and the token is only issued after I finish it. Do not report the server as "not connected" or "not enabled" before I tell you I approved.',
+    '- If your first check fails right after I approve, wait a few seconds and retry the list_workspaces call once or twice before treating it as a problem.',
+    '- MarketOS lets a client register itself more than once, so if you see two registrations or a second sign-in prompt, it is the same single connection and one approval is enough.',
+    '',
     'If the app cannot do OAuth and asks for a header instead: ask me for a personal access token from MarketOS > Settings > AI apps > Personal access token, and send it as: Authorization: Bearer <token>',
     '',
-    'When we are done, call the list_workspaces tool and tell me the workspace names it returns. If it returns data, the connection is live. I can revoke it any time from MarketOS > Settings > AI apps > Disconnect, or by removing the connector in this app.',
+    'When we are done, call the list_workspaces tool and tell me the workspace names it returns. If it returns data, the connection is live (if it returns one auth error, retry after a couple of seconds before concluding anything). I can revoke it any time from MarketOS > Settings > AI apps > Disconnect, or by removing the connector in this app.',
   ].join('\n')
 }

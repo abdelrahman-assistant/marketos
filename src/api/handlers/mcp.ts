@@ -70,6 +70,20 @@ async function issueTokens(input: {
       },
     })
   }
+  if (input.kind !== 'pat' && input.clientName) {
+    // A client that re-registers (new clientId, same app name) leaves the previous
+    // authorization live. Retire it so the user has exactly one credential per app
+    // and Settings shows one row.
+    await prisma.mcpToken.updateMany({
+      where: {
+        userId: input.userId,
+        clientName: input.clientName,
+        clientId: { not: input.clientId ?? undefined },
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date() },
+    }).catch(() => {})
+  }
   return {
     access_token: access,
     token_type: 'Bearer',
@@ -242,35 +256,46 @@ export async function listConnectedApps(ctx: ApiCtx | null) {
   })
   const now = Date.now()
   const live = rows.filter((r) => !r.expiresAt || r.expiresAt.getTime() > now)
-  const apps = new Map<
-    string,
-    {
-      clientId: string | null
-      tokenId: string | null
-      clientName: string
-      kind: 'app' | 'token'
-      createdAt: string
-      lastUsedAt: string | null
-      expiresAt: string | null
-    }
-  >()
+  type AppRow = {
+    clientId: string | null
+    clientIds: string[]
+    tokenId: string | null
+    clientName: string
+    kind: 'app' | 'token'
+    status: 'active' | 'idle'
+    createdAt: string
+    lastUsedAt: string | null
+    expiresAt: string | null
+    tokenCount: number
+  }
+  const apps = new Map<string, AppRow>()
   for (const r of live) {
-    const key = r.kind === 'pat' ? `pat:${r.id}` : `app:${r.clientId ?? 'unknown'}`
+    // Personal tokens are one row each. App connections collapse to ONE row per
+    // app: a client that registers again (Manus and other agents do this on every
+    // attempt) gets a new clientId, and the user should still see one "Manus".
+    const name = (r.clientName || r.label || 'Connected app').trim()
+    const key = r.kind === 'pat' ? `pat:${r.id}` : `app:${name.toLowerCase()}`
     const existing = apps.get(key)
-    const isRefresh = r.kind === 'refresh'
     if (existing) {
-      if (!existing.lastUsedAt && r.lastUsedAt) existing.lastUsedAt = r.lastUsedAt.toISOString()
+      if (r.clientId && !existing.clientIds.includes(r.clientId)) existing.clientIds.push(r.clientId)
+      existing.tokenCount += 1
+      if (r.lastUsedAt && (!existing.lastUsedAt || r.lastUsedAt.toISOString() > existing.lastUsedAt)) {
+        existing.lastUsedAt = r.lastUsedAt.toISOString()
+      }
+      if (r.createdAt.toISOString() < existing.createdAt) existing.createdAt = r.createdAt.toISOString()
       continue
     }
-    if (isRefresh) continue
     apps.set(key, {
       clientId: r.clientId,
+      clientIds: r.clientId ? [r.clientId] : [],
       tokenId: r.kind === 'pat' ? r.id : null,
-      clientName: r.clientName || r.label || 'Personal token',
+      clientName: name,
       kind: r.kind === 'pat' ? 'token' : 'app',
+      status: r.lastUsedAt ? 'active' : 'idle',
       createdAt: r.createdAt.toISOString(),
       lastUsedAt: r.lastUsedAt ? r.lastUsedAt.toISOString() : null,
       expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,
+      tokenCount: 1,
     })
   }
   const calls = await prisma.mcpToolCall.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 10 })
@@ -287,15 +312,17 @@ export async function listConnectedApps(ctx: ApiCtx | null) {
   }
 }
 
-export async function revokeConnectedApp(ctx: ApiCtx | null, input: { clientId?: string | null; tokenId?: string | null }) {
+export async function revokeConnectedApp(ctx: ApiCtx | null, input: { clientId?: string | null; clientIds?: string[] | null; tokenId?: string | null }) {
   const { user } = requireUserCtx(ctx)
   const now = new Date()
   if (input?.tokenId) {
     await prisma.mcpToken.updateMany({ where: { id: String(input.tokenId), userId: user.id, revokedAt: null }, data: { revokedAt: now } })
     return { revoked: true }
   }
-  if (input?.clientId) {
-    await prisma.mcpToken.updateMany({ where: { userId: user.id, clientId: String(input.clientId), revokedAt: null }, data: { revokedAt: now } })
+  const ids = Array.isArray(input?.clientIds) ? input!.clientIds!.map(String).filter(Boolean) : []
+  if (input?.clientId) ids.push(String(input.clientId))
+  if (ids.length) {
+    await prisma.mcpToken.updateMany({ where: { userId: user.id, clientId: { in: ids }, revokedAt: null }, data: { revokedAt: now } })
     return { revoked: true }
   }
   throw new Error('Nothing to revoke')

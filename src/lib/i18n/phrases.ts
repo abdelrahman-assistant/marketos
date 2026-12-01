@@ -11,6 +11,7 @@ export const phrases: Record<string, string> = {
   "Connected AI apps": "تطبيقات الذكاء الاصطناعي المتصلة",
   "Workspace app connections": "اتصالات التطبيقات بمساحات العمل",
   "Copy setup prompt": "انسخ برومبت التجهيز",
+  "Authorized, no calls yet": "متصل، لسه ما استخدمش",
   "Paste this into Claude, ChatGPT or Cursor and it walks you through connecting this account, step by step, with the steps for its own app.": "الصق ده في Claude أو ChatGPT أو Cursor وهو هيوّديك خطوة خطوة لربط الحساب، بخطوات التطبيق نفسه.",
   "Copy prompt": "انسخ البرومبت",
   "Prompt copied": "تم نسخ البرومبت",

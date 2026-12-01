@@ -5,9 +5,12 @@ import { rpc, rpcPublic } from '@/lib/api-client'
 export type ConnectedApps = {
   apps: {
     clientId: string | null
+    clientIds: string[]
     tokenId: string | null
     clientName: string
     kind: 'app' | 'token'
+    status: 'active' | 'idle'
+    tokenCount: number
     createdAt: string
     lastUsedAt: string | null
     expiresAt: string | null
@@ -26,7 +29,11 @@ export async function getConnectedApps(): Promise<ConnectedApps> {
   return rpc<ConnectedApps>('mcp', 'listConnectedApps')
 }
 
-export async function revokeConnectedApp(input: { clientId?: string | null; tokenId?: string | null }): Promise<void> {
+export async function revokeConnectedApp(input: {
+  clientId?: string | null
+  clientIds?: string[] | null
+  tokenId?: string | null
+}): Promise<void> {
   await rpc('mcp', 'revokeConnectedApp', input)
 }
 

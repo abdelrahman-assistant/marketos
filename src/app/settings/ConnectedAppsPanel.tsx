@@ -53,7 +53,7 @@ export default function ConnectedAppsPanel() {
       .catch(() => {})
   }, [load])
 
-  async function onRevoke(input: { clientId?: string | null; tokenId?: string | null }) {
+  async function onRevoke(input: { clientId?: string | null; clientIds?: string[] | null; tokenId?: string | null }) {
     setBusy(true)
     try {
       await revokeConnectedApp(input)
@@ -178,14 +178,16 @@ export default function ConnectedAppsPanel() {
                 <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">{app.clientName}</p>
                 <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
                   {app.kind === 'token' ? t('Personal token') : t('Connected app')} · {t('Added')} {fmt(app.createdAt, locale)}
-                  {app.lastUsedAt ? ` · ${t('Last used')} ${fmt(app.lastUsedAt, locale)}` : ''}
+                  {app.lastUsedAt
+                    ? ` · ${t('Last used')} ${fmt(app.lastUsedAt, locale)}`
+                    : ` · ${t('Authorized, no calls yet')}`}
                 </p>
               </div>
               <Button
                 variant="secondary"
                 size="sm"
                 disabled={busy}
-                onClick={() => onRevoke(app.kind === 'token' ? { tokenId: app.tokenId } : { clientId: app.clientId })}
+                onClick={() => onRevoke(app.kind === 'token' ? { tokenId: app.tokenId } : { clientIds: app.clientIds })}
               >
                 <Trash2 className="me-1.5 h-3.5 w-3.5" />
                 {t('Disconnect')}
