@@ -7,7 +7,14 @@ function mac(name: string, exp: number): string {
   return createHmac('sha256', SECRET).update(`upload:${name}:${exp}`).digest('base64url')
 }
 
-/** Short-lived signed URL for a /uploads/<name> path (used on public share pages). */
+/**
+ * Short-lived signed URL for a /uploads/<name> path.
+ *
+ * The uploads route only serves a file to a signed URL or to a logged-in user who owns it
+ * or shares a workspace with the owner, so any consumer that is not that user (a public
+ * share page, or a publishing provider that fetches the image itself) needs this. Pass a
+ * TTL that covers the publish time plus retries. See docs/media-access.md.
+ */
 export function signUploadUrl(url: string, ttlSeconds = 6 * 3600): string {
   const m = UPLOAD_URL_RE.exec(url)
   if (!m) return url
