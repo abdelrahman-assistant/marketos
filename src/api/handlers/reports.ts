@@ -15,6 +15,8 @@ export interface MonthlyReport {
   platforms: Array<{ platform: string; count: number }>
   published: Array<{ title: string; platform: string; at: string }>
   upcoming: Array<{ title: string; platform: string; at: string }>
+  /** Average of the 3 months before this one; null when there is no history. */
+  baseline: { months_with_data: number; avg_planned: number | null; avg_published: number | null; planned_delta_pct: number | null; published_delta_pct: number | null }
 }
 
 export async function getMonthlyReport(ctx: ApiCtx | null, workspaceId: string, monthArg?: string): Promise<MonthlyReport> {
@@ -37,6 +39,24 @@ export async function getMonthlyReport(ctx: ApiCtx | null, workspaceId: string, 
     prisma.task.count({ where: { workspaceId, deletedAt: null, status: 'done', updatedAt: { gte: start, lt: end } } }),
     prisma.task.count({ where: { workspaceId, deletedAt: null, status: { not: 'done' } } }),
   ])
+  const prevStart = new Date(Date.UTC(y, m - 4, 1))
+  const prev = await prisma.content.findMany({
+    where: { workspaceId, deletedAt: null, status: { not: 'failed' }, OR: [{ scheduledAt: { gte: prevStart, lt: start } }, { plannedAt: { gte: prevStart, lt: start } }, { publishedAt: { gte: prevStart, lt: start } }] },
+    select: { status: true, scheduledAt: true, plannedAt: true, publishedAt: true },
+  })
+  const perMonth = new Map<string, { planned: number; published: number }>()
+  for (const r of prev) {
+    const d = (r.publishedAt ?? r.scheduledAt ?? r.plannedAt)!
+    const k = d.toISOString().slice(0, 7)
+    const e = perMonth.get(k) ?? { planned: 0, published: 0 }
+    e.planned++
+    if (r.status === 'published') e.published++
+    perMonth.set(k, e)
+  }
+  const n = perMonth.size
+  const avgP = n ? Math.round((10 * [...perMonth.values()].reduce((a, v) => a + v.planned, 0)) / n) / 10 : null
+  const avgU = n ? Math.round((10 * [...perMonth.values()].reduce((a, v) => a + v.published, 0)) / n) / 10 : null
+  const delta = (cur: number, base: number | null) => (base && base > 0 ? Math.round(((cur - base) / base) * 100) : null)
   const at = (r: (typeof items)[number]) => (r.publishedAt ?? r.scheduledAt ?? r.plannedAt)!
   const label = (r: (typeof items)[number]) => (r.title || r.caption || '').replace(/\s+/g, ' ').slice(0, 90)
   const jc = (s: string) => jobs.find((j) => j.status === s)?._count._all ?? 0
@@ -57,6 +77,7 @@ export async function getMonthlyReport(ctx: ApiCtx | null, workspaceId: string, 
     tasks: { done: doneTasks, open: openTasks },
     platforms: [...byPlatform.entries()].map(([platform, c]) => ({ platform, count: c })).sort((a, b) => b.count - a.count),
     published: items.filter((r) => r.status === 'published').map((r) => ({ title: label(r), platform: r.platform, at: at(r).toISOString() })).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 25),
+    baseline: { months_with_data: n, avg_planned: avgP, avg_published: avgU, planned_delta_pct: delta(items.length, avgP), published_delta_pct: delta(items.filter((r) => r.status === 'published').length, avgU) },
     upcoming: items.filter((r) => r.status === 'scheduled' && at(r) >= now).map((r) => ({ title: label(r), platform: r.platform, at: at(r).toISOString() })).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 15),
   }
 }

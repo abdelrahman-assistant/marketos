@@ -472,4 +472,8 @@ export const arToEn: Record<string, string> = {
   'تقرير شهري': 'Monthly report',
   'تحميل PDF': 'Download PDF',
   'تقرير PDF': 'PDF report',
+  'مقارنة بالمتوسط': 'Versus your average',
+  'آخر': 'last',
+  'شهور': 'months',
+  'مقابل': 'vs',
 }

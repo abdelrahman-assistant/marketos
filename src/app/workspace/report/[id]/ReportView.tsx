@@ -77,6 +77,23 @@ export function ReportView({ report }: { report: MonthlyReport }) {
           <div className="rounded-xl bg-[#f6f7f9] p-3 text-sm"><p className="text-xs text-[#555]">{t('محاولات نشر')}</p><p className="mt-1 font-semibold">{report.publishing.succeeded} {t('نجحت')} · {report.publishing.failed} {t('فشلت')}</p></div>
         </section>
 
+        {report.baseline.months_with_data > 0 && (
+          <section className="avoid mt-6 rounded-xl border border-[#e5e7eb] p-3" data-testid="report-baseline">
+            <h2 className="mb-2 text-sm font-semibold">{t('مقارنة بالمتوسط')} <span className="text-xs font-normal text-[#777]">({t('آخر')} {report.baseline.months_with_data} {t('شهور')})</span></h2>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              {[
+                [t('إجمالي المخطط'), report.totals.planned, report.baseline.avg_planned, report.baseline.planned_delta_pct],
+                [t('منشورات تم نشرها'), report.totals.published, report.baseline.avg_published, report.baseline.published_delta_pct],
+              ].map(([l, cur, avg, d]) => (
+                <div key={String(l)}>
+                  <p className="text-xs text-[#555]">{String(l)}</p>
+                  <p className="mt-0.5 font-semibold tabular-nums" dir="ltr">{String(cur)} <span className="text-xs font-normal text-[#777]">{t("مقابل")} {String(avg)}</span>{d !== null && <span className="ms-2 text-xs font-semibold" style={{ color: Number(d) >= 0 ? '#047857' : '#b42318' }}>{Number(d) >= 0 ? '+' : ''}{String(d)}%</span>}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {report.platforms.length > 0 && (
           <section className="avoid mt-6">
             <h2 className="mb-2 text-sm font-semibold">{t('حسب المنصة')}</h2>
