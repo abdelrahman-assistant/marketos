@@ -1,12 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { Zap, ArrowRight } from 'lucide-react'
 import { Reveal } from './Reveal'
 import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
-import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
 import type { SubscriptionSettings } from '@/lib/subscription-settings-defaults'
 import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings-defaults'
 import type { TranslationKey } from '@/lib/i18n/dictionary'
@@ -37,6 +35,16 @@ const FREE_PLAN: PlanCardData = {
   ctaKey: 'nav.startFree',
 }
 
+const CHANNEL_PLAN: PlanCardData = {
+  nameKey: 'pricing.channelName',
+  priceKey: 'pricing.channelPrice',
+  suffixKey: 'pricing.channelSuffix',
+  priceNoteKey: 'pricing.channelNote',
+  descKey: 'pricing.channelDesc',
+  ctaKey: 'pricing.channelCta',
+  highlight: true,
+}
+
 function PlanCard({ plan, cta }: { plan: PlanCardData; cta?: React.ReactNode }) {
   const { t } = useI18n()
   return (
@@ -65,7 +73,7 @@ function PlanCard({ plan, cta }: { plan: PlanCardData; cta?: React.ReactNode }) 
         {plan.suffixKey && <span className="text-sm font-medium text-[var(--color-text-muted)]">{t(plan.suffixKey)}</span>}
       </div>
       <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t(plan.priceNoteKey)}</p>
-      {plan.showSaveBadge && (
+      {false && (
         <span className="mt-3 inline-flex w-fit items-center rounded-full bg-[var(--color-success)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-success)]">
           {t('pricing.save33')}
         </span>
@@ -91,25 +99,8 @@ function PlanCard({ plan, cta }: { plan: PlanCardData; cta?: React.ReactNode }) 
   )
 }
 
-export function Pricing({
-  isLoggedIn = false,
-  subscriptionSettings,
-  userName,
-  userEmail,
-}: PricingProps = {}) {
+export function Pricing(_props: PricingProps = {}) {
   const { t } = useI18n()
-  const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly')
-  const settings = subscriptionSettings ?? SUBSCRIPTION_SETTINGS_DEFAULTS
-  const proPlan: PlanCardData = {
-    nameKey: 'pricing.pro',
-    priceKey: cycle === 'monthly' ? 'pricing.proMonthlyPrice' : 'pricing.proYearlyPrice',
-    suffixKey: cycle === 'monthly' ? 'pricing.perMonth' : 'pricing.billedAnnually',
-    priceNoteKey: cycle === 'monthly' ? 'pricing.proNote' : 'pricing.proYearlyNote',
-    descKey: 'pricing.proPlanDesc',
-    ctaKey: 'pricing.goPro',
-    highlight: true,
-    showSaveBadge: cycle === 'annual',
-  }
   return (
     <section id="pricing" className="mx-auto max-w-5xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="text-center">
@@ -120,27 +111,6 @@ export function Pricing({
         <p className="mx-auto mt-3 max-w-2xl text-base text-[var(--color-text-secondary)]">
           {t('pricing.subtitle')}
         </p>
-        <div className="mt-8 inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1" role="group">
-          <button
-            type="button"
-            onClick={() => setCycle('monthly')}
-            aria-pressed={cycle === 'monthly'}
-            className={`cursor-pointer rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${cycle === 'monthly' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
-          >
-            {t('pricing.monthly')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setCycle('annual')}
-            aria-pressed={cycle === 'annual'}
-            className={`flex cursor-pointer items-center gap-2 rounded-[var(--radius-full)] px-5 py-2 text-sm font-medium transition-all ${cycle === 'annual' ? 'bg-[var(--color-primary)] text-white shadow-[var(--shadow-sm)]' : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'}`}
-          >
-            {t('pricing.annual')}
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cycle === 'annual' ? 'bg-white/20 text-white' : 'bg-[var(--color-success)]/10 text-[var(--color-success)]'}`}>
-              {t('pricing.save33')}
-            </span>
-          </button>
-        </div>
       </Reveal>
 
       <div className="mx-auto mt-14 grid max-w-3xl grid-cols-1 gap-6 pt-3 sm:grid-cols-2">
@@ -148,27 +118,7 @@ export function Pricing({
           <PlanCard plan={FREE_PLAN} />
         </FadeUp>
         <FadeUp className="h-full" y={0} scale={0.97} delay={120}>
-          <PlanCard
-            plan={proPlan}
-            cta={
-              <div className="mt-8" dir="rtl">
-                <SubscribeWhatsAppButton
-                  billingCycle={cycle}
-                  isLoggedIn={isLoggedIn}
-                  whatsappNumber={settings.whatsappNumber}
-                  monthlyPrice={settings.monthlyPrice}
-                  annualPrice={settings.annualPrice}
-                  annualSavings={settings.annualSavings}
-                  userName={userName}
-                  userEmail={userEmail}
-                  label={t('اشترك دلوقتي على واتساب ←')}
-                />
-                <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
-                  {t('هنتواصل معاك خلال 24 ساعة لتفعيل اشتراكك')}
-                </p>
-              </div>
-            }
-          />
+          <PlanCard plan={CHANNEL_PLAN} />
         </FadeUp>
       </div>
 
