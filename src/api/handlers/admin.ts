@@ -61,7 +61,7 @@ import { evictSessionCache } from '../auth-core'
 import type { ApiCtx } from '../context'
 
 import type { Handler } from '../rpc'
-async function getAllUsersBatched() {
+async function getAllUsersBatched(opts?: { includeTest?: boolean }) {
   const all: {
     id: string
     email: string | null
@@ -76,6 +76,7 @@ async function getAllUsersBatched() {
       skip,
       take: 1000,
       orderBy: { createdAt: 'asc' },
+      where: opts?.includeTest ? {} : { isTest: false },
       select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true, suspendedAt: true },
     })
     if (batch.length === 0) break
@@ -91,9 +92,10 @@ async function getCurrentPlansByUser(): Promise<Map<string, string>> {
   const subs = await prisma.subscription.findMany({
     where: { status: 'active', deletedAt: null },
     orderBy: { startedAt: 'desc' },
-    include: { plan: { select: { name: true } } },
+    include: { plan: { select: { name: true } }, user: { select: { isTest: true } } },
   })
   for (const sub of subs) {
+    if (sub.user?.isTest) continue
     if (!sub.userId) continue
     const plan = sub.plan?.name || 'free'
     const startedAt = sub.startedAt.toISOString()
@@ -131,9 +133,9 @@ async function getSubscriptionsForUsers(userIds: string[]): Promise<Subscription
 
 export async function getAdminStats(): Promise<AdminStats> {
   const [usersCount, payments, workspacesCount] = await Promise.all([
-    prisma.user.count(),
-    prisma.payment.findMany({ where: { status: 'completed' }, select: { amountEgp: true } }),
-    prisma.workspace.count({ where: { deletedAt: null } }),
+    prisma.user.count({ where: { isTest: false } }),
+    prisma.payment.findMany({ where: { status: 'completed', user: { isTest: false } }, select: { amountEgp: true } }),
+    prisma.workspace.count({ where: { deletedAt: null, owner: { isTest: false } } }),
   ])
 
   const currentPlans = await getCurrentPlansByUser()
@@ -160,7 +162,7 @@ export async function getAdminUsers(
 ): Promise<{ users: AdminUser[]; total: number; totalPages: number }> {
   const needsFilter = Boolean(search || planFilter)
 
-  const allUsers = await getAllUsersBatched()
+  const allUsers = await getAllUsersBatched({ includeTest: true })
   const totalUsers = allUsers.length
 
   const currentPlans = needsFilter ? await getCurrentPlansByUser() : new Map<string, string>()
@@ -649,6 +651,7 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
       skip: offset,
       take: 1000,
       orderBy: { createdAt: 'asc' },
+      where: { isTest: false },
       select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true, suspendedAt: true },
     })
   })
@@ -681,6 +684,7 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
       return prisma.payment.findMany({
         skip: offset,
         take: 1000,
+        where: { user: { isTest: false } },
         orderBy: { createdAt: 'asc' },
         select: { amountEgp: true, createdAt: true, status: true },
       })
@@ -714,7 +718,7 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
       return prisma.subscription.findMany({
         skip: offset,
         take: 1000,
-        where: { deletedAt: null },
+        where: { deletedAt: null, user: { isTest: false } },
         select: { userId: true, status: true, plan: { select: { name: true } } },
       })
     },
@@ -731,7 +735,7 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
     return prisma.workspace.findMany({
       skip: offset,
       take: 1000,
-      where: { deletedAt: null },
+      where: { deletedAt: null, owner: { isTest: false } },
       select: { ownerId: true },
     })
   })
@@ -1387,11 +1391,11 @@ function escapeCsv(value: unknown): string {
 Object.assign(adminHandlers, {
   revenueStats: (async () => {
     const [totalRevenueRes, activeCount, trialCount, failedCount, payingCount] = await Promise.all([
-      prisma.payment.aggregate({ where: { status: 'completed' }, _sum: { amountEgp: true } }),
-      prisma.subscription.count({ where: { status: 'active', deletedAt: null } }),
-      prisma.subscription.count({ where: { status: 'trial', deletedAt: null } }),
-      prisma.payment.count({ where: { status: 'failed' } }),
-      prisma.subscription.count({ where: { status: 'active', deletedAt: null, plan: { name: { not: 'free' } } } }),
+      prisma.payment.aggregate({ where: { status: 'completed', user: { isTest: false } }, _sum: { amountEgp: true } }),
+      prisma.subscription.count({ where: { status: 'active', deletedAt: null, user: { isTest: false } } }),
+      prisma.subscription.count({ where: { status: 'trial', deletedAt: null, user: { isTest: false } } }),
+      prisma.payment.count({ where: { status: 'failed', user: { isTest: false } } }),
+      prisma.subscription.count({ where: { status: 'active', deletedAt: null, plan: { name: { not: 'free' } }, user: { isTest: false } } }),
     ])
     return { totalRevenue: totalRevenueRes._sum.amountEgp || 0, activeCount, trialCount, failedCount, payingCount }
   }) as unknown as Handler,
@@ -1405,12 +1409,12 @@ Object.assign(adminHandlers, {
 
     const [allTime, payments, subs, failedCount, pendingCount] = await Promise.all([
       prisma.payment.aggregate({
-        where: { status: 'completed' },
+        where: { status: 'completed', user: { isTest: false } },
         _sum: { amountEgp: true },
         _count: { _all: true },
       }),
       prisma.payment.findMany({
-        where: { createdAt: { gte: rangeStart } },
+        where: { createdAt: { gte: rangeStart }, user: { isTest: false } },
         orderBy: { createdAt: 'desc' },
         include: {
           user: { select: { id: true, email: true, displayName: true } },
@@ -1418,15 +1422,15 @@ Object.assign(adminHandlers, {
         },
       }),
       prisma.subscription.findMany({
-        where: { deletedAt: null },
+        where: { deletedAt: null, user: { isTest: false } },
         include: {
           user: { select: { id: true, email: true, displayName: true } },
           plan: { select: { id: true, name: true, priceEgp: true, priceEgpAnnual: true } },
         },
         orderBy: { startedAt: 'desc' },
       }),
-      prisma.payment.count({ where: { status: 'failed' } }),
-      prisma.payment.count({ where: { status: 'pending' } }),
+      prisma.payment.count({ where: { status: 'failed', user: { isTest: false } } }),
+      prisma.payment.count({ where: { status: 'pending', user: { isTest: false } } }),
     ])
 
     // Monthly buckets (oldest -> newest, always contiguous so charts have a

@@ -39,6 +39,7 @@ import type { CurrentPlanInfo } from '@/lib/actions/billing'
 import type { Plan, Subscription } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
 import { Sparkles } from 'lucide-react'
+import { PaymentEnvBadge } from '@/components/PaymentEnvBadge'
 
 export interface WorkspaceData {
   id: string
@@ -60,6 +61,7 @@ interface WorkspaceSettingsClientProps {
   role: WorkspaceRole | null
   initialTab?: SettingsTabId
   subscriptionSettings?: SubscriptionSettings
+  paymentEnv?: 'sandbox' | 'live'
   userName?: string
   userEmail?: string
 }
@@ -86,6 +88,7 @@ export function WorkspaceSettingsClient({
   subscriptionSettings,
   userName,
   userEmail,
+  paymentEnv,
 }: WorkspaceSettingsClientProps) {
   const { t, dir, lang } = useI18n()
   const { toast } = useToast()
@@ -447,8 +450,9 @@ export function WorkspaceSettingsClient({
             <Card className="p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
                     {t('Current Plan')}
+                    {paymentEnv ? <PaymentEnvBadge env={paymentEnv} /> : null}
                   </span>
                   <div className="mt-1 flex items-center gap-2.5">
                     <h2 className="text-2xl font-bold capitalize text-[var(--color-text-primary)]">

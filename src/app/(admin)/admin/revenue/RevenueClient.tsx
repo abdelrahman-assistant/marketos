@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { PaymentEnvBadge } from '@/components/PaymentEnvBadge'
 
 interface PaymentItem {
   id: string
@@ -53,9 +54,12 @@ interface RevenueClientProps {
     total: number
     totalPages: number
   }
+  paymentEnv: 'sandbox' | 'live'
 }
 
-export function RevenueClient({ stats, initialPayments, initialSubscriptions }: RevenueClientProps) {
+export function RevenueClient({ stats, initialPayments, initialSubscriptions,
+  paymentEnv,
+}: RevenueClientProps) {
   const { t, dir, lang } = useI18n()
   const { toast } = useToast()
   const [activeTab, setActiveTab] = useState<'payments' | 'subscriptions'>('payments')
@@ -222,9 +226,12 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
   return (
     <div className="min-h-screen space-y-6 p-4 lg:p-6" dir={dir}>
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
-          {t('الإيرادات والاشتراكات')}
-        </h1>
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
+            {t('الإيرادات والاشتراكات')}
+          </h1>
+          <PaymentEnvBadge env={paymentEnv} />
+        </div>
         <p className="text-sm text-[var(--color-text-muted)]">{t('متابعة الدفعات النقدية، سجل العمليات، وإدارة التراخيص والاشتراكات اليدوية.')}</p>
       </div>
 

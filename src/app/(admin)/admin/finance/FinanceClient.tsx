@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { LineChart } from '@/components/admin/AdminCharts'
+import { PaymentEnvBadge } from '@/components/PaymentEnvBadge'
 
 export interface FinanceLedgerRow {
   id: string
@@ -89,7 +90,7 @@ export interface FinanceReport {
 
 const PAGE_SIZE = 15
 
-export function FinanceClient({ initialReport }: { initialReport: FinanceReport }) {
+export function FinanceClient({ initialReport, paymentEnv }: { initialReport: FinanceReport; paymentEnv: 'sandbox' | 'live' }) {
   const { t, lang } = useI18n()
   const { toast } = useToast()
   const [report, setReport] = useState<FinanceReport>(initialReport)
@@ -241,9 +242,12 @@ export function FinanceClient({ initialReport }: { initialReport: FinanceReport 
     <div className="min-h-screen space-y-6 p-4 lg:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
-            {t('المالية')}
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] text-balance">
+              {t('المالية')}
+            </h1>
+            <PaymentEnvBadge env={paymentEnv} />
+          </div>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
             {t('تقرير شهري للإيرادات والمدفوعات والاشتراكات')}
           </p>

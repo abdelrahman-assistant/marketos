@@ -5,6 +5,7 @@ import { must, mustAsync } from '@/lib/action-result'
 import { getWorkspaceRole, requireWorkspaceAccess } from '@/lib/actions/members'
 import { getWorkspaceModuleMinRole } from '@/lib/navigation'
 import { getSubscriptionSettings } from '@/lib/subscription-settings'
+import { getPaymentEnvironment } from '@/lib/payments/env'
 import {
   WorkspaceSettingsClient,
   type SettingsTabId,
@@ -58,6 +59,7 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
       subscription={currentPlan.subscription}
       role={role}
       initialTab={initialTab}
+      paymentEnv={getPaymentEnvironment()}
       subscriptionSettings={subscriptionSettings}
       userName={access.user.displayName || access.user.email.split('@')[0]}
       userEmail={access.user.email}
