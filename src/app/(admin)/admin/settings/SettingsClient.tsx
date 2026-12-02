@@ -79,6 +79,28 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
   const [xpayLiveSk, setXpayLiveSk] = useState('')
   const [savingXpay, setSavingXpay] = useState(false)
 
+  // Per-channel billing (channel passes)
+  const [perChannelEnabled, setPerChannelEnabled] = useState<boolean>(() =>
+    Boolean(getSettingValue('billing.per_channel_enabled', false)),
+  )
+  const [channelDefaultPrice, setChannelDefaultPrice] = useState<string>(() => {
+    const raw = settings.find((i) => i.key === 'billing.channel_prices')?.value
+    if (raw && typeof raw === 'object' && 'default' in (raw as Record<string, unknown>)) {
+      return String((raw as Record<string, unknown>).default ?? '')
+    }
+    return ''
+  })
+  const [channelNetworkPrices, setChannelNetworkPrices] = useState<Record<string, string>>(() => {
+    const raw = settings.find((i) => i.key === 'billing.channel_prices')?.value
+    const nets = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).networks : null
+    const out: Record<string, string> = {}
+    if (nets && typeof nets === 'object') {
+      for (const [k, v] of Object.entries(nets as Record<string, unknown>)) out[k] = String(v)
+    }
+    return out
+  })
+  const [savingChannelBilling, setSavingChannelBilling] = useState(false)
+
   const [whatsappNumber, setWhatsappNumber] = useState<string>(
     String(
       getSettingValue('WHATSAPP_NUMBER', getSettingValue('whatsapp.upgrade_number', '')) || '',
@@ -143,6 +165,37 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       toast('error', (err as Error).message)
     } finally {
       setSavingXpay(false)
+    }
+  }
+
+  const handleSaveChannelBilling = async () => {
+    setSavingChannelBilling(true)
+    try {
+      const networks: Record<string, number> = {}
+      for (const [k, v] of Object.entries(channelNetworkPrices)) {
+        const n = Number(v)
+        if (v.trim() && n > 0) networks[k] = Math.round(n)
+      }
+      const updates = [
+        { key: 'billing.per_channel_enabled', value: { enabled: perChannelEnabled } },
+        {
+          key: 'billing.channel_prices',
+          value: { default: Math.round(Number(channelDefaultPrice) || 0), networks },
+        },
+      ]
+      for (const u of updates) {
+        const res = await fetch('/admin/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'setting', ...u }),
+        })
+        if (!res.ok) throw new Error(`Failed to save setting: ${u.key}`)
+      }
+      toast('success', t('تم حفظ إعدادات اشتراكات القنوات'))
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setSavingChannelBilling(false)
     }
   }
 
@@ -707,6 +760,82 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
           </div>
         </Card>
       </div>
+
+      {/* Per-channel billing (channel passes) */}
+      <Card className="p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-white">{t('اشتراكات القنوات (Per-channel billing)')}</h3>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1">
+              {t('لما يتفعل، النشر على كل قناة متوصلة بيحتاج اشتراك شهري مدفوع للقناة. الخطط تفضل للحدود فقط.')}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={perChannelEnabled}
+            onClick={() => setPerChannelEnabled(!perChannelEnabled)}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${perChannelEnabled ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-surface-secondary)]'}`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${perChannelEnabled ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'}`}
+            />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div>
+            <label htmlFor="channel-default-price" className="text-xs text-[var(--color-text-muted)] block mb-1">
+              {t('السعر الافتراضي للقناة (ج.م/شهر)')}
+            </label>
+            <input
+              id="channel-default-price"
+              name="channelDefaultPrice"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={channelDefaultPrice}
+              onChange={(e) => setChannelDefaultPrice(e.target.value)}
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              placeholder="50"
+            />
+          </div>
+        </div>
+
+        <div>
+          <p className="text-xs text-[var(--color-text-muted)] mb-2">
+            {t('أسعار خاصة لشبكات معينة (اتركها فاضية لاستخدام السعر الافتراضي)')}
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            {['instagram','facebook','linkedin','x','tiktok','threads','bluesky','mastodon','slack'].map((net) => (
+              <div key={net}>
+                <label htmlFor={`channel-price-${net}`} className="text-[11px] capitalize text-[var(--color-text-muted)] block mb-1">
+                  {net === 'x' ? 'X (Twitter)' : net}
+                </label>
+                <input
+                  id={`channel-price-${net}`}
+                  name={`channelPrice_${net}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  value={channelNetworkPrices[net] ?? ''}
+                  onChange={(e) =>
+                    setChannelNetworkPrices((prev) => ({ ...prev, [net]: e.target.value }))
+                  }
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-1.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  placeholder="—"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button variant="primary" onClick={handleSaveChannelBilling} loading={savingChannelBilling} className="px-5 py-2 text-sm">
+            {t('حفظ إعدادات القنوات')}
+          </Button>
+        </div>
+      </Card>
 
       {/* XPay payments */}
       <Card className="p-6">

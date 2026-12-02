@@ -8,6 +8,17 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  "Channel passes": "اشتراكات القنوات",
+  "Publishing on each connected channel is unlocked by a monthly channel pass. Renewing covers every channel below for 30 days.": "النشر على كل قناة متوصلة بيتفتح باشتراك شهري للقناة. التجديد بيغطي كل القنوات اللي تحت لمدة 30 يوم.",
+  "Renew all channels · {total} EGP": "جدد كل القنوات · {total} ج.م",
+  "Channel prices are not configured yet. The platform owner sets them in Admin > Settings.": "أسعار القنوات لسه ما اتحددتش. صاحب المنصة بيحددها من لوحة الأدمن > الإعدادات.",
+  "No channels connected yet.": "مفيش قنوات متوصلة لسه.",
+  "Pass active until {date}": "الاشتراك شغال حتى {date}",
+  "No active pass · publishing is paused": "مفيش اشتراك شغال · النشر متوقف",
+  "{price} EGP / month": "{price} ج.م / شهر",
+  "Could not start the payment. Try again.": "مش قادرين نبدأ عملية الدفع. حاول تاني.",
+  "{n} workspaces": "{n} ورك سبيس",
+  "{n} posts / month": "{n} بوست / شهر",
   "Connected AI apps": "تطبيقات الذكاء الاصطناعي المتصلة",
   "Workspace app connections": "اتصالات التطبيقات بمساحات العمل",
   "Copy setup prompt": "انسخ برومبت التجهيز",

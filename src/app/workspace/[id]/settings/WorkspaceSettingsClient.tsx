@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { TeamPage } from '@/components/members/TeamPage'
+import { ChannelPassesCard } from './ChannelPassesCard'
 import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
 import { formatDateUTC } from '@/lib/format-date'
 import type { SubscriptionSettings } from '@/lib/subscription-settings-defaults'
@@ -550,6 +551,9 @@ export function WorkspaceSettingsClient({
               </div>
             </Card>
 
+            {/* Channel passes (per-channel billing; hidden unless enabled) */}
+            <ChannelPassesCard workspaceId={workspace.id} role={role} />
+
             {/* Plans Comparison */}
             <div>
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -619,11 +623,11 @@ export function WorkspaceSettingsClient({
                         <ul className="space-y-2.5 text-xs text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-4">
                           <li className="flex items-center gap-2">
                             <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                            <span>{plan.name === 'pro' ? t('5 Workspaces') : t('1 Workspace')}</span>
+                            <span>{t('{n} workspaces', { n: plan.workspace_limit })}</span>
                           </li>
                           <li className="flex items-center gap-2">
                             <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                            <span>{plan.name === 'pro' ? t('Unlimited Posts') : t('30 Posts/month')}</span>
+                            <span>{t('{n} posts / month', { n: plan.posts_per_month })}</span>
                           </li>
                           <li className="flex items-center gap-2">
                             <Check className="h-3.5 w-3.5 text-[var(--color-success)]" />
