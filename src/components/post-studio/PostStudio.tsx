@@ -390,7 +390,12 @@ export function PostStudio({
       const jobIds: string[] = []
       for (const acc of publishAccounts) {
         const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
-        if (!scheduled.ok) { toast('error', scheduled.error); return }
+        if (!scheduled.ok) {
+          toast('error', scheduled.error)
+          // The connection may have changed since this editor loaded (e.g. disconnected in another tab): resync so stale channels disappear.
+          getSocialState(workspaceId).then((r) => { if (r.ok) setSocialAccounts(r.data.accounts) }).catch(() => {})
+          return
+        }
         jobIds.push(scheduled.data.id)
       }
       if (scheduleLater) { setStatus('scheduled'); toast('success', t('Post scheduled')); router.refresh(); return }
