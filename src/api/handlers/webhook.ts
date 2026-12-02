@@ -487,6 +487,55 @@ export const webhookHandlers: Record<string, Handler> = {
       const paymentIntent = (obj.paymentIntent || {}) as Record<string, unknown>
       const paymentIntentId = typeof paymentIntent.id === 'string' ? paymentIntent.id : null
 
+      // Per-channel renewal: extend each channel's paidUntil by the pass length.
+      // Runs before the plan-subscription lookup so a renew never matches a sub.
+      if (metadata.kind === 'channel_renew') {
+        const payment = sessionId
+          ? await prisma.payment.findFirst({ where: { orderId: sessionId, provider: 'xpay' } })
+          : null
+        if (!payment || payment.status !== 'pending') {
+          return { status: 200, json: { received: true } }
+        }
+        const pm = (payment.metadata || {}) as { workspace_id?: string; days?: number; channels?: { accountId?: string }[] }
+        const days = typeof pm.days === 'number' && pm.days > 0 ? pm.days : 30
+        const now = new Date()
+        const results: { accountId: string; paidUntil?: string; skipped?: boolean }[] = []
+        for (const ch of pm.channels || []) {
+          if (!ch.accountId) continue
+          const acc = await prisma.socialAccount.findUnique({ where: { id: ch.accountId }, select: { id: true, workspaceId: true, paidUntil: true } })
+          if (!acc || acc.workspaceId !== pm.workspace_id) {
+            results.push({ accountId: ch.accountId, skipped: true })
+            continue
+          }
+          const base = acc.paidUntil && acc.paidUntil > now ? acc.paidUntil : now
+          const paidUntil = new Date(base.getTime() + days * 24 * 60 * 60 * 1000)
+          await prisma.socialAccount.update({ where: { id: acc.id }, data: { paidUntil } })
+          results.push({ accountId: acc.id, paidUntil: paidUntil.toISOString() })
+        }
+        await prisma.payment.update({
+          where: { id: payment.id },
+          data: {
+            status: 'completed',
+            completedAt: now,
+            metadata: { ...(payment.metadata as Record<string, unknown>), fulfilled: results, xpay_payment_intent_id: paymentIntentId, xpay_amount_minor: amountMinor },
+          },
+        })
+        try {
+          const { sendOwnerPayment } = await import('@/lib/resend/send')
+          const payer = await prisma.user.findUnique({ where: { id: payment.userId }, select: { email: true, displayName: true } })
+          await sendOwnerPayment({
+            userName: payer?.displayName || payer?.email || payment.userId,
+            userEmail: payer?.email || '',
+            amount: `${payment.amountEgp} EGP`,
+            plan: `Channel passes x${(pm.channels || []).length} (${days}d)`,
+            paidAt: now.toISOString(),
+          })
+        } catch (err) {
+          console.error('[email] channel renew owner notice failed:', err)
+        }
+        return { status: 200, json: { received: true } }
+      }
+
       // Find the pending subscription: by session id first (idempotency key),
       // then by metadata user id.
       let existingSub = sessionId

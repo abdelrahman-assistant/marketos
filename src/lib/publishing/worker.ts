@@ -66,6 +66,9 @@ async function runJob(id: string) {
     if (job.accountId) {
       const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId } })
       if (!acc || acc.status !== 'active') return void (await fail('Account is disconnected'))
+      const { channelPublishBlockReason } = await import('@/lib/billing/channels')
+      const channelBlock = await channelPublishBlockReason(acc)
+      if (channelBlock) return void (await fail(channelBlock))
       const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string }
       if ((acc.network === 'discord' || acc.network === 'slack') && secret.chatWebhook === acc.network && secret.url) {
         const images: { bytes: Buffer; mime: string; name: string }[] = []

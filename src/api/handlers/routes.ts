@@ -435,4 +435,74 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 500, json: { error: err instanceof Error ? err.message : 'Payment failed' } }
     }
   }),
+
+  // Per-channel billing: status of every connected channel's pass.
+  channelBillingStatus: route(async (ctx, req) => {
+    try {
+      if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }
+      const { requireWorkspaceAccessCtx } = await import('../guards')
+      const workspaceId = String(req.query.workspaceId || '')
+      await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      const { listWorkspaceChannelBilling } = await import('@/lib/billing/channels')
+      const data = await listWorkspaceChannelBilling(workspaceId)
+      return { status: 200, json: data }
+    } catch (err) {
+      console.error('channel billing status error:', err)
+      return { status: 500, json: { error: err instanceof Error ? err.message : 'Failed' } }
+    }
+  }),
+
+  // Per-channel billing: one itemized XPay checkout renewing every connected
+  // channel in the workspace for 30 days (manual renew; recomputed at checkout).
+  channelBillingCheckout: route(async (ctx, req) => {
+    try {
+      if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }
+      const user = ctx.user
+      const { requireWorkspaceAccessCtx } = await import('../guards')
+      const workspaceId = String((req.body?.workspaceId as string) || req.query.workspaceId || '')
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') return { status: 403, json: { error: 'Forbidden' } }
+
+      const { listWorkspaceChannelBilling, CHANNEL_PASS_DAYS } = await import('@/lib/billing/channels')
+      const billing = await listWorkspaceChannelBilling(workspaceId)
+      if (!billing.pricesKnown) return { status: 400, json: { error: 'Channel prices are not configured yet (Admin > Settings).' } }
+      const items = billing.channels
+        .filter((c) => c.status === 'active' && c.priceEgp > 0)
+        .map((c) => ({ accountId: c.accountId, network: c.network, handle: c.handle, priceEgp: c.priceEgp }))
+      if (!items.length) return { status: 400, json: { error: 'No billable connected channels in this workspace.' } }
+
+      const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { name: true } })
+      const { createXpayChannelCheckout } = await import('@/lib/payments/xpay')
+      const { checkoutUrl, sessionId, totalEgp } = await createXpayChannelCheckout({
+        workspaceName: ws?.name || 'workspace',
+        items,
+        userId: user.id,
+        userEmail: user.email ?? undefined,
+        workspaceId,
+        successUrl: `${SITE_URL()}/workspace/${workspaceId}/settings?tab=billing&payment=success`,
+        webhookUrl: `${SITE_URL()}/api/payments/webhook/xpay`,
+      })
+
+      await prisma.payment.create({
+        data: {
+          userId: user.id,
+          provider: 'xpay',
+          orderId: sessionId,
+          amountEgp: totalEgp,
+          currency: 'EGP',
+          status: 'pending',
+          metadata: {
+            kind: 'channel_renew',
+            workspace_id: workspaceId,
+            days: CHANNEL_PASS_DAYS,
+            channels: items,
+          },
+        },
+      })
+      return { status: 200, json: { checkoutUrl, totalEgp, channels: items.length } }
+    } catch (err) {
+      console.error('channel billing checkout error:', err)
+      return { status: 500, json: { error: err instanceof Error ? err.message : 'Checkout failed' } }
+    }
+  }),
 }

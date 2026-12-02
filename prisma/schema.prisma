@@ -893,6 +893,9 @@ model SocialAccount {
   externalId  String?   @map("external_id")
   secretEnc   String?   @map("secret_enc")
   status      String    @default("active")
+  // Per-channel billing: publishing on this account is unlocked while paidUntil
+  // is in the future (only enforced when billing.per_channel_enabled is on).
+  paidUntil   DateTime? @map("paid_until")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 

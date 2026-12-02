@@ -251,6 +251,58 @@ export async function createXpayCheckout(opts: {
 }
 
 /**
+ * Itemized per-channel renewal checkout: one line item per connected channel,
+ * 30 days each, manual renew. Fulfilled by the webhook branch keyed on
+ * metadata.kind === 'channel_renew'.
+ */
+export async function createXpayChannelCheckout(opts: {
+  workspaceName: string
+  items: { accountId: string; network: string; handle: string; priceEgp: number }[]
+  userId: string
+  userEmail?: string
+  workspaceId: string
+  successUrl: string
+  webhookUrl: string
+}): Promise<{ checkoutUrl: string; sessionId: string; totalEgp: number }> {
+  await ensureXpayWebhook(opts.webhookUrl)
+
+  const lineItems = opts.items.map((it) => ({
+    priceData: {
+      currency: 'EGP',
+      unitAmount: Math.round(it.priceEgp * 100),
+      productData: {
+        name: `${it.network} @${it.handle} - 30 days (${opts.workspaceName})`,
+        externalId: `channel_${it.accountId}`,
+      },
+    },
+    quantity: 1,
+  }))
+  const totalEgp = opts.items.reduce((sum, it) => sum + it.priceEgp, 0)
+
+  const body: Record<string, unknown> = {
+    afterCompletion: { type: 'redirect', redirect: { url: opts.successUrl } },
+    brandingSettings: XPAY_BRANDING,
+    lineItems,
+    metadata: {
+      kind: 'channel_renew',
+      workspace_id: opts.workspaceId,
+      user_id: opts.userId,
+      channel_count: String(opts.items.length),
+    },
+  }
+  body.externalCustomerId = opts.userId
+  if (opts.userEmail) body.customerDetails = { email: opts.userEmail }
+
+  const { ok, status, data } = await xpayFetch('/checkout/sessions', { method: 'POST', body: JSON.stringify(body) })
+  const id = typeof data?.id === 'string' ? data.id : ''
+  const url = typeof data?.url === 'string' ? data.url : ''
+  if (!ok || !id || !url) {
+    throw new Error(`XPay channel checkout failed (${status}): ${JSON.stringify(data).slice(0, 300)}`)
+  }
+  return { checkoutUrl: url, sessionId: id, totalEgp }
+}
+
+/**
  * XPay-Signature: `t=<unix>,v1=<hex hmac-sha256 of "${t}.${rawBody}" with whsec_>`.
  */
 export function verifyXpayWebhook(rawBody: string, headers: Record<string, string | undefined>, secret: string): boolean {
