@@ -259,6 +259,17 @@ export const routesHandlers: Record<string, Handler> = {
         create: { userId, workspaceId, network: 'linkedin', handle, externalId: r.sub, secretEnc, ...pass },
         update: { externalId: r.sub, secretEnc, status: 'active', ...pass },
       })
+      // Organization pages the member admins: each becomes its own channel so
+      // the composer can post as the profile or as a page.
+      for (const org of r.orgs || []) {
+        const orgHandle = org.name.trim().toLowerCase().slice(0, 100) || `page ${org.id}`
+        const orgSecret = encryptToken(JSON.stringify({ linkedin: true, token: r.token, sub: r.sub, orgId: org.id }))
+        await prisma.socialAccount.upsert({
+          where: { workspaceId_network_handle: { workspaceId, network: 'linkedin', handle: orgHandle } },
+          create: { userId, workspaceId, network: 'linkedin', handle: orgHandle, externalId: `urn:li:organization:${org.id}`, secretEnc: orgSecret, ...pass },
+          update: { externalId: `urn:li:organization:${org.id}`, secretEnc: orgSecret, status: 'active', ...pass },
+        })
+      }
       return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin` }
     } catch (e) {
       console.error('[linkedin] callback failed', e instanceof Error ? e.message : e)

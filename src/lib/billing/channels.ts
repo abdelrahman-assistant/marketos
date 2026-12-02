@@ -21,6 +21,22 @@ const PRICE_KEY = 'billing.channel_prices'
 const ENABLED_KEY = 'billing.per_channel_enabled'
 
 export const CHANNEL_PASS_DAYS = 30
+// After a pass ends, publishing keeps working for this many days while the
+// customer is reminded to renew. After grace, publishing stops but nothing is
+// ever deleted: tokens, identifiers and content stay stored, and re-payment
+// resumes the channel with no action from the customer.
+export const CHANNEL_GRACE_DAYS = 5
+
+/**
+ * Postiz slot management hooks. No channel in the current product is
+ * Postiz-backed (SocialAccount carries no Postiz integration id - every
+ * provider is native, and Telegram/Discord use the platform bot), so there is
+ * no slot to free today. If a Postiz-backed provider is added, mark its
+ * accounts and implement the release/re-link here; the grace sweep calls
+ * these once per account crossing the grace boundary.
+ */
+export async function releasePostizSlotIfAny(_accountId: string): Promise<void> { /* no Postiz-backed channels today */ }
+export async function relinkPostizSlotIfAny(_accountId: string): Promise<void> { /* no Postiz-backed channels today */ }
 
 export async function isPerChannelBillingEnabled(): Promise<boolean> {
   const row = await prisma.systemSetting.findUnique({ where: { key: ENABLED_KEY }, select: { value: true } })
@@ -60,6 +76,12 @@ export interface ChannelBillingRow {
   paidUntil: string | null
   paid: boolean
   priceEgp: number
+  /** Days until the pass ends (negative once expired). */
+  daysLeft: number | null
+  /** Past paidUntil but still inside the grace window. */
+  inGrace: boolean
+  /** Past the grace window: publishing is stopped until renewal. */
+  expired: boolean
 }
 
 export async function listWorkspaceChannelBilling(workspaceId: string): Promise<{ enabled: boolean; pricesKnown: boolean; prices: { default: number; networks: Record<string, number> }; credits: string[]; channels: ChannelBillingRow[] }> {
@@ -79,24 +101,39 @@ export async function listWorkspaceChannelBilling(workspaceId: string): Promise<
     pricesKnown: prices.default > 0 || Object.keys(prices.networks).length > 0,
     prices,
     credits: creditRows.map((c) => c.network),
-    channels: accounts.map((a) => ({
-      accountId: a.id,
-      network: a.network,
-      handle: a.handle,
-      status: a.status,
-      paidUntil: a.paidUntil ? a.paidUntil.toISOString() : null,
-      paid: !!a.paidUntil && a.paidUntil > now,
-      priceEgp: priceForNetwork(prices, a.network),
-    })),
+    channels: accounts.map((a) => {
+      const msLeft = a.paidUntil ? a.paidUntil.getTime() - now.getTime() : null
+      const daysLeft = msLeft === null ? null : Math.ceil(msLeft / (24 * 60 * 60 * 1000))
+      const paid = !!a.paidUntil && a.paidUntil > now
+      const inGrace = !!a.paidUntil && !paid && daysLeft !== null && daysLeft > -CHANNEL_GRACE_DAYS
+      const expired = !!a.paidUntil && !paid && !inGrace
+      return {
+        accountId: a.id,
+        network: a.network,
+        handle: a.handle,
+        status: a.status,
+        paidUntil: a.paidUntil ? a.paidUntil.toISOString() : null,
+        paid,
+        priceEgp: priceForNetwork(prices, a.network),
+        daysLeft,
+        inGrace,
+        expired,
+      }
+    }),
   }
 }
 
 /** Worker-side gate. Returns a human-readable block reason or null when allowed. */
-export async function channelPublishBlockReason(account: { workspaceId: string; paidUntil: Date | null }): Promise<string | null> {
+export async function channelPublishBlockReason(account: { id?: string; workspaceId: string; paidUntil: Date | null }): Promise<string | null> {
   if (!(await isPerChannelBillingEnabled())) return null
   const now = new Date()
   if (account.paidUntil && account.paidUntil > now) return null
-
+  // Grace window: keep publishing while the renewal reminder is shown.
+  if (account.paidUntil) {
+    const graceEnd = new Date(account.paidUntil.getTime() + CHANNEL_GRACE_DAYS * 24 * 60 * 60 * 1000)
+    if (graceEnd > now) return null
+    await releasePostizSlotIfAny(account.id || '')
+  }
   return 'This channel has no active channel pass. Renew it from Settings > Billing to keep publishing.'
 }
 

@@ -69,7 +69,7 @@ async function runJob(id: string) {
       const { channelPublishBlockReason } = await import('@/lib/billing/channels')
       const channelBlock = await channelPublishBlockReason(acc)
       if (channelBlock) return void (await fail(channelBlock))
-      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; sub?: string; x?: boolean; refreshToken?: string; expiresAt?: number; xUserId?: string; telegram?: boolean; chatId?: string; discordBot?: boolean; channelId?: string }
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; sub?: string; orgId?: string; x?: boolean; refreshToken?: string; expiresAt?: number; xUserId?: string; telegram?: boolean; chatId?: string; discordBot?: boolean; channelId?: string }
       if (acc.network === 'discord' && secret.discordBot && secret.channelId) {
         const images: { bytes: Buffer; mime: string; name: string }[] = []
         try {
@@ -199,7 +199,7 @@ async function runJob(id: string) {
         } catch { return void (await fail('Attached media file was not found')) }
         try {
           const { publishToLinkedIn } = await import('./linkedin')
-          const r = await publishToLinkedIn({ token: secret.token, sub: secret.sub }, job.id, job.text.trim(), images)
+          const r = await publishToLinkedIn({ token: secret.token, sub: secret.sub, orgId: secret.orgId }, job.id, job.text.trim(), images)
           await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.id || null, externalUrl: null, error: null, publishedAt: new Date() } })
           await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
           return
