@@ -16,6 +16,7 @@ export type NotificationType =
   | 'CONTENT_ASSIGNED'
   | 'PUBLISH_FAILED'
   | 'ACCOUNT_RECONNECT'
+  | 'CHANNEL_EXPIRY'
   | 'CLIENT_APPROVAL'
 
 export async function createNotification({

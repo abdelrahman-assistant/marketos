@@ -333,7 +333,40 @@ export async function tick() {
   }
 }
 
+/** Daily renewal reminders: pass ending within 5 days, or in the grace window. Nothing is deleted or disabled here. */
+export async function sweepChannelExpiry() {
+  try {
+    const { isPerChannelBillingEnabled, CHANNEL_GRACE_DAYS } = await import('@/lib/billing/channels')
+    if (!(await isPerChannelBillingEnabled())) return
+    const DAY = 24 * 60 * 60 * 1000
+    const now = Date.now()
+    const accounts = await prisma.socialAccount.findMany({
+      where: { status: 'active', paidUntil: { gt: new Date(now - CHANNEL_GRACE_DAYS * DAY), lt: new Date(now + 5 * DAY) } },
+      select: { workspaceId: true, network: true, handle: true, paidUntil: true },
+    })
+    for (const a of accounts) {
+      if (!a.paidUntil) continue
+      const ws = await prisma.workspace.findUnique({ where: { id: a.workspaceId }, select: { ownerId: true } })
+      if (!ws?.ownerId) continue
+      const expired = a.paidUntil.getTime() <= now
+      const daysLeft = Math.ceil((a.paidUntil.getTime() - now) / DAY)
+      const graceLeft = Math.max(1, Math.ceil((a.paidUntil.getTime() + CHANNEL_GRACE_DAYS * DAY - now) / DAY))
+      const title = expired ? `${a.network} channel pass ended` : `${a.network} channel pass ends soon`
+      const body = expired
+        ? `${a.handle}: your pass ended. It keeps publishing for ${graceLeft} more day(s), then pauses. Your content and connection are kept. Renew to continue.`
+        : `${a.handle}: your pass ends in ${daysLeft} day(s). Renew to keep publishing.`
+      const dup = await prisma.notification.findFirst({ where: { userId: ws.ownerId, type: 'CHANNEL_EXPIRY', body, createdAt: { gt: new Date(now - 20 * 60 * 60 * 1000) } }, select: { id: true } })
+      if (dup) continue
+      await createNotification({ userId: ws.ownerId, type: 'CHANNEL_EXPIRY', title, body, link: `/workspace/${a.workspaceId}/connect` })
+    }
+  } catch (e) {
+    console.error('[publishing] expiry sweep failed', e)
+  }
+}
+
 export function startPublishWorker() {
+  setTimeout(() => void sweepChannelExpiry(), 60_000).unref?.()
+  setInterval(() => void sweepChannelExpiry(), 6 * 60 * 60 * 1000).unref?.()
   const timer = setInterval(() => void tick(), 30_000)
   timer.unref?.()
   console.log('[publishing] worker started (30s tick)')

@@ -66,7 +66,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     pricesKnown: boolean
     prices: { default: number; networks: Record<string, number> }
     credits: string[]
-    channels: { accountId: string; network: string; handle: string; status: string; paid: boolean; priceEgp: number }[]
+    channels: { accountId: string; network: string; handle: string; status: string; paid: boolean; priceEgp: number; daysLeft?: number | null; inGrace?: boolean; expired?: boolean }[]
   } | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [paidFlash, setPaidFlash] = useState(false)
@@ -244,6 +244,13 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       )}
       {flash === 'connected' && (
         <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Account connected')}</div>
+      )}
+      {(billing?.channels || []).some((c) => c.status === 'active' && (c.inGrace || c.expired || (c.paid && c.daysLeft != null && c.daysLeft <= 5))) && billableNow && (
+        <div role="status" className="rounded-[14px] border border-[var(--color-warning,#d97706)]/40 bg-[var(--color-warning,#d97706)]/10 p-4 text-sm text-[var(--color-text-primary)]">
+          {(billing?.channels || []).filter((c) => c.status === 'active' && (c.inGrace || c.expired || (c.paid && c.daysLeft != null && c.daysLeft <= 5))).map((c) => (
+            <p key={c.accountId}>{c.network} @{c.handle}: {c.expired ? t('Publishing paused. Renew to resume. Your content is kept.') : c.inGrace ? t('Pass ended. Still publishing for a few days. Renew now.') : t('Pass ends soon. Renew to keep publishing.')}</p>
+          ))}
+        </div>
       )}
       {paidFlash && (
         <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Payment received. Connect your channels now.')}</div>
