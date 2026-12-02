@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Space_Grotesk, Cairo_Play } from 'next/font/google'
+import { Inter, Space_Grotesk, Cairo } from 'next/font/google'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { ToastProvider, Toaster } from '@/components/ui/Toast'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
@@ -22,8 +22,10 @@ const display = Space_Grotesk({
 })
 
 // Self-hosted at build time by next/font (served from our own domain, no
-// request to Google from visitors' browsers).
-const arabic = Cairo_Play({
+// request to Google from visitors' browsers). Plain Cairo, not Cairo Play:
+// Cairo Play is a COLRv1 color font whose diacritic/dot layers paint in a red
+// accent palette, which made Arabic text look broken.
+const arabic = Cairo({
   subsets: ['arabic', 'latin'],
   weight: ['300', '400', '600', '700', '900'],
   variable: '--font-cairo-play',

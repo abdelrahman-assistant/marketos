@@ -48,7 +48,7 @@
 
   --font-sans: 'Inter', 'SF Pro Display', 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk', 'Inter', sans-serif;
-  --font-arabic: var(--font-cairo-play), 'Cairo Play', 'Tajawal', 'Noto Sans Arabic', sans-serif;
+  --font-arabic: var(--font-cairo-play), 'Cairo', 'Tajawal', 'Noto Sans Arabic', sans-serif;
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -148,7 +148,7 @@ html[lang='ar'] [class*='font-display'] {
   font-family: var(--font-arabic), var(--font-sans), sans-serif;
 }
 
-/* Heavy Arabic display headings (Cairo Play 900) */
+/* Heavy Arabic display headings (Cairo 900) */
 html[dir='rtl'] h1,
 html[dir='rtl'] h2,
 html[dir='rtl'] h3,
