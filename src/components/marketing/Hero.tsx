@@ -2,24 +2,34 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
+import { useRef } from 'react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { ArrowRight, Play } from 'lucide-react'
 import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 
 // Floating platform tiles around the central mark. Positions are percentages
-// of the orbit box so the arrangement scales with the viewport.
+// of the full-bleed orbit box so tiles spread edge to edge on wide screens.
 const ORBIT_TILES: { platform: string; style: React.CSSProperties; delay: string; size: string }[] = [
-  { platform: 'facebook', style: { left: '4%', top: '38%' }, delay: '0s', size: 'h-11 w-11 sm:h-14 sm:w-14' },
-  { platform: 'slack', style: { left: '22%', top: '72%' }, delay: '1.2s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
-  { platform: 'instagram', style: { right: '24%', top: '34%' }, delay: '0.6s', size: 'h-11 w-11 sm:h-14 sm:w-14' },
-  { platform: 'bluesky', style: { right: '5%', top: '58%' }, delay: '1.8s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
-  { platform: 'linkedin', style: { left: '36%', top: '4%' }, delay: '2.4s', size: 'h-9 w-9 sm:h-11 sm:w-11' },
-  { platform: 'mastodon', style: { right: '36%', top: '84%' }, delay: '3s', size: 'h-9 w-9 sm:h-11 sm:w-11' },
+  { platform: 'facebook', style: { left: '5%', top: '38%' }, delay: '0s', size: 'h-11 w-11 sm:h-14 sm:w-14' },
+  { platform: 'x', style: { left: '13%', top: '66%' }, delay: '0.9s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
+  { platform: 'slack', style: { left: '22%', top: '76%' }, delay: '1.2s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
+  { platform: 'linkedin', style: { left: '35%', top: '5%' }, delay: '2.4s', size: 'h-9 w-9 sm:h-11 sm:w-11' },
+  { platform: 'instagram', style: { right: '23%', top: '30%' }, delay: '0.6s', size: 'h-11 w-11 sm:h-14 sm:w-14' },
+  { platform: 'bluesky', style: { right: '6%', top: '52%' }, delay: '1.8s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
+  { platform: 'tiktok', style: { right: '14%', top: '72%' }, delay: '2.1s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
+  { platform: 'mastodon', style: { right: '35%', top: '84%' }, delay: '3s', size: 'h-9 w-9 sm:h-11 sm:w-11' },
 ]
 
 export function Hero() {
   const { t } = useI18n()
+  const sectionRef = useRef<HTMLElement>(null)
+  const reduce = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] })
+  const headY = useTransform(scrollYProgress, [0, 1], [0, -36])
+  const orbitY = useTransform(scrollYProgress, [0, 1], [0, -70])
+  const glowScale = useTransform(scrollYProgress, [0, 1], [1, 1.3])
 
   const stats = [
     { title: t('hero.stat1'), sub: t('hero.stat1Sub') },
@@ -28,19 +38,35 @@ export function Hero() {
   ]
 
   return (
-    <section className="relative w-full overflow-hidden bg-[var(--color-page)] pt-28 sm:pt-32">
-      {/* soft brand glow + faint column lines, like the reference */}
+    <section ref={sectionRef} className="relative w-full overflow-hidden bg-[var(--color-page)] pt-28 sm:pt-32">
+      {/* full-bleed app-like grid texture, fading out toward the edges */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-[18rem] h-[30rem] w-[60rem] max-w-[140%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,var(--color-primary)_0%,transparent_65%)] opacity-[0.16] blur-3xl"
+        className="pointer-events-none absolute inset-0 opacity-40"
+        style={{
+          backgroundImage:
+            'linear-gradient(to left, var(--color-border) 1px, transparent 1px), linear-gradient(to bottom, var(--color-border) 1px, transparent 1px)',
+          backgroundSize: '72px 72px',
+          maskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, black 25%, transparent 78%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 38%, black 25%, transparent 78%)',
+        }}
+      />
+      {/* soft brand glow spanning the full width */}
+      <motion.div
+        aria-hidden
+        style={reduce ? undefined : { scale: glowScale }}
+        className="pointer-events-none absolute left-1/2 top-[16rem] h-[32rem] w-[110rem] max-w-none -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,var(--color-primary)_0%,transparent_65%)] opacity-[0.16] blur-3xl"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute right-[8%] top-[22rem] h-72 w-72 rounded-full bg-[radial-gradient(circle,#a78bfa_0%,transparent_65%)] opacity-[0.14] blur-3xl"
+        className="pointer-events-none absolute right-[4%] top-[24rem] h-80 w-80 rounded-full bg-[radial-gradient(circle,#a78bfa_0%,transparent_65%)] opacity-[0.14] blur-3xl"
       />
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-[min(72rem,92%)] -translate-x-1/2 border-x border-[var(--color-border)]/60 lg:block" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute left-[6%] top-[30rem] h-64 w-64 rounded-full bg-[radial-gradient(circle,#2997ff_0%,transparent_65%)] opacity-[0.12] blur-3xl"
+      />
 
-      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 text-center sm:px-6">
+      <motion.div style={reduce ? undefined : { y: headY }} className="relative z-10 mx-auto w-full max-w-6xl px-4 text-center sm:px-6">
         <FadeUp y={-10} delay={0}>
           <div className="inline-flex items-center gap-2 rounded-[var(--radius-full)] border border-[var(--color-primary)]/25 bg-[var(--color-primary-light)] px-3.5 py-1.5 text-xs font-medium tracking-wide text-[var(--color-primary)]">
             <span className="relative flex h-1.5 w-1.5">
@@ -52,7 +78,7 @@ export function Hero() {
         </FadeUp>
 
         <FadeUp y={20} delay={100}>
-          <h1 className="mx-auto mt-6 max-w-4xl font-display text-4xl font-semibold leading-[1.1] tracking-tight text-[var(--color-text-primary)] sm:text-5xl lg:text-6xl">
+          <h1 className="mx-auto mt-6 max-w-5xl font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[var(--color-text-primary)] sm:text-6xl lg:text-7xl">
             {t('hero.title1')}
             <br />
             <span className="bg-gradient-to-r from-[var(--color-primary)] to-[#7c5cff] bg-clip-text text-transparent">
@@ -66,15 +92,15 @@ export function Hero() {
             {t('hero.subheadline')}
           </p>
         </FadeUp>
-      </div>
+      </motion.div>
 
-      {/* Orbit visual */}
-      <FadeUp delay={300}>
-        <div className="relative z-10 mx-auto mt-10 h-[22rem] w-full max-w-4xl px-4 sm:h-[26rem]">
+      {/* Full-bleed orbit visual: tiles drift up slightly as you scroll away */}
+      <FadeUp delay={300} className="relative z-10">
+        <motion.div style={reduce ? undefined : { y: orbitY }} className="relative mx-auto mt-10 h-[24rem] w-full sm:h-[30rem]">
           <svg
             aria-hidden
             viewBox="0 0 800 420"
-            className="absolute inset-0 h-full w-full text-[var(--color-primary)]"
+            className="absolute inset-0 m-auto h-full w-full max-w-5xl text-[var(--color-primary)]"
             preserveAspectRatio="xMidYMid meet"
           >
             <path d="M 70 400 A 330 330 0 0 1 730 400" fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
@@ -83,9 +109,9 @@ export function Hero() {
 
           {/* central mark */}
           <div className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2">
-            <div className="absolute inset-0 -m-6 rounded-[2.5rem] bg-[var(--color-primary)] opacity-25 blur-2xl" aria-hidden />
-            <div className="relative flex h-28 w-28 items-center justify-center rounded-[2rem] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] sm:h-36 sm:w-36">
-              <Image src="/logo-mark.png" alt="" width={96} height={96} priority className="h-20 w-20 rounded-[1.4rem] sm:h-24 sm:w-24" />
+            <div className="absolute inset-0 -m-8 rounded-[3rem] bg-[var(--color-primary)] opacity-25 blur-3xl" aria-hidden />
+            <div className="relative flex h-28 w-28 items-center justify-center rounded-[2rem] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-lg)] sm:h-40 sm:w-40">
+              <Image src="/logo-mark.png" alt="" width={112} height={112} priority className="h-20 w-20 rounded-[1.4rem] sm:h-28 sm:w-28" />
             </div>
           </div>
 
@@ -102,11 +128,10 @@ export function Hero() {
               />
             </div>
           ))}
-
-        </div>
+        </motion.div>
 
         {/* CTAs: in flow on mobile (below the orbit), pulled up over the orbit bottom on sm+ */}
-        <div className="relative z-20 mx-auto mt-5 flex w-full max-w-4xl flex-col items-center justify-center gap-3 px-4 sm:-mt-12 sm:flex-row">
+        <div className="relative z-20 mx-auto mt-5 flex w-full max-w-4xl flex-col items-center justify-center gap-3 px-4 sm:-mt-14 sm:flex-row">
           <Link
             href="/register"
             className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-full)] bg-[var(--color-primary)] px-7 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(0,102,204,0.3)] transition-all duration-200 hover:bg-[var(--color-primary-hover)] active:translate-y-px"
