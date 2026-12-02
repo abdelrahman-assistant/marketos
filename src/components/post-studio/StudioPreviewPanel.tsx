@@ -7,6 +7,9 @@ import { XPreview } from './previews/XPreview'
 import { TikTokPreview } from './previews/TikTokPreview'
 import { LinkedInPreview } from './previews/LinkedInPreview'
 import { ThreadsPreview } from './previews/ThreadsPreview'
+import { BlueskyPreview } from './previews/BlueskyPreview'
+import { MastodonPreview } from './previews/MastodonPreview'
+import { SlackPreview } from './previews/SlackPreview'
 import { PlatformGlyph, PLATFORM_ORDER, PLATFORM_BRANDS } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
 import { Moon, Smartphone, Sun, Wifi, Battery, Sparkles } from 'lucide-react'
@@ -162,13 +165,39 @@ export function StudioPreviewPanel({
                     brandHandle={brandHandle}
                   />
                 )}
-                {(platform === 'x' || platform === 'bluesky' || platform === 'mastodon' || platform === 'discord' || platform === 'slack') && (
+                {(platform === 'x' || platform === 'discord') && (
                   <XPreview
                     caption={caption}
                     mediaUrls={mediaUrls}
                     theme={previewTheme}
                     brandName={brandName}
                     brandHandle={brandHandle}
+                  />
+                )}
+                {platform === 'bluesky' && (
+                  <BlueskyPreview
+                    caption={caption}
+                    mediaUrls={mediaUrls}
+                    theme={previewTheme}
+                    brandName={brandName}
+                    brandHandle={brandHandle}
+                  />
+                )}
+                {platform === 'mastodon' && (
+                  <MastodonPreview
+                    caption={caption}
+                    mediaUrls={mediaUrls}
+                    theme={previewTheme}
+                    brandName={brandName}
+                    brandHandle={brandHandle}
+                  />
+                )}
+                {platform === 'slack' && (
+                  <SlackPreview
+                    caption={caption}
+                    mediaUrls={mediaUrls}
+                    theme={previewTheme}
+                    brandName={brandName}
                   />
                 )}
                 {platform === 'tiktok' && (
@@ -224,13 +253,39 @@ export function StudioPreviewPanel({
                   brandHandle={brandHandle}
                 />
               )}
-              {(platform === 'x' || platform === 'bluesky' || platform === 'mastodon' || platform === 'discord' || platform === 'slack') && (
+              {(platform === 'x' || platform === 'discord') && (
                 <XPreview
                   caption={caption}
                   mediaUrls={mediaUrls}
                   theme={previewTheme}
                   brandName={brandName}
                   brandHandle={brandHandle}
+                />
+              )}
+              {platform === 'bluesky' && (
+                <BlueskyPreview
+                  caption={caption}
+                  mediaUrls={mediaUrls}
+                  theme={previewTheme}
+                  brandName={brandName}
+                  brandHandle={brandHandle}
+                />
+              )}
+              {platform === 'mastodon' && (
+                <MastodonPreview
+                  caption={caption}
+                  mediaUrls={mediaUrls}
+                  theme={previewTheme}
+                  brandName={brandName}
+                  brandHandle={brandHandle}
+                />
+              )}
+              {platform === 'slack' && (
+                <SlackPreview
+                  caption={caption}
+                  mediaUrls={mediaUrls}
+                  theme={previewTheme}
+                  brandName={brandName}
                 />
               )}
               {platform === 'tiktok' && (

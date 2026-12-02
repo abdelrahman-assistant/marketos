@@ -21,7 +21,7 @@ import { MAX_IMAGES } from './StudioEditorPanel'
 import type { Content } from '@/types'
 import type { MemberWithProfile } from '@/lib/actions/members'
 import { useI18n } from '@/components/I18nProvider'
-import { X } from 'lucide-react'
+import { X, Loader2 } from 'lucide-react'
 
 function wsContentListPath(workspaceId: string | null | undefined) {
   return wsPath(workspaceId, 'content')
@@ -66,6 +66,7 @@ export function PostStudio({
     content?.platforms?.[0] ?? content?.platform ?? 'instagram',
   )
   const [publishingNow, setPublishingNow] = useState(false)
+  const [publishBanner, setPublishBanner] = useState<{ kind: 'info' | 'success' | 'error'; text: string } | null>(null)
   const [socialAccounts, setSocialAccounts] = useState<{ id: string; network: string; handle: string; status: string }[]>([])
   useEffect(() => {
     if (!workspaceId) return
@@ -383,7 +384,9 @@ export function PostStudio({
         : null
   const handlePublish = async () => {
     if (publishAccounts.length === 0 || !caption.trim() || publishingNow) return
+    const netNames = publishAccounts.map((a) => a.network.charAt(0).toUpperCase() + a.network.slice(1)).join(', ')
     setPublishingNow(true)
+    setPublishBanner({ kind: 'info', text: `${t('Publishing to')} ${netNames}…` })
     try {
       const scheduleLater = !!plannedAt && new Date(plannedAt).getTime() > Date.now() + 2 * 60_000
       const scheduledFor = scheduleLater ? plannedAt! : new Date().toISOString()
@@ -392,14 +395,14 @@ export function PostStudio({
         const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
         if (!scheduled.ok) {
           toast('error', scheduled.error)
+          setPublishBanner({ kind: 'error', text: scheduled.error || t('Publishing failed') })
           // The connection may have changed since this editor loaded (e.g. disconnected in another tab): resync so stale channels disappear.
           getSocialState(workspaceId).then((r) => { if (r.ok) setSocialAccounts(r.data.accounts) }).catch(() => {})
           return
         }
         jobIds.push(scheduled.data.id)
       }
-      if (scheduleLater) { setStatus('scheduled'); toast('success', t('Post scheduled')); router.refresh(); return }
-      toast('success', t('Publishing…'))
+      if (scheduleLater) { setStatus('scheduled'); toast('success', t('Post scheduled')); setPublishBanner({ kind: 'success', text: t('Post scheduled') }); router.refresh(); return }
       const pending = new Set(jobIds)
       let failed = ''
       for (let i = 0; i < 24 && pending.size > 0; i++) {
@@ -412,13 +415,24 @@ export function PostStudio({
           else if (j.status === 'failed') { pending.delete(j.id); failed = j.error || t('Publishing failed') }
         }
       }
-      if (failed) { setStatus('failed'); toast('error', failed) }
-      else if (pending.size === 0) { setStatus('published'); toast('success', t('Published')) }
-      else toast('success', t('Post scheduled'))
+      if (failed) { setStatus('failed'); toast('error', failed); setPublishBanner({ kind: 'error', text: failed }) }
+      else if (pending.size === 0) {
+        setStatus('published')
+        toast('success', t('Published'))
+        setPublishBanner({ kind: 'success', text: `${t('Published to')} ${netNames}` })
+      } else {
+        toast('success', t('Post scheduled'))
+        setPublishBanner({ kind: 'success', text: t('Post scheduled') })
+      }
       router.refresh()
     } catch (e) {
-      toast('error', e instanceof Error ? e.message : t('Publishing failed'))
-    } finally { setPublishingNow(false) }
+      const msg = e instanceof Error ? e.message : t('Publishing failed')
+      toast('error', msg)
+      setPublishBanner({ kind: 'error', text: msg })
+    } finally {
+      setPublishingNow(false)
+      setTimeout(() => setPublishBanner((b) => (b && b.kind !== 'error' ? null : b)), 10000)
+    }
   }
   const brandName = me?.display_name || 'MarketOS'
   const brandHandle = brandName.toLowerCase().replace(/[^a-z0-9_]/g, '')
@@ -439,7 +453,7 @@ export function PostStudio({
         onPublish={handlePublish}
         publishing={publishingNow}
         canPublish={isManager && status !== 'published'}
-        publishLabel={plannedAt && status !== 'published' ? t('Schedule') : undefined}
+        publishLabel={publishingNow ? t('Publishing…') : plannedAt && status !== 'published' ? t('Schedule') : undefined}
         publishDisabledReason={publishDisabledReason}
         onApprove={handleApprove}
         onRequestChanges={handleRequestChanges}
@@ -453,6 +467,23 @@ export function PostStudio({
         busy={busy}
         duplicating={duplicating}
       />
+
+      {publishBanner && (
+        <div
+          role={publishBanner.kind === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+          className={`flex shrink-0 items-center justify-center gap-2 border-b px-4 py-2 text-xs font-semibold ${
+            publishBanner.kind === 'error'
+              ? 'border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 text-[var(--color-danger)]'
+              : publishBanner.kind === 'success'
+                ? 'border-[var(--color-success)]/40 bg-[var(--color-success)]/10 text-[var(--color-success)]'
+                : 'border-[var(--color-primary)]/30 bg-[var(--color-primary-light)] text-[var(--color-primary)]'
+          }`}
+        >
+          {publishBanner.kind === 'info' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <span>{publishBanner.text}</span>
+        </div>
+      )}
 
       {/* Studio Body: Split, Editor only, or Preview only */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
