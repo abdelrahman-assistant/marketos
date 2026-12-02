@@ -114,15 +114,6 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
                 <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('New Content')}</span>
               </Link>
               
-              <Link
-                href={`${baseUrl}/tasks`}
-                className="group flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xs transition-all hover:border-[var(--color-primary)]/50 hover:shadow-[var(--shadow-md)]"
-              >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white transition-colors">
-                  <Plus className="h-4 w-4" />
-                </div>
-                <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('Add Task')}</span>
-              </Link>
 
               <Link
                 href={`${baseUrl}/calendar`}

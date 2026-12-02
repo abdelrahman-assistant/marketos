@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { createContent } from '@/lib/actions/content'
 import { must } from '@/lib/action-result'
@@ -13,11 +13,13 @@ export function NewPost({ workspaceId }: { workspaceId: string | null }) {
   const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
+  const at = useSearchParams().get('at')
 
   useEffect(() => {
     if (!workspaceId) return
     let cancelled = false
-    createContent(workspaceId)
+    const d = at ? new Date(at) : null
+    createContent(workspaceId, d && d.getTime() > Date.now() ? { planned_at: d.toISOString() } : {})
       .then((r) => {
         const content = must(r)
         if (!cancelled) router.replace(wsContentPath(workspaceId, content.id))
@@ -31,7 +33,7 @@ export function NewPost({ workspaceId }: { workspaceId: string | null }) {
     return () => {
       cancelled = true
     }
-  }, [workspaceId, router, t, toast])
+  }, [workspaceId, router, t, toast, at])
 
   if (!workspaceId) {
     return (

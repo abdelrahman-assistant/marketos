@@ -104,7 +104,7 @@ export function TeamPage({ workspaceId, currentRole, ownedWorkspaces, initialMem
             <User className="h-8 w-8 text-[var(--color-text-muted)] mb-2" />
             <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('No members yet')}</p>
             <p className="mt-1 max-w-[340px] text-xs leading-relaxed text-[var(--color-text-muted)]">
-              {t('Add your first team member to assign them tasks and content.')}
+              {t('Add your first team member to work on this workspace.')}
             </p>
           </div>
         ) : (

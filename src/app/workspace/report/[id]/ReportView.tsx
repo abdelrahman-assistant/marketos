@@ -71,9 +71,8 @@ export function ReportView({ report }: { report: MonthlyReport }) {
           </section>
         )}
 
-        <section className="avoid mt-6 grid gap-3 sm:grid-cols-3">
+        <section className="avoid mt-6 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl bg-[#f6f7f9] p-3 text-sm"><p className="text-xs text-[#555]">{t('موافقات العميل')}</p><p className="mt-1 font-semibold">{report.client_approvals.approved} {t('موافقة')} · {report.client_approvals.changes_requested} {t('طلب تعديلات')}</p></div>
-          <div className="rounded-xl bg-[#f6f7f9] p-3 text-sm"><p className="text-xs text-[#555]">{t('المهام')}</p><p className="mt-1 font-semibold">{report.tasks.done} {t('مكتملة')} · {report.tasks.open} {t('مفتوحة')}</p></div>
           <div className="rounded-xl bg-[#f6f7f9] p-3 text-sm"><p className="text-xs text-[#555]">{t('محاولات نشر')}</p><p className="mt-1 font-semibold">{report.publishing.succeeded} {t('نجحت')} · {report.publishing.failed} {t('فشلت')}</p></div>
         </section>
 

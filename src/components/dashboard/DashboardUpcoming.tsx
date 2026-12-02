@@ -10,7 +10,8 @@ interface DashboardUpcomingProps {
   workspaceId?: string
 }
 
-export function DashboardUpcoming({ items, workspaceId }: DashboardUpcomingProps) {
+export function DashboardUpcoming({ items: allItems, workspaceId }: DashboardUpcomingProps) {
+  const items = allItems.filter((i) => i.type !== 'task')
   const { t, lang } = useI18n()
   const isAr = lang === 'ar'
   const baseUrl = workspaceId ? `/workspace/${workspaceId}` : ''

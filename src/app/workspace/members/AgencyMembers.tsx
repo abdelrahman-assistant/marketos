@@ -20,7 +20,7 @@ import type { WorkspaceRole } from '@/types/roles'
 type Data = { workspaces: OwnedWorkspace[]; members: AgencyMember[] }
 type Draft = Record<string, WorkspaceRole | null>
 
-export function AgencyMembers({ initial }: { initial: Data }) {
+export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspaceId?: string }) {
   const { t } = useI18n()
   const { toast } = useToast()
   const [data, setData] = useState<Data>(initial)
@@ -28,6 +28,7 @@ export function AgencyMembers({ initial }: { initial: Data }) {
   const [editing, setEditing] = useState<AgencyMember | null>(null)
 
   const refresh = useCallback(async () => setData(await getAgencyMembers()), [])
+  const visibleMembers = workspaceId ? data.members.filter((m) => m.assignments.some((a) => a.workspace_id === workspaceId)) : data.members
   const wsName = (id: string) => data.workspaces.find((w) => w.id === id)?.name ?? ''
 
   const resetPassword = async (m: AgencyMember) => {
@@ -54,7 +55,7 @@ export function AgencyMembers({ initial }: { initial: Data }) {
       </div>
 
       <Card>
-        {data.members.length === 0 ? (
+        {visibleMembers.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border)] px-6 py-10 text-center">
             <User className="mb-2 h-8 w-8 text-[var(--color-text-muted)]" />
             <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('No members yet')}</p>
@@ -64,7 +65,7 @@ export function AgencyMembers({ initial }: { initial: Data }) {
           </div>
         ) : (
           <div className="space-y-2">
-            {data.members.map((m) => (
+            {visibleMembers.map((m) => (
               <div
                 key={m.user_id ?? m.email}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4"
@@ -107,7 +108,7 @@ export function AgencyMembers({ initial }: { initial: Data }) {
 
       {showCreate && data.workspaces.length > 0 && (
         <CreateMemberModal
-          workspaceId={data.workspaces[0].id}
+          workspaceId={workspaceId ?? data.workspaces[0].id}
           currentRole="admin"
           ownedWorkspaces={data.workspaces}
           onClose={() => setShowCreate(false)}

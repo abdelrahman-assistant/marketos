@@ -88,7 +88,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Failed')
-      window.location.href = '/workspace/overview'
+      window.location.href = '/workspace'
     } catch (err) {
       toast('error', (err as Error).message)
       setBusy(null)

@@ -13,13 +13,12 @@ import type { EventDropArg } from '@fullcalendar/core'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { CalendarEventContent } from './CalendarEventContent'
-import { QuickCreateModal } from './QuickCreateModal'
 import { EventTypeFilter, loadSavedVisibleTypes } from './calendar/EventTypeFilter'
 import { HolidaySelector, loadHolidayCountry } from './calendar/HolidaySelector'
 import { MiniMonthNavigator } from './calendar/MiniMonthNavigator'
 import { CalendarRightPanel } from './calendar/CalendarRightPanel'
 import { EventPreviewPopover } from './calendar/EventPreviewPopover'
-import { QuickCreatePopover } from './calendar/QuickCreatePopover'
+import { useRouter } from 'next/navigation'
 import { useToast } from '@/components/ui/Toast'
 import { getCalendarEvents, updateCalendarEvent } from '@/lib/actions/calendar'
 import { must } from '@/lib/action-result'
@@ -157,8 +156,13 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     })
   }, [])
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
-  const [quickCreate, setQuickCreate] = useState<Date | null>(null)
-  const [quickCreateContent, setQuickCreateContent] = useState<Date | null>(null)
+  const router = useRouter()
+  const openCreatePost = useCallback((d: Date) => {
+    // Full create-post editor with the clicked day (and time, when the view has one) pre-filled.
+    const at = new Date(d)
+    if (at.getHours() === 0 && at.getMinutes() === 0) at.setHours(9, 0, 0, 0)
+    router.push(`/workspace/${workspaceId}/content/new?at=${encodeURIComponent(at.toISOString())}`)
+  }, [router, workspaceId])
   const [currentRange, setCurrentRange] = useState<{ start: string; end: string }>(defaultRange)
   const [viewDate, setViewDate] = useState<Date>(initialDateFromUrl)
   const [view, setView] = useState<ViewType>(initialViewFromUrl)
@@ -198,7 +202,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     try {
       const data = must(await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry }))
       if (seq !== fetchSeq.current) return
-      setEvents(data)
+      setEvents(data.filter((e) => e.type !== 'task'))
       setError(null)
     } catch (err) {
       if (seq !== fetchSeq.current) return
@@ -277,7 +281,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   }, [])
 
   const handleDateClick = useCallback((arg: { date: Date }) => {
-    setQuickCreateContent(arg.date)
+    openCreatePost(arg.date)
   }, [])
 
   const handleDayCellMount = useCallback((arg: { el: HTMLElement; date: Date; view: { type: string } }) => {
@@ -292,7 +296,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     btn.textContent = '+'
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
-      setQuickCreateContent(arg.date)
+      openCreatePost(arg.date)
     })
     frame.appendChild(btn)
   }, [])
@@ -693,7 +697,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               {/* Prominent "+ Create Event" Button */}
               <Button
                 variant="primary"
-                onClick={() => setQuickCreateContent(viewDate || new Date())}
+                onClick={() => openCreatePost(viewDate || new Date())}
                 className="h-8 sm:h-9 px-3.5 sm:px-4 rounded-full font-semibold shadow-xs flex items-center gap-1.5"
               >
                 <Plus className="h-4 w-4 stroke-[2.5]" />
@@ -808,31 +812,6 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
         />
       )}
 
-      {/* Quick Create Dialog */}
-      {quickCreate && (
-        <QuickCreatePopover
-          date={quickCreate}
-          workspaceId={workspaceId}
-          onClose={() => setQuickCreate(null)}
-          onAddContent={(d) => {
-            setQuickCreateContent(d)
-            setQuickCreate(null)
-          }}
-          onCreated={() => { revealType('task'); fetchEvents(currentRange.start, currentRange.end, country) }}
-        />
-      )}
-
-      {/* Quick Create Content Modal */}
-      {quickCreateContent && (
-        <QuickCreateModal
-          open
-          workspaceId={workspaceId}
-          initialDate={quickCreateContent}
-          onSwitchToTask={(d) => { setQuickCreateContent(null); setQuickCreate(d) }}
-          onClose={() => setQuickCreateContent(null)}
-          onCreated={() => { revealType('content'); fetchEvents(currentRange.start, currentRange.end, country) }}
-        />
-      )}
     </>
   )
 }

@@ -82,7 +82,7 @@ describe('manager navigation scope', () => {
   it('cannot manually access Admin-only routes (direct URL)', () => {
     expect(canAccessWorkspaceModule('manager', 'settings')).toBe(false)
     expect(canAccessWorkspaceModule('manager', 'settings/billing')).toBe(false)
-    expect(canAccessWorkspaceModule('manager', 'members')).toBe(true)
+    expect(canAccessWorkspaceModule('manager', 'members')).toBe(false)
     expect(canAccessWorkspaceModule('manager', 'content')).toBe(true)
   })
 })

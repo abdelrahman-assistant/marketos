@@ -174,7 +174,7 @@ export async function login(_prevState: { error?: string; success?: string; emai
     redirect('/admin')
   }
 
-  const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace/overview')
+  const redirectTarget = getSafeRedirect(formData.get('redirect') as string, '/workspace')
   revalidatePath('/', 'layout')
   redirect(redirectTarget)
 }

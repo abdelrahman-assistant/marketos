@@ -8,6 +8,7 @@ import {
   PenSquare,
   Plug,
   Settings,
+  Users,
   Target,
   type LucideIcon,
 } from 'lucide-react'
@@ -78,6 +79,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
     label: 'Settings',
     items: [
       { href: 'connect', label: 'Channels', icon: Plug },
+      { href: 'members', label: 'Members', icon: Users, requiredCapability: 'workspace:settings' },
       { href: 'settings', label: 'Workspace Settings', icon: Settings, requiredCapability: 'workspace:settings' },
     ],
   },
@@ -89,7 +91,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
 export const WORKSPACE_MODULE_MIN_ROLE: Record<string, WorkspaceRole | null> = {
   settings: 'admin',
   'settings/billing': 'admin',
-  members: 'manager',
+  members: 'admin',
 }
 
 export function getWorkspaceNavGroups(role: WorkspaceRole | null | undefined): NavGroup[] {

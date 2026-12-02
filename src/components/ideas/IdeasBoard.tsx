@@ -12,7 +12,6 @@ import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 import { createIdea, deleteIdea, ideaToPost, listIdeas, updateIdea, type IdeaRow, type IdeaStatus } from '@/lib/actions/ideas'
-import { listTasks, updateTask, type TaskStatus, type TaskWithAssignee } from '@/lib/actions/tasks'
 import { wsContentPath, wsPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
 
@@ -27,20 +26,17 @@ const PLATFORMS: Content['platform'][] = ['bluesky', 'mastodon', 'linkedin', 'te
 
 type Card =
   | { kind: 'idea'; id: string; title: string; notes: string; status: IdeaStatus; platform: string | null; due: string | null; contentId: string | null }
-  | { kind: 'task'; id: string; title: string; notes: string; status: IdeaStatus; platform: null; due: string | null; contentId: null }
 
 interface Props {
   workspaceId: string
   initialIdeas?: IdeaRow[]
-  initialTasks?: TaskWithAssignee[]
 }
 
-export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
+export function IdeasBoard({ workspaceId, initialIdeas }: Props) {
   const { t } = useI18n()
   const { toast } = useToast()
   const router = useRouter()
   const [ideas, setIdeas] = useState<IdeaRow[] | null>(initialIdeas ?? null)
-  const [tasks, setTasks] = useState<TaskWithAssignee[]>(initialTasks ?? [])
   const [title, setTitle] = useState('')
   const [adding, setAdding] = useState(false)
   const [picked, setPicked] = useState<IdeaStatus | null>(null)
@@ -55,13 +51,12 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
   const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const [a, b] = await Promise.all([listIdeas(workspaceId), listTasks(workspaceId)])
+    const a = await listIdeas(workspaceId)
     if (a.ok) setIdeas(a.data)
     else {
       setIdeas((prev) => prev ?? [])
       toast('error', a.error)
     }
-    if (b.ok) setTasks(b.data)
   }, [workspaceId, toast])
 
   useEffect(() => {
@@ -75,11 +70,8 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
     const ic: Card[] = (ideas ?? []).map((i) => ({
       kind: 'idea', id: i.id, title: i.title, notes: i.notes, status: i.status, platform: i.platform, due: i.due_date, contentId: i.content_id,
     }))
-    const tc: Card[] = tasks.map((k) => ({
-      kind: 'task', id: k.id, title: k.title, notes: k.description, status: k.status as IdeaStatus, platform: null, due: k.due_date, contentId: null,
-    }))
-    return [...ic, ...tc]
-  }, [ideas, tasks])
+    return ic
+  }, [ideas])
 
   // Mobile opens on the first column that has cards, until the user picks a tab.
   const active: IdeaStatus = picked ?? COLUMNS.find((c) => cards.some((k) => k.status === c.key))?.key ?? 'unassigned'
@@ -98,17 +90,6 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
 
   async function move(card: Card, status: IdeaStatus) {
     if (card.status === status) return
-    if (card.kind === 'task') {
-      if (status === 'unassigned') return toast('error', t('Tasks cannot be unassigned'))
-      const prev = tasks
-      setTasks((list) => list.map((k) => (k.id === card.id ? { ...k, status: status as TaskStatus } : k)))
-      const r = await updateTask(card.id, { status: status as TaskStatus })
-      if (!r.ok) {
-        setTasks(prev)
-        toast('error', r.error)
-      }
-      return
-    }
     const prev = ideas
     setIdeas((list) => (list ?? []).map((i) => (i.id === card.id ? { ...i, status } : i)))
     const r = await updateIdea(card.id, { status })
@@ -128,10 +109,6 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
   }
 
   function openEdit(card: Card) {
-    if (card.kind === 'task') {
-      router.push(wsPath(workspaceId, 'tasks'))
-      return
-    }
     const idea = (ideas ?? []).find((i) => i.id === card.id)
     if (!idea) return
     setEditing(idea)
@@ -253,7 +230,6 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
                     >
                       <button type="button" onClick={() => openEdit(card)} className="block w-full cursor-pointer text-start">
                         <div className="flex items-start gap-2">
-                          {card.kind === 'task' && <ClipboardList className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-info)]" />}
                           <p className="min-w-0 flex-1 break-words text-sm font-medium text-[var(--color-text-primary)]">{card.title}</p>
                         </div>
                         {card.notes && (
@@ -261,9 +237,6 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
                         )}
                       </button>
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                        {card.kind === 'task' && (
-                          <span className="rounded-full bg-[var(--color-info)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-info)]">{t('Task')}</span>
-                        )}
                         {card.platform && card.platform in PLATFORM_BRANDS && (
                           <PlatformTile platform={card.platform as Content['platform']} className="h-5 w-5 rounded-[6px]" />
                         )}

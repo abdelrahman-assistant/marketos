@@ -16,5 +16,5 @@ export default async function HomePage() {
     )
   }
 
-  redirect('/workspace/overview')
+  redirect('/workspace')
 }

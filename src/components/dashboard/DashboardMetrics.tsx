@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { CalendarClock, ClipboardList, FileText, Lightbulb, Send, Users, TrendingUp } from 'lucide-react'
+import { CalendarClock, Eye, FileText, Lightbulb, Send, Users, TrendingUp } from 'lucide-react'
 import type { DashboardMetricsData } from '@/lib/actions/dashboard'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -47,11 +47,11 @@ export function DashboardMetrics({ data, workspaceId }: DashboardMetricsProps) {
       href: `${baseUrl}/create`,
     },
     {
-      label: t('Open Tasks'),
-      value: data.open_tasks,
-      icon: ClipboardList,
-      subStat: `${data.completed_tasks} ${t('completed')}`,
-      href: `${baseUrl}/tasks`,
+      label: t('In review'),
+      value: data.content_in_review,
+      icon: Eye,
+      subStat: t('Waiting for approval'),
+      href: `${baseUrl}/content`,
     },
     {
       label: t('Team Members'),
@@ -63,7 +63,7 @@ export function DashboardMetrics({ data, workspaceId }: DashboardMetricsProps) {
   ]
 
   return (
-    <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3">
       {kpis.map((kpi) => {
         const Icon = kpi.icon
         const filled = kpi.value > 0

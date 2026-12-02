@@ -75,7 +75,6 @@ interface MetricDef {
 
 const metrics: MetricDef[] = [
   { label: 'Members', icon: Users, color: 'text-[var(--color-primary)]' },
-  { label: 'Open tasks', icon: ListTodo, color: 'text-[var(--color-info)]' },
   { label: 'Content', icon: FileText, color: 'text-[#A78BFA]' },
 ]
 
@@ -385,15 +384,13 @@ function WorkspaceCard({
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--color-border)] pt-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[var(--color-border)] pt-4">
         {metrics.map((metric) => {
           const Icon = metric.icon
           const value =
             metric.label === 'Members'
               ? workspace.members_count
-              : metric.label === 'Open tasks'
-                ? workspace.tasks_count
-                : workspace.posts_count
+              : workspace.posts_count
           return (
             <div key={metric.label} className="flex flex-col gap-1">
               <span className={`inline-flex items-center gap-1.5 ${metric.color}`}>
@@ -469,9 +466,7 @@ function WorkspaceListRow({
           const value =
             metric.label === 'Members'
               ? workspace.members_count
-              : metric.label === 'Open tasks'
-                ? workspace.tasks_count
-                : workspace.posts_count
+              : workspace.posts_count
           return (
             <span key={metric.label} className={`inline-flex items-center gap-1 ${metric.color}`}>
               <Icon className="h-3.5 w-3.5" />
@@ -639,10 +634,7 @@ export function WorkspaceTopBar({
                 )}
               </div>
               {[
-                { href: '/workspace/overview', label: 'Agency dashboard', icon: LayoutDashboard },
-                { href: '/workspace/tasks', label: 'All tasks', icon: ListChecks },
                 { href: '/workspace/planner', label: 'Planner', icon: CalendarRange },
-                { href: '/workspace/members', label: 'Members', icon: Users },
               ].map((item) => (
                 <Link
                   key={item.href}
@@ -655,15 +647,6 @@ export function WorkspaceTopBar({
                   {t(item.label)}
                 </Link>
               ))}
-              <Link
-                href="/settings"
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 border-t border-[var(--color-border)] px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-              >
-                <Settings className="h-4 w-4" />
-                {t('Settings')}
-              </Link>
               <button
                 role="menuitem"
                 onClick={handleSignOut}
@@ -800,7 +783,7 @@ export function WorkspaceCardSkeleton() {
         </div>
         <Skeleton className="h-8 w-8 rounded-[var(--radius-sm)]" />
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--color-border)] pt-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[var(--color-border)] pt-4">
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-full" />
