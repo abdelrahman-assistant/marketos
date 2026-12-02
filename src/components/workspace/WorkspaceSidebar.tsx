@@ -200,8 +200,8 @@ export function WorkspaceSidebar({
         role="dialog"
         aria-modal="true"
         aria-hidden={!mobileOpen}
-        className={`fixed inset-y-0 start-0 z-40 w-64 -translate-x-full rtl:translate-x-full border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] shadow-[var(--shadow-xl)] transition-transform duration-200 lg:hidden ${
-          mobileOpen ? 'translate-x-0 rtl:translate-x-0' : ''
+        className={`fixed inset-y-0 start-0 z-40 w-64 border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] shadow-[var(--shadow-xl)] transition-transform duration-200 lg:hidden ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'
         }`}
       >
         <button
