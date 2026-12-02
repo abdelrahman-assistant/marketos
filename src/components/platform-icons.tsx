@@ -46,6 +46,7 @@ export const PLATFORM_ORDER: Content['platform'][] = [
   'mastodon',
   'discord',
   'slack',
+  'telegram',
 ]
 
 export function getPlatformLabel(value: string): string {

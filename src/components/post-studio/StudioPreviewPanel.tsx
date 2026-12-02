@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { InstagramPreview } from './previews/InstagramPreview'
 import { FacebookPreview } from './previews/FacebookPreview'
 import { XPreview } from './previews/XPreview'
+import { TelegramPreview } from './previews/TelegramPreview'
 import { TikTokPreview } from './previews/TikTokPreview'
 import { LinkedInPreview } from './previews/LinkedInPreview'
 import { ThreadsPreview } from './previews/ThreadsPreview'
@@ -192,7 +193,13 @@ export function StudioPreviewPanel({
                     brandHandle={brandHandle}
                   />
                 )}
-                {platform === 'slack' && (
+                {platform === 'telegram' && (
+                  <TelegramPreview caption={caption} mediaUrls={mediaUrls} theme={previewTheme} brandName={brandName} />
+                )}
+                {platform === 'telegram' && (
+                <TelegramPreview caption={caption} mediaUrls={mediaUrls} theme={previewTheme} brandName={brandName} />
+              )}
+              {platform === 'slack' && (
                   <SlackPreview
                     caption={caption}
                     mediaUrls={mediaUrls}
