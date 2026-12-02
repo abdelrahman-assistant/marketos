@@ -103,23 +103,24 @@ export function Hero() {
             </div>
           ))}
 
-          {/* CTA, left */}
-          <div className="absolute bottom-2 left-1/2 flex w-full -translate-x-1/2 flex-col items-center justify-center gap-3 px-4 sm:flex-row">
-            <Link
-              href="/register"
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-full)] bg-[var(--color-primary)] px-7 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(0,102,204,0.3)] transition-all duration-200 hover:bg-[var(--color-primary-hover)] active:translate-y-px"
-            >
-              {t('nav.startFree')}
-              <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
-            </Link>
-            <a
-              href="#product"
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] px-7 py-3 text-sm font-medium text-[var(--color-text-primary)] transition-all duration-200 hover:border-[var(--color-text-muted)] active:translate-y-px"
-            >
-              <Play className="h-4 w-4 rtl:-scale-x-100" />
-              {t('hero.cta2')}
-            </a>
-          </div>
+        </div>
+
+        {/* CTAs: in flow on mobile (below the orbit), pulled up over the orbit bottom on sm+ */}
+        <div className="relative z-20 mx-auto mt-5 flex w-full max-w-4xl flex-col items-center justify-center gap-3 px-4 sm:-mt-12 sm:flex-row">
+          <Link
+            href="/register"
+            className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-full)] bg-[var(--color-primary)] px-7 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(0,102,204,0.3)] transition-all duration-200 hover:bg-[var(--color-primary-hover)] active:translate-y-px"
+          >
+            {t('nav.startFree')}
+            <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
+          </Link>
+          <a
+            href="#product"
+            className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface)] px-7 py-3 text-sm font-medium text-[var(--color-text-primary)] transition-all duration-200 hover:border-[var(--color-text-muted)] active:translate-y-px"
+          >
+            <Play className="h-4 w-4 rtl:-scale-x-100" />
+            {t('hero.cta2')}
+          </a>
         </div>
       </FadeUp>
 

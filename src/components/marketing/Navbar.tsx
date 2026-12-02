@@ -80,7 +80,7 @@ export function Navbar() {
           </Link>
           <Link
             href="/register"
-            className="inline-flex items-center rounded-[var(--radius-full)] bg-[var(--color-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition-all duration-200 hover:bg-[var(--color-primary-hover)] hover:shadow-[var(--shadow-md)] active:translate-y-px"
+            className="inline-flex items-center whitespace-nowrap rounded-[var(--radius-full)] bg-[var(--color-primary)] px-5 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition-all duration-200 hover:bg-[var(--color-primary-hover)] hover:shadow-[var(--shadow-md)] active:translate-y-px"
           >
             {t('nav.startFree')}
           </Link>
