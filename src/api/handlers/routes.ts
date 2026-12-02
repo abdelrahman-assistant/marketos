@@ -490,11 +490,18 @@ export const routesHandlers: Record<string, Handler> = {
       const { listWorkspaceChannelBilling, CHANNEL_PASS_DAYS, priceForNetwork } = await import('@/lib/billing/channels')
       const billing = await listWorkspaceChannelBilling(workspaceId)
       if (!billing.pricesKnown) return { status: 400, json: { error: 'Channel prices are not configured yet (Admin > Settings).' } }
-      const items: { accountId?: string; network: string; handle?: string; priceEgp: number }[] = billing.channels
-        .filter((c) => c.status === 'active' && c.priceEgp > 0)
-        .map((c) => ({ accountId: c.accountId, network: c.network, handle: c.handle, priceEgp: c.priceEgp }))
       // Pay-before-connect: a prospective network the user wants to add.
       const newNetwork = String((req.body?.network as string) || '').trim().toLowerCase()
+      // When connecting a NEW network, bill ONLY that network: the paywall
+      // promised its single monthly price, so bundling existing channels'
+      // renewals into this checkout would charge more than the dialog showed.
+      // Without a network (Settings > Billing renewal), bill only connected
+      // channels whose pass is not currently active.
+      const items: { accountId?: string; network: string; handle?: string; priceEgp: number }[] = newNetwork
+        ? []
+        : billing.channels
+            .filter((c) => c.status === 'active' && !c.paid && c.priceEgp > 0)
+            .map((c) => ({ accountId: c.accountId, network: c.network, handle: c.handle, priceEgp: c.priceEgp }))
       if (newNetwork) {
         const price = priceForNetwork(billing.prices, newNetwork)
         if (price <= 0) return { status: 400, json: { error: 'No price configured for this network.' } }
