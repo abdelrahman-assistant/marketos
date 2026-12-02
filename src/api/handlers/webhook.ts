@@ -496,12 +496,25 @@ export const webhookHandlers: Record<string, Handler> = {
         if (!payment || payment.status !== 'pending') {
           return { status: 200, json: { received: true } }
         }
-        const pm = (payment.metadata || {}) as { workspace_id?: string; days?: number; channels?: { accountId?: string }[] }
+        const pm = (payment.metadata || {}) as { workspace_id?: string; days?: number; channels?: { accountId?: string; network?: string }[] }
         const days = typeof pm.days === 'number' && pm.days > 0 ? pm.days : 30
         const now = new Date()
-        const results: { accountId: string; paidUntil?: string; skipped?: boolean }[] = []
+        const results: { accountId?: string; network?: string; paidUntil?: string; credit?: boolean; skipped?: boolean }[] = []
         for (const ch of pm.channels || []) {
-          if (!ch.accountId) continue
+          if (!ch.accountId) {
+            // Pay-before-connect: no account yet, record a credit the connect flow consumes.
+            if (ch.network && pm.workspace_id) {
+              try {
+                const { grantChannelPassCredit } = await import('@/lib/billing/channels')
+                await grantChannelPassCredit(pm.workspace_id, ch.network, Math.max(1, Math.round(days / 30)))
+                results.push({ network: ch.network, credit: true })
+              } catch (err) {
+                console.error('[channel_renew] credit grant failed:', err)
+                results.push({ network: ch.network, skipped: true })
+              }
+            }
+            continue
+          }
           const acc = await prisma.socialAccount.findUnique({ where: { id: ch.accountId }, select: { id: true, workspaceId: true, paidUntil: true } })
           if (!acc || acc.workspaceId !== pm.workspace_id) {
             results.push({ accountId: ch.accountId, skipped: true })

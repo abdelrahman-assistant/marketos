@@ -106,10 +106,14 @@ export async function connectBluesky(ctx: ApiCtx | null, workspaceId: string, ha
   if (!h || !pw) throw new Error('Handle and app password are required')
   const check = await blueskyPublisher.check({ handle: h, appPassword: pw })
   if (!check.ok) throw new Error(check.error || 'Could not connect')
+  const { channelConnectPaidUntil, consumeChannelPassCredit } = await import('@/lib/billing/channels')
+  if ((await channelConnectPaidUntil(workspaceId, 'bluesky')) === null) throw new Error('paywall:bluesky')
+  const creditPaidUntil = await consumeChannelPassCredit(workspaceId, 'bluesky')
+  const pass = creditPaidUntil ? { paidUntil: creditPaidUntil } : {}
   const acc = await prisma.socialAccount.upsert({
     where: { workspaceId_network_handle: { workspaceId, network: 'bluesky', handle: h } },
-    create: { userId, workspaceId, network: 'bluesky', handle: h, secretEnc: encryptToken(JSON.stringify({ appPassword: pw })) },
-    update: { secretEnc: encryptToken(JSON.stringify({ appPassword: pw })), status: 'active' },
+    create: { userId, workspaceId, network: 'bluesky', handle: h, secretEnc: encryptToken(JSON.stringify({ appPassword: pw })), ...pass },
+    update: { secretEnc: encryptToken(JSON.stringify({ appPassword: pw })), status: 'active', ...pass },
   })
   return { id: acc.id }
 }

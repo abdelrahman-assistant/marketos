@@ -3,8 +3,7 @@ import { VerifyEmailTemplate } from './templates/verify-email'
 import { ResetPasswordTemplate } from './templates/reset-password'
 import { WorkspaceInviteTemplate } from './templates/workspace-invite'
 import { WelcomeTemplate } from './templates/welcome'
-import { TrialStartedTemplate } from './templates/trial-started'
-import { TrialExpiringTemplate } from './templates/trial-expiring'
+import { SubscriptionExpiringTemplate } from './templates/subscription-expiring'
 import { SubscriptionConfirmedTemplate } from './templates/subscription-confirmed'
 import { OwnerNewUserTemplate } from './templates/owner-new-user'
 import { OwnerPaymentTemplate } from './templates/owner-payment'
@@ -62,23 +61,13 @@ export async function sendWelcomeEmail(to: string, name: string, workspaceUrl: s
   })
 }
 
-export async function sendTrialStarted(to: string, name: string, trialEndsAt: string, upgradeUrl: string) {
+export async function sendSubscriptionExpiring(to: string, name: string, endsAt: string, upgradeUrl: string) {
   const lang = await getUserLangByEmail(to)
   return resend.emails.send({
     from: FROM,
     to,
-    subject: lang === 'en' ? 'Your Pro free trial has started — MarketOS' : 'تجربتك المجانية لـ Pro بدأت — MarketOS',
-    react: TrialStartedTemplate({ name, trialEndsAt: dd(lang, trialEndsAt), upgradeUrl, lang }),
-  })
-}
-
-export async function sendTrialExpiring(to: string, name: string, trialEndsAt: string, upgradeUrl: string) {
-  const lang = await getUserLangByEmail(to)
-  return resend.emails.send({
-    from: FROM,
-    to,
-    subject: lang === 'en' ? 'Your free trial ends in 3 days — MarketOS' : 'تجربتك المجانية هتخلص في 3 أيام — MarketOS',
-    react: TrialExpiringTemplate({ name, trialEndsAt: dd(lang, trialEndsAt), upgradeUrl, lang }),
+    subject: lang === 'en' ? 'Your subscription ends soon — MarketOS' : 'اشتراكك هيخلص قريب — MarketOS',
+    react: SubscriptionExpiringTemplate({ name, endsAt: dd(lang, endsAt), upgradeUrl, lang }),
   })
 }
 

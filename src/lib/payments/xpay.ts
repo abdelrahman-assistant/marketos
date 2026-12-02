@@ -257,7 +257,7 @@ export async function createXpayCheckout(opts: {
  */
 export async function createXpayChannelCheckout(opts: {
   workspaceName: string
-  items: { accountId: string; network: string; handle: string; priceEgp: number }[]
+  items: { accountId?: string; network: string; handle?: string; priceEgp: number }[]
   userId: string
   userEmail?: string
   workspaceId: string
@@ -271,8 +271,8 @@ export async function createXpayChannelCheckout(opts: {
       currency: 'EGP',
       unitAmount: Math.round(it.priceEgp * 100),
       productData: {
-        name: `${it.network} @${it.handle} - 30 days (${opts.workspaceName})`,
-        externalId: `channel_${it.accountId}`,
+        name: it.handle ? `${it.network} @${it.handle} - 30 days (${opts.workspaceName})` : `${it.network} channel - 30 days (${opts.workspaceName})`,
+        externalId: it.accountId ? `channel_${it.accountId}` : `channel_new_${it.network}`,
       },
     },
     quantity: 1,

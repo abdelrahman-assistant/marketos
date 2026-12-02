@@ -11,8 +11,10 @@ import { prisma } from '@/lib/prisma'
  *   billing.per_channel_enabled  boolean (default false: rollout switch, gates enforcement)
  *   billing.channel_prices       { default: number, networks?: { [network]: number } } (EGP per channel per month)
  *
- * During a workspace owner's active trial, publishing stays open so the trial
- * shows the full product.
+ * New channels are paid before they connect: a successful checkout for a
+ * network without a connected account records a ChannelPassCredit, and the
+ * OAuth connect flow consumes it (sets the account's paidUntil). Without a
+ * credit, the connect start route bounces the user to a paywall.
  */
 
 const PRICE_KEY = 'billing.channel_prices'
@@ -60,7 +62,7 @@ export interface ChannelBillingRow {
   priceEgp: number
 }
 
-export async function listWorkspaceChannelBilling(workspaceId: string): Promise<{ enabled: boolean; pricesKnown: boolean; channels: ChannelBillingRow[] }> {
+export async function listWorkspaceChannelBilling(workspaceId: string): Promise<{ enabled: boolean; pricesKnown: boolean; prices: { default: number; networks: Record<string, number> }; channels: ChannelBillingRow[] }> {
   const [enabled, prices, accounts] = await Promise.all([
     isPerChannelBillingEnabled(),
     getChannelPrices(),
@@ -74,6 +76,7 @@ export async function listWorkspaceChannelBilling(workspaceId: string): Promise<
   return {
     enabled,
     pricesKnown: prices.default > 0 || Object.keys(prices.networks).length > 0,
+    prices,
     channels: accounts.map((a) => ({
       accountId: a.id,
       network: a.network,
@@ -92,14 +95,41 @@ export async function channelPublishBlockReason(account: { workspaceId: string; 
   const now = new Date()
   if (account.paidUntil && account.paidUntil > now) return null
 
-  // A workspace in trial keeps full publishing so the trial shows the product.
-  const ws = await prisma.workspace.findUnique({ where: { id: account.workspaceId }, select: { ownerId: true } })
-  if (ws) {
-    const trial = await prisma.subscription.findFirst({
-      where: { userId: ws.ownerId, status: 'trial', trialEndsAt: { gt: now } },
-      select: { id: true },
-    })
-    if (trial) return null
-  }
   return 'This channel has no active channel pass. Renew it from Settings > Billing to keep publishing.'
+}
+
+/**
+ * Connect-side gate (pay before connect). Returns the paidUntil the new
+ * account should start with, or null when connecting this network requires a
+ * checkout first. When per-channel billing is off, returns 'unlimited'.
+ */
+export async function channelConnectPaidUntil(workspaceId: string, network: string): Promise<Date | null | 'unlimited'> {
+  if (!(await isPerChannelBillingEnabled())) return 'unlimited'
+  const credit = await prisma.channelPassCredit.findUnique({
+    where: { workspaceId_network: { workspaceId, network } },
+    select: { id: true, paidUntil: true },
+  })
+  if (!credit || credit.paidUntil <= new Date()) return null
+  return credit.paidUntil
+}
+
+/** Consume a credit after a successful connect: stamps the account and removes the credit. */
+export async function consumeChannelPassCredit(workspaceId: string, network: string): Promise<Date | null> {
+  const paidUntil = await channelConnectPaidUntil(workspaceId, network)
+  if (!paidUntil || paidUntil === 'unlimited') return null
+  await prisma.channelPassCredit.delete({ where: { workspaceId_network: { workspaceId, network } } }).catch(() => {})
+  return paidUntil
+}
+
+/** Record or extend a credit after a paid checkout for a network with no connected account yet. */
+export async function grantChannelPassCredit(workspaceId: string, network: string, months: number): Promise<void> {
+  const now = new Date()
+  const existing = await prisma.channelPassCredit.findUnique({ where: { workspaceId_network: { workspaceId, network } } })
+  const base = existing && existing.paidUntil > now ? existing.paidUntil : now
+  const paidUntil = new Date(base.getTime() + months * CHANNEL_PASS_DAYS * 24 * 60 * 60 * 1000)
+  await prisma.channelPassCredit.upsert({
+    where: { workspaceId_network: { workspaceId, network } },
+    create: { workspaceId, network, paidUntil },
+    update: { paidUntil },
+  })
 }

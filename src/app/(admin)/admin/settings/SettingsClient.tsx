@@ -497,21 +497,6 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
-
-              <div>
-                <label htmlFor="plan-trial-days" className="text-xs text-[var(--color-text-muted)] block mb-1">
-                  {t('أيام التجربة المجانية')}
-                </label>
-                <input
-                  id="plan-trial-days"
-                  name="trialDays"
-                  type="number"
-                  inputMode="numeric"
-                  value={planForm.trialDays ?? 0}
-                  onChange={(e) => setPlanForm({ ...planForm, trialDays: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                />
-              </div>
             </div>
 
             <div className="flex items-center gap-6 pt-2">

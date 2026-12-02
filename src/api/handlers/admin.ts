@@ -934,51 +934,6 @@ export async function impersonateUser(
   return { token }
 }
 
-export async function grantTrial(
-  userId: string,
-  planId: string,
-  days: number,
-  adminId: string
-): Promise<{ error?: string }> {
-  const plan = await prisma.plan.findUnique({ where: { id: planId } })
-  if (!plan) return { error: 'Plan not found' }
-  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } })
-  if (!target) return { error: 'User not found' }
-  const trialDays = Math.min(Math.max(Math.floor(days) || plan.trialDays || 14, 1), 90)
-  const now = new Date()
-  const ends = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000)
-  await prisma.subscription.updateMany({
-    where: { userId, status: { in: ['active', 'trial'] }, deletedAt: null },
-    data: { status: 'canceled', canceledAt: now },
-  })
-  await prisma.subscription.create({
-    data: {
-      userId,
-      planId: plan.id,
-      status: 'trial',
-      startedAt: now,
-      expiresAt: ends,
-      trialStartedAt: now,
-      trialEndsAt: ends,
-      paymentProvider: 'manual',
-    },
-  })
-  await logAudit({
-    adminId,
-    action: 'trial_granted',
-    targetType: 'user',
-    targetId: userId,
-    reason: '',
-    metadata: { email: target.email, plan: plan.name, days: trialDays },
-  })
-  try {
-    const { sendTrialStarted } = await import('@/lib/resend/send')
-    const base = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://marktos.online'
-    await sendTrialStarted(target.email, target.email.split('@')[0], ends.toISOString(), `${base}/workspace/settings?tab=billing`)
-  } catch { /* email is best-effort */ }
-  return {}
-}
-
 export async function getAdminWorkspaceDetails(workspaceId: string) {
   const ws = await prisma.workspace.findUnique({
     where: { id: workspaceId },
@@ -1599,8 +1554,6 @@ export const adminHandlers: Record<string, Handler> = {
     adminResendVerification(a[0] as string, ctx?.user?.id as string)) as Handler,
   impersonateUser: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
     impersonateUser(a[0] as string, ctx?.user?.id as string)) as Handler,
-  grantTrial: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
-    grantTrial(a[0] as string, a[1] as string, a[2] as number, ctx?.user?.id as string)) as Handler,
   adminSetWorkspaceStatus: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((adminSetWorkspaceStatus) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminPayments: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminPayments) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminSubscriptions: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminSubscriptions) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,

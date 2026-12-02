@@ -33,7 +33,6 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
   const [reason, setReason] = useState('')
   const [confirmDelete, setConfirmDelete] = useState('')
   const [showDelete, setShowDelete] = useState(false)
-  const [trialDays, setTrialDays] = useState(14)
 
   const suspended = user.status === 'suspended'
 
@@ -61,10 +60,6 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
   const changePlan = async () => {
     if (!planName || planName === user.current_plan) return
     await callApi('change_plan', 'PUT', { planName, reason })
-  }
-
-  const grantTrial = async () => {
-    await callApi('grant_trial', 'PATCH', { planName: planName === 'free' ? 'pro' : planName, days: trialDays })
   }
 
   const saveNote = async () => {
@@ -175,17 +170,6 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
               <Button variant="primary" loading={busy === 'change_plan'} onClick={changePlan} className="px-4 py-2 text-sm">
                 {t('حفظ الخطة')}
               </Button>
-              <div className="flex items-center gap-2">
-                <input
-                  id="trial-days" type="number" min={1} max={90} value={trialDays}
-                  onChange={(e) => setTrialDays(parseInt(e.target.value, 10) || 14)}
-                  aria-label={t('أيام التجربة')}
-                  className="w-20 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                />
-                <Button variant="secondary" loading={busy === 'grant_trial'} onClick={grantTrial} className="px-4 py-2 text-sm">
-                  {t('منح تجربة')}
-                </Button>
-              </div>
             </div>
           </div>
 

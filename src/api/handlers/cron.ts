@@ -52,48 +52,6 @@ export const cronHandlers: Record<string, Handler> = {
       }
     }
 
-    const expiringTrials = await prisma.subscription.findMany({
-      where: {
-        status: 'trial',
-        trialEndsAt: { gt: now, lte: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000) },
-      },
-      select: {
-        id: true,
-        userId: true,
-        trialEndsAt: true,
-        user: { select: { email: true, displayName: true } },
-      },
-    })
-
-    for (const sub of expiringTrials) {
-      const alreadySent = await prisma.subscriptionEvent.findFirst({
-        where: { subscriptionId: sub.id, eventType: 'trial_reminder_sent' },
-        select: { id: true },
-      })
-      if (alreadySent || !sub.user?.email) continue
-
-      try {
-        const { sendTrialExpiring } = await import('@/lib/resend/send')
-        const email = sub.user.email
-        const name = sub.user.displayName || email.split('@')[0]
-        const trialEndsAt = (sub.trialEndsAt as Date).toISOString().slice(0, 10)
-        await sendTrialExpiring(email, name, trialEndsAt, `${process.env.NEXT_PUBLIC_APP_URL || ''}/plans`)
-        await prisma.subscriptionEvent.create({
-          data: {
-            subscriptionId: sub.id,
-            eventType: 'trial_reminder_sent',
-            fromStatus: 'trial',
-            toStatus: 'trial',
-            createdBy: sub.userId,
-            metadata: { reason: 'trial_ending_in_3_days' },
-          },
-        })
-        results.push({ id: sub.id, action: 'trial_reminder_sent' })
-      } catch (err) {
-        console.error('[email] trial-expiring email failed:', err)
-      }
-    }
-
     const expiredActiveSubs = await prisma.subscription.findMany({
       where: { status: 'active', expiresAt: { lt: now } },
       select: { id: true, userId: true, planId: true },
@@ -126,12 +84,12 @@ export const cronHandlers: Record<string, Handler> = {
       for (const sub of expiringSoon) {
         if (!sub.user?.email || !sub.expiresAt) continue
         try {
-          const { sendTrialExpiring } = await import('@/lib/resend/send')
+          const { sendSubscriptionExpiring } = await import('@/lib/resend/send')
           const email = sub.user.email
           const name = sub.user.displayName || email.split('@')[0]
           const endsAt = sub.expiresAt.toISOString().slice(0, 10)
           const upgradeUrl = `${process.env.NEXT_PUBLIC_APP_URL || ''}/plans`
-          await sendTrialExpiring(email, name, endsAt, upgradeUrl)
+          await sendSubscriptionExpiring(email, name, endsAt, upgradeUrl)
           await prisma.subscriptionEvent.create({
             data: {
               subscriptionId: sub.id,

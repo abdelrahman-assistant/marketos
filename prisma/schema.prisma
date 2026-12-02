@@ -1015,3 +1015,15 @@ model McpToolCall {
   @@index([userId, createdAt])
   @@map("mcp_tool_calls")
 }
+
+model ChannelPassCredit {
+  id          String   @id @default(uuid())
+  workspaceId String   @map("workspace_id")
+  network     String
+  paidUntil   DateTime @map("paid_until")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@unique([workspaceId, network])
+  @@map("channel_pass_credits")
+}

@@ -50,12 +50,49 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [busyNet, setBusyNet] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [pendingDisconnect, setPendingDisconnect] = useState<{ netId: string; netName: string; accountIds: string[] } | null>(null)
+  const [paywallNet, setPaywallNet] = useState<string | null>(null)
+  const [paywallPrice, setPaywallPrice] = useState<number | null>(null)
+  const [payBusy, setPayBusy] = useState(false)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q.get('error')) setFlash('error')
     else if (q.get('connected')) setFlash('connected')
+    const pw = q.get('paywall')
+    if (pw) setPaywallNet(pw)
   }, [])
+
+  useEffect(() => {
+    if (!paywallNet) return
+    let alive = true
+    fetch(`/api/channel-billing?workspaceId=${encodeURIComponent(workspaceId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d) return
+        const p = d?.prices?.networks?.[paywallNet] ?? d?.prices?.default
+        if (typeof p === 'number' && p > 0) setPaywallPrice(p)
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [paywallNet, workspaceId])
+
+  const payAndConnect = async () => {
+    if (!paywallNet || payBusy) return
+    setPayBusy(true)
+    try {
+      const res = await fetch('/api/channel-billing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspaceId, network: paywallNet }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.checkoutUrl) { window.location.assign(data.checkoutUrl); return }
+      toast('error', data.error || t('Could not start the payment. Please try again.'))
+    } catch {
+      toast('error', t('Could not start the payment. Please try again.'))
+    }
+    setPayBusy(false)
+  }
 
   const load = useCallback(async () => {
     const r = await getSocialState(workspaceId)
@@ -99,6 +136,39 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       )}
       {flash === 'connected' && (
         <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Account connected')}</div>
+      )}
+      {paywallNet && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('Channel pass')}>
+          <Card className="w-full max-w-md p-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={paywallNet} /></div>
+              <div>
+                <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Channel pass')}</h3>
+                <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{t('Every channel publishes with its own monthly pass. Plans only set limits.')}</p>
+              </div>
+            </div>
+            <p className="mt-4 text-sm text-[var(--color-text-primary)]">{t('To connect this channel, get its monthly pass first.')}</p>
+            {paywallPrice !== null && (
+              <p className="mt-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 px-4 py-3 text-center text-lg font-bold text-[var(--color-text-primary)] tabular-nums">
+                {paywallPrice} {t('EGP / month')}
+              </p>
+            )}
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setPaywallNet(null)} className="rounded-full px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)] cursor-pointer">
+                {t('Not now')}
+              </button>
+              <button
+                type="button"
+                onClick={() => void payAndConnect()}
+                disabled={payBusy || paywallPrice === null}
+                className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {payBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {t('Pay and connect')}
+              </button>
+            </div>
+          </Card>
+        </div>
       )}
       <Card className="p-0">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--color-border)] p-6">

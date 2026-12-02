@@ -167,16 +167,6 @@ export async function adminResendVerification(userId: string) {
   }
 }
 
-export async function grantTrial(userId: string, planId: string, days: number) {
-  try {
-    const result = await rpc<R<typeof H.grantTrial>>('admin', 'grantTrial', userId, planId, days)
-    return result
-  } catch (err) {
-    console.error('grantTrial RPC failed:', err)
-    throw err
-  }
-}
-
 export async function impersonateUser(userId: string) {
   try {
     const result = await rpc<R<typeof H.impersonateUser>>('admin', 'impersonateUser', userId)

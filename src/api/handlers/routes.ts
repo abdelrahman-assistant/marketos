@@ -32,6 +32,21 @@ async function googleCreds(): Promise<{ id: string; secret: string } | null> {
 }
 const SESSION_COOKIE_NAME = () => process.env.SESSION_COOKIE_NAME || 'session_token'
 
+// Per-channel billing: connecting a network requires a paid channel pass.
+// Returns the paywall redirect target when no unconsumed pass credit exists.
+async function channelPaywallRedirect(workspaceId: string, network: string): Promise<string | null> {
+  const { channelConnectPaidUntil } = await import('@/lib/billing/channels')
+  const paidUntil = await channelConnectPaidUntil(workspaceId, network)
+  if (paidUntil === null) return `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?paywall=${encodeURIComponent(network)}`
+  return null
+}
+
+async function stampPassCredit(workspaceId: string, network: string): Promise<{ paidUntil?: Date }> {
+  const { consumeChannelPassCredit } = await import('@/lib/billing/channels')
+  const paidUntil = await consumeChannelPassCredit(workspaceId, network)
+  return paidUntil ? { paidUntil } : {}
+}
+
 function chatStart(n: 'discord' | 'slack') {
   return route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
@@ -42,6 +57,8 @@ function chatStart(n: 'discord' | 'slack') {
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg())[n].enabled) throw new Error('disabled by the platform owner')
+      const paywall = await channelPaywallRedirect(workspaceId, n)
+      if (paywall) return { status: 307, redirect: paywall }
       const { chatAuthorizeUrl } = await import('@/lib/publishing/chatwebhooks')
       return { status: 307, redirect: await chatAuthorizeUrl(n, userId, workspaceId) }
     } catch (e) {
@@ -68,10 +85,11 @@ function chatCallback(n: 'discord' | 'slack') {
       if (r.u !== userId) throw new Error('State does not match the signed-in user')
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ chatWebhook: n, url: r.url }))
+      const pass = await stampPassCredit(workspaceId, n)
       await prisma.socialAccount.upsert({
         where: { workspaceId_network_handle: { workspaceId, network: n, handle: r.handle } },
-        create: { userId, workspaceId, network: n, handle: r.handle, externalId: r.externalId, secretEnc },
-        update: { externalId: r.externalId, secretEnc, status: 'active' },
+        create: { userId, workspaceId, network: n, handle: r.handle, externalId: r.externalId, secretEnc, ...pass },
+        update: { externalId: r.externalId, secretEnc, status: 'active', ...pass },
       })
       return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=${n}` }
     } catch (e) {
@@ -90,6 +108,8 @@ export const routesHandlers: Record<string, Handler> = {
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).bluesky.enabled) throw new Error('Bluesky is disabled by the platform owner')
+      const paywall = await channelPaywallRedirect(workspaceId, 'bluesky')
+      if (paywall) return { status: 307, redirect: paywall }
       const { blueskyOAuth } = await import('@/lib/atproto-oauth')
       const url = await (await blueskyOAuth()).authorize('https://bsky.social', {
         scope: 'atproto transition:generic',
@@ -120,10 +140,11 @@ export const routesHandlers: Record<string, Handler> = {
       } catch { /* keep did as the label */ }
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ oauth: true, did }))
+      const pass = await stampPassCredit(workspaceId, 'bluesky')
       await prisma.socialAccount.upsert({
         where: { workspaceId_network_handle: { workspaceId, network: 'bluesky', handle: handle.toLowerCase() } },
-        create: { userId, workspaceId, network: 'bluesky', handle: handle.toLowerCase(), externalId: did, secretEnc },
-        update: { externalId: did, secretEnc, status: 'active' },
+        create: { userId, workspaceId, network: 'bluesky', handle: handle.toLowerCase(), externalId: did, secretEnc, ...pass },
+        update: { externalId: did, secretEnc, status: 'active', ...pass },
       })
       return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=bluesky` }
     } catch (e) {
@@ -207,6 +228,8 @@ export const routesHandlers: Record<string, Handler> = {
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).mastodon.enabled) throw new Error('Mastodon is disabled by the platform owner')
+      const paywall = await channelPaywallRedirect(workspaceId, 'mastodon')
+      if (paywall) return { status: 307, redirect: paywall }
       const { cleanInstance, mastodonAuthorizeUrl } = await import('@/lib/publishing/mastodon')
       const instance = cleanInstance(String(req.query.instance || 'mastodon.social'))
       return { status: 307, redirect: await mastodonAuthorizeUrl(instance, userId, workspaceId) }
@@ -232,10 +255,11 @@ export const routesHandlers: Record<string, Handler> = {
       const handle = `${r.username.split('@')[0]}@${r.i}`.toLowerCase()
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ mastodon: true, instance: r.i, token: r.token }))
+      const pass = await stampPassCredit(workspaceId, 'mastodon')
       await prisma.socialAccount.upsert({
         where: { workspaceId_network_handle: { workspaceId, network: 'mastodon', handle } },
-        create: { userId, workspaceId, network: 'mastodon', handle, externalId: r.accountId, secretEnc },
-        update: { externalId: r.accountId, secretEnc, status: 'active' },
+        create: { userId, workspaceId, network: 'mastodon', handle, externalId: r.accountId, secretEnc, ...pass },
+        update: { externalId: r.accountId, secretEnc, status: 'active', ...pass },
       })
       return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=mastodon` }
     } catch (e) {
@@ -463,12 +487,19 @@ export const routesHandlers: Record<string, Handler> = {
       const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
       if (role !== 'admin' && role !== 'manager') return { status: 403, json: { error: 'Forbidden' } }
 
-      const { listWorkspaceChannelBilling, CHANNEL_PASS_DAYS } = await import('@/lib/billing/channels')
+      const { listWorkspaceChannelBilling, CHANNEL_PASS_DAYS, priceForNetwork } = await import('@/lib/billing/channels')
       const billing = await listWorkspaceChannelBilling(workspaceId)
       if (!billing.pricesKnown) return { status: 400, json: { error: 'Channel prices are not configured yet (Admin > Settings).' } }
-      const items = billing.channels
+      const items: { accountId?: string; network: string; handle?: string; priceEgp: number }[] = billing.channels
         .filter((c) => c.status === 'active' && c.priceEgp > 0)
         .map((c) => ({ accountId: c.accountId, network: c.network, handle: c.handle, priceEgp: c.priceEgp }))
+      // Pay-before-connect: a prospective network the user wants to add.
+      const newNetwork = String((req.body?.network as string) || '').trim().toLowerCase()
+      if (newNetwork) {
+        const price = priceForNetwork(billing.prices, newNetwork)
+        if (price <= 0) return { status: 400, json: { error: 'No price configured for this network.' } }
+        items.push({ network: newNetwork, priceEgp: price })
+      }
       if (!items.length) return { status: 400, json: { error: 'No billable connected channels in this workspace.' } }
 
       const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { name: true } })
