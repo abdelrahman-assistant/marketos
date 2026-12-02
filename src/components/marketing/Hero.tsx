@@ -11,16 +11,84 @@ import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 
 // Floating platform tiles around the central mark. Positions are percentages
 // of the full-bleed orbit box so tiles spread edge to edge on wide screens.
-const ORBIT_TILES: { platform: string; style: React.CSSProperties; delay: string; size: string }[] = [
-  { platform: 'facebook', style: { left: '5%', top: '38%' }, delay: '0s', size: 'h-11 w-11 sm:h-14 sm:w-14' },
-  { platform: 'x', style: { left: '13%', top: '66%' }, delay: '0.9s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
-  { platform: 'slack', style: { left: '22%', top: '76%' }, delay: '1.2s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
-  { platform: 'linkedin', style: { left: '35%', top: '5%' }, delay: '2.4s', size: 'h-9 w-9 sm:h-11 sm:w-11' },
-  { platform: 'instagram', style: { right: '23%', top: '30%' }, delay: '0.6s', size: 'h-11 w-11 sm:h-14 sm:w-14' },
-  { platform: 'bluesky', style: { right: '6%', top: '52%' }, delay: '1.8s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
-  { platform: 'tiktok', style: { right: '14%', top: '72%' }, delay: '2.1s', size: 'h-10 w-10 sm:h-12 sm:w-12' },
-  { platform: 'mastodon', style: { right: '35%', top: '84%' }, delay: '3s', size: 'h-9 w-9 sm:h-11 sm:w-11' },
+// Platform tiles distributed along the three orbit arcs (SVG viewBox 800x420,
+// arcs centered at 400,400). Every network shown is one Postiz actually
+// supports, so the abundance on screen is honest. The outer ring is
+// desktop-only so mobile stays uncluttered.
+const ORBIT_RINGS: {
+  r: number
+  desktopOnly?: boolean
+  size: string
+  tiles: { platform: string; deg: number }[]
+}[] = [
+  {
+    r: 330,
+    desktopOnly: true,
+    size: 'h-8 w-8 sm:h-10 sm:w-10',
+    tiles: [
+      { platform: 'dribbble', deg: 185 },
+      { platform: 'wordpress', deg: 197 },
+      { platform: 'medium', deg: 209 },
+      { platform: 'hashnode', deg: 221 },
+      { platform: 'devto', deg: 233 },
+      { platform: 'googlebusiness', deg: 246 },
+      { platform: 'twitch', deg: 294 },
+      { platform: 'tumblr', deg: 307 },
+      { platform: 'vk', deg: 319 },
+      { platform: 'lemmy', deg: 331 },
+      { platform: 'farcaster', deg: 343 },
+      { platform: 'kick', deg: 355 },
+    ],
+  },
+  {
+    r: 260,
+    size: 'h-10 w-10 sm:h-12 sm:w-12',
+    tiles: [
+      { platform: 'instagram', deg: 190 },
+      { platform: 'facebook', deg: 210 },
+      { platform: 'linkedin', deg: 230 },
+      { platform: 'x', deg: 246 },
+      { platform: 'tiktok', deg: 294 },
+      { platform: 'threads', deg: 310 },
+      { platform: 'youtube', deg: 330 },
+      { platform: 'telegram', deg: 350 },
+    ],
+  },
+  {
+    r: 170,
+    size: 'h-9 w-9 sm:h-11 sm:w-11',
+    tiles: [
+      { platform: 'bluesky', deg: 198 },
+      { platform: 'mastodon', deg: 218 },
+      { platform: 'slack', deg: 236 },
+      { platform: 'discord', deg: 304 },
+      { platform: 'reddit', deg: 322 },
+      { platform: 'pinterest', deg: 340 },
+    ],
+  },
 ]
+
+const ORBIT_TILES: {
+  platform: string
+  style: React.CSSProperties
+  delay: string
+  size: string
+  desktopOnly?: boolean
+}[] = ORBIT_RINGS.flatMap((ring, ri) =>
+  ring.tiles.map((tile, ti) => {
+    const rad = (tile.deg * Math.PI) / 180
+    return {
+      platform: tile.platform,
+      desktopOnly: ring.desktopOnly,
+      size: ring.size,
+      delay: `${(((ri * 7 + ti * 5) % 13) * 0.35).toFixed(2)}s`,
+      style: {
+        left: `${(((400 + ring.r * Math.cos(rad)) / 800) * 100).toFixed(2)}%`,
+        top: `${(((400 + ring.r * Math.sin(rad)) / 420) * 100).toFixed(2)}%`,
+      },
+    }
+  }),
+)
 
 export function Hero() {
   const { t } = useI18n()
@@ -99,6 +167,7 @@ export function Hero() {
           >
             <path d="M 70 400 A 330 330 0 0 1 730 400" fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
             <path d="M 140 400 A 260 260 0 0 1 660 400" fill="none" stroke="currentColor" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="4 6" />
+            <path d="M 230 400 A 170 170 0 0 1 570 400" fill="none" stroke="currentColor" strokeOpacity="0.1" strokeWidth="1.5" strokeDasharray="2 6" />
           </svg>
 
           {/* central mark */}
@@ -112,7 +181,7 @@ export function Hero() {
           {ORBIT_TILES.map((tile) => (
             <div
               key={tile.platform}
-              className="mos-float absolute"
+              className={`mos-float absolute${tile.desktopOnly ? ' hidden sm:block' : ''}`}
               style={{ ...tile.style, animationDelay: tile.delay }}
               title={PLATFORM_BRANDS[tile.platform as keyof typeof PLATFORM_BRANDS]?.label}
             >
@@ -151,7 +220,12 @@ export function Hero() {
 /** "Publish everywhere" strip, replaces the old audience bar. */
 export function TrustBar() {
   const { t } = useI18n()
-  const platforms = ['instagram', 'facebook', 'linkedin', 'x', 'tiktok', 'threads', 'bluesky', 'mastodon', 'slack']
+  const platforms = [
+    'instagram', 'facebook', 'linkedin', 'x', 'tiktok', 'threads', 'youtube', 'telegram',
+    'bluesky', 'mastodon', 'slack', 'discord', 'reddit', 'pinterest', 'twitch', 'tumblr',
+    'wordpress', 'medium', 'hashnode', 'devto', 'dribbble', 'vk', 'lemmy', 'farcaster',
+    'kick', 'googlebusiness',
+  ]
 
   const row = (hidden = false) => (
     <div aria-hidden={hidden || undefined} className="flex shrink-0 items-center gap-x-10 pe-10">
