@@ -8,6 +8,7 @@ import {
   ExternalLink, Trash2, CheckCircle2, ChevronDown, Check,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PlatformTile } from '@/components/platform-icons'
 import { ContentStatusBadge } from '@/components/content-library/ContentStatusBadge'
 import { EVENT_NAVIGATION, EVENT_TYPE_CONFIG, type CalendarEvent } from '@/lib/calendar/types'
@@ -82,6 +83,7 @@ export function CalendarRightPanel({
   const [assigneeId, setAssigneeId] = useState<string>(event.assignee?.id || '')
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [members, setMembers] = useState<MemberWithProfile[]>([])
   const [assigneeDropdownOpen, setAssigneeDropdownOpen] = useState(false)
 
@@ -203,9 +205,14 @@ export function CalendarRightPanel({
     }
   }
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!canDelete || !event.sourceId) return
-    if (!window.confirm(t('Are you sure you want to delete this event?'))) return
+    setConfirmDelete(true)
+  }
+
+  const doDelete = async () => {
+    if (!canDelete || !event.sourceId) return
+    setConfirmDelete(false)
     setDeleting(true)
     try {
       await deleteCalendarEvent(event.sourceId)
@@ -575,6 +582,16 @@ export function CalendarRightPanel({
           </button>
         )}
       </div>
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => void doDelete()}
+        title={t('Delete event')}
+        message={t('Are you sure you want to delete this event?')}
+        confirmLabel={t('Delete event')}
+        variant="danger"
+        loading={deleting}
+      />
     </aside>
   )
 }

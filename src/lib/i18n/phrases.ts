@@ -759,6 +759,7 @@ export const phrases: Record<string, string> = {
   'Temporary password': 'كلمة مرور مؤقتة',
   'member': 'عضو',
   'Disconnect': 'قطع الاتصال',
+  'Posts will no longer be published to this account. You can reconnect it anytime.': 'لن يتم نشر البوستات على الحساب ده بعد كده. تقدر تعيد ربطه في أي وقت.',
   'Reconnect': 'إعادة الاتصال',
   'Connect': 'اتصال',
   'Connected Accounts': 'الحسابات المرتبطة',

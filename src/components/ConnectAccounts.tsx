@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Loader2, MessageCircle, Hash, Plus } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { getSocialState, disconnectSocialAccount, type SocialState } from '@/lib/actions/social'
@@ -48,6 +49,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [flash, setFlash] = useState<'error' | 'connected' | null>(null)
   const [busyNet, setBusyNet] = useState('')
   const [showAdd, setShowAdd] = useState(false)
+  const [pendingDisconnect, setPendingDisconnect] = useState<{ netId: string; netName: string; accountIds: string[] } | null>(null)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -72,9 +74,14 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     window.location.assign(`/api/social/${netId}/start?workspaceId=${encodeURIComponent(workspaceId)}`)
   }
 
-  const toggle = async (netId: string, netName: string, on: boolean, accountIds: string[]) => {
+  const toggle = (netId: string, netName: string, on: boolean, accountIds: string[]) => {
     if (!on) { connect(netId); return }
-    if (!window.confirm(`${t('Disconnect')} ${netName}?`)) return
+    setPendingDisconnect({ netId, netName, accountIds })
+  }
+
+  const confirmDisconnect = async () => {
+    if (!pendingDisconnect) return
+    const { netId, accountIds } = pendingDisconnect
     setBusyNet(netId)
     for (const id of accountIds) {
       const r = await disconnectSocialAccount(workspaceId, id)
@@ -82,6 +89,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     }
     await load()
     setBusyNet('')
+    setPendingDisconnect(null)
   }
 
   return (
@@ -179,6 +187,16 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           </ul>
         )}
       </Card>
+      <ConfirmDialog
+        open={pendingDisconnect !== null}
+        onClose={() => setPendingDisconnect(null)}
+        onConfirm={() => void confirmDisconnect()}
+        title={pendingDisconnect ? `${t('Disconnect')} ${pendingDisconnect.netName}?` : ''}
+        message={t('Posts will no longer be published to this account. You can reconnect it anytime.')}
+        confirmLabel={t('Disconnect')}
+        variant="danger"
+        loading={pendingDisconnect !== null && busyNet === pendingDisconnect.netId}
+      />
     </div>
   )
 }
