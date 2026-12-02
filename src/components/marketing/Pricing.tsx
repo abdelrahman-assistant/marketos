@@ -103,6 +103,7 @@ export function Pricing({
   const proPlan: PlanCardData = {
     nameKey: 'pricing.pro',
     priceKey: cycle === 'monthly' ? 'pricing.proMonthlyPrice' : 'pricing.proYearlyPrice',
+    suffixKey: cycle === 'monthly' ? 'pricing.perMonth' : 'pricing.billedAnnually',
     priceNoteKey: cycle === 'monthly' ? 'pricing.proNote' : 'pricing.proYearlyNote',
     descKey: 'pricing.proPlanDesc',
     ctaKey: 'pricing.goPro',
@@ -160,10 +161,10 @@ export function Pricing({
                   annualSavings={settings.annualSavings}
                   userName={userName}
                   userEmail={userEmail}
-                  label={t('اشترك الآن عبر واتساب ←')}
+                  label={t('اشترك دلوقتي على واتساب ←')}
                 />
                 <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">
-                  {t('سنتواصل معك خلال 24 ساعة لتفعيل اشتراكك')}
+                  {t('هنتواصل معاك خلال 24 ساعة لتفعيل اشتراكك')}
                 </p>
               </div>
             }

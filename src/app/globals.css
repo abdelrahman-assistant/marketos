@@ -267,6 +267,13 @@ body {
   animation: mos-rise 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
+@keyframes mos-drift {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+  33% { transform: translate(var(--dx), calc(var(--dy) * -0.5)) rotate(2deg); }
+  66% { transform: translate(calc(var(--dx) * -0.7), var(--dy)) rotate(-1deg); }
+}
+.mos-drift { animation: mos-drift 22s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mos-drift { animation: none; } }
 @keyframes mos-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-8px); }

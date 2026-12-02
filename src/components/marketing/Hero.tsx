@@ -9,86 +9,36 @@ import { FadeUp } from './Animate'
 import { useI18n } from '@/components/I18nProvider'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 
-// Floating platform tiles around the central mark. Positions are percentages
-// of the full-bleed orbit box so tiles spread edge to edge on wide screens.
-// Platform tiles distributed along the three orbit arcs (SVG viewBox 800x420,
-// arcs centered at 400,400). Every network shown is one Postiz actually
-// supports, so the abundance on screen is honest. The outer ring is
-// desktop-only so mobile stays uncluttered.
-const ORBIT_RINGS: {
-  r: number
-  desktopOnly?: boolean
-  size: string
-  tiles: { platform: string; deg: number }[]
-}[] = [
-  {
-    r: 330,
-    desktopOnly: true,
-    size: 'h-8 w-8 sm:h-10 sm:w-10',
-    tiles: [
-      { platform: 'dribbble', deg: 185 },
-      { platform: 'wordpress', deg: 197 },
-      { platform: 'medium', deg: 209 },
-      { platform: 'hashnode', deg: 221 },
-      { platform: 'devto', deg: 233 },
-      { platform: 'googlebusiness', deg: 246 },
-      { platform: 'twitch', deg: 294 },
-      { platform: 'tumblr', deg: 307 },
-      { platform: 'vk', deg: 319 },
-      { platform: 'lemmy', deg: 331 },
-      { platform: 'farcaster', deg: 343 },
-      { platform: 'kick', deg: 355 },
-    ],
-  },
-  {
-    r: 260,
-    size: 'h-10 w-10 sm:h-12 sm:w-12',
-    tiles: [
-      { platform: 'instagram', deg: 190 },
-      { platform: 'facebook', deg: 210 },
-      { platform: 'linkedin', deg: 230 },
-      { platform: 'x', deg: 240 },
-      { platform: 'tiktok', deg: 300 },
-      { platform: 'threads', deg: 310 },
-      { platform: 'youtube', deg: 330 },
-      { platform: 'telegram', deg: 350 },
-    ],
-  },
-  {
-    r: 170,
-    size: 'h-9 w-9 sm:h-11 sm:w-11',
-    tiles: [
-      { platform: 'bluesky', deg: 198 },
-      { platform: 'mastodon', deg: 218 },
-      { platform: 'slack', deg: 236 },
-      { platform: 'discord', deg: 304 },
-      { platform: 'reddit', deg: 322 },
-      { platform: 'pinterest', deg: 340 },
-    ],
-  },
+// Platform tiles scattered loosely across the whole hero background. Each one
+// drifts on its own slow path (own duration, delay and offsets), so nothing
+// sits on a neat line. Every network shown is one Postiz actually supports.
+// x/y are percentages of the hero section; "m" marks tiles kept on mobile.
+const SCATTER: { p: string; x: number; y: number; s: number; d: number; dl: number; dx: number; dy: number; m?: boolean }[] = [
+  { p: 'instagram', x: 6, y: 14, s: 52, d: 19, dl: 0, dx: 14, dy: -18, m: true },
+  { p: 'linkedin', x: 17, y: 30, s: 44, d: 23, dl: -6, dx: -12, dy: 16 },
+  { p: 'facebook', x: 3, y: 47, s: 48, d: 21, dl: -11, dx: 16, dy: 12, m: true },
+  { p: 'tiktok', x: 13, y: 63, s: 54, d: 26, dl: -3, dx: -14, dy: -14, m: true },
+  { p: 'youtube', x: 24, y: 80, s: 46, d: 20, dl: -9, dx: 12, dy: -16 },
+  { p: 'telegram', x: 5, y: 84, s: 40, d: 24, dl: -14, dx: 18, dy: -10, m: true },
+  { p: 'threads', x: 29, y: 9, s: 40, d: 27, dl: -5, dx: -10, dy: 14 },
+  { p: 'pinterest', x: 36, y: 90, s: 42, d: 22, dl: -12, dx: 14, dy: -12 },
+  { p: 'bluesky', x: 43, y: 4, s: 38, d: 25, dl: -8, dx: -16, dy: 12 },
+  { p: 'discord', x: 58, y: 93, s: 44, d: 18, dl: -2, dx: -14, dy: -14 },
+  { p: 'slack', x: 66, y: 6, s: 40, d: 24, dl: -16, dx: 12, dy: 16 },
+  { p: 'mastodon', x: 74, y: 82, s: 46, d: 21, dl: -7, dx: 16, dy: -12 },
+  { p: 'wordpress', x: 94, y: 12, s: 50, d: 22, dl: -4, dx: -16, dy: 14, m: true },
+  { p: 'medium', x: 83, y: 27, s: 40, d: 26, dl: -10, dx: 12, dy: -16 },
+  { p: 'twitch', x: 95, y: 44, s: 46, d: 20, dl: -13, dx: -18, dy: -10, m: true },
+  { p: 'googlebusiness', x: 86, y: 60, s: 52, d: 25, dl: -1, dx: 14, dy: 16, m: true },
+  { p: 'devto', x: 77, y: 12, s: 36, d: 28, dl: -18, dx: -12, dy: 12 },
+  { p: 'dribbble', x: 94, y: 78, s: 40, d: 23, dl: -9, dx: -14, dy: -16, m: true },
+  { p: 'tumblr', x: 20, y: 48, s: 34, d: 29, dl: -15, dx: 10, dy: -14 },
+  { p: 'vk', x: 80, y: 44, s: 34, d: 27, dl: -6, dx: -10, dy: 14 },
+  { p: 'hashnode', x: 49, y: 96, s: 36, d: 24, dl: -20, dx: 12, dy: -10 },
+  { p: 'farcaster', x: 10, y: 3, s: 34, d: 26, dl: -12, dx: -10, dy: 14 },
+  { p: 'lemmy', x: 91, y: 95, s: 34, d: 28, dl: -17, dx: -12, dy: -12 },
+  { p: 'kick', x: 31, y: 56, s: 34, d: 30, dl: -21, dx: 14, dy: 10 },
 ]
-
-const ORBIT_TILES: {
-  platform: string
-  style: React.CSSProperties
-  delay: string
-  size: string
-  desktopOnly?: boolean
-}[] = ORBIT_RINGS.flatMap((ring, ri) =>
-  ring.tiles.map((tile, ti) => {
-    const rad = (tile.deg * Math.PI) / 180
-    return {
-      platform: tile.platform,
-      desktopOnly: ring.desktopOnly,
-      size: ring.size,
-      delay: `${(((ri * 7 + ti * 5) % 13) * 0.35).toFixed(2)}s`,
-      style: {
-        left: `${(((400 + ring.r * Math.cos(rad)) / 800) * 100).toFixed(2)}%`,
-        top: `${(((400 + ring.r * Math.sin(rad)) / 420) * 100).toFixed(2)}%`,
-      },
-    }
-  }),
-)
 
 export function Hero() {
   const { t } = useI18n()
@@ -101,6 +51,27 @@ export function Hero() {
 
   return (
     <section ref={sectionRef} className="relative w-full overflow-hidden bg-[var(--color-page)] pt-28 sm:pt-32">
+      {/* loose floating platform tiles across the whole hero */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
+        {SCATTER.map((t) => (
+          <div
+            key={t.p}
+            className={`mos-drift absolute${t.m ? '' : ' hidden sm:block'}`}
+            style={{
+              left: `${t.x}%`,
+              top: `${t.y}%`,
+              width: t.s,
+              height: t.s,
+              animationDuration: `${t.d}s`,
+              animationDelay: `${t.dl}s`,
+              ['--dx' as string]: `${t.dx}px`,
+              ['--dy' as string]: `${t.dy}px`,
+            }}
+          >
+            <PlatformTile platform={t.p} className="h-full w-full rounded-2xl opacity-70 shadow-[var(--shadow-lg)] ring-1 ring-black/5 sm:opacity-90" />
+          </div>
+        ))}
+      </div>
       {/* full-bleed app-like grid texture, fading out toward the edges */}
       <div
         aria-hidden
@@ -159,17 +130,6 @@ export function Hero() {
       {/* Full-bleed orbit visual: tiles drift up slightly as you scroll away */}
       <FadeUp delay={300} className="relative z-10">
         <motion.div style={reduce ? undefined : { y: orbitY }} className="relative mx-auto mt-10 h-[24rem] w-full sm:h-[30rem]">
-          <svg
-            aria-hidden
-            viewBox="0 0 800 420"
-            className="absolute inset-0 m-auto h-full w-full max-w-5xl text-[var(--color-primary)]"
-            preserveAspectRatio="xMidYMid meet"
-          >
-            <path d="M 70 400 A 330 330 0 0 1 730 400" fill="none" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
-            <path d="M 140 400 A 260 260 0 0 1 660 400" fill="none" stroke="currentColor" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="4 6" />
-            <path d="M 230 400 A 170 170 0 0 1 570 400" fill="none" stroke="currentColor" strokeOpacity="0.1" strokeWidth="1.5" strokeDasharray="2 6" />
-          </svg>
-
           {/* central mark */}
           <div className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2">
             <div className="absolute inset-0 -m-8 rounded-[3rem] bg-[var(--color-primary)] opacity-25 blur-3xl" aria-hidden />
@@ -177,20 +137,6 @@ export function Hero() {
               <Image src="/logo-mark.png" alt="" width={112} height={112} priority className="h-20 w-20 rounded-[1.4rem] sm:h-28 sm:w-28" />
             </div>
           </div>
-
-          {ORBIT_TILES.map((tile) => (
-            <div
-              key={tile.platform}
-              className={`mos-float absolute${tile.desktopOnly ? ' hidden sm:block' : ''}`}
-              style={{ ...tile.style, animationDelay: tile.delay }}
-              title={PLATFORM_BRANDS[tile.platform as keyof typeof PLATFORM_BRANDS]?.label}
-            >
-              <PlatformTile
-                platform={tile.platform}
-                className={`${tile.size} rounded-2xl shadow-[var(--shadow-lg)] ring-1 ring-black/5`}
-              />
-            </div>
-          ))}
         </motion.div>
 
         {/* CTAs: in flow on mobile (below the orbit), pulled up over the orbit bottom on sm+ */}
