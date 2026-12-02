@@ -148,6 +148,11 @@ export async function login(_prevState: { error?: string; success?: string } | u
     return { error: pick(await getServerLang(), 'Invalid email or password', 'البريد الإلكتروني أو كلمة المرور غير صحيحة') }
   }
 
+  if (user.suspendedAt) {
+    securityLog('login_failed', { reason: 'suspended', userId: user.id })
+    return { error: pick(await getServerLang(), 'This account has been suspended. Contact support.', 'هذا الحساب موقوف. تواصل مع الدعم.') }
+  }
+
   const valid = await verifyPassword(password, user.passwordHash)
   if (!valid) {
     securityLog('login_failed', { reason: 'bad_password', userId: user.id })

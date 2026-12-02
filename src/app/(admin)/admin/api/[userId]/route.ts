@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, adminGrantManualSubscription } from '@/lib/actions/admin'
+import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, adminGrantManualSubscription, setUserSuspended, adminResendVerification, grantTrial } from '@/lib/actions/admin'
 import { getCurrentUser, isAdminUser } from '@/lib/auth'
 
 async function requireAdmin() {
@@ -42,9 +42,11 @@ export async function PUT(
   }
 
   try {
-    const result = await updateUserInfo(userId, displayName, email)
-    if (result.error) {
-      return NextResponse.json({ error: result.error }, { status: 400 })
+    if (displayName !== undefined || email !== undefined) {
+      const result = await updateUserInfo(userId, displayName, email)
+      if (result.error) {
+        return NextResponse.json({ error: result.error }, { status: 400 })
+      }
     }
 
     if (planName) {
@@ -86,6 +88,40 @@ export async function PATCH(
     return NextResponse.json({ success: true })
   }
 
+  if (body.action === 'suspend' || body.action === 'unsuspend') {
+    if (admin.id === userId) {
+      return NextResponse.json({ error: 'You cannot suspend your own account.' }, { status: 400 })
+    }
+    const result = await setUserSuspended(userId, body.action === 'suspend', body.reason || '')
+    if (result.error) {
+      return NextResponse.json({ error: result.error }, { status: 400 })
+    }
+    return NextResponse.json({ success: true })
+  }
+
+  if (body.action === 'resend_verification') {
+    const result = await adminResendVerification(userId)
+    if (result.error) {
+      return NextResponse.json({ error: result.error }, { status: 400 })
+    }
+    return NextResponse.json({ success: true })
+  }
+
+  if (body.action === 'grant_trial') {
+    const plans = await getAllPlans()
+    const plan = plans.data?.find((p: { name: string }) => p.name === (body.planName || 'pro'))
+      || plans.data?.find((p: { name: string }) => p.name !== 'free')
+    if (!plan) {
+      return NextResponse.json({ error: 'No plan available for trial' }, { status: 400 })
+    }
+    const days = Math.min(Math.max(parseInt(String(body.days), 10) || 14, 1), 90)
+    const result = await grantTrial(userId, plan.id, days)
+    if (result.error) {
+      return NextResponse.json({ error: result.error }, { status: 400 })
+    }
+    return NextResponse.json({ success: true })
+  }
+
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
 }
 
@@ -99,6 +135,9 @@ export async function DELETE(
   }
 
   const { userId } = await params
+  if (admin.id === userId) {
+    return NextResponse.json({ error: 'You cannot delete your own account.' }, { status: 400 })
+  }
 
   try {
     const result = await deleteUser(userId)

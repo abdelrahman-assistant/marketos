@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { useState, useCallback, useEffect } from 'react'
 import { Eye, Trash2, Search, ChevronLeft, ChevronRight, Edit2, X, Check, User, Mail, Calendar, CreditCard, Building2, Loader2, Download, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -648,9 +649,12 @@ export function AdminPageClient({
                               {(user.display_name || user.email).charAt(0).toUpperCase()}
                             </div>
                           )}
-                          <span className="text-sm font-medium text-[var(--color-text-primary)] truncate max-w-[160px]">
+                          <Link
+                            href={`/admin/users/${user.id}`}
+                            className="text-sm font-medium text-[var(--color-text-primary)] truncate max-w-[160px] hover:text-[var(--color-primary)] hover:underline"
+                          >
                             {user.display_name || user.email.split('@')[0]}
-                          </span>
+                          </Link>
                         </div>
                       </td>
                       <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">

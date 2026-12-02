@@ -1,6 +1,8 @@
 import { requireUser } from '@/lib/guards'
 import { VerifyEmailBanner, VerifiedToast } from '@/components/VerifyEmailBanner'
 import { FcmInitializer } from '@/components/FcmInitializer'
+import { ImpersonationBanner } from '@/components/ImpersonationBanner'
+import { cookies } from 'next/headers'
 
 // Authenticated section: always render per-request (session + fresh data).
 export const dynamic = 'force-dynamic'
@@ -11,8 +13,10 @@ export default async function WorkspaceLayout({
   children: React.ReactNode
 }) {
   const user = await requireUser()
+  const impersonating = !!(await cookies()).get('impersonator_token')?.value
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      {impersonating && <ImpersonationBanner />}
       <VerifyEmailBanner emailVerified={user.emailVerified} />
       <VerifiedToast />
       <FcmInitializer />

@@ -147,6 +147,56 @@ export async function getAdminWorkspaces(
   })
 }
 
+export async function setUserSuspended(userId: string, suspend: boolean, reason?: string) {
+  try {
+    const result = await rpc<R<typeof H.setUserSuspended>>('admin', 'setUserSuspended', userId, suspend, reason)
+    return result
+  } catch (err) {
+    console.error('setUserSuspended RPC failed:', err)
+    throw err
+  }
+}
+
+export async function adminResendVerification(userId: string) {
+  try {
+    const result = await rpc<R<typeof H.adminResendVerification>>('admin', 'adminResendVerification', userId)
+    return result
+  } catch (err) {
+    console.error('adminResendVerification RPC failed:', err)
+    throw err
+  }
+}
+
+export async function grantTrial(userId: string, planId: string, days: number) {
+  try {
+    const result = await rpc<R<typeof H.grantTrial>>('admin', 'grantTrial', userId, planId, days)
+    return result
+  } catch (err) {
+    console.error('grantTrial RPC failed:', err)
+    throw err
+  }
+}
+
+export async function impersonateUser(userId: string) {
+  try {
+    const result = await rpc<R<typeof H.impersonateUser>>('admin', 'impersonateUser', userId)
+    return result
+  } catch (err) {
+    console.error('impersonateUser RPC failed:', err)
+    throw err
+  }
+}
+
+export async function getAdminWorkspaceDetails(workspaceId: string) {
+  try {
+    const result = await rpc<R<typeof H.getAdminWorkspaceDetails>>('admin', 'getAdminWorkspaceDetails', workspaceId)
+    return result
+  } catch (err) {
+    console.error('getAdminWorkspaceDetails RPC failed:', err)
+    throw err
+  }
+}
+
 export async function adminSetWorkspaceStatus(
   workspaceId: string,
   action: 'suspend' | 'unsuspend' | 'archive' | 'restore',

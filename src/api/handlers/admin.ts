@@ -858,6 +858,172 @@ export async function adminSetWorkspaceStatus(
   })
 }
 
+export async function setUserSuspended(
+  userId: string,
+  suspend: boolean,
+  adminId: string,
+  reason?: string
+): Promise<{ error?: string }> {
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, isAdmin: true, email: true } })
+  if (!target) return { error: 'User not found' }
+  if (target.isAdmin && suspend) return { error: 'Cannot suspend an admin account' }
+  await prisma.user.update({
+    where: { id: userId },
+    data: { suspendedAt: suspend ? new Date() : null },
+  })
+  if (suspend) {
+    await prisma.session.deleteMany({ where: { userId } })
+    try {
+      const { evictSessionCache } = await import('../auth-core')
+      evictSessionCache(userId)
+    } catch { /* cache eviction is best-effort */ }
+  }
+  await logAudit({
+    adminId,
+    action: suspend ? 'user_suspended' : 'user_activated',
+    targetType: 'user',
+    targetId: userId,
+    reason: reason || '',
+    metadata: { email: target.email },
+  })
+  return {}
+}
+
+export async function adminResendVerification(
+  userId: string,
+  adminId: string
+): Promise<{ error?: string }> {
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, emailVerified: true, displayName: true } })
+  if (!target) return { error: 'User not found' }
+  if (target.emailVerified) return { error: 'Email already verified' }
+  const { createEmailVerificationToken } = await import('../auth-core')
+  const token = await createEmailVerificationToken(target.id)
+  const base = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://marktos.online'
+  const url = `${base}/auth/verify?token=${token}`
+  const { sendVerifyEmail } = await import('@/lib/resend/send')
+  await sendVerifyEmail(target.email, target.displayName || target.email.split('@')[0], url)
+  await logAudit({
+    adminId,
+    action: 'user_verification_resent',
+    targetType: 'user',
+    targetId: userId,
+    reason: '',
+    metadata: { email: target.email },
+  })
+  return {}
+}
+
+export async function impersonateUser(
+  userId: string,
+  adminId: string
+): Promise<{ token?: string; error?: string }> {
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, isAdmin: true, email: true, suspendedAt: true } })
+  if (!target) return { error: 'User not found' }
+  if (target.isAdmin) return { error: 'Cannot impersonate an admin account' }
+  if (target.suspendedAt) return { error: 'Cannot impersonate a suspended account' }
+  const { createSession } = await import('../auth-core')
+  const token = await createSession(target.id)
+  await logAudit({
+    adminId,
+    action: 'impersonation_started',
+    targetType: 'user',
+    targetId: userId,
+    reason: '',
+    metadata: { email: target.email },
+  })
+  return { token }
+}
+
+export async function grantTrial(
+  userId: string,
+  planId: string,
+  days: number,
+  adminId: string
+): Promise<{ error?: string }> {
+  const plan = await prisma.plan.findUnique({ where: { id: planId } })
+  if (!plan) return { error: 'Plan not found' }
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } })
+  if (!target) return { error: 'User not found' }
+  const trialDays = Math.min(Math.max(Math.floor(days) || plan.trialDays || 14, 1), 90)
+  const now = new Date()
+  const ends = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000)
+  await prisma.subscription.updateMany({
+    where: { userId, status: { in: ['active', 'trial'] }, deletedAt: null },
+    data: { status: 'canceled', canceledAt: now },
+  })
+  await prisma.subscription.create({
+    data: {
+      userId,
+      planId: plan.id,
+      status: 'trial',
+      startedAt: now,
+      expiresAt: ends,
+      trialStartedAt: now,
+      trialEndsAt: ends,
+      paymentProvider: 'manual',
+    },
+  })
+  await logAudit({
+    adminId,
+    action: 'trial_granted',
+    targetType: 'user',
+    targetId: userId,
+    reason: '',
+    metadata: { email: target.email, plan: plan.name, days: trialDays },
+  })
+  try {
+    const { sendTrialStarted } = await import('@/lib/resend/send')
+    const base = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'https://marktos.online'
+    await sendTrialStarted(target.email, target.email.split('@')[0], ends.toISOString(), `${base}/workspace/settings?tab=billing`)
+  } catch { /* email is best-effort */ }
+  return {}
+}
+
+export async function getAdminWorkspaceDetails(workspaceId: string) {
+  const ws = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    include: {
+      owner: { select: { id: true, email: true, displayName: true, isTest: true } },
+      members: { include: { user: { select: { id: true, email: true, displayName: true } } } },
+    },
+  })
+  if (!ws) return null
+  const socialAccounts = await prisma.socialAccount.findMany({
+    where: { workspaceId },
+    select: { id: true, network: true, handle: true, status: true, createdAt: true },
+  })
+  const [mediaAgg, contentCount, latestContent, latestMedia, ownerSub] = await Promise.all([
+    prisma.media.aggregate({ where: { workspaceId }, _sum: { sizeBytes: true }, _count: { _all: true } }),
+    prisma.content.count({ where: { workspaceId } }),
+    prisma.content.findFirst({ where: { workspaceId }, orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+    prisma.media.findFirst({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.subscription.findFirst({
+      where: { userId: ws.ownerId, status: { in: ['active', 'trial'] }, deletedAt: null },
+      include: { plan: { select: { name: true, storageMb: true, channelsLimit: true } } },
+      orderBy: { startedAt: 'desc' },
+    }),
+  ])
+  const activityDates = [ws.updatedAt, latestContent?.updatedAt, latestMedia?.createdAt].filter(Boolean) as Date[]
+  const lastActivity = activityDates.length ? new Date(Math.max(...activityDates.map((d) => d.getTime()))) : null
+  return {
+    id: ws.id,
+    name: ws.name,
+    createdAt: ws.createdAt.toISOString(),
+    suspendedAt: ws.suspendedAt ? ws.suspendedAt.toISOString() : null,
+    archivedAt: ws.archivedAt ? ws.archivedAt.toISOString() : null,
+    owner: ws.owner,
+    members: ws.members.map((m) => ({ id: m.user?.id || m.id, email: m.user?.email || m.email || '', displayName: m.user?.displayName || null, role: m.role })),
+    channels: socialAccounts.map((a) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status, createdAt: a.createdAt.toISOString() })),
+    storageBytes: mediaAgg._sum.sizeBytes || 0,
+    mediaCount: mediaAgg._count._all,
+    contentCount,
+    lastActivityAt: lastActivity ? lastActivity.toISOString() : null,
+    planName: ownerSub?.plan?.name || 'free',
+    planStorageMb: ownerSub?.plan?.storageMb ?? null,
+    planChannelsLimit: ownerSub?.plan?.channelsLimit ?? null,
+  }
+}
+
 export async function getAdminPayments(
   page = 1,
   limit = 20,
@@ -1426,6 +1592,15 @@ export const adminHandlers: Record<string, Handler> = {
   getAdminAnalytics: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminAnalytics) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   isAdminUser: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((isAdminUser) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminWorkspaces: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminWorkspaces) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  getAdminWorkspaceDetails: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminWorkspaceDetails) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  setUserSuspended: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
+    setUserSuspended(a[0] as string, a[1] as boolean, ctx?.user?.id as string, a[2] as string | undefined)) as Handler,
+  adminResendVerification: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
+    adminResendVerification(a[0] as string, ctx?.user?.id as string)) as Handler,
+  impersonateUser: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
+    impersonateUser(a[0] as string, ctx?.user?.id as string)) as Handler,
+  grantTrial: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
+    grantTrial(a[0] as string, a[1] as string, a[2] as number, ctx?.user?.id as string)) as Handler,
   adminSetWorkspaceStatus: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((adminSetWorkspaceStatus) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminPayments: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminPayments) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminSubscriptions: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminSubscriptions) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,

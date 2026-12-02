@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
+import Link from 'next/link'
 import { Search, Building2, ChevronLeft, ChevronRight, ShieldAlert, Archive, RotateCcw, CheckCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -238,7 +239,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
                           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                             <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                           </div>
-                          <span className="font-semibold text-sm text-[var(--color-text-primary)]">{w.name}</span>
+                          <Link href={`/admin/workspaces/${w.id}`} className="font-semibold text-sm text-[var(--color-text-primary)] hover:text-[var(--color-primary)] hover:underline">{w.name}</Link>
                         </div>
                       </td>
                       <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">

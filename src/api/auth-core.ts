@@ -52,6 +52,10 @@ async function loadSessionUser(token: string) {
     await prisma.session.delete({ where: { id: session.id } }).catch(() => {})
     return null
   }
+  if (session.user.suspendedAt) {
+    await prisma.session.deleteMany({ where: { userId: session.user.id } }).catch(() => {})
+    return null
+  }
 
   return session.user
 }
