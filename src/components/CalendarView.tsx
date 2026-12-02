@@ -277,7 +277,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   }, [])
 
   const handleDateClick = useCallback((arg: { date: Date }) => {
-    setQuickCreate(arg.date)
+    setQuickCreateContent(arg.date)
   }, [])
 
   const handleDayCellMount = useCallback((arg: { el: HTMLElement; date: Date; view: { type: string } }) => {
@@ -292,7 +292,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     btn.textContent = '+'
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
-      setQuickCreate(arg.date)
+      setQuickCreateContent(arg.date)
     })
     frame.appendChild(btn)
   }, [])
@@ -693,7 +693,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
               {/* Prominent "+ Create Event" Button */}
               <Button
                 variant="primary"
-                onClick={() => setQuickCreate(viewDate || new Date())}
+                onClick={() => setQuickCreateContent(viewDate || new Date())}
                 className="h-8 sm:h-9 px-3.5 sm:px-4 rounded-full font-semibold shadow-xs flex items-center gap-1.5"
               >
                 <Plus className="h-4 w-4 stroke-[2.5]" />
@@ -828,6 +828,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
           open
           workspaceId={workspaceId}
           initialDate={quickCreateContent}
+          onSwitchToTask={(d) => { setQuickCreateContent(null); setQuickCreate(d) }}
           onClose={() => setQuickCreateContent(null)}
           onCreated={() => { revealType('content'); fetchEvents(currentRange.start, currentRange.end, country) }}
         />

@@ -47,9 +47,10 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   {
     label: 'Work',
     items: [
-      { href: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { href: 'tasks', label: 'Tasks', icon: ClipboardList },
+      { href: 'dashboard', label: 'Home', icon: LayoutDashboard },
+      { href: 'calendar', label: 'Calendar', icon: Calendar },
       { href: 'content', label: 'Content', icon: PenSquare },
+      { href: 'tasks', label: 'Tasks', icon: ClipboardList },
       { href: 'media', label: 'Files', icon: FolderOpen },
     ],
   },
@@ -64,7 +65,8 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Calendar',
-    items: [{ href: 'calendar', label: 'Marketing Calendar', icon: Calendar }],
+    // Calendar now sits in the Work group, right under Home.
+    items: [],
   },
   {
     label: 'Insights',
@@ -75,7 +77,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   {
     label: 'Settings',
     items: [
-      { href: 'connect', label: 'Connect Accounts', icon: Plug },
+      { href: 'connect', label: 'Channels', icon: Plug },
       { href: 'settings', label: 'Workspace Settings', icon: Settings, requiredCapability: 'workspace:settings' },
     ],
   },

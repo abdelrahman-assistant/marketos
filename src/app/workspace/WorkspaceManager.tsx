@@ -6,7 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
-  AlertTriangle, ArrowRight, Check, ChevronDown, FileText, LayoutGrid, LayoutList, ListTodo, LogOut,
+  AlertTriangle, ArrowRight, CalendarRange, Check, ChevronDown, FileText, LayoutDashboard, LayoutGrid, LayoutList, ListChecks, ListTodo, LogOut,
   Moon, MoreVertical, Pencil, Plus, Search, Settings, Sun, Trash2, Upload, Users, X
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -28,7 +28,6 @@ import {
   type WorkspaceManagementData, type WorkspaceStatus,
 } from '@/lib/actions/workspace'
 import { useI18n } from '@/components/I18nProvider'
-import { AgencyTabs } from '@/components/workspace/AgencyTabs'
 import { fmtDate } from '@/lib/format-localized'
 
 
@@ -512,7 +511,7 @@ function WorkspaceListRow({
 export function WorkspaceTopBar({
   user,
   unreadCount = 0,
-  maxWidth = 'max-w-6xl',
+  maxWidth = '',
 }: {
   user: WorkspaceUser
   canCreateWorkspace?: boolean
@@ -559,7 +558,7 @@ export function WorkspaceTopBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-md">
-      <div className={`mx-auto flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 ${maxWidth}`}>
+      <div className={`flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 ${maxWidth}`}>
         <Link
           href="/workspace"
           className="group flex items-center gap-2.5 shrink-0 transition-opacity hover:opacity-90"
@@ -639,11 +638,28 @@ export function WorkspaceTopBar({
                   </p>
                 )}
               </div>
+              {[
+                { href: '/workspace/overview', label: 'Agency dashboard', icon: LayoutDashboard },
+                { href: '/workspace/tasks', label: 'All tasks', icon: ListChecks },
+                { href: '/workspace/planner', label: 'Planner', icon: CalendarRange },
+                { href: '/workspace/members', label: 'Members', icon: Users },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                >
+                  <item.icon className="h-4 w-4" />
+                  {t(item.label)}
+                </Link>
+              ))}
               <Link
                 href="/settings"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                className="flex w-full items-center gap-2 border-t border-[var(--color-border)] px-3.5 py-2.5 text-sm text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
               >
                 <Settings className="h-4 w-4" />
                 {t('Settings')}
@@ -661,7 +677,6 @@ export function WorkspaceTopBar({
         </div>
         </div>
       </div>
-      <AgencyTabs maxWidth={maxWidth} />
     </header>
   )
 }
@@ -1042,7 +1057,7 @@ export function WorkspaceManager({
         unreadCount={unreadCount}
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
         <OnboardingGuide />
         <section className="mos-rise mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

@@ -6,7 +6,7 @@ import { WorkspaceTopBar, type WorkspaceUser } from '@/app/workspace/WorkspaceMa
 // Authenticated section: always render per-request (session + fresh data).
 export const dynamic = 'force-dynamic'
 
-const CONTENT_WIDTH = 'max-w-6xl'
+const CONTENT_WIDTH = ''
 
 export default async function SettingsLayout({
   children,
@@ -29,7 +29,7 @@ export default async function SettingsLayout({
   return (
     <div className="min-h-screen bg-[var(--color-page)]">
       <WorkspaceTopBar user={workspaceUser} unreadCount={unreadCount} maxWidth={CONTENT_WIDTH} />
-      <main className={`mx-auto w-full px-4 py-8 sm:px-6 ${CONTENT_WIDTH}`}>
+      <main className={`w-full px-4 py-6 sm:px-6 lg:px-8 ${CONTENT_WIDTH}`}>
         {children}
       </main>
     </div>

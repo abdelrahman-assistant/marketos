@@ -2084,7 +2084,10 @@ export const phrases: Record<string, string> = {
   "Send this link to your client. They connect their own channel without a MarketOS account.": "ابعت اللينك ده لعميلك. هو هيربط قناته بنفسه من غير ما يعمل حساب على ماركت أو أس.",
   "Share on WhatsApp": "مشاركة على واتساب",
   "Please connect your {network} so we can publish for you. The link works once and expires in 24 hours:": "من فضلك اربط {network} بتاعك عشان ننشر لك. اللينك بيشتغل مرة واحدة وبينتهي بعد 24 ساعة:",
-  "Works once and expires in 24 hours. It dies the moment your client connects. You will be notified.": "بيشتغل مرة واحدة وبينتهي بعد 24 ساعة. وبيتقفل أول ما عميلك يربط. وهيجيلك إشعار."
+  "Works once and expires in 24 hours. It dies the moment your client connects. You will be notified.": "بيشتغل مرة واحدة وبينتهي بعد 24 ساعة. وبيتقفل أول ما عميلك يربط. وهيجيلك إشعار.",
+  "Home": "الرئيسية",
+  "Planner": "المخطط",
+  "Add a task instead": "ضيف مهمة بدلها"
 }
 
 /**

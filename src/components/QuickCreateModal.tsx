@@ -21,9 +21,12 @@ interface QuickCreateModalProps {
   onCreated: () => void
   /** Prefills planned_at on the created content (calendar quick-create). */
   initialDate?: Date | null
+  onSwitchToTask?: (date: Date) => void
 }
 
-const PLATFORMS: Content['platform'][] = ['instagram', 'facebook', 'x', 'tiktok']
+// Networks that can publish today, and the ones on the roadmap (shown, not hidden).
+const PLATFORMS: Content['platform'][] = ['bluesky', 'mastodon', 'linkedin', 'telegram', 'discord']
+const COMING_SOON: Content['platform'][] = ['instagram', 'facebook', 'tiktok', 'threads']
 
 function toDateInput(d: Date) {
   const y = d.getFullYear()
@@ -32,19 +35,20 @@ function toDateInput(d: Date) {
   return `${y}-${m}-${day}`
 }
 
-function dateInputToIso(value: string): string | null {
+function dateInputToIso(value: string, time: string): string | null {
   if (!value) return null
-  return new Date(`${value}T12:00:00`).toISOString()
+  return new Date(`${value}T${time || '12:00'}:00`).toISOString()
 }
 
-export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initialDate }: QuickCreateModalProps) {
+export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initialDate, onSwitchToTask }: QuickCreateModalProps) {
   const { t } = useI18n()
   const router = useRouter()
   const { toast } = useToast()
-  const [platforms, setPlatforms] = useState<Content['platforms']>(['instagram'])
+  const [platforms, setPlatforms] = useState<Content['platforms']>(['bluesky'])
   const [title, setTitle] = useState('')
   const [caption, setCaption] = useState('')
   const [plannedDate, setPlannedDate] = useState(initialDate ? toDateInput(initialDate) : '')
+  const [plannedTime, setPlannedTime] = useState('10:00')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -76,7 +80,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
     title,
     caption,
     status: 'draft',
-    planned_at: dateInputToIso(plannedDate),
+    planned_at: dateInputToIso(plannedDate, plannedTime),
   })
 
   const handleSaveDraft = async () => {
@@ -112,7 +116,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
       <div className="fixed inset-0 z-50 bg-black" onClick={onClose} aria-hidden />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in-0 duration-150">
         <div
-          className="w-full max-w-md bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-xl)] animate-in zoom-in-95 duration-150"
+          className="w-full max-w-lg bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-[var(--shadow-xl)] animate-in zoom-in-95 duration-150"
           role="dialog"
           aria-modal="true"
           aria-label={t('Quick create post')}
@@ -143,7 +147,7 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
                   {platforms.length} {t('selected')}
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {PLATFORMS.map((p) => {
                   const selected = platforms.includes(p)
                   const accent = PLATFORM_BRANDS[p].accent
@@ -187,6 +191,18 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
                     </button>
                   )
                 })}
+                {COMING_SOON.map((p) => (
+                  <div
+                    key={p}
+                    aria-disabled="true"
+                    title={t('Coming soon')}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[var(--color-border)] px-2 opacity-60"
+                  >
+                    <PlatformTile platform={p} className="h-5 w-5 shrink-0 rounded-[6px] grayscale" />
+                    <span className="min-w-0 truncate text-[11px] font-medium text-[var(--color-text-muted)]">{PLATFORM_BRANDS[p].label}</span>
+                    <span className="shrink-0 rounded-full bg-[var(--color-surface-secondary)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--color-text-muted)]">{t('Coming soon')}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -210,17 +226,39 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
               />
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
-                {t('Planned date')}
-              </label>
-              <input
-                type="date"
-                value={plannedDate}
-                onChange={(e) => setPlannedDate(e.target.value)}
-                className="h-11 w-full rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] transition-all duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
+                  {t('Planned date')}
+                </label>
+                <input
+                  type="date"
+                  value={plannedDate}
+                  onChange={(e) => setPlannedDate(e.target.value)}
+                  className="h-11 w-full rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] transition-all duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">
+                  {t('Time')}
+                </label>
+                <input
+                  type="time"
+                  value={plannedTime}
+                  onChange={(e) => setPlannedTime(e.target.value)}
+                  className="h-11 w-full rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-text-primary)] transition-all duration-150 ease-out focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
+                />
+              </div>
             </div>
+            {onSwitchToTask && initialDate && (
+              <button
+                type="button"
+                onClick={() => onSwitchToTask(initialDate)}
+                className="cursor-pointer text-xs font-medium text-[var(--color-primary)] hover:underline"
+              >
+                {t('Add a task instead')}
+              </button>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50">

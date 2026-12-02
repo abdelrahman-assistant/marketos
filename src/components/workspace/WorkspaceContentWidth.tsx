@@ -11,7 +11,7 @@ import { usePathname } from 'next/navigation'
  * - content studio (new + detail)      -> edge-to-edge, no wrapper padding
  * - planning document editor           -> edge-to-edge, no wrapper padding
  * - calendar                           -> full-width, full-height canvas
- * - everything else                    -> centered max-w-6xl with padding
+ * - everything else                    -> full width with padding
  *
  * The workspace shell owns the page gutter; modules never compute viewport
  * width themselves.
@@ -26,7 +26,7 @@ export function WorkspaceContentWidth({ children }: { children: React.ReactNode 
   }
 
   if (rest === 'content') {
-    return <div className="mx-auto w-[95%] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+    return <div className="w-full px-4 py-6 sm:px-6 lg:px-8">{children}</div>
   }
 
   if (rest.startsWith('content/')) {
@@ -45,5 +45,5 @@ export function WorkspaceContentWidth({ children }: { children: React.ReactNode 
     return <div className="mx-auto flex h-full w-full flex-col px-4 py-3 sm:px-5">{children}</div>
   }
 
-  return <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+  return <div className="w-full px-4 py-6 sm:px-6 lg:px-8">{children}</div>
 }

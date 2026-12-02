@@ -25,7 +25,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
   return (
     <div className="min-h-screen bg-[var(--color-page)]">
       <WorkspaceTopBar user={workspaceUser} unreadCount={unreadRes.ok ? unreadRes.data : 0} />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
         <PlannerBoard data={data} />
       </main>
     </div>

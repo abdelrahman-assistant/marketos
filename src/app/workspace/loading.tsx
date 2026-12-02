@@ -5,7 +5,7 @@ export default function WorkspacesLoading() {
   return (
     <div className="min-h-screen">
       <div className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/90">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
             <Skeleton className="h-8 w-8 rounded-[var(--radius-sm)]" />
             <Skeleton className="h-4 w-24" />
@@ -14,7 +14,7 @@ export default function WorkspacesLoading() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <Skeleton className="h-7 w-64" />
