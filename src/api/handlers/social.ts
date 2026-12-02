@@ -132,7 +132,18 @@ export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string,
   const { canManage } = await meAndRole(ctx, workspaceId)
   if (!canManage) throw new Error('Forbidden')
   await assertWorkspaceWritable(ctx, workspaceId)
+  // Preserve a paid channel pass across disconnect: park the remaining
+  // entitlement as a ChannelPassCredit so reconnecting this network does not
+  // charge the workspace again.
+  const acc = await prisma.socialAccount.findFirst({ where: { id: String(accountId), workspaceId }, select: { network: true, paidUntil: true } })
   await prisma.socialAccount.deleteMany({ where: { id: String(accountId), workspaceId } })
+  if (acc?.paidUntil && acc.paidUntil > new Date()) {
+    await prisma.channelPassCredit.upsert({
+      where: { workspaceId_network: { workspaceId, network: acc.network } },
+      create: { workspaceId, network: acc.network, paidUntil: acc.paidUntil },
+      update: { paidUntil: acc.paidUntil },
+    }).catch(() => {})
+  }
 }
 
 export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string }) {
