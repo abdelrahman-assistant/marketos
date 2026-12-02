@@ -8,6 +8,8 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  "Search country": "ابحث عن دولة",
+  "No countries found": "مفيش دول بالاسم ده",
   "Push notifications": "الإشعارات على الجهاز",
   "Get publishing results, channel pass reminders and subscription updates on this device, even when MarketOS is closed.": "استقبل نتايج النشر وتذكيرات اشتراكات القنوات وتحديثات الاشتراك على الجهاز ده، حتى لو MarketOS مقفول.",
   "This browser does not support push notifications.": "المتصفح ده مش بيدعم الإشعارات.",

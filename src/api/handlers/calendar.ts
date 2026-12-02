@@ -1,6 +1,7 @@
 
 import { prisma } from '@/lib/prisma'
-import { getHolidays } from '@/lib/calendar/holidays'
+import { getHolidaysResolved } from '@/lib/calendar/holidays-server'
+import { getUserLang } from '@/lib/i18n/user-lang'
 import { assertNotPast } from '@/lib/calendar/validation'
 import { normalizeEvent, type EventSourceInput } from '@/lib/calendar/events'
 import type { CalendarEvent, CalendarEventType } from '@/lib/calendar/types'
@@ -211,8 +212,9 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
   if (options.country) {
     const startYear = new Date(range.start).getFullYear()
     const endYear = new Date(range.end).getFullYear()
+    const hLang = ctx?.user?.id ? await getUserLang(ctx.user.id) : 'ar'
     for (let year = startYear; year <= endYear; year++) {
-      holidays.push(...getHolidays(options.country, year))
+      holidays.push(...getHolidaysResolved(options.country, year, hLang))
     }
   }
 
@@ -325,7 +327,7 @@ export async function createCustomEvent(ctx: ApiCtx | null, workspaceId: string,
 // ---------------------------------------------------------------------------
 
 export async function getHolidaysForCountry(country: string, year: number): Promise<CalendarEvent[]> {
-  return getHolidays(country, year)
+  return getHolidaysResolved(country, year, 'en')
 }
 
 export const calendarHandlers: Record<string, Handler> = {

@@ -30,6 +30,23 @@ export const HOLIDAY_COUNTRIES: HolidayCountry[] = [
   { code: 'OM', name: 'Oman', flag: '🇴🇲' },
 ]
 
+function flagOf(code: string): string {
+  return code.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)))
+}
+
+// Countries served by the date-holidays library (server side, any year).
+// Curated Gulf/Egypt data above stays authoritative where we have it, because
+// it carries the multi-day Eid breaks the library does not model.
+const LIB_COUNTRY_CODES: [string, string][] = [
+  ['MA', 'Morocco'], ['DZ', 'Algeria'], ['TN', 'Tunisia'], ['LY', 'Libya'], ['SD', 'Sudan'],
+  ['TR', 'Türkiye'], ['US', 'United States'], ['GB', 'United Kingdom'], ['CA', 'Canada'], ['AU', 'Australia'],
+  ['DE', 'Germany'], ['FR', 'France'], ['ES', 'Spain'], ['IT', 'Italy'], ['NL', 'Netherlands'], ['SE', 'Sweden'],
+  ['IN', 'India'], ['PK', 'Pakistan'], ['BD', 'Bangladesh'], ['ID', 'Indonesia'], ['MY', 'Malaysia'], ['SG', 'Singapore'],
+  ['NG', 'Nigeria'], ['ZA', 'South Africa'], ['KE', 'Kenya'], ['BR', 'Brazil'], ['MX', 'Mexico'], ['JP', 'Japan'], ['KR', 'South Korea'],
+]
+
+export const LIB_HOLIDAY_COUNTRIES: HolidayCountry[] = LIB_COUNTRY_CODES.map(([code, name]) => ({ code, name, flag: flagOf(code) }))
+
 export interface HolidayDatum {
   name: string
   date: string
@@ -49,11 +66,11 @@ const data: Record<string, Partial<Record<number, HolidayDatum[]>>> = {
 }
 
 export function getHolidayCountries(): HolidayCountry[] {
-  return HOLIDAY_COUNTRIES
+  return [...HOLIDAY_COUNTRIES, ...LIB_HOLIDAY_COUNTRIES]
 }
 
 export function getHolidayCountry(code: string): HolidayCountry | undefined {
-  return HOLIDAY_COUNTRIES.find((c) => c.code === code)
+  return getHolidayCountries().find((c) => c.code === code)
 }
 
 /** Curated holiday rows for a country/year. Empty when unsupported. */

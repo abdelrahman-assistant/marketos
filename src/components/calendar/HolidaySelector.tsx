@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Calendar, Check, ChevronDown, X } from 'lucide-react'
+import { Calendar, Check, ChevronDown, Search, X } from 'lucide-react'
 import { getHolidayCountries, getHolidayCountry } from '@/lib/calendar/holidays'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -23,11 +23,23 @@ interface HolidaySelectorProps {
 }
 
 export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const ref = useRef<HTMLDivElement>(null)
   const countries = getHolidayCountries()
   const selected = country ? getHolidayCountry(country) : null
+  const displayName = (code: string, fallback: string) => {
+    try {
+      return new Intl.DisplayNames([lang], { type: 'region' }).of(code) || fallback
+    } catch {
+      return fallback
+    }
+  }
+  const q = query.trim().toLowerCase()
+  const shown = q
+    ? countries.filter((c) => c.name.toLowerCase().includes(q) || displayName(c.code, c.name).toLowerCase().includes(q))
+    : countries
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -47,6 +59,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
       // storage unavailable — selection still applies for this session
     }
     setOpen(false)
+    setQuery('')
   }
 
   return (
@@ -74,7 +87,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
         {selected ? (
           <>
             <span className="text-base leading-none">{selected.flag}</span>
-            <span className="flex-1 truncate text-left">{selected.name}</span>
+            <span className="flex-1 truncate text-start">{displayName(selected.code, selected.name)}</span>
             <button
               type="button"
               onClick={(e) => {
@@ -105,8 +118,21 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
           <p className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
             {t('Public holidays')}
           </p>
+          <div className="relative mb-1 px-1">
+            <Search className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('Search country')}
+              aria-label={t('Search country')}
+              className="h-9 w-full rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] ps-8 pe-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] focus:outline-none"
+            />
+          </div>
           <div className="max-h-64 overflow-y-auto">
-            {countries.map((c) => (
+            {shown.length === 0 && (
+              <p className="px-2.5 py-3 text-sm text-[var(--color-text-muted)]">{t('No countries found')}</p>
+            )}
+            {shown.map((c) => (
               <button
                 key={c.code}
                 type="button"
@@ -116,7 +142,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
                 className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
               >
                 <span className="text-base leading-none">{c.flag}</span>
-                <span className="flex-1 text-left">{c.name}</span>
+                <span className="flex-1 text-start">{displayName(c.code, c.name)}</span>
                 {country === c.code && <Check className="h-4 w-4 text-[var(--color-primary)]" />}
               </button>
             ))}
