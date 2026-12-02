@@ -42,6 +42,7 @@ import { strategyHandlers } from './handlers/strategy'
 import { subscriptionsHandlers } from './handlers/subscriptions'
 import { swotHandlers } from './handlers/swot'
 import { tasksHandlers } from './handlers/tasks'
+import { ideasHandlers } from './handlers/ideas'
 import { workspaceHandlers } from './handlers/workspace'
 
 
@@ -90,6 +91,7 @@ registerHandlers('strategy', strategyHandlers)
 registerHandlers('subscriptions', subscriptionsHandlers)
 registerHandlers('swot', swotHandlers)
 registerHandlers('tasks', tasksHandlers)
+registerHandlers('ideas', ideasHandlers)
 registerHandlers('workspace', workspaceHandlers)
 
 const app = Fastify({ logger: process.env.NODE_ENV !== 'production' })

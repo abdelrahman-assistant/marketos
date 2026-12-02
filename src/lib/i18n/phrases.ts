@@ -2087,7 +2087,22 @@ export const phrases: Record<string, string> = {
   "Works once and expires in 24 hours. It dies the moment your client connects. You will be notified.": "بيشتغل مرة واحدة وبينتهي بعد 24 ساعة. وبيتقفل أول ما عميلك يربط. وهيجيلك إشعار.",
   "Home": "الرئيسية",
   "Planner": "المخطط",
-  "Add a task instead": "ضيف مهمة بدلها"
+  "Add a task instead": "ضيف مهمة بدلها",
+  "drafts": "مسودة",
+  "Waiting to publish": "مستنية النشر",
+  "Open ideas": "أفكار مفتوحة",
+  "On the Create board": "على لوحة الإنشاء",
+  "Move to": "انقل إلى",
+  "Edit idea": "تعديل الفكرة",
+  "New idea": "فكرة جديدة",
+  "Capture ideas, turn them into posts.": "سجّل أفكارك وحوّلها لبوستات.",
+  "Write a new idea...": "اكتب فكرة جديدة...",
+  "Nothing here yet": "لسه مفيش حاجة هنا",
+  "Post created": "البوست اتعمل",
+  "Open post": "افتح البوست",
+  "Turn into post": "حوّلها لبوست",
+  "Delete idea?": "تمسح الفكرة؟",
+  "Tasks cannot be unassigned": "المهمة مينفعش تتحط في غير مُسند"
 }
 
 /**

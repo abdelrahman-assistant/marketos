@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ClipboardList, FileText, Target, Users, TrendingUp } from 'lucide-react'
+import { CalendarClock, ClipboardList, FileText, Lightbulb, Send, Users, TrendingUp } from 'lucide-react'
 import type { DashboardMetricsData } from '@/lib/actions/dashboard'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -19,25 +19,39 @@ export function DashboardMetrics({ data, workspaceId }: DashboardMetricsProps) {
 
   const kpis = [
     {
+      label: t('Posts'),
+      value: data.posts_total,
+      icon: FileText,
+      subStat: `${data.content_drafts} ${t('drafts')}`,
+      href: `${baseUrl}/content`,
+    },
+    {
+      label: t('Scheduled'),
+      value: data.posts_scheduled,
+      icon: CalendarClock,
+      subStat: t('Waiting to publish'),
+      href: `${baseUrl}/calendar`,
+    },
+    {
+      label: t('Published'),
+      value: data.posts_published,
+      icon: Send,
+      subStat: `${data.content_in_review} ${t('in review')}`,
+      href: `${baseUrl}/content`,
+    },
+    {
+      label: t('Open ideas'),
+      value: data.ideas_open,
+      icon: Lightbulb,
+      subStat: t('On the Create board'),
+      href: `${baseUrl}/create`,
+    },
+    {
       label: t('Open Tasks'),
       value: data.open_tasks,
       icon: ClipboardList,
       subStat: `${data.completed_tasks} ${t('completed')}`,
       href: `${baseUrl}/tasks`,
-    },
-    {
-      label: t('Content Ready'),
-      value: data.content_ready,
-      icon: FileText,
-      subStat: `${data.content_in_review} ${t('in review')}`,
-      href: `${baseUrl}/content`,
-    },
-    {
-      label: t('Active Campaigns'),
-      value: data.campaigns,
-      icon: Target,
-      subStat: `${data.content_ready + data.content_in_review} ${t('posts ready')}`,
-      href: `${baseUrl}/strategy`,
     },
     {
       label: t('Team Members'),
@@ -49,7 +63,7 @@ export function DashboardMetrics({ data, workspaceId }: DashboardMetricsProps) {
   ]
 
   return (
-    <div className="grid w-full grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid w-full grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {kpis.map((kpi) => {
         const Icon = kpi.icon
         const filled = kpi.value > 0

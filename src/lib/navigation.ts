@@ -1,6 +1,6 @@
 import {
   Calendar,
-  ClipboardList,
+  Lightbulb,
   FileText,
   FolderOpen,
   LayoutDashboard,
@@ -50,7 +50,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
       { href: 'dashboard', label: 'Home', icon: LayoutDashboard },
       { href: 'calendar', label: 'Calendar', icon: Calendar },
       { href: 'content', label: 'Content', icon: PenSquare },
-      { href: 'tasks', label: 'Tasks', icon: ClipboardList },
+      { href: 'create', label: 'Create', icon: Lightbulb },
       { href: 'media', label: 'Files', icon: FolderOpen },
     ],
   },

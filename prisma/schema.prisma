@@ -135,6 +135,7 @@ model Workspace {
   media             Media[]
   swotCards         SwotCard[]
   tasks             Task[]
+  ideas             Idea[]
   campaigns         Campaign[]
   sharedLinks       SharedLink[]
   strategyTemplates StrategyTemplate[]
@@ -1046,4 +1047,24 @@ model ChannelAccessRequest {
 
   @@index([workspaceId, createdAt])
   @@map("channel_access_requests")
+}
+
+model Idea {
+  id          String    @id @default(uuid())
+  workspaceId String    @map("workspace_id")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  title       String
+  notes       String    @default("")
+  status      String    @default("unassigned")
+  platform    String?
+  assigneeId  String?   @map("assignee_id")
+  dueDate     DateTime? @map("due_date")
+  contentId   String?   @map("content_id")
+  createdBy   String?   @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@index([workspaceId, deletedAt])
+  @@map("ideas")
 }

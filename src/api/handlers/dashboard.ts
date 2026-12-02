@@ -12,6 +12,10 @@ export interface DashboardMetricsData {
   content_in_review: number
   content_ready: number
   campaigns: number
+  posts_total: number
+  posts_scheduled: number
+  posts_published: number
+  ideas_open: number
 }
 
 export interface DashboardProgressData {
@@ -63,7 +67,7 @@ interface TaskCountRow {
 async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string): Promise<DashboardData> {
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'viewer')
 
-  const [workspace, contentRows, memberCount, taskRows] = await Promise.all([
+  const [workspace, contentRows, memberCount, taskRows, ideasOpen] = await Promise.all([
     prisma.workspace.findUnique({
       where: { id: workspaceId },
       select: { name: true, suspendedAt: true, suspendedByAdmin: true, archivedAt: true },
@@ -77,6 +81,7 @@ async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string
       where: { workspaceId, deletedAt: null },
       select: { id: true, title: true, status: true, dueDate: true },
     }),
+    prisma.idea.count({ where: { workspaceId, deletedAt: null, status: { not: 'done' } } }),
   ])
 
   const content: ContentRow[] = contentRows.map((c) => ({
@@ -149,6 +154,10 @@ async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string
     content_in_review: inReview,
     content_ready: ready,
     campaigns: campaignIds.size,
+    posts_total: content.length,
+    posts_scheduled: content.filter((c) => c.status === 'scheduled').length,
+    posts_published: content.filter((c) => c.status === 'published').length,
+    ideas_open: ideasOpen,
   }
 
   const contentPercentage =
