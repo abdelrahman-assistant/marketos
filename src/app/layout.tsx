@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter, Space_Grotesk, Cairo } from 'next/font/google'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { ToastProvider, Toaster } from '@/components/ui/Toast'
@@ -9,6 +9,7 @@ import { getPlatformName } from '@/lib/platform'
 import { getServerLang } from '@/lib/i18n/server'
 import { getAppUrl } from '@/lib/urls'
 import './globals.css'
+import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar'
 
 
 const inter = Inter({
@@ -39,6 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(getAppUrl()),
+    manifest: '/manifest.webmanifest',
+    appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: name },
     title: {
       default: title,
       template: `%s | ${name}`,
@@ -59,6 +62,10 @@ export async function generateMetadata(): Promise<Metadata> {
       images: '/opengraph.png',
     },
   }
+}
+
+export const viewport: Viewport = {
+  themeColor: '#0066cc',
 }
 
 export default async function RootLayout({
@@ -87,6 +94,7 @@ export default async function RootLayout({
       <body className="min-h-screen bg-[var(--color-page)] text-[var(--color-text-primary)] font-sans">
         <ThemeProvider>
           <ToastProvider position="top-center" visibleToasts={1} duration={3000}>
+            <ServiceWorkerRegistrar />
             <Toaster position="top-center" visibleToasts={1} duration={3000} />
             <ErrorBoundary>
               <I18nProvider>

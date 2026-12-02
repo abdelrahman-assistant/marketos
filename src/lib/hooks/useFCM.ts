@@ -24,8 +24,12 @@ export function useFCM() {
           return
         }
 
+        // Reuse the root PWA service worker (sw.js imports firebase-messaging-sw.js)
+        // so a single registration controls the scope.
+        const swReg = await navigator.serviceWorker.getRegistration('/')
         const token = await getToken(messaging, {
           vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY,
+          ...(swReg ? { serviceWorkerRegistration: swReg } : {}),
         })
 
         console.log('[FCM] token received:', !!token)
