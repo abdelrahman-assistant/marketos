@@ -26,8 +26,11 @@ export async function getMediaFiles(ctx: ApiCtx | null, userId: string): Promise
   const user = (ctx?.user ?? null)
   if (!user || user.id !== userId) return []
 
+  // The Files library shows only uploads made for the library. Post
+  // attachments ('post'), workspace logos, avatars and strategy assets live in
+  // their own flows and must never appear here.
   const files = await prisma.mediaFile.findMany({
-    where: { userId },
+    where: { userId, purpose: { notIn: ['post', 'avatar', 'logo', 'strategy'] } },
     orderBy: { createdAt: 'desc' },
   })
 
