@@ -64,7 +64,8 @@ export function isVideoUrl(url: string): boolean {
 interface StudioEditorPanelProps {
   workspaceId: string
   availablePlatforms: string[]
-  accounts: { id: string; network: string; handle: string; status: string }[]
+  accounts: { id: string; network: string; handle: string; status: string; publishBlock?: string | null }[]
+  blockedPlatforms?: string[]
   title: string
   onTitleChange: (value: string) => void
   caption: string
@@ -89,6 +90,7 @@ export function StudioEditorPanel({
   workspaceId,
   availablePlatforms,
   accounts,
+  blockedPlatforms = [],
   title,
   onTitleChange,
   caption,
@@ -160,7 +162,7 @@ export function StudioEditorPanel({
   }
 
   const selectAllPlatforms = () => {
-    onPlatformsChange(PLATFORM_ORDER.filter((x) => availablePlatforms.includes(x)))
+    onPlatformsChange(PLATFORM_ORDER.filter((x) => availablePlatforms.includes(x) && !blockedPlatforms.includes(x)))
   }
 
   const clearPlatforms = () => {
@@ -324,23 +326,31 @@ export function StudioEditorPanel({
             const isPreviewActive = activePlatform === p
             const brand = PLATFORM_BRANDS[p]
             const accent = brand.accent
+            const blockReason = blockedPlatforms.includes(p)
+              ? (accounts.find((a) => a.network === p && a.publishBlock)?.publishBlock ?? t('Renew this channel to publish.'))
+              : null
 
             return (
               <button
                 key={p}
                 type="button"
                 data-qa="platform-card"
-                disabled={disabled}
+                disabled={disabled || !!blockReason}
                 onClick={() => {
+                  if (blockReason) return
                   togglePlatform(p)
                   if (onActivePreviewPlatformChange) onActivePreviewPlatformChange(p)
                 }}
                 aria-pressed={selected}
-                title={`${brand.label} (Click to toggle & focus)`}
-                className={`group relative flex h-14 flex-col justify-between rounded-[var(--radius-md)] border p-2.5 text-left transition-all cursor-pointer disabled:opacity-50 ${
-                  selected
-                    ? 'border-[var(--color-primary)]/50 bg-[var(--color-primary-light)]/20 shadow-xs ring-1 ring-[var(--color-primary)]/30'
-                    : 'border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 hover:border-[var(--color-border)]/90 hover:bg-[var(--color-surface-secondary)]'
+                title={blockReason ?? `${brand.label} (Click to toggle & focus)`}
+                className={`group relative flex h-14 flex-col justify-between rounded-[var(--radius-md)] border p-2.5 text-left transition-all ${
+                  blockReason
+                    ? 'cursor-not-allowed border-amber-500/40 bg-amber-500/5 opacity-80'
+                    : `cursor-pointer disabled:opacity-50 ${
+                        selected
+                          ? 'border-[var(--color-primary)]/50 bg-[var(--color-primary-light)]/20 shadow-xs ring-1 ring-[var(--color-primary)]/30'
+                          : 'border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 hover:border-[var(--color-border)]/90 hover:bg-[var(--color-surface-secondary)]'
+                      }`
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -359,10 +369,16 @@ export function StudioEditorPanel({
                   <span className="text-xs font-semibold text-[var(--color-text-primary)]">
                     {brand.label}
                   </span>
-                  {isPreviewActive && (
-                    <span className="text-[9px] font-bold text-[var(--color-primary)]">
-                      {t('Active')}
+                  {blockReason ? (
+                    <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400">
+                      {t('Renew')}
                     </span>
+                  ) : (
+                    isPreviewActive && (
+                      <span className="text-[9px] font-bold text-[var(--color-primary)]">
+                        {t('Active')}
+                      </span>
+                    )
                   )}
                 </div>
               </button>

@@ -99,10 +99,12 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
     prisma.socialAccount.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' } }),
     prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ])
+  const { channelPublishBlockReason } = await import('@/lib/billing/channels')
+  const publishBlocks = await Promise.all(accounts.map((a) => channelPublishBlockReason(a).catch(() => null)))
   return {
     canManage,
     networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'discord', name: 'Discord', available: platform.discord.enabled && !!dOk }, { id: 'slack', name: 'Slack', available: platform.slack.enabled && !!sOk }, { id: 'linkedin', name: 'LinkedIn', available: (platform.linkedin?.enabled ?? true) && liOk }, { id: 'x', name: 'X', available: (platform.x?.enabled ?? true) && xOk }, { id: 'telegram', name: 'Telegram', available: (platform.telegram?.enabled ?? true) && tgOk }, { id: 'linkedin_page', name: 'LinkedIn Page', available: (platform.linkedin_page?.enabled ?? true) && lpOk }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
-    accounts: accounts.map((a) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status })),
+    accounts: accounts.map((a, i) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status, paidUntil: a.paidUntil ? a.paidUntil.toISOString() : null, publishBlock: publishBlocks[i] })),
     jobs: jobs.map((j) => ({
       id: j.id, text: j.text, accountId: j.accountId, status: j.status, error: j.error,
       scheduledFor: j.scheduledFor.toISOString(), externalUrl: j.externalUrl,

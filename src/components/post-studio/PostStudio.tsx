@@ -67,12 +67,13 @@ export function PostStudio({
   )
   const [publishingNow, setPublishingNow] = useState(false)
   const [publishBanner, setPublishBanner] = useState<{ kind: 'info' | 'success' | 'error'; text: string } | null>(null)
-  const [socialAccounts, setSocialAccounts] = useState<{ id: string; network: string; handle: string; status: string }[]>([])
+  const [socialAccounts, setSocialAccounts] = useState<{ id: string; network: string; handle: string; status: string; publishBlock?: string | null }[]>([])
   useEffect(() => {
     if (!workspaceId) return
     getSocialState(workspaceId).then((r) => { if (r.ok) setSocialAccounts(r.data.accounts) }).catch(() => {})
   }, [workspaceId])
   const availablePlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active').map((a) => a.network))]
+  const blockedPlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active' && a.publishBlock).map((a) => a.network))]
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
   const locked = status === 'published'
@@ -509,6 +510,7 @@ export function PostStudio({
           <StudioEditorPanel
             workspaceId={workspaceId}
             availablePlatforms={availablePlatforms}
+            blockedPlatforms={blockedPlatforms}
             accounts={socialAccounts}
             title={title}
             onTitleChange={setTitle}
