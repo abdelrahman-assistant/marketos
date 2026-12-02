@@ -939,12 +939,15 @@ export async function getAdminSubscriptions(
   }
 }
 
+const SECRET_SETTING_KEY = /secret|token|api_?key|password|whsec/i
+
 export async function getSystemSettings() {
   const settings = await prisma.systemSetting.findMany({ orderBy: { key: 'asc' } })
   return settings.map((s) => ({
     id: s.id,
     key: s.key,
-    value: s.value,
+    // never ship provider secrets to the browser; presence is enough for the UI
+    value: SECRET_SETTING_KEY.test(s.key) ? null : s.value,
     type: s.type,
     description: s.description,
   }))
@@ -966,7 +969,7 @@ export async function updateSystemSetting(
     targetType: 'setting',
     targetId: key,
     reason: '',
-    metadata: { key, value: value as Record<string, unknown> }
+    metadata: { key, value: /secret|token|api_?key|password/i.test(key) ? '[redacted]' : (value as Record<string, unknown>) }
   })
   return setting
 }

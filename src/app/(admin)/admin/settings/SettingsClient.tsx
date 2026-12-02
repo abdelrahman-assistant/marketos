@@ -67,6 +67,10 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
     return s.value
   }
 
+  const [xpayPublicKey, setXpayPublicKey] = useState<string>('')
+  const [xpaySecretKey, setXpaySecretKey] = useState<string>('')
+  const [savingXpay, setSavingXpay] = useState(false)
+
   const [whatsappNumber, setWhatsappNumber] = useState<string>(
     String(
       getSettingValue('WHATSAPP_NUMBER', getSettingValue('whatsapp.upgrade_number', '')) || '',
@@ -98,6 +102,36 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       ) || '44',
     )
   )
+
+  const xpayConfigured = settings.some((item) => item.key === 'xpay.secret_key')
+
+  const handleSaveXpay = async () => {
+    if (!xpayPublicKey.trim() && !xpaySecretKey.trim()) {
+      toast('error', t('أدخل مفاتيح XPay أولاً'))
+      return
+    }
+    setSavingXpay(true)
+    try {
+      const updates: { key: string; value: string }[] = []
+      if (xpayPublicKey.trim()) updates.push({ key: 'xpay.public_key', value: xpayPublicKey.trim() })
+      if (xpaySecretKey.trim()) updates.push({ key: 'xpay.secret_key', value: xpaySecretKey.trim() })
+      for (const u of updates) {
+        const res = await fetch('/admin/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'setting', ...u }),
+        })
+        if (!res.ok) throw new Error(`Failed to save setting: ${u.key}`)
+      }
+      setXpayPublicKey('')
+      setXpaySecretKey('')
+      toast('success', t('تم حفظ مفاتيح XPay'))
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setSavingXpay(false)
+    }
+  }
 
   const handleSaveSettings = async () => {
     setSavingSettings(true)
@@ -660,6 +694,56 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
           </div>
         </Card>
       </div>
+
+      {/* XPay payments */}
+      <Card className="p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-base font-bold text-white">{t('بوابة الدفع XPay')}</h3>
+          <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${xpayConfigured ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
+            {xpayConfigured ? t('مفعّلة') : t('غير مهيأة')}
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+          {t('مفاتيح الـ API من لوحة XPay. المفتاح السري لا يظهر بعد الحفظ.')}
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="xpay-public-key" className="text-xs text-[var(--color-text-muted)] block mb-1">
+              {t('المفتاح العام (pk_)')}
+            </label>
+            <input
+              id="xpay-public-key"
+              type="text"
+              dir="ltr"
+              autoComplete="off"
+              value={xpayPublicKey}
+              onChange={(e) => setXpayPublicKey(e.target.value)}
+              placeholder="pk_test_..."
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            />
+          </div>
+          <div>
+            <label htmlFor="xpay-secret-key" className="text-xs text-[var(--color-text-muted)] block mb-1">
+              {t('المفتاح السري (sk_)')}
+            </label>
+            <input
+              id="xpay-secret-key"
+              type="password"
+              dir="ltr"
+              autoComplete="new-password"
+              value={xpaySecretKey}
+              onChange={(e) => setXpaySecretKey(e.target.value)}
+              placeholder={xpayConfigured ? '••••••••' : 'sk_test_...'}
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+            />
+          </div>
+        </div>
+        <div className="mt-4 flex justify-end">
+          <Button variant="primary" onClick={handleSaveXpay} loading={savingXpay} className="px-5 py-2 text-sm">
+            {t('حفظ مفاتيح XPay')}
+          </Button>
+        </div>
+      </Card>
 
       <div className="flex justify-end pt-2">
         <Button variant="primary" onClick={handleSaveSettings} loading={savingSettings} className="px-6 py-2.5 text-sm">

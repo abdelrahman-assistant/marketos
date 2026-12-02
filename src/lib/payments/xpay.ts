@@ -1,0 +1,173 @@
+import crypto from 'crypto'
+import { prisma } from '@/lib/prisma'
+
+/**
+ * XPAY ADAPTER (xpay.app, Egyptian gateway)
+ *
+ * Contract: https://docs.xpay.app/en
+ * Auth:      `Authorization: Bearer <secret key>` against https://api.xpay.app
+ * Checkout:  POST /checkout/sessions with inline priceData (minor units) and an
+ *            afterCompletion redirect; the response `url` hosts the payment page.
+ * Webhooks:  XPay-Signature header `t=<ts>,v1=<hex>`; HMAC-SHA256 of `${t}.${rawBody}`
+ *            with the endpoint's `whsec_` secret. Fulfil on `paymentStatus: "paid"`
+ *            (checkout.session.completed, or async_payment_succeeded for Fawry).
+ * Keys live in system_settings (entered via the admin UI), never in env/repo.
+ */
+
+const XPAY_API = 'https://api.xpay.app'
+const WEBHOOK_TOLERANCE_SECONDS = 300
+
+async function loadSettings(keys: string[]): Promise<Record<string, string>> {
+  const rows = await prisma.systemSetting.findMany({
+    where: { key: { in: keys } },
+    select: { key: true, value: true },
+  })
+  const out: Record<string, string> = {}
+  for (const row of rows) {
+    if (typeof row.value === 'string' && row.value) out[row.key] = row.value
+  }
+  return out
+}
+
+export interface XpayConfig {
+  secretKey: string
+  publicKey: string
+  webhookSecret: string
+  webhookEndpointId: string
+}
+
+export async function getXpayConfig(): Promise<XpayConfig> {
+  const s = await loadSettings(['xpay.secret_key', 'xpay.public_key', 'xpay.webhook_secret', 'xpay.webhook_endpoint_id'])
+  const secretKey = process.env.XPAY_SECRET_KEY || s['xpay.secret_key'] || ''
+  if (!secretKey) throw new Error('XPay secret key is not configured (system_settings xpay.secret_key)')
+  return {
+    secretKey,
+    publicKey: process.env.XPAY_PUBLIC_KEY || s['xpay.public_key'] || '',
+    webhookSecret: s['xpay.webhook_secret'] || '',
+    webhookEndpointId: s['xpay.webhook_endpoint_id'] || '',
+  }
+}
+
+export async function isXpayConfigured(): Promise<boolean> {
+  try {
+    await getXpayConfig()
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function xpayFetch(path: string, init: RequestInit): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
+  const { secretKey } = await getXpayConfig()
+  const res = await fetch(`${XPAY_API}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      'Content-Type': 'application/json',
+      ...(init.headers || {}),
+    },
+  })
+  const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
+  return { ok: res.ok, status: res.status, data }
+}
+
+/**
+ * Register our webhook endpoint with XPay (once) and store the signing secret.
+ * The secret is only returned at creation, so it goes straight into
+ * system_settings; if the endpoint already exists we skip the call.
+ */
+async function ensureXpayWebhook(endpointUrl: string): Promise<void> {
+  const cfg = await getXpayConfig()
+  if (cfg.webhookSecret && cfg.webhookEndpointId) return
+  const { ok, status, data } = await xpayFetch('/webhook-endpoints', {
+    method: 'POST',
+    body: JSON.stringify({
+      url: endpointUrl,
+      description: 'MarketOS payments',
+      enabledEvents: [
+        'checkout.session.completed',
+        'checkout.session.async_payment_succeeded',
+        'checkout.session.async_payment_failed',
+        'checkout.session.expired',
+      ],
+    }),
+  })
+  const id = typeof data?.id === 'string' ? data.id : ''
+  const secret = typeof data?.signingSecret === 'string' ? data.signingSecret : typeof data?.secret === 'string' ? data.secret : ''
+  if (!ok || !id || !secret) {
+    // Not fatal for checkout creation: the admin can create the endpoint in the
+    // XPay dashboard and paste whsec_ into xpay.webhook_secret instead.
+    console.warn(`[xpay] webhook endpoint auto-registration failed (${status}): ${JSON.stringify(data).slice(0, 200)}`)
+    return
+  }
+  await prisma.systemSetting.createMany({
+    data: [
+      { key: 'xpay.webhook_secret', value: secret, type: 'string', description: 'XPay webhook signing secret (whsec_)' },
+      { key: 'xpay.webhook_endpoint_id', value: id, type: 'string', description: 'XPay webhook endpoint id' },
+    ],
+    skipDuplicates: true,
+  })
+}
+
+export async function createXpayCheckout(opts: {
+  planName: string
+  billingCycle: 'monthly' | 'annual'
+  amountEgp: number
+  userId: string
+  userEmail?: string
+  successUrl: string
+  webhookUrl: string
+}): Promise<{ checkoutUrl: string; sessionId: string }> {
+  await ensureXpayWebhook(opts.webhookUrl)
+
+  const body: Record<string, unknown> = {
+    afterCompletion: { type: 'redirect', redirect: { url: opts.successUrl } },
+    lineItems: [
+      {
+        priceData: {
+          currency: 'EGP',
+          unitAmount: Math.round(opts.amountEgp * 100),
+          productData: {
+            name: `MarketOS ${opts.planName} (${opts.billingCycle === 'annual' ? 'annual' : 'monthly'})`,
+            externalId: `marketos_${opts.planName}`,
+          },
+        },
+        quantity: 1,
+      },
+    ],
+    metadata: {
+      plan: opts.planName,
+      billing_cycle: opts.billingCycle,
+      user_id: opts.userId,
+    },
+  }
+  if (opts.userEmail) body.customer = { email: opts.userEmail }
+
+  const { ok, status, data } = await xpayFetch('/checkout/sessions', { method: 'POST', body: JSON.stringify(body) })
+  const id = typeof data?.id === 'string' ? data.id : ''
+  const url = typeof data?.url === 'string' ? data.url : ''
+  if (!ok || !id || !url) {
+    throw new Error(`XPay checkout failed (${status}): ${JSON.stringify(data).slice(0, 300)}`)
+  }
+  return { checkoutUrl: url, sessionId: id }
+}
+
+/**
+ * XPay-Signature: `t=<unix>,v1=<hex hmac-sha256 of "${t}.${rawBody}" with whsec_>`.
+ */
+export function verifyXpayWebhook(rawBody: string, headers: Record<string, string | undefined>, secret: string): boolean {
+  const header = headers['xpay-signature'] || headers['XPay-Signature'] || headers['XPAY-SIGNATURE'] || ''
+  if (!header || !secret) return false
+  const parts = Object.fromEntries(header.split(',').map((kv) => kv.split('='))) as Record<string, string>
+  const timestamp = parts.t
+  const signature = parts.v1
+  if (!timestamp || !signature) return false
+
+  const age = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp))
+  if (!Number.isFinite(age) || age > WEBHOOK_TOLERANCE_SECONDS) return false
+
+  const expected = crypto.createHmac('sha256', secret).update(`${timestamp}.${rawBody}`, 'utf8').digest('hex')
+  const a = Buffer.from(signature, 'utf8')
+  const b = Buffer.from(expected, 'utf8')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}

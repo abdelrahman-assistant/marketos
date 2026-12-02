@@ -14,7 +14,7 @@ export default async function RevenueAdminPage() {
   return (
     <RevenueClient
       stats={stats}
-      paymentEnv={getPaymentEnvironment()}
+      paymentEnv={await getPaymentEnvironment()}
       initialPayments={paymentsData}
       initialSubscriptions={subscriptionsData}
     />

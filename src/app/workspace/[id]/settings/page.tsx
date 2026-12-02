@@ -59,7 +59,7 @@ export default async function WorkspaceSettingsPage({ params, searchParams }: Pa
       subscription={currentPlan.subscription}
       role={role}
       initialTab={initialTab}
-      paymentEnv={getPaymentEnvironment()}
+      paymentEnv={await getPaymentEnvironment()}
       subscriptionSettings={subscriptionSettings}
       userName={access.user.displayName || access.user.email.split('@')[0]}
       userEmail={access.user.email}

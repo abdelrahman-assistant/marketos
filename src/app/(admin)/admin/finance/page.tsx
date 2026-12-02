@@ -6,5 +6,5 @@ export const dynamic = 'force-dynamic'
 
 export default async function FinanceAdminPage() {
   const report = await rpc<FinanceReport>('admin', 'adminFinanceReport', 12)
-  return <FinanceClient initialReport={report} paymentEnv={getPaymentEnvironment()} />
+  return <FinanceClient initialReport={report} paymentEnv={await getPaymentEnvironment()} />
 }

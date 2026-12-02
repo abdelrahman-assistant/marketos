@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { verifyWebhookHmac } from '@/lib/payments/paymob'
 import { getStripeWebhookSecret, verifyStripeWebhook } from '@/lib/payments/stripe'
 import { getPolarWebhookSecret, verifyPolarWebhook } from '@/lib/payments/polar'
+import { getXpayConfig, verifyXpayWebhook } from '@/lib/payments/xpay'
 import type { Handler } from '../rpc'
 
 export const webhookHandlers: Record<string, Handler> = {
@@ -450,6 +451,152 @@ export const webhookHandlers: Record<string, Handler> = {
       return { status: 200, json: { received: true } }
     } catch (err) {
       console.error('[polar webhook]', err)
+      return { status: 500, json: { error: err instanceof Error ? err.message : 'Webhook failed' } }
+    }
+  }) as unknown as Handler,
+
+  xpay: (async (_ctx: unknown, req: { rawBody?: string; headers?: Record<string, string> }) => {
+    try {
+      const rawBody = req.rawBody || ''
+      const headers = (req.headers || {}) as Record<string, string | undefined>
+      const cfg = await getXpayConfig()
+      if (!cfg.webhookSecret) {
+        console.error('[xpay webhook] no signing secret configured (xpay.webhook_secret)')
+        return { status: 503, json: { error: 'Webhook not configured' } }
+      }
+      if (!verifyXpayWebhook(rawBody, headers, cfg.webhookSecret)) {
+        return { status: 401, json: { error: 'Signature mismatch' } }
+      }
+
+      const payload = JSON.parse(rawBody) as { type?: string; data?: { object?: Record<string, unknown> } }
+      const eventType = payload.type || ''
+      if (eventType !== 'checkout.session.completed' && eventType !== 'checkout.session.async_payment_succeeded') {
+        return { status: 200, json: { received: true } }
+      }
+      const obj = (payload.data?.object || {}) as Record<string, unknown>
+      if (obj.paymentStatus !== 'paid') {
+        return { status: 200, json: { received: true } }
+      }
+
+      const sessionId = typeof obj.id === 'string' ? obj.id : null
+      const metadata = (obj.metadata || {}) as Record<string, unknown>
+      const billingCycle = metadata.billing_cycle === 'annual' ? 'annual' : 'monthly'
+      const metaUserId = typeof metadata.user_id === 'string' ? metadata.user_id : null
+      const amountMinor = typeof obj.amountTotal === 'number' ? obj.amountTotal : null
+      const paymentIntent = (obj.paymentIntent || {}) as Record<string, unknown>
+      const paymentIntentId = typeof paymentIntent.id === 'string' ? paymentIntent.id : null
+
+      // Find the pending subscription: by session id first (idempotency key),
+      // then by metadata user id.
+      let existingSub = sessionId
+        ? await prisma.subscription.findFirst({
+            where: { paymentId: sessionId, paymentProvider: 'xpay' },
+            select: {
+              id: true, status: true, planId: true, userId: true, amountEgp: true,
+              plan: { select: { name: true } },
+              user: { select: { email: true, displayName: true } },
+            },
+          })
+        : null
+      if (!existingSub && metaUserId) {
+        existingSub = await prisma.subscription.findFirst({
+          where: { userId: metaUserId, paymentProvider: 'xpay', status: { in: ['pending', 'active'] } },
+          orderBy: { startedAt: 'desc' },
+          select: {
+            id: true, status: true, planId: true, userId: true, amountEgp: true,
+            plan: { select: { name: true } },
+            user: { select: { email: true, displayName: true } },
+          },
+        })
+      }
+      if (!existingSub) {
+        console.warn('[xpay webhook] no matching subscription', { sessionId, metaUserId })
+        return { status: 200, json: { received: true } }
+      }
+      if (existingSub.status === 'active') {
+        return { status: 200, json: { received: true } }
+      }
+
+      const planRow = await prisma.plan.findUnique({
+        where: { id: existingSub.planId },
+        select: { priceEgp: true, priceEgpAnnual: true },
+      })
+      const planAmountEgp =
+        billingCycle === 'annual' ? planRow?.priceEgpAnnual ?? planRow?.priceEgp ?? 0 : planRow?.priceEgp ?? 0
+      const amountEgp = existingSub.amountEgp ?? (amountMinor != null ? Math.round(amountMinor / 100) : planAmountEgp)
+
+      const now = new Date()
+      const expiresAt = new Date(now.getTime() + (billingCycle === 'annual' ? 365 : 30) * 24 * 60 * 60 * 1000)
+
+      await prisma.subscription.update({
+        where: { id: existingSub.id },
+        data: { status: 'active', startedAt: now, expiresAt, amountEgp },
+      })
+
+      await prisma.subscriptionEvent.create({
+        data: {
+          subscriptionId: existingSub.id,
+          eventType: 'payment_received',
+          fromStatus: existingSub.status,
+          toStatus: 'active',
+          createdBy: existingSub.userId,
+          metadata: {
+            payment_provider: 'xpay',
+            xpay_session_id: sessionId,
+            xpay_payment_intent_id: paymentIntentId,
+            billing_cycle: billingCycle,
+            xpay_amount_minor: amountMinor,
+          },
+        },
+      })
+
+      await prisma.payment.create({
+        data: {
+          subscriptionId: existingSub.id,
+          userId: existingSub.userId,
+          provider: 'xpay',
+          orderId: sessionId,
+          amountEgp,
+          currency: 'EGP',
+          status: 'completed',
+          metadata: {
+            xpay_session_id: sessionId,
+            xpay_payment_intent_id: paymentIntentId,
+            xpay_amount_minor: amountMinor,
+            billing_cycle: billingCycle,
+          },
+          completedAt: now,
+        },
+      })
+
+      try {
+        const { sendSubscriptionConfirmed, sendOwnerPayment } = await import('@/lib/resend/send')
+        const payerEmail = existingSub.user?.email
+        if (payerEmail) {
+          const payerName = existingSub.user?.displayName || payerEmail.split('@')[0]
+          const planName = existingSub.plan?.name || 'Pro'
+          const amount = `${amountEgp} EGP`
+          await sendSubscriptionConfirmed(payerEmail, {
+            name: payerName,
+            plan: planName,
+            amount,
+            nextBillingDate: expiresAt.toISOString().slice(0, 10),
+          })
+          await sendOwnerPayment({
+            userName: payerName,
+            userEmail: payerEmail,
+            amount,
+            plan: planName,
+            paidAt: now.toISOString(),
+          })
+        }
+      } catch (err) {
+        console.error('[email] subscription confirmation failed:', err)
+      }
+
+      return { status: 200, json: { received: true } }
+    } catch (err) {
+      console.error('[xpay webhook]', err)
       return { status: 500, json: { error: err instanceof Error ? err.message : 'Webhook failed' } }
     }
   }) as unknown as Handler,
