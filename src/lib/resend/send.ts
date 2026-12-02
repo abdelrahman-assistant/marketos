@@ -8,6 +8,8 @@ import { TrialExpiringTemplate } from './templates/trial-expiring'
 import { SubscriptionConfirmedTemplate } from './templates/subscription-confirmed'
 import { OwnerNewUserTemplate } from './templates/owner-new-user'
 import { OwnerPaymentTemplate } from './templates/owner-payment'
+import { PublishFailedTemplate } from './templates/publish-failed'
+import { ClientApprovalTemplate } from './templates/client-approval'
 import { getUserLangByEmail } from '@/lib/i18n/user-lang'
 import { latinDigits } from '@/lib/format-date'
 const dd = (lang: string, v: string) => (lang === 'en' ? latinDigits(v) : v)
@@ -116,7 +118,6 @@ export async function sendOwnerPayment(props: {
   })
 }
 
-const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
 
 export async function sendPublishFailedEmail(to: string, props: { workspaceName: string; snippet: string; error: string; reconnect: boolean; url: string }) {
   const lang = await getUserLangByEmail(to)
@@ -124,17 +125,12 @@ export async function sendPublishFailedEmail(to: string, props: { workspaceName:
   const subject = props.reconnect
     ? (en ? 'Action needed: reconnect your account — MarketOS' : 'مطلوب إجراء: أعد ربط حسابك — MarketOS')
     : (en ? 'A scheduled post failed to publish — MarketOS' : 'منشور مجدول فشل نشره — MarketOS')
-  const head = props.reconnect
-    ? (en ? 'Your social account needs to be reconnected' : 'حسابك على السوشيال محتاج إعادة ربط')
-    : (en ? 'A scheduled post could not be published' : 'منشور مجدول ماتنشرش')
-  const cta = props.reconnect ? (en ? 'Reconnect now' : 'أعد الربط الآن') : (en ? 'Review and retry' : 'راجع وأعد المحاولة')
-  const html = `<div dir="${en ? 'ltr' : 'rtl'}" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;max-width:520px;margin:auto;padding:24px;color:#111">` +
-    `<h2 style="margin:0 0 12px">${esc(head)}</h2>` +
-    `<p style="margin:0 0 8px;color:#555">${esc(props.workspaceName)}</p>` +
-    `<blockquote style="margin:12px 0;padding:10px 14px;background:#f5f5f5;border-radius:8px">${esc(props.snippet)}</blockquote>` +
-    `<p style="margin:0 0 16px;color:#b42318">${esc(props.error)}</p>` +
-    `<a href="${esc(props.url)}" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${esc(cta)}</a></div>`
-  return resend.emails.send({ from: FROM, to, subject, html })
+  return resend.emails.send({
+    from: FROM,
+    to,
+    subject,
+    react: PublishFailedTemplate({ ...props, lang }),
+  })
 }
 
 export async function sendClientApprovalEmail(to: string, props: { workspaceName: string; title: string; url: string; reminder: boolean; autoApproveHours: number | null; lang?: 'ar' | 'en' }) {
@@ -142,15 +138,16 @@ export async function sendClientApprovalEmail(to: string, props: { workspaceName
   const subject = props.reminder
     ? (en ? `Reminder: ${props.workspaceName} is waiting for your approval` : `تذكير: ${props.workspaceName} في انتظار موافقتك`)
     : (en ? `${props.workspaceName} sent you a post to approve` : `${props.workspaceName} بعتلك منشور للموافقة`)
-  const note = props.autoApproveHours
-    ? (en ? `If we don't hear back within ${props.autoApproveHours} hours of the first request, it will be approved automatically.` : `لو مفيش رد خلال ${props.autoApproveHours} ساعة من أول طلب، هيتم اعتماده تلقائيا.`)
-    : ''
-  const cta = en ? 'Review and approve' : 'راجع ووافق'
-  const html = `<div dir="${en ? 'ltr' : 'rtl'}" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;max-width:520px;margin:auto;padding:24px;color:#111">` +
-    `<h2 style="margin:0 0 12px">${esc(en ? 'A post is ready for your approval' : 'منشور جاهز لموافقتك')}</h2>` +
-    `<p style="margin:0 0 8px;color:#555">${esc(props.workspaceName)}</p>` +
-    `<blockquote style="margin:12px 0;padding:10px 14px;background:#f5f5f5;border-radius:8px">${esc(props.title)}</blockquote>` +
-    (note ? `<p style="margin:0 0 16px;color:#555">${esc(note)}</p>` : '') +
-    `<a href="${esc(props.url)}" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${esc(cta)}</a></div>`
-  return resend.emails.send({ from: FROM, to, subject, html })
+  return resend.emails.send({
+    from: FROM,
+    to,
+    subject,
+    react: ClientApprovalTemplate({
+      workspaceName: props.workspaceName,
+      title: props.title,
+      url: props.url,
+      autoApproveHours: props.autoApproveHours,
+      lang: props.lang ?? 'ar',
+    }),
+  })
 }
