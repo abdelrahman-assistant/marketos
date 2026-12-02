@@ -9,6 +9,7 @@ import { OwnerNewUserTemplate } from './templates/owner-new-user'
 import { OwnerPaymentTemplate } from './templates/owner-payment'
 import { PublishFailedTemplate } from './templates/publish-failed'
 import { ClientApprovalTemplate } from './templates/client-approval'
+import { ChannelExpiryTemplate, type ChannelExpiryStage } from './templates/channel-expiry'
 import { getUserLangByEmail } from '@/lib/i18n/user-lang'
 import { latinDigits } from '@/lib/format-date'
 const dd = (lang: string, v: string) => (lang === 'en' ? latinDigits(v) : v)
@@ -120,6 +121,17 @@ export async function sendPublishFailedEmail(to: string, props: { workspaceName:
     subject,
     react: PublishFailedTemplate({ ...props, lang }),
   })
+}
+
+export async function sendChannelExpiryEmail(to: string, props: { workspaceName: string; channel: string; stage: ChannelExpiryStage; graceDays: number; url: string }) {
+  const lang = await getUserLangByEmail(to)
+  const en = lang === 'en'
+  const subject = props.stage === 'five'
+    ? (en ? `Your ${props.channel} pass ends in 5 days — MarketOS` : `اشتراك ${props.channel} هيخلص كمان 5 أيام — MarketOS`)
+    : props.stage === 'one'
+      ? (en ? `Your ${props.channel} pass ends tomorrow — MarketOS` : `اشتراك ${props.channel} بيخلص بكرة — MarketOS`)
+      : (en ? `Your ${props.channel} pass ended, renew to keep publishing — MarketOS` : `اشتراك ${props.channel} خلص، جدد عشان النشر يكمل — MarketOS`)
+  return resend.emails.send({ from: FROM, to, subject, react: ChannelExpiryTemplate({ ...props, lang }) })
 }
 
 export async function sendClientApprovalEmail(to: string, props: { workspaceName: string; title: string; url: string; reminder: boolean; autoApproveHours: number | null; lang?: 'ar' | 'en' }) {

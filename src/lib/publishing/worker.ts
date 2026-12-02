@@ -355,9 +355,23 @@ export async function sweepChannelExpiry() {
       const body = expired
         ? `${a.handle}: your pass ended. It keeps publishing for ${graceLeft} more day(s), then pauses. Your content and connection are kept. Renew to continue.`
         : `${a.handle}: your pass ends in ${daysLeft} day(s). Renew to keep publishing.`
+      const stage = expired ? 'grace' : daysLeft <= 1 ? 'one' : 'five'
+      const link = `/workspace/${a.workspaceId}/connect?exp=${stage}`
+      // Email once per stage and channel (before today's in-app row is created).
+      const emailed = await prisma.notification.findFirst({ where: { userId: ws.ownerId, type: 'CHANNEL_EXPIRY', link, body: { startsWith: `${a.handle}:` }, createdAt: { gt: new Date(now - 6 * DAY) } }, select: { id: true } })
+      if (!emailed) {
+        try {
+          const owner = await prisma.user.findUnique({ where: { id: ws.ownerId }, select: { email: true } })
+          const wsRow = await prisma.workspace.findUnique({ where: { id: a.workspaceId }, select: { name: true } })
+          if (owner?.email) {
+            const { sendChannelExpiryEmail } = await import('@/lib/resend/send')
+            await sendChannelExpiryEmail(owner.email, { workspaceName: wsRow?.name ?? '', channel: a.network, stage, graceDays: graceLeft, url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online'}${link}` })
+          }
+        } catch (e) { console.error('[publishing] expiry email failed', e) }
+      }
       const dup = await prisma.notification.findFirst({ where: { userId: ws.ownerId, type: 'CHANNEL_EXPIRY', body, createdAt: { gt: new Date(now - 20 * 60 * 60 * 1000) } }, select: { id: true } })
       if (dup) continue
-      await createNotification({ userId: ws.ownerId, type: 'CHANNEL_EXPIRY', title, body, link: `/workspace/${a.workspaceId}/connect` })
+      await createNotification({ userId: ws.ownerId, type: 'CHANNEL_EXPIRY', title, body, link })
     }
   } catch (e) {
     console.error('[publishing] expiry sweep failed', e)
