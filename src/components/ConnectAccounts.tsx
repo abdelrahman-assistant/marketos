@@ -1,23 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { XCircle, Loader2, ExternalLink, Send, Trash2, RotateCcw, Plug, Lock, MessageCircle, Hash } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { Loader2, Facebook, Instagram, MessageCircle, Hash } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
-import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
-import {
-  getSocialState, disconnectSocialAccount, scheduleSocialPost, cancelSocialJob, retrySocialJob, type SocialState,
-} from '@/lib/actions/social'
-
-const STATUS_STYLE: Record<string, string> = {
-  queued: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]',
-  publishing: 'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
-  published: 'bg-[var(--color-success)]/10 text-[var(--color-success)]',
-  failed: 'bg-[var(--color-danger)]/10 text-[var(--color-danger)]',
-  canceled: 'bg-[var(--color-border)] text-[var(--color-text-muted)]',
-}
+import { getSocialState, disconnectSocialAccount, type SocialState } from '@/lib/actions/social'
 
 function MastodonIcon({ className = 'h-6 w-6' }: { className?: string }) {
   return (
@@ -35,22 +23,36 @@ function BlueskyIcon({ className = 'h-6 w-6' }: { className?: string }) {
   )
 }
 
+const DESC: Record<string, string> = {
+  bluesky: 'Publish posts to your Bluesky profile',
+  mastodon: 'Publish posts to your Mastodon account',
+  discord: 'Send posts to a Discord channel',
+  slack: 'Send posts to a Slack channel',
+  facebook: 'Publish posts to your Facebook page',
+  instagram: 'Publish posts to your Instagram account',
+}
+
+function NetIcon({ id }: { id: string }) {
+  if (id === 'bluesky') return <BlueskyIcon />
+  if (id === 'mastodon') return <MastodonIcon />
+  if (id === 'discord') return <MessageCircle className="h-6 w-6 text-[#5865F2]" />
+  if (id === 'slack') return <Hash className="h-6 w-6 text-[#E01E5A]" />
+  if (id === 'facebook') return <Facebook className="h-6 w-6 text-[#1877F2]" />
+  return <Instagram className="h-6 w-6 text-[#E4405F]" />
+}
+
 export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const { toast } = useToast()
-  const ar = lang === 'ar'
   const [state, setState] = useState<SocialState | null>(null)
   const [flash, setFlash] = useState<'error' | 'connected' | null>(null)
+  const [busyNet, setBusyNet] = useState('')
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q.get('error')) setFlash('error')
     else if (q.get('connected')) setFlash('connected')
   }, [])
-  const [busy, setBusy] = useState(false)
-  const [text, setText] = useState('')
-  const [when, setWhen] = useState('')
-  const [accountId, setAccountId] = useState('')
 
   const load = useCallback(async () => {
     const r = await getSocialState(workspaceId)
@@ -59,31 +61,19 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   }, [workspaceId, toast])
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load() }, [load])
-  const pending = state?.jobs.some((j) => j.status === 'queued' || j.status === 'publishing')
-  useEffect(() => {
-    if (!pending) return
-    const i = setInterval(() => void load(), 10_000)
-    return () => clearInterval(i)
-  }, [pending, load])
 
   if (!state) return <Card className="p-6"><Loader2 className="h-5 w-5 animate-spin" /></Card>
-  const fmt = (iso: string) => new Date(iso).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-  const act = async (fn: () => Promise<{ ok: boolean; error?: string }>) => { const r = await fn(); if (!r.ok) { toast('error', r.error || 'Failed'); return } await load() }
-  const selected = accountId || state.accounts[0]?.id || ''
 
-  const submit = async () => {
-    if (!text.trim() || !when || !selected) return toast('error', t('Write the post and pick a time'))
-    setBusy(true)
-    try {
-      const r = await scheduleSocialPost(workspaceId, { accountId: selected, text, scheduledFor: new Date(when).toISOString() })
-      if (!r.ok) {
-        toast('error', r.error)
-        return
-      }
-      setText(''); setWhen('')
-      await load()
-      toast('success', t('Post scheduled'))
-    } finally { setBusy(false) }
+  const toggle = async (netId: string, netName: string, on: boolean, accountIds: string[]) => {
+    if (!on) { window.location.href = `/api/social/${netId}/start?workspaceId=${encodeURIComponent(workspaceId)}`; return }
+    if (!window.confirm(`${t('Disconnect')} ${netName}?`)) return
+    setBusyNet(netId)
+    for (const id of accountIds) {
+      const r = await disconnectSocialAccount(workspaceId, id)
+      if (!r.ok) { toast('error', r.error || 'Failed'); break }
+    }
+    await load()
+    setBusyNet('')
   }
 
   return (
@@ -94,42 +84,46 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       {flash === 'connected' && (
         <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Account connected')}</div>
       )}
-      <Card className="space-y-4 p-6">
-        <div>
-          <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connect Accounts')}</h3>
+      <Card className="p-0">
+        <div className="border-b border-[var(--color-border)] p-6">
+          <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connected Apps')}</h3>
           <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('These accounts belong to this workspace only. Every other workspace connects its own.')}</p>
           {!state.canManage && (
             <p className="mt-2 text-xs text-[var(--color-warning)]">{t('Only the workspace owner or a manager can connect or change accounts.')}</p>
           )}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <ul className="divide-y divide-[var(--color-border)]">
           {state.networks.map((n) => {
             const mine = state.accounts.filter((a) => a.network === n.id)
+            const on = mine.length > 0
+            const canToggle = n.available && state.canManage && busyNet !== n.id
             return (
-              <div key={n.id} className={`relative flex items-center gap-3 rounded-[14px] border border-[var(--color-border)] p-4 ${n.available && state.canManage ? 'cursor-pointer transition-colors hover:bg-[var(--color-surface)]' : ''}`}>
-                {n.available && state.canManage && (
-                  <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} aria-label={`${t('Connect')} ${n.name}`} className="absolute inset-0 z-0 rounded-[14px]" />
-                )}
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-surface)]">
-                  {n.id === 'bluesky' ? <BlueskyIcon /> : n.id === 'mastodon' ? <MastodonIcon /> : n.id === 'discord' ? <MessageCircle className="h-5 w-5 text-[#5865F2]" /> : n.id === 'slack' ? <Hash className="h-5 w-5 text-[#611f69]" /> : <Lock className="h-5 w-5 text-[var(--color-text-muted)]" />}
+              <li key={n.id} className="flex items-center gap-4 px-6 py-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={n.id} /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">{n.name}</p>
+                    {on && <span className="rounded-md border border-[var(--color-success)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-success)]">{t('Connected')}</span>}
+                    {mine.some((a) => a.status !== 'active') && <span className="rounded-md border border-[var(--color-warning)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-warning)]">{t('Reconnect needed')}</span>}
+                    {!n.available && <span className="rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">{t('Coming soon')}</span>}
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{on ? mine.map((a) => `@${a.handle}`).join(', ') : t(DESC[n.id] || '')}</p>
                 </div>
-                <div className="pointer-events-none relative z-10 min-w-0 flex-1">
-                  <p className="text-sm font-medium text-[var(--color-text-primary)]">{n.name}</p>
-                  {mine.map((a) => (
-                    <p key={a.id} className="flex items-center gap-2 truncate text-xs text-[var(--color-text-muted)]">
-                      @{a.handle}{a.status !== 'active' && <span className="text-[var(--color-warning)]">· {t('Reconnect needed')}</span>}
-                      {state.canManage && (
-                        <button type="button" title={t('Disconnect')} className="pointer-events-auto cursor-pointer hover:text-[var(--color-danger)]" onClick={() => act(() => disconnectSocialAccount(workspaceId, a.id))}><Trash2 className="h-3.5 w-3.5" /></button>
-                      )}
-                    </p>
-                  ))}
-                  {!n.available && <p className="text-xs text-[var(--color-text-muted)]">{t('Coming soon')}</p>}
-                </div>
-                {n.available && state.canManage && <a href={`/api/social/${n.id}/start?workspaceId=${encodeURIComponent(workspaceId)}`} className="relative z-10 inline-flex items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</a>}
-              </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={`${on ? t('Disconnect') : t('Connect')} ${n.name}`}
+                  disabled={!canToggle}
+                  onClick={() => void toggle(n.id, n.name, on, mine.map((a) => a.id))}
+                  className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${on ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`}
+                >
+                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'start-[22px]' : 'start-0.5'}`} />
+                </button>
+              </li>
             )
           })}
-        </div>
+        </ul>
       </Card>
     </div>
   )
