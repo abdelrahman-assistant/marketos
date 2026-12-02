@@ -199,8 +199,10 @@ export function QuickCreateModal({ open, onClose, workspaceId, onCreated, initia
                     className="flex h-11 items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[var(--color-border)] px-2 opacity-60"
                   >
                     <PlatformTile platform={p} className="h-5 w-5 shrink-0 rounded-[6px] grayscale" />
-                    <span className="min-w-0 truncate text-[11px] font-medium text-[var(--color-text-muted)]">{PLATFORM_BRANDS[p].label}</span>
-                    <span className="shrink-0 rounded-full bg-[var(--color-surface-secondary)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--color-text-muted)]">{t('Coming soon')}</span>
+                    <span className="flex min-w-0 flex-col items-start leading-tight sm:flex-row sm:items-center sm:gap-1.5">
+                      <span className="min-w-0 truncate text-[11px] font-medium text-[var(--color-text-muted)]">{PLATFORM_BRANDS[p].label}</span>
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--color-surface-secondary)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--color-text-muted)]">{t('Coming soon')}</span>
+                    </span>
                   </div>
                 ))}
               </div>
