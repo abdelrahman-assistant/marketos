@@ -43,7 +43,7 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
   const [tasks, setTasks] = useState<TaskWithAssignee[]>(initialTasks ?? [])
   const [title, setTitle] = useState('')
   const [adding, setAdding] = useState(false)
-  const [active, setActive] = useState<IdeaStatus>('unassigned')
+  const [picked, setPicked] = useState<IdeaStatus | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
   const [editing, setEditing] = useState<IdeaRow | null>(null)
   const [editTitle, setEditTitle] = useState('')
@@ -80,6 +80,10 @@ export function IdeasBoard({ workspaceId, initialIdeas, initialTasks }: Props) {
     }))
     return [...ic, ...tc]
   }, [ideas, tasks])
+
+  // Mobile opens on the first column that has cards, until the user picks a tab.
+  const active: IdeaStatus = picked ?? COLUMNS.find((c) => cards.some((k) => k.status === c.key))?.key ?? 'unassigned'
+  const setActive = setPicked
 
   async function handleAdd() {
     const value = title.trim()

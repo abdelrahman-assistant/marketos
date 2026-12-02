@@ -1,7 +1,8 @@
 'use client'
 
 import { useRef, useCallback, useEffect, useState } from 'react'
-import { Loader2, MessageCircle, Hash, Plus, Link2, Copy, Check, Share2, X as XIcon } from 'lucide-react'
+import { Loader2, MessageCircle, Hash, Plug, Plus, Link2, Copy, Check, Share2, Store, X as XIcon } from 'lucide-react'
+import { PlatformTile } from '@/components/platform-icons'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
@@ -41,7 +42,32 @@ const DESC: Record<string, string> = {
   instagram: 'Publish posts to your Instagram account',
 }
 
+// Networks on the roadmap: shown with a Coming soon tag, never hidden.
+const MORE_SOON: { id: string; name: string }[] = [
+  { id: 'tiktok', name: 'TikTok' },
+  { id: 'threads', name: 'Threads' },
+  { id: 'google_business', name: 'Google Business Profile' },
+]
+
+const SUB: Record<string, string> = {
+  bluesky: 'Profile',
+  mastodon: 'Account on any server',
+  linkedin: 'Personal profile',
+  linkedin_page: 'Company page',
+  telegram: 'Channel or group',
+  discord: 'Server channel',
+  slack: 'Workspace channel',
+  x: 'Profile',
+  facebook: 'Page',
+  instagram: 'Business or creator',
+  tiktok: 'Creator or business',
+  threads: 'Profile',
+  google_business: 'Local business posts',
+}
+
 function NetIcon({ id }: { id: string }) {
+  if (id === 'tiktok' || id === 'threads') return <PlatformTile platform={id} className="h-6 w-6 rounded-[6px]" />
+  if (id === 'google_business') return <Store className="h-5 w-5 text-[#4285F4]" />
   if (id === 'bluesky') return <BlueskyIcon />
   if (id === 'x') return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z" /></svg>
   if (id === 'telegram') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#229ED9" aria-hidden="true"><path d="M11.94 0C5.34 0 0 5.34 0 11.94c0 6.6 5.34 11.94 11.94 11.94 6.6 0 11.94-5.34 11.94-11.94C23.88 5.34 18.54 0 11.94 0zm5.85 8.12l-1.97 9.3c-.15.66-.54.82-1.09.51l-3.01-2.22-1.45 1.4c-.16.16-.3.3-.61.3l.22-3.06 5.57-5.03c.24-.22-.05-.34-.38-.12l-6.88 4.33-2.96-.93c-.64-.2-.66-.64.14-.95l11.57-4.46c.54-.2 1.01.13.85.93z"/></svg>
@@ -352,83 +378,108 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
               aria-expanded={showAdd}
               className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 px-3.5 text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)] cursor-pointer"
             >
-              <Plus className={`h-4 w-4 transition-transform ${showAdd ? 'rotate-45' : ''}`} />
-              {t('Add app')}
+              <Plus className="h-4 w-4" />
+              {t('Add channel')}
             </button>
           )}
         </div>
 
         {showAdd && (
-          <ul className="divide-y divide-[var(--color-border)] border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/20" data-qa="add-app-panel">
-            {unconnectedNets.length === 0 && (
-              <li className="px-6 py-4 text-xs text-[var(--color-text-muted)]">{t('All available apps are connected.')}</li>
-            )}
-            {unconnectedNets.map((n) => {
-              const hasCredit = !!billing?.credits?.includes(n.id)
-              const selectable = billableNow && n.available && !hasCredit
-              const rowKey = `net:${n.id}`
-              return (
-              <li key={n.id} className="flex items-center">
-                <button
-                  type="button"
-                  disabled={!n.available || busyNet === n.id}
-                  onClick={() => (selectable ? toggleSelect(rowKey) : connect(n.id))}
-                  aria-label={`${t('Connect')} ${n.name}`}
-                  className="flex min-w-0 flex-1 items-center gap-4 px-6 py-4 text-start transition-colors hover:bg-[var(--color-surface-secondary)]/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {selectable && (
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${selected.has(rowKey) ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-[var(--color-border)]'}`}>
-                      {selected.has(rowKey) && <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3.5" /></svg>}
-                    </span>
-                  )}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={n.id} /></div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">{n.name}</p>
-                      {!n.available && <span className="rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">{t('Coming soon')}</span>}
-                      {hasCredit && <span className="rounded-md border border-[var(--color-success)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-success)]">{t('Paid')}</span>}
-                    </div>
-                    <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{t(DESC[n.id] || '')}</p>
-                  </div>
-                  {selectable && billing && (
-                    <span className="shrink-0 text-sm font-bold tabular-nums text-[var(--color-text-primary)]">{billing.prices.networks[n.id] ?? billing.prices.default} {t('EGP')}</span>
-                  )}
-                  {busyNet === n.id
-                    ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--color-primary)]" />
-                    : n.available && !selectable && <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />}
-                </button>
-                {state.canManage && n.available && LINKABLE.has(n.id) && (hasCredit || !billableNow) && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={t('Connect a New Channel')} data-qa="add-app-panel" onClick={(e) => { if (e.target === e.currentTarget) setShowAdd(false) }}>
+            <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[24px] bg-[var(--color-surface)] shadow-xl sm:rounded-[24px]">
+              <div className="flex items-start justify-between gap-3 border-b border-[var(--color-border)] px-6 py-5">
+                <div>
+                  <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Connect a New Channel')}</h3>
+                  <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{t('Pick a network. You sign in on its own page.')}</p>
+                </div>
+                <button type="button" onClick={() => setShowAdd(false)} aria-label={t('Close')} className="cursor-pointer rounded-full p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"><XIcon className="h-5 w-5" /></button>
+              </div>
+              <div className="overflow-y-auto p-4 sm:p-6">
+                {unconnectedNets.length === 0 && (
+                  <p className="pb-4 text-xs text-[var(--color-text-muted)]">{t('All available apps are connected.')}</p>
+                )}
+                <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
+                  {[...unconnectedNets, ...MORE_SOON.filter((m) => !state.networks.some((n) => n.id === m.id)).map((m) => ({ ...m, available: false }))].map((n) => {
+                    const hasCredit = !!billing?.credits?.includes(n.id)
+                    const selectable = billableNow && n.available && !hasCredit
+                    const rowKey = `net:${n.id}`
+                    const isSel = selected.has(rowKey)
+                    return (
+                      <div key={n.id} className={`relative flex flex-col rounded-[16px] border p-3.5 transition-colors ${isSel ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5' : 'border-[var(--color-border)]'} ${n.available ? 'hover:bg-[var(--color-surface-secondary)]/40' : 'border-dashed opacity-70'}`}>
+                        <button
+                          type="button"
+                          disabled={!n.available || busyNet === n.id}
+                          onClick={() => (selectable ? toggleSelect(rowKey) : connect(n.id))}
+                          aria-label={`${t('Connect')} ${n.name}`}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-start disabled:cursor-not-allowed"
+                        >
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={n.id} /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[15px] font-semibold text-[var(--color-text-primary)]">{n.name}</span>
+                              {!n.available && <span className="rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-text-muted)]">{t('Coming soon')}</span>}
+                              {hasCredit && <span className="rounded-md border border-[var(--color-success)]/50 px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-success)]">{t('Paid')}</span>}
+                            </span>
+                            <span className="mt-0.5 block text-xs text-[var(--color-text-muted)]" dir="auto">{t(SUB[n.id] || DESC[n.id] || '')}</span>
+                          </span>
+                          {busyNet === n.id && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--color-primary)]" />}
+                          {selectable && (
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${isSel ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-[var(--color-border)]'}`}>
+                              {isSel && <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3.5" /></svg>}
+                            </span>
+                          )}
+                        </button>
+                        {(selectable && billing) || (state.canManage && n.available && LINKABLE.has(n.id) && (hasCredit || !billableNow)) ? (
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
+                            {selectable && billing ? (
+                              <span className="text-sm font-bold tabular-nums text-[var(--color-text-primary)]">{billing.prices.networks[n.id] ?? billing.prices.default} {t('EGP')}</span>
+                            ) : <span />}
+                            {state.canManage && n.available && LINKABLE.has(n.id) && (hasCredit || !billableNow) && (
+                              <button
+                                type="button"
+                                onClick={() => void openRequest(n.id, n.name)}
+                                aria-label={`${t('Request access')} ${n.name}`}
+                                data-qa={`request-access-${n.id}`}
+                                className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 px-3 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/20"
+                              >
+                                <Link2 className="h-3.5 w-3.5" />
+                                {t('Request access')}
+                              </button>
+                            )}
+                          </div>
+                        ) : null}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+              {billableNow && selectedCount > 0 && (
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-6 py-4" data-qa="pay-selected-bar">
+                  <span className="text-sm font-medium text-[var(--color-text-muted)]">{selectedCount} {t('selected')} · {totalEgp} {t('EGP / month')}</span>
                   <button
                     type="button"
-                    onClick={() => void openRequest(n.id, n.name)}
-                    aria-label={`${t('Request access')} ${n.name}`}
-                    data-qa={`request-access-${n.id}`}
-                    className="me-4 flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 px-3 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/20"
+                    onClick={() => setPaywallNet('multi')}
+                    className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
                   >
-                    <Link2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t('Request access')}</span>
+                    {t('Pay selected')} ({selectedCount})
                   </button>
-                )}
-              </li>
-            )})}
-          </ul>
-        )}
-
-        {showAdd && billableNow && selectedCount > 0 && (
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-6 py-4" data-qa="pay-selected-bar">
-            <span className="text-sm font-medium text-[var(--color-text-muted)]">{selectedCount} {t('selected')} · {totalEgp} {t('EGP / month')}</span>
-            <button
-              type="button"
-              onClick={() => setPaywallNet('multi')}
-              className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
-            >
-              {t('Pay selected')} ({selectedCount})
-            </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {connectedNets.length === 0 ? (
-          <div className="p-6 text-sm text-[var(--color-text-muted)]" data-qa="no-accounts">{t('No accounts connected yet.')}</div>
+          <div className="flex flex-col items-center gap-3 px-6 py-12 text-center" data-qa="no-accounts">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)]"><Plug className="h-6 w-6" /></span>
+            <p className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connect your first channel')}</p>
+            <p className="max-w-sm text-sm text-[var(--color-text-muted)]">{t('Link a social account so MarketOS can publish your posts. Bluesky and Mastodon need no approval.')}</p>
+            {state.canManage && (
+              <button type="button" onClick={() => setShowAdd(true)} className="mt-1 flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90">
+                <Plus className="h-4 w-4" />{t('Connect a New Channel')}
+              </button>
+            )}
+          </div>
         ) : (
           <ul className="divide-y divide-[var(--color-border)]">
             {connectedNets.map((n) => {

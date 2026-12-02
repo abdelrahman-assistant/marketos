@@ -22,7 +22,7 @@ export function DashboardMetrics({ data, workspaceId }: DashboardMetricsProps) {
       label: t('Posts'),
       value: data.posts_total,
       icon: FileText,
-      subStat: `${data.content_drafts} ${t('drafts')}`,
+      subStat: `${data.content_drafts} ${data.content_drafts === 1 ? t('draft') : t('drafts')}`,
       href: `${baseUrl}/content`,
     },
     {
