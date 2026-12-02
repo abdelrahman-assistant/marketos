@@ -27,6 +27,7 @@ function BlueskyIcon({ className = 'h-6 w-6' }: { className?: string }) {
 const DESC: Record<string, string> = {
   bluesky: 'Publish posts to your Bluesky profile',
   linkedin: 'Publish posts to your LinkedIn profile',
+  x: 'Publish posts to your X profile',
   mastodon: 'Publish posts to your Mastodon account',
   discord: 'Send posts to a Discord channel',
   slack: 'Send posts to a Slack channel',
@@ -36,6 +37,7 @@ const DESC: Record<string, string> = {
 
 function NetIcon({ id }: { id: string }) {
   if (id === 'bluesky') return <BlueskyIcon />
+  if (id === 'x') return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z" /></svg>
   if (id === 'linkedin') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#0A66C2" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z" /></svg>
   if (id === 'mastodon') return <MastodonIcon />
   if (id === 'discord') return <MessageCircle className="h-6 w-6 text-[#5865F2]" />

@@ -19,6 +19,7 @@ export const phrases: Record<string, string> = {
   "Payment received. Connect your channels now.": "تم الدفع! اربط قنواتك دلوقتي.",
   "Select the channels you want to pay for": "اختار القنوات اللي عايز تدفع اشتراكها",
   "Publish posts to your LinkedIn profile": "انشر البوستات على حسابك في لينكدإن",
+  "Publish posts to your X profile": "انشر البوستات على حسابك في إكس",
   "Not now": "مش دلوقتي",
   "Could not start the payment. Please try again.": "تعذّر بدء الدفع. حاول مرة تانية.",
   "Channel passes": "اشتراكات القنوات",

@@ -69,7 +69,7 @@ async function runJob(id: string) {
       const { channelPublishBlockReason } = await import('@/lib/billing/channels')
       const channelBlock = await channelPublishBlockReason(acc)
       if (channelBlock) return void (await fail(channelBlock))
-      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; sub?: string }
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; sub?: string; x?: boolean; refreshToken?: string; expiresAt?: number; xUserId?: string }
       if ((acc.network === 'discord' || acc.network === 'slack') && secret.chatWebhook === acc.network && secret.url) {
         const images: { bytes: Buffer; mime: string; name: string }[] = []
         if (acc.network === 'slack' && job.mediaUrls.length) return void (await fail('Slack posts text only for now. Remove the image or post to another account.'))
@@ -144,6 +144,39 @@ async function runJob(id: string) {
         try {
           const { publishToLinkedIn } = await import('./linkedin')
           const r = await publishToLinkedIn({ token: secret.token, sub: secret.sub }, job.id, job.text.trim(), images)
+          await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.id || null, externalUrl: null, error: null, publishedAt: new Date() } })
+          await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
+          return
+        } catch (e) {
+          if ((e as { reconnect?: boolean }).reconnect) {
+            await prisma.socialAccount.update({ where: { id: acc.id }, data: { status: 'reconnect' } })
+            return void (await fail('Reconnect your account'))
+          }
+          throw e
+        }
+      }
+      if (acc.network === 'x' && secret.x && secret.token && secret.xUserId) {
+        const images: { bytes: Buffer; mime: string; name: string }[] = []
+        try {
+          const fsp = await import('fs/promises')
+          const pth = await import('path')
+          const { UPLOAD_DIR } = await import('../upload')
+          const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' }
+          for (const u of job.mediaUrls) {
+            const name = pth.basename(String(u).split('?')[0])
+            const mime = MIME[pth.extname(name).toLowerCase()]
+            if (!mime) return void (await fail('Only images can be posted to X for now'))
+            images.push({ bytes: await fsp.readFile(pth.join(UPLOAD_DIR, name)), mime, name })
+          }
+        } catch { return void (await fail('Attached media file was not found')) }
+        try {
+          const { xRefreshIfNeeded, publishToX } = await import('./x')
+          const refreshed = await xRefreshIfNeeded(secret)
+          if (refreshed.changed) {
+            const { encryptToken } = await import('../crypto')
+            await prisma.socialAccount.update({ where: { id: acc.id }, data: { secretEnc: encryptToken(JSON.stringify(refreshed.secret)) } })
+          }
+          const r = await publishToX(refreshed.secret, job.text.trim(), images)
           await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.id || null, externalUrl: null, error: null, publishedAt: new Date() } })
           await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
           return

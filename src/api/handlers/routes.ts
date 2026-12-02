@@ -265,6 +265,53 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
+  xStart: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    const workspaceId = String(req.query.workspaceId || '')
+    try {
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg()).x?.enabled) throw new Error('X is disabled by the platform owner')
+      const paywall = await channelPaywallRedirect(workspaceId, 'x')
+      if (paywall) return { status: 307, redirect: paywall }
+      const { xAuthorizeUrl } = await import('@/lib/publishing/x')
+      return { status: 307, redirect: await xAuthorizeUrl(userId, workspaceId) }
+    } catch (e) {
+      console.error('[x] start failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` }
+    }
+  }),
+  xCallback: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    let workspaceId = ''
+    try {
+      const code = String(req.query.code || '')
+      const state = String(req.query.state || '')
+      if (!code || !state) throw new Error('Missing code')
+      const { xExchange } = await import('@/lib/publishing/x')
+      const r = await xExchange(state, code)
+      workspaceId = r.w
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ x: true, token: r.token, refreshToken: r.refreshToken, expiresAt: r.expiresAt, xUserId: r.xUserId }))
+      const handle = `@${r.username.trim().toLowerCase()}`.slice(0, 100)
+      const pass = await stampPassCredit(workspaceId, 'x')
+      await prisma.socialAccount.upsert({
+        where: { workspaceId_network_handle: { workspaceId, network: 'x', handle } },
+        create: { userId, workspaceId, network: 'x', handle, externalId: r.xUserId, secretEnc, ...pass },
+        update: { externalId: r.xUserId, secretEnc, status: 'active', ...pass },
+      })
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=x` }
+    } catch (e) {
+      console.error('[x] callback failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+    }
+  }),
   mastodonStart: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')
