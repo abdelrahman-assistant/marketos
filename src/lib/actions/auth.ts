@@ -59,25 +59,25 @@ async function clearSessionCookie() {
   cookieStore.delete('is_admin')
 }
 
-export async function signup(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
+export async function signup(_prevState: { error?: string; success?: string; email?: string; displayName?: string } | undefined, formData: FormData) {
   const email = formData.get('email') as string
   const password = formData.get('password') as string
   const displayName = formData.get('displayName') as string
   const ref = formData.get('ref') as string
 
   if (formData.get('ageConfirm') !== 'on') {
-    return { error: pick(await getServerLang(), 'You must be 13 or older to create an account.', 'يجب أن يكون عمرك 13 سنة أو أكثر لإنشاء حساب.') }
+    return { email, displayName, error: pick(await getServerLang(), 'You must be 13 or older to create an account.', 'يجب أن يكون عمرك 13 سنة أو أكثر لإنشاء حساب.') }
   }
 
   if (!email || !password) {
-    return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
+    return { email, displayName, error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
   }
   if (!(await ipOk('signup')) || !actionAllowed(email)) {
-    return { error: pick(await getServerLang(), 'Too many attempts. Please try again later.', 'محاولات كثيرة. حاول مرة أخرى لاحقاً.') }
+    return { email, displayName, error: pick(await getServerLang(), 'Too many attempts. Please try again later.', 'محاولات كثيرة. حاول مرة أخرى لاحقاً.') }
   }
 
   if (password.length < 6) {
-    return { error: pick(await getServerLang(), 'Password must be at least 6 characters', 'يجب أن تكون كلمة المرور 6 أحرف على الأقل') }
+    return { email, displayName, error: pick(await getServerLang(), 'Password must be at least 6 characters', 'يجب أن تكون كلمة المرور 6 أحرف على الأقل') }
   }
 
   const metadata: Record<string, string> = { display_name: displayName || email.split('@')[0] }
@@ -88,7 +88,7 @@ export async function signup(_prevState: { error?: string; success?: string } | 
   try {
     user = await createUser(email, password, metadata)
   } catch (err) {
-    return { error: (err as Error).message }
+    return { email, displayName, error: (err as Error).message }
   }
 
   const token = await createSession(user.id)
@@ -135,33 +135,33 @@ export async function signup(_prevState: { error?: string; success?: string } | 
   redirect(redirectTarget)
 }
 
-export async function login(_prevState: { error?: string; success?: string } | undefined, formData: FormData) {
+export async function login(_prevState: { error?: string; success?: string; email?: string } | undefined, formData: FormData) {
   const email = formData.get('email') as string
   const password = formData.get('password') as string
 
   if (!email || !password) {
-    return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
+    return { email, error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
   }
 
   if (!(await ipOk('login')) || !actionAllowed(email)) {
-    return { error: pick(await getServerLang(), 'Too many attempts. Please try again later.', 'محاولات كثيرة. حاول مرة أخرى لاحقاً.') }
+    return { email, error: pick(await getServerLang(), 'Too many attempts. Please try again later.', 'محاولات كثيرة. حاول مرة أخرى لاحقاً.') }
   }
 
   const user = await getUserByEmail(email)
   if (!user || !user.passwordHash) {
     securityLog('login_failed', { reason: 'no_user', email: email.toLowerCase().slice(0, 3) + '***' })
-    return { error: pick(await getServerLang(), 'Invalid email or password', 'البريد الإلكتروني أو كلمة المرور غير صحيحة') }
+    return { email, error: pick(await getServerLang(), 'Invalid email or password', 'البريد الإلكتروني أو كلمة المرور غير صحيحة') }
   }
 
   if (user.suspendedAt) {
     securityLog('login_failed', { reason: 'suspended', userId: user.id })
-    return { error: pick(await getServerLang(), 'This account has been suspended. Contact support.', 'هذا الحساب موقوف. تواصل مع الدعم.') }
+    return { email, error: pick(await getServerLang(), 'This account has been suspended. Contact support.', 'هذا الحساب موقوف. تواصل مع الدعم.') }
   }
 
   const valid = await verifyPassword(password, user.passwordHash)
   if (!valid) {
     securityLog('login_failed', { reason: 'bad_password', userId: user.id })
-    return { error: pick(await getServerLang(), 'Invalid email or password', 'البريد الإلكتروني أو كلمة المرور غير صحيحة') }
+    return { email, error: pick(await getServerLang(), 'Invalid email or password', 'البريد الإلكتروني أو كلمة المرور غير صحيحة') }
   }
 
   const admin = !!user.isAdmin || (await isAdminUser(user.id))

@@ -77,6 +77,7 @@ function RegisterForm() {
           <input
             id="register-name"
             name="displayName"
+            defaultValue={state?.displayName ?? ''}
             placeholder={t('auth.displayNamePlaceholder')}
             autoComplete="name"
             className={inputClassName}
@@ -91,6 +92,7 @@ function RegisterForm() {
             id="register-email"
             name="email"
             type="email"
+            defaultValue={state?.email ?? ''}
             placeholder="name@example.com"
             autoComplete="email"
             required

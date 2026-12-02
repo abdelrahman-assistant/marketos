@@ -72,6 +72,7 @@ function LoginForm() {
             id="login-email"
             name="email"
             type="email"
+            defaultValue={state?.email ?? ''}
             placeholder="name@example.com"
             autoComplete="email"
             required

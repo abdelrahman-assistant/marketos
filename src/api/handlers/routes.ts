@@ -335,11 +335,17 @@ export const routesHandlers: Record<string, Handler> = {
       const secretEnc = encryptToken(JSON.stringify({ postiz: true, integrationId: String(ch.id), channelType: 'linkedin-page' }))
       const handle = String(ch.profile || ch.name || '').trim().toLowerCase().slice(0, 100) || 'linkedin page'
       const pass = await stampPassCredit(workspaceId, 'linkedin_page')
-      await prisma.socialAccount.upsert({
-        where: { workspaceId_network_handle: { workspaceId, network: 'linkedin_page', handle } },
-        create: { userId, workspaceId, network: 'linkedin_page', handle, externalId: String(ch.id), secretEnc, ...pass },
-        update: { externalId: String(ch.id), secretEnc, status: 'active', ...pass },
-      })
+      // Reconnecting a lapsed page: reuse the parked account (keeps its pass and history) even if the page was renamed.
+      const parked = await prisma.socialAccount.findFirst({ where: { workspaceId, network: 'linkedin_page', status: 'reconnect' }, select: { id: true } })
+      if (parked) {
+        await prisma.socialAccount.update({ where: { id: parked.id }, data: { handle, externalId: String(ch.id), secretEnc, status: 'active', ...pass } })
+      } else {
+        await prisma.socialAccount.upsert({
+          where: { workspaceId_network_handle: { workspaceId, network: 'linkedin_page', handle } },
+          create: { userId, workspaceId, network: 'linkedin_page', handle, externalId: String(ch.id), secretEnc, ...pass },
+          update: { externalId: String(ch.id), secretEnc, status: 'active', ...pass },
+        })
+      }
       return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin_page` }
     } catch (e) {
       console.error('[linkedin_page] callback failed', e instanceof Error ? e.message : e)
