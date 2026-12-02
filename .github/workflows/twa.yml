@@ -24,8 +24,11 @@ jobs:
       - name: Point Bubblewrap at the runner JDK and Android SDK
         run: |
           mkdir -p "$HOME/.bubblewrap"
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "${ANDROID_HOME:-/usr/local/lib/android/sdk}" > "$HOME/.bubblewrap/config.json"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          CTOOLS="$(ls -d "$SDK"/cmdline-tools/* | sort -V | tail -1)"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$CTOOLS" > "$HOME/.bubblewrap/config.json"
           cat "$HOME/.bubblewrap/config.json"
+          yes | "$CTOOLS/bin/sdkmanager" --licenses > /dev/null || true
 
       - name: Decode signing keystore
         run: echo "${{ secrets.TWA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/android.keystore"
