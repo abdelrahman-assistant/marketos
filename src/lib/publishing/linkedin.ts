@@ -40,11 +40,11 @@ async function lfetch(url: string, init: RequestInit = {}, timeoutMs = 20000) {
   }
 }
 
-export async function linkedinAuthorizeUrl(userId: string, workspaceId: string): Promise<string> {
+export async function linkedinAuthorizeUrl(userId: string, workspaceId: string, extra: Record<string, string> = {}): Promise<string> {
   const c = await linkedinCreds()
   if (!c) throw new Error('LinkedIn is not set up by the platform owner yet')
   const state = randomBytes(24).toString('hex')
-  await prisma.oauthKv.create({ data: { kind: 'linkedin-state', key: state, value: JSON.stringify({ u: userId, w: workspaceId }), expiresAt: new Date(Date.now() + 10 * 60_000) } })
+  await prisma.oauthKv.create({ data: { kind: 'linkedin-state', key: state, value: JSON.stringify({ ...extra, u: userId, w: workspaceId }), expiresAt: new Date(Date.now() + 10 * 60_000) } })
   const scope = c.orgScopes ? `${LINKEDIN_SCOPES} ${LINKEDIN_ORG_SCOPES}` : LINKEDIN_SCOPES
   const q = new URLSearchParams({ response_type: 'code', client_id: c.clientId, redirect_uri: redirectUri(), state, scope })
   return `https://www.linkedin.com/oauth/v2/authorization?${q}`
@@ -54,7 +54,7 @@ export async function linkedinExchange(state: string, code: string) {
   const row = await prisma.oauthKv.findUnique({ where: { kind_key: { kind: 'linkedin-state', key: state } } })
   await prisma.oauthKv.deleteMany({ where: { kind: 'linkedin-state', key: state } })
   if (!row || (row.expiresAt && row.expiresAt < new Date())) throw new Error('Connection expired, try again')
-  const st = JSON.parse(row.value) as { u: string; w: string }
+  const st = JSON.parse(row.value) as { u: string; w: string; r?: string; k?: string }
   const c = await linkedinCreds()
   if (!c) throw new Error('LinkedIn is not set up by the platform owner yet')
   const form = new URLSearchParams({ grant_type: 'authorization_code', code, client_id: c.clientId, client_secret: c.clientSecret, redirect_uri: redirectUri() })

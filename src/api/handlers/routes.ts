@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { validateEmailVerificationToken, verifyUserEmail } from '../auth-core'
 import { createPaymentIntent } from '@/lib/payments/paymob'
 import { resolvePaymentProvider } from '@/lib/payments/config'
+import { linkFlowBegin, release, doneUrl, markConnected, type LinkFlow } from '@/lib/connect-links'
 import type { ApiCtx } from '../context'
 import type { Handler } from '../rpc'
 
@@ -72,6 +73,8 @@ function chatCallback(n: 'discord' | 'slack') {
   return route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     let workspaceId = ''
+    let lf: LinkFlow | null = null
+    let linkMode = false
     try {
       const code = String(req.query.code || '')
       const state = String(req.query.state || '')
@@ -79,10 +82,18 @@ function chatCallback(n: 'discord' | 'slack') {
       const { chatExchange } = await import('@/lib/publishing/chatwebhooks')
       const r = await chatExchange(n, state, code)
       workspaceId = r.w
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
-      const userId = requireUserCtx(ctx).user.id
-      if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      linkMode = !!(r as { r?: string }).r
+      lf = await linkFlowBegin(r as { r?: string; k?: string; w?: string }, req.cookies?.mos_cl, n)
+      let userId: string
+      if (lf) {
+        userId = lf.userId
+        workspaceId = lf.workspaceId
+      } else {
+        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        userId = requireUserCtx(ctx).user.id
+        if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      }
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ chatWebhook: n, url: r.url }))
       const pass = await stampPassCredit(workspaceId, n)
@@ -91,9 +102,12 @@ function chatCallback(n: 'discord' | 'slack') {
         create: { userId, workspaceId, network: n, handle: r.handle, externalId: r.externalId, secretEnc, ...pass },
         update: { externalId: r.externalId, secretEnc, status: 'active', ...pass },
       })
-      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=${n}` }
+      if (lf) await markConnected(lf.req, r.handle)
+      return { status: 307, redirect: lf ? doneUrl(true, n) : `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=${n}` }
     } catch (e) {
       console.error(`[${n}] callback failed`, e instanceof Error ? e.message : e)
+      if (lf) await release(lf.req.id)
+      if (linkMode || !ctx) return { status: 307, redirect: doneUrl(false) }
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   })
@@ -239,6 +253,8 @@ export const routesHandlers: Record<string, Handler> = {
   linkedinCallback: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     let workspaceId = ''
+    let lf: LinkFlow | null = null
+    let linkMode = false
     try {
       const code = String(req.query.code || '')
       const state = String(req.query.state || '')
@@ -246,10 +262,18 @@ export const routesHandlers: Record<string, Handler> = {
       const { linkedinExchange } = await import('@/lib/publishing/linkedin')
       const r = await linkedinExchange(state, code)
       workspaceId = r.w
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
-      const userId = requireUserCtx(ctx).user.id
-      if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      linkMode = !!(r as { r?: string }).r
+      lf = await linkFlowBegin(r as { r?: string; k?: string; w?: string }, req.cookies?.mos_cl, 'linkedin')
+      let userId: string
+      if (lf) {
+        userId = lf.userId
+        workspaceId = lf.workspaceId
+      } else {
+        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        userId = requireUserCtx(ctx).user.id
+        if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      }
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ linkedin: true, token: r.token, sub: r.sub }))
       const handle = r.name.trim().toLowerCase().slice(0, 100) || 'linkedin user'
@@ -270,9 +294,12 @@ export const routesHandlers: Record<string, Handler> = {
           update: { externalId: `urn:li:organization:${org.id}`, secretEnc: orgSecret, status: 'active', ...pass },
         })
       }
-      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin` }
+      if (lf) await markConnected(lf.req, handle)
+      return { status: 307, redirect: lf ? doneUrl(true, 'linkedin') : `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin` }
     } catch (e) {
       console.error('[linkedin] callback failed', e instanceof Error ? e.message : e)
+      if (lf) await release(lf.req.id)
+      if (linkMode || !ctx) return { status: 307, redirect: doneUrl(false) }
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
@@ -311,18 +338,29 @@ export const routesHandlers: Record<string, Handler> = {
   linkedinPageCallback: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     let workspaceId = ''
+    let lf: LinkFlow | null = null
+    let linkMode = false
     try {
       const state = String(req.query.state || '')
       if (!/^[a-f0-9]{36}$/.test(state)) throw new Error('Missing state')
       const row = await prisma.oauthKv.findUnique({ where: { kind_key: { kind: 'postiz-page-state', key: state } } })
       await prisma.oauthKv.deleteMany({ where: { kind: 'postiz-page-state', key: state } })
       if (!row || (row.expiresAt && row.expiresAt < new Date())) throw new Error('State expired')
-      const st = JSON.parse(row.value) as { u: string; w: string; known: string[] }
+      const st = JSON.parse(row.value) as { u: string; w: string; known: string[]; r?: string; k?: string }
       workspaceId = st.w
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
-      const userId = requireUserCtx(ctx).user.id
-      if (st.u !== userId) throw new Error('State does not match the signed-in user')
+      linkMode = !!st.r
+      let userId: string
+      if (st.r) {
+        // Client link flow: identity is the request row, never a session. The link dies only after the channel is confirmed.
+        const peek = await prisma.channelAccessRequest.findUnique({ where: { id: st.r } })
+        if (!peek || peek.workspaceId !== st.w) throw new Error('This link is no longer valid')
+        userId = peek.createdBy
+      } else {
+        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        userId = requireUserCtx(ctx).user.id
+        if (st.u !== userId) throw new Error('State does not match the signed-in user')
+      }
       const { postizCreds, listIntegrations } = await import('@/lib/publishing/postiz')
       const creds = await postizCreds()
       if (!creds) throw new Error('LinkedIn Page is not set up yet')
@@ -331,6 +369,7 @@ export const routesHandlers: Record<string, Handler> = {
       const claimed = fresh.length ? await prisma.socialAccount.findMany({ where: { network: 'linkedin_page', externalId: { in: fresh.map((i) => String(i.id)) } }, select: { externalId: true } }) : []
       const ch = fresh.find((i) => !claimed.some((c) => c.externalId === i.id))
       if (!ch || !ch.id) throw new Error('No new LinkedIn Page channel found in Postiz')
+      if (st.r) lf = await linkFlowBegin(st, req.cookies?.mos_cl, 'linkedin_page')
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ postiz: true, integrationId: String(ch.id), channelType: 'linkedin-page' }))
       const handle = String(ch.profile || ch.name || '').trim().toLowerCase().slice(0, 100) || 'linkedin page'
@@ -346,9 +385,12 @@ export const routesHandlers: Record<string, Handler> = {
           update: { externalId: String(ch.id), secretEnc, status: 'active', ...pass },
         })
       }
-      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin_page` }
+      if (lf) await markConnected(lf.req, handle)
+      return { status: 307, redirect: lf ? doneUrl(true, 'linkedin_page') : `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin_page` }
     } catch (e) {
       console.error('[linkedin_page] callback failed', e instanceof Error ? e.message : e)
+      if (lf) await release(lf.req.id)
+      if (linkMode || !ctx) return { status: 307, redirect: doneUrl(false) }
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
@@ -494,6 +536,8 @@ export const routesHandlers: Record<string, Handler> = {
   mastodonCallback: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     let workspaceId = ''
+    let lf: LinkFlow | null = null
+    let linkMode = false
     try {
       const code = String(req.query.code || '')
       const state = String(req.query.state || '')
@@ -501,10 +545,18 @@ export const routesHandlers: Record<string, Handler> = {
       const { mastodonExchange } = await import('@/lib/publishing/mastodon')
       const r = await mastodonExchange(state, code)
       workspaceId = r.w
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
-      const userId = requireUserCtx(ctx).user.id
-      if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      linkMode = !!(r as { r?: string }).r
+      lf = await linkFlowBegin(r as { r?: string; k?: string; w?: string }, req.cookies?.mos_cl, 'mastodon')
+      let userId: string
+      if (lf) {
+        userId = lf.userId
+        workspaceId = lf.workspaceId
+      } else {
+        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        userId = requireUserCtx(ctx).user.id
+        if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      }
       const handle = `${r.username.split('@')[0]}@${r.i}`.toLowerCase()
       const { encryptToken } = await import('@/lib/crypto')
       const secretEnc = encryptToken(JSON.stringify({ mastodon: true, instance: r.i, token: r.token }))
@@ -514,9 +566,12 @@ export const routesHandlers: Record<string, Handler> = {
         create: { userId, workspaceId, network: 'mastodon', handle, externalId: r.accountId, secretEnc, ...pass },
         update: { externalId: r.accountId, secretEnc, status: 'active', ...pass },
       })
-      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=mastodon` }
+      if (lf) await markConnected(lf.req, handle)
+      return { status: 307, redirect: lf ? doneUrl(true, 'mastodon') : `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=mastodon` }
     } catch (e) {
       console.error('[mastodon] callback failed', e instanceof Error ? e.message : e)
+      if (lf) await release(lf.req.id)
+      if (linkMode || !ctx) return { status: 307, redirect: doneUrl(false) }
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),

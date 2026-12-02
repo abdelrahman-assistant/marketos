@@ -2066,7 +2066,22 @@ export const phrases: Record<string, string> = {
   "to quick save": "للحفظ السريع",
   "words": "كلمة",
   "{n} platforms": "{n} منصات",
-  "Day": "يوم"
+  "Day": "يوم",
+  "Request access": "طلب وصول",
+  "Could not create the link.": "ماقدرناش نعمل اللينك.",
+  "Could not copy the link.": "ماقدرناش ننسخ اللينك.",
+  "Link revoked": "اللينك اتلغى",
+  "Could not revoke the link.": "ماقدرناش نلغي اللينك.",
+  "Client access links": "لينكات ربط العملاء",
+  "Each link works once and expires after 24 hours. Revoke one any time.": "كل لينك بيشتغل مرة واحدة وبينتهي بعد 24 ساعة. تقدر تلغيه في أي وقت.",
+  "Used": "اتستخدم",
+  "Expired": "انتهى",
+  "Revoked": "ملغي",
+  "Revoke": "إلغاء",
+  "Send this link to your client. They connect their own channel without a MarketOS account.": "ابعت اللينك ده لعميلك. هو هيربط قناته بنفسه من غير ما يعمل حساب على ماركت أو أس.",
+  "Share on WhatsApp": "مشاركة على واتساب",
+  "Please connect your {network} so we can publish for you. The link works once and expires in 24 hours:": "من فضلك اربط {network} بتاعك عشان ننشر لك. اللينك بيشتغل مرة واحدة وبينتهي بعد 24 ساعة:",
+  "Works once and expires in 24 hours. It dies the moment your client connects. You will be notified.": "بيشتغل مرة واحدة وبينتهي بعد 24 ساعة. وبيتقفل أول ما عميلك يربط. وهيجيلك إشعار."
 }
 
 /**

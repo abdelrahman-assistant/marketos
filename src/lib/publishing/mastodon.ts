@@ -41,10 +41,10 @@ async function appFor(instance: string): Promise<{ id: string; secret: string }>
   return val
 }
 
-export async function mastodonAuthorizeUrl(instance: string, userId: string, workspaceId: string): Promise<string> {
+export async function mastodonAuthorizeUrl(instance: string, userId: string, workspaceId: string, extra: Record<string, string> = {}): Promise<string> {
   const app = await appFor(instance)
   const state = randomBytes(24).toString('hex')
-  await prisma.oauthKv.create({ data: { kind: 'mastodon-state', key: state, value: JSON.stringify({ u: userId, w: workspaceId, i: instance }), expiresAt: new Date(Date.now() + 10 * 60_000) } })
+  await prisma.oauthKv.create({ data: { kind: 'mastodon-state', key: state, value: JSON.stringify({ ...extra, u: userId, w: workspaceId, i: instance }), expiresAt: new Date(Date.now() + 10 * 60_000) } })
   const q = new URLSearchParams({ client_id: app.id, scope: MASTODON_SCOPES, redirect_uri: redirectUri(), response_type: 'code', state })
   return `https://${instance}/oauth/authorize?${q}`
 }
@@ -53,7 +53,7 @@ export async function mastodonExchange(state: string, code: string) {
   const row = await prisma.oauthKv.findUnique({ where: { kind_key: { kind: 'mastodon-state', key: state } } })
   await prisma.oauthKv.deleteMany({ where: { kind: 'mastodon-state', key: state } })
   if (!row || (row.expiresAt && row.expiresAt < new Date())) throw new Error('Connection expired, try again')
-  const st = JSON.parse(row.value) as { u: string; w: string; i: string }
+  const st = JSON.parse(row.value) as { u: string; w: string; i: string; r?: string; k?: string }
   const app = await appFor(st.i)
   const form = new URLSearchParams({ grant_type: 'authorization_code', code, client_id: app.id, client_secret: app.secret, redirect_uri: redirectUri(), scope: MASTODON_SCOPES })
   const { res, body } = await mfetch(`https://${st.i}/oauth/token`, { method: 'POST', body: form })

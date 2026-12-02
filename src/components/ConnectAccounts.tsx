@@ -1,12 +1,16 @@
 'use client'
 
 import { useRef, useCallback, useEffect, useState } from 'react'
-import { Loader2, MessageCircle, Hash, Plus } from 'lucide-react'
+import { Loader2, MessageCircle, Hash, Plus, Link2, Copy, Check, Share2, X as XIcon } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { getSocialState, disconnectSocialAccount, type SocialState } from '@/lib/actions/social'
+import { createConnectLink, listConnectLinks, revokeConnectLink, type ConnectLinkRow } from '@/lib/actions/connect-links'
+
+// Networks a client can connect through a Request Access link.
+const LINKABLE = new Set(['linkedin', 'linkedin_page', 'mastodon', 'slack', 'discord', 'telegram', 'bluesky'])
 
 function MastodonIcon({ className = 'h-6 w-6' }: { className?: string }) {
   return (
@@ -70,6 +74,11 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     channels: { accountId: string; network: string; handle: string; status: string; paid: boolean; priceEgp: number; daysLeft?: number | null; inGrace?: boolean; expired?: boolean }[]
   } | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [reqNet, setReqNet] = useState<{ id: string; name: string } | null>(null)
+  const [reqBusy, setReqBusy] = useState(false)
+  const [reqLink, setReqLink] = useState<{ url: string; expiresAt: string } | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [links, setLinks] = useState<ConnectLinkRow[]>([])
   const [paidFlash, setPaidFlash] = useState(false)
   const [resumeNet, setResumeNet] = useState('')
   const [resumeTriesTick, setResumeTriesTick] = useState(0)
@@ -177,8 +186,31 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     if (r.ok) setState(r.data)
     else toast('error', r.error)
   }, [workspaceId, toast])
+  const loadLinks = useCallback(async () => {
+    const r = await listConnectLinks(workspaceId)
+    if (r.ok) setLinks(r.data)
+  }, [workspaceId])
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(); void loadLinks() }, [load, loadLinks])
+
+  const openRequest = async (id: string, name: string) => {
+    setReqNet({ id, name })
+    setReqLink(null)
+    setCopied(false)
+    setReqBusy(true)
+    const r = await createConnectLink(workspaceId, id)
+    setReqBusy(false)
+    if (r.ok) { setReqLink({ url: r.data.url, expiresAt: r.data.expiresAt }); void loadLinks() }
+    else { setReqNet(null); toast('error', r.error || t('Could not create the link.')) }
+  }
+  const copyLink = async () => {
+    if (!reqLink) return
+    try { await navigator.clipboard.writeText(reqLink.url); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { toast('error', t('Could not copy the link.')) }
+  }
+  const revokeLink = async (id: string) => {
+    const r = await revokeConnectLink(workspaceId, id)
+    if (r.ok) { toast('success', t('Link revoked')); void loadLinks() } else toast('error', r.error || t('Could not revoke the link.'))
+  }
 
   if (!state) return <Card className="p-6"><Loader2 className="h-5 w-5 animate-spin" /></Card>
 
@@ -336,13 +368,13 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
               const selectable = billableNow && n.available && !hasCredit
               const rowKey = `net:${n.id}`
               return (
-              <li key={n.id}>
+              <li key={n.id} className="flex items-center">
                 <button
                   type="button"
                   disabled={!n.available || busyNet === n.id}
                   onClick={() => (selectable ? toggleSelect(rowKey) : connect(n.id))}
                   aria-label={`${t('Connect')} ${n.name}`}
-                  className="flex w-full items-center gap-4 px-6 py-4 text-start transition-colors hover:bg-[var(--color-surface-secondary)]/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex min-w-0 flex-1 items-center gap-4 px-6 py-4 text-start transition-colors hover:bg-[var(--color-surface-secondary)]/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {selectable && (
                     <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${selected.has(rowKey) ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-[var(--color-border)]'}`}>
@@ -365,6 +397,18 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                     ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--color-primary)]" />
                     : n.available && !selectable && <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />}
                 </button>
+                {state.canManage && n.available && LINKABLE.has(n.id) && (hasCredit || !billableNow) && (
+                  <button
+                    type="button"
+                    onClick={() => void openRequest(n.id, n.name)}
+                    aria-label={`${t('Request access')} ${n.name}`}
+                    data-qa={`request-access-${n.id}`}
+                    className="me-4 flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 px-3 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)]/20"
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t('Request access')}</span>
+                  </button>
+                )}
               </li>
             )})}
           </ul>
@@ -419,6 +463,63 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           </ul>
         )}
       </Card>
+      {state.canManage && links.length > 0 && (
+        <Card className="p-0" data-qa="access-links">
+          <div className="border-b border-[var(--color-border)] p-6">
+            <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Client access links')}</h3>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('Each link works once and expires after 24 hours. Revoke one any time.')}</p>
+          </div>
+          <ul className="divide-y divide-[var(--color-border)]">
+            {links.map((l) => (
+              <li key={l.id} className="flex items-center gap-3 px-6 py-3.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={l.network} /></div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold capitalize text-[var(--color-text-primary)]">{l.network.replace('_', ' ')}{l.connectedHandle ? <span className="font-normal text-[var(--color-text-muted)]" dir="auto"> · {l.connectedHandle}</span> : null}</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">{new Date(l.usedAt || l.expiresAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                </div>
+                <span className={`rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${l.status === 'active' ? 'border-[var(--color-primary)]/50 text-[var(--color-primary)]' : l.status === 'used' ? 'border-[var(--color-success)]/50 text-[var(--color-success)]' : 'border-[var(--color-border)] text-[var(--color-text-muted)]'}`}>
+                  {l.status === 'active' ? t('Active') : l.status === 'used' ? t('Used') : l.status === 'expired' ? t('Expired') : t('Revoked')}
+                </span>
+                {l.status === 'active' && (
+                  <button type="button" onClick={() => void revokeLink(l.id)} className="cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger)]/10">{t('Revoke')}</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {reqNet && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('Request access')} data-qa="request-access-dialog">
+          <Card className="w-full max-w-md p-6">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Request access')} · {reqNet.name}</h3>
+              <button type="button" onClick={() => setReqNet(null)} aria-label={t('Close')} className="cursor-pointer rounded-full p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"><XIcon className="h-5 w-5" /></button>
+            </div>
+            <p className="mt-2 text-sm text-[var(--color-text-muted)]">{t('Send this link to your client. They connect their own channel without a MarketOS account.')}</p>
+            {reqBusy || !reqLink ? (
+              <div className="mt-6 flex justify-center"><Loader2 className="h-5 w-5 animate-spin" /></div>
+            ) : (
+              <>
+                <input readOnly value={reqLink.url} dir="ltr" onFocus={(e) => e.currentTarget.select()} aria-label={t('Link')} data-qa="request-access-url" className="mt-4 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 px-4 py-2.5 text-xs text-[var(--color-text-primary)] outline-none" />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void copyLink()} className="flex cursor-pointer items-center gap-2 rounded-full bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90">
+                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? t('Copied') : t('Copy link')}
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`${t('Please connect your {network} so we can publish for you. The link works once and expires in 24 hours:', { network: reqNet.name })} ${reqLink.url}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded-full border border-[var(--color-border)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"
+                  >
+                    <Share2 className="h-4 w-4" />{t('Share on WhatsApp')}
+                  </a>
+                </div>
+                <p className="mt-4 text-xs leading-relaxed text-[var(--color-text-muted)]">{t('Works once and expires in 24 hours. It dies the moment your client connects. You will be notified.')}</p>
+              </>
+            )}
+          </Card>
+        </div>
+      )}
       {tgOpen !== '' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={tgOpen === 'discord' ? t('Connect Discord') : t('Connect Telegram')}>
           <Card className="w-full max-w-md p-6">

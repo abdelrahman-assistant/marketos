@@ -16,11 +16,11 @@ export async function chatCreds(n: ChatNet): Promise<{ clientId: string; clientS
   return clientId && clientSecret ? { clientId, clientSecret } : null
 }
 
-export async function chatAuthorizeUrl(n: ChatNet, userId: string, workspaceId: string): Promise<string> {
+export async function chatAuthorizeUrl(n: ChatNet, userId: string, workspaceId: string, extra: Record<string, string> = {}): Promise<string> {
   const c = await chatCreds(n)
   if (!c) throw new Error(`${n} is not set up by the platform owner yet`)
   const state = randomBytes(24).toString('hex')
-  await prisma.oauthKv.create({ data: { kind: `${n}-state`, key: state, value: JSON.stringify({ u: userId, w: workspaceId }), expiresAt: new Date(Date.now() + 10 * 60_000) } })
+  await prisma.oauthKv.create({ data: { kind: `${n}-state`, key: state, value: JSON.stringify({ ...extra, u: userId, w: workspaceId }), expiresAt: new Date(Date.now() + 10 * 60_000) } })
   if (n === 'discord') {
     const q = new URLSearchParams({ client_id: c.clientId, response_type: 'code', scope: 'webhook.incoming', redirect_uri: redirectUri(n), state })
     return `https://discord.com/oauth2/authorize?${q}`
@@ -47,7 +47,7 @@ export async function chatExchange(n: ChatNet, state: string, code: string) {
   const row = await prisma.oauthKv.findUnique({ where: { kind_key: { kind: `${n}-state`, key: state } } })
   await prisma.oauthKv.deleteMany({ where: { kind: `${n}-state`, key: state } })
   if (!row || (row.expiresAt && row.expiresAt < new Date())) throw new Error('Connection expired, try again')
-  const st = JSON.parse(row.value) as { u: string; w: string }
+  const st = JSON.parse(row.value) as { u: string; w: string; r?: string; k?: string }
   const c = await chatCreds(n)
   if (!c) throw new Error('Not configured')
   const form = new URLSearchParams({ client_id: c.clientId, client_secret: c.clientSecret, grant_type: 'authorization_code', code, redirect_uri: redirectUri(n) })

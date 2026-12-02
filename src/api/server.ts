@@ -8,6 +8,7 @@ import { authHandlers } from './handlers/auth'
 import { billingHandlers } from './handlers/billing'
 import { calendarHandlers } from './handlers/calendar'
 import { campaignHandlers } from './handlers/campaign'
+import { connectLinksHandlers } from './handlers/connect-links'
 import { contentLibraryHandlers } from './handlers/content-library'
 import { contentSharesHandlers } from './handlers/content-shares'
 import { reportsHandlers } from './handlers/reports'
@@ -56,6 +57,7 @@ registerHandlers('auth', authHandlers)
 registerHandlers('billing', billingHandlers)
 registerHandlers('calendar', calendarHandlers)
 registerHandlers('campaign', campaignHandlers)
+registerHandlers('connect-links', connectLinksHandlers)
 registerHandlers('content-library', contentLibraryHandlers)
 registerHandlers('content-shares', contentSharesHandlers)
 registerHandlers('client-approval', clientApprovalHandlers)
