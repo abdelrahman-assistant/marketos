@@ -8,7 +8,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online'
  * and dark email clients because every color is set explicitly), white body
  * card, muted footer. Bilingual: dir + Arabic font stack follow `lang`.
  */
-export function EmailLayout({ lang, children }: { lang: 'ar' | 'en'; children: ReactNode }) {
+export function EmailLayout({ lang, children, unsubscribeUrl }: { lang: 'ar' | 'en'; children: ReactNode; unsubscribeUrl?: string }) {
   const dir = lang === 'en' ? 'ltr' : 'rtl'
   const logo = `${APP_URL}/brand/png/marketos-lockup-${lang === 'en' ? 'en' : 'ar'}-dark-600w.png`
   return (
@@ -31,6 +31,14 @@ export function EmailLayout({ lang, children }: { lang: 'ar' | 'en'; children: R
               ? '© 2026 MarketOS · Organize your work with your clients in one subscription'
               : '© 2026 MarketOS · تنظيم شغلك مع عملائك في اشتراك واحد'}
           </p>
+          {/* Required on any marketing/launch email. Transactional emails leave it out. */}
+          {unsubscribeUrl && (
+            <p style={{ color: '#a1a1a6', fontSize: 12, margin: '8px 0 0', lineHeight: 1.7 }}>
+              <a href={unsubscribeUrl} style={{ color: '#a1a1a6', textDecoration: 'underline' }}>
+                {lang === 'en' ? 'Unsubscribe from these emails' : 'إلغاء الاشتراك من هذه الرسائل'}
+              </a>
+            </p>
+          )}
         </div>
       </div>
     </div>

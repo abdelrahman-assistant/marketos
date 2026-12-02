@@ -159,8 +159,12 @@ export const routesHandlers: Record<string, Handler> = {
       let user = await core.getUserByEmail(email)
       let created = false
       if (!user) {
+        // New Google accounts need the 13+ confirmation made on the register page.
+        if (String(req.cookies?.mos_age13 || '') !== '1') {
+          return { status: 307, redirect: `${SITE_URL()}/register?age=required`, cookies: [{ name: 'g_state', value: '', maxAge: 0 }] }
+        }
         const rnd = (await import('crypto')).randomBytes(24).toString('hex')
-        user = await core.createUser(email, rnd, { displayName: info.name || email.split('@')[0], avatarUrl: info.picture || '', emailVerified: true, signupMethod: 'google' })
+        user = await core.createUser(email, rnd, { displayName: info.name || email.split('@')[0], avatarUrl: info.picture || '', emailVerified: true, signupMethod: 'google', ageConfirmedAt: new Date().toISOString() })
         created = true
       } else if (!user.emailVerified) {
         await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } })

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useI18n } from '@/components/I18nProvider'
 
 /** Shown only when the platform owner has set up Google sign-in. Basic profile and email only. */
-export function GoogleButton({ label }: { label?: string }) {
+export function GoogleButton({ label, disabled = false }: { label?: string; disabled?: boolean }) {
   const { t } = useI18n()
   const [on, setOn] = useState(false)
   useEffect(() => {
@@ -15,7 +15,9 @@ export function GoogleButton({ label }: { label?: string }) {
     <>
       <a
         href="/api/auth/google/start"
-        className="mb-5 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface)]"
+        aria-disabled={disabled}
+        onClick={(e) => { if (disabled) e.preventDefault() }}
+        className={`${disabled ? 'pointer-events-none opacity-50 ' : ''}mb-5 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-[var(--radius-full)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface)]`}
       >
         <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
           <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />

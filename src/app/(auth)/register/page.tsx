@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, Suspense } from 'react'
+import { useActionState, useState, Suspense } from 'react'
 import Link from 'next/link'
 import { GoogleButton } from '@/components/auth/GoogleButton'
 import { useSearchParams } from 'next/navigation'
@@ -17,6 +17,13 @@ function RegisterForm() {
   const redirectTarget = searchParams.get('redirect') || ''
   const [state, action, pending] = useActionState(signup, undefined)
   const { t } = useI18n()
+  const [ageOk, setAgeOk] = useState(false)
+  const ageRequired = searchParams.get('age') === 'required'
+  const onAge = (v: boolean) => {
+    setAgeOk(v)
+    // lets a new Google account be created (checked server-side); short lived
+    document.cookie = `mos_age13=${v ? '1' : ''}; path=/; max-age=${v ? 1800 : 0}; samesite=lax`
+  }
 
   return (
     <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[var(--shadow-lg)] sm:p-10">
@@ -34,9 +41,32 @@ function RegisterForm() {
         </p>
       </div>
 
-      <GoogleButton />
+      {ageRequired && (
+        <div role="alert" className="mb-5 rounded-[var(--radius-md)] border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 p-3 text-center text-sm font-medium text-[var(--color-danger)]">
+          {t('Confirm your age below to continue with Google.')}
+        </div>
+      )}
+      <label className="mb-5 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-[var(--color-text-secondary)]">
+        <input
+          type="checkbox"
+          name="ageConfirm"
+          form="register-form"
+          checked={ageOk}
+          onChange={(e) => onAge(e.target.checked)}
+          required
+          className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-primary)]"
+        />
+        <span>
+          {t('I confirm that I am at least 13 years old and agree to the')}{' '}
+          <Link href="/terms" className="font-medium text-[var(--color-primary)] hover:underline">{t('Terms of Service')}</Link>{' '}
+          {t('and')}{' '}
+          <Link href="/privacy" className="font-medium text-[var(--color-primary)] hover:underline">{t('Privacy Policy')}</Link>
+        </span>
+      </label>
 
-      <form action={action} className="space-y-5">
+      <GoogleButton disabled={!ageOk} />
+
+      <form id="register-form" action={action} className="space-y-5">
         {ref && <input type="hidden" name="ref" value={ref} />}
         {redirectTarget && <input type="hidden" name="redirect" value={redirectTarget} />}
 

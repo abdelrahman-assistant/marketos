@@ -65,6 +65,10 @@ export async function signup(_prevState: { error?: string; success?: string } | 
   const displayName = formData.get('displayName') as string
   const ref = formData.get('ref') as string
 
+  if (formData.get('ageConfirm') !== 'on') {
+    return { error: pick(await getServerLang(), 'You must be 13 or older to create an account.', 'يجب أن يكون عمرك 13 سنة أو أكثر لإنشاء حساب.') }
+  }
+
   if (!email || !password) {
     return { error: pick(await getServerLang(), 'Email and password are required', 'البريد الإلكتروني وكلمة المرور مطلوبان') }
   }
@@ -78,6 +82,7 @@ export async function signup(_prevState: { error?: string; success?: string } | 
 
   const metadata: Record<string, string> = { display_name: displayName || email.split('@')[0] }
   if (ref) metadata.referred_by = ref
+  metadata.age_confirmed_at = new Date().toISOString()
 
   let user
   try {
