@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { WorkspaceSidebar, type ShellWorkspace } from './WorkspaceSidebar'
 import { WorkspaceHeader, type ShellUser } from './WorkspaceHeader'
 import { WorkspaceContentWidth } from './WorkspaceContentWidth'
@@ -19,6 +19,15 @@ export interface WorkspaceShellProps {
 
 export function WorkspaceShell({ workspace, user, role, unreadCount = 0, publishAlerts = null, children }: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    if (!mobileOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileOpen])
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-[var(--color-page)]">
