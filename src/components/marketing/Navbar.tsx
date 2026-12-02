@@ -44,7 +44,7 @@ export function Navbar() {
             priority
             className="h-9 w-9 rounded-[var(--radius-md)] shadow-[var(--shadow-sm)]"
           />
-          <span className="font-display text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">
+          <span className="hidden font-display text-lg font-semibold tracking-tight text-[var(--color-text-primary)] min-[480px]:inline">
             {platformName}
           </span>
         </Link>
