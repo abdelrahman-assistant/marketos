@@ -81,11 +81,14 @@ export function IdeasBoard({ workspaceId, initialIdeas }: Props) {
     const value = title.trim()
     if (!value || adding) return
     setAdding(true)
-    const r = await createIdea(workspaceId, { title: value, status: active })
+    // New ideas always land in Unassigned (inbox semantics). On mobile, where
+    // a single status tab is visible, switch to it so the new card is seen.
+    const r = await createIdea(workspaceId, { title: value, status: 'unassigned' })
     setAdding(false)
     if (!r.ok) return toast('error', r.error)
     setIdeas((prev) => [r.data, ...(prev ?? [])])
     setTitle('')
+    if (picked && picked !== 'unassigned') setPicked('unassigned')
   }
 
   async function move(card: Card, status: IdeaStatus) {

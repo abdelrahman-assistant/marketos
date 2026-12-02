@@ -295,6 +295,7 @@ export const phrases: Record<string, string> = {
   'Show more': 'عرض المزيد',
   'Show less': 'عرض أقل',
   'Refresh': 'تحديث',
+  'MarketOS was updated. Refresh to keep working.': 'تم تحديث ماركتوس. حدّث الصفحة للمتابعة.',
   'Retry': 'إعادة المحاولة',
   'Try again': 'حاول مجددًا',
   'Go back': 'رجوع',

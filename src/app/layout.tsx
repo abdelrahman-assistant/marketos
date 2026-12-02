@@ -10,6 +10,7 @@ import { getServerLang } from '@/lib/i18n/server'
 import { getAppUrl } from '@/lib/urls'
 import './globals.css'
 import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar'
+import { StaleVersionGuard } from '@/components/StaleVersionGuard'
 
 
 const inter = Inter({
@@ -99,6 +100,7 @@ export default async function RootLayout({
             <ErrorBoundary>
               <I18nProvider initialLang={initialLang}>
                 <PlatformProvider name={platformName}>{children}</PlatformProvider>
+                <StaleVersionGuard />
               </I18nProvider>
             </ErrorBoundary>
           </ToastProvider>
