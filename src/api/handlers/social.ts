@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { logAudit } from '../audit'
 import { encryptToken } from '@/lib/crypto'
 import { ipAllowed } from '@/lib/action-rate-limit'
 import { blueskyPublisher } from '@/lib/publishing/bluesky'
@@ -43,7 +44,7 @@ export async function getPlatformPublishing(ctx: ApiCtx | null) {
 }
 
 export async function setPlatformPublishing(ctx: ApiCtx | null, network: string, input: { provider: string; enabled: boolean }) {
-  await requirePlatformOwner(ctx)
+  const ownerId = await requirePlatformOwner(ctx)
   const prov = PROVIDERS[String(network)]?.find((p) => p.id === String(input?.provider))
   if (!prov) throw new Error('Unknown provider')
   if (input.enabled && !prov.implemented) throw new Error('This provider is coming soon')
@@ -53,6 +54,13 @@ export async function setPlatformPublishing(ctx: ApiCtx | null, network: string,
     where: { key: PLATFORM_KEY },
     update: { value: cfg },
     create: { key: PLATFORM_KEY, value: cfg, type: 'json', description: 'Platform-owner publishing provider per network' },
+  })
+  await logAudit({
+    adminId: ownerId,
+    action: 'set_platform_publishing',
+    targetType: 'system_setting',
+    targetId: PLATFORM_KEY,
+    metadata: { network, provider: prov.id, enabled: !!input.enabled },
   })
 }
 

@@ -482,6 +482,14 @@ export function PostStudio({
         >
           {publishBanner.kind === 'info' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           <span>{publishBanner.text}</span>
+          <button
+            type="button"
+            onClick={() => setPublishBanner(null)}
+            aria-label={t('Dismiss')}
+            className="ms-2 rounded-md p-0.5 opacity-70 transition-opacity hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 

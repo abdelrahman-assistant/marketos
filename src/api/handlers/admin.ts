@@ -1,5 +1,7 @@
 
 import { prisma } from '@/lib/prisma'
+import { logAudit, type AuditEntryInput } from '../audit'
+export { logAudit, type AuditEntryInput } from '../audit'
 import { Prisma } from '@prisma/client'
 
 import type { Plan } from '@/types'
@@ -66,6 +68,7 @@ async function getAllUsersBatched() {
     createdAt: Date
     lastLoginAt: Date | null
     metadata: unknown
+    suspendedAt: Date | null
   }[] = []
   let skip = 0
   for (;;) {
@@ -73,7 +76,7 @@ async function getAllUsersBatched() {
       skip,
       take: 1000,
       orderBy: { createdAt: 'asc' },
-      select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true },
+      select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true, suspendedAt: true },
     })
     if (batch.length === 0) break
     all.push(...batch)
@@ -232,7 +235,6 @@ export async function getAdminUsers(
       const userWorkspaces = workspacesByUser.get(userId) || []
 
       const currentPlan = userSubscriptions.find((s) => s.status === 'active')?.plan_name || 'free'
-      const activeSubscription = userSubscriptions.find((s) => s.status === 'active')
 
       users.push({
         id: userId,
@@ -242,7 +244,7 @@ export async function getAdminUsers(
         avatar_url: profile?.avatarUrl || userMetadata.avatar_url || null,
         created_at: userData.createdAt.toISOString(),
         last_login: userData.lastLoginAt ? userData.lastLoginAt.toISOString() : null,
-        status: activeSubscription ? 'active' : 'inactive',
+        status: userData.suspendedAt ? 'suspended' : 'active',
         current_plan: currentPlan,
         workspaces_count: userWorkspaces.length,
         subscriptions: userSubscriptions,
@@ -256,7 +258,7 @@ export async function getAdminUsers(
 export async function getUserDetails(userId: string): Promise<AdminUser | null> {
   const userData = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true },
+    select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true, suspendedAt: true },
   })
   if (!userData) return null
 
@@ -272,7 +274,6 @@ export async function getUserDetails(userId: string): Promise<AdminUser | null> 
   const profile = profilesRes
   const userMetadata = (userData.metadata as { display_name?: string; avatar_url?: string } | null) || {}
   const currentPlan = subscriptions.find((s) => s.status === 'active')?.plans?.name || 'free'
-  const activeSubscription = subscriptions.find((s) => s.status === 'active')
 
   return {
     id: userData.id,
@@ -282,7 +283,7 @@ export async function getUserDetails(userId: string): Promise<AdminUser | null> 
     avatar_url: profile?.avatarUrl || userMetadata.avatar_url || null,
     created_at: userData.createdAt.toISOString(),
     last_login: userData.lastLoginAt ? userData.lastLoginAt.toISOString() : null,
-    status: activeSubscription ? 'active' : 'inactive',
+    status: userData.suspendedAt ? 'suspended' : 'active',
     current_plan: currentPlan,
     workspaces_count: workspacesRes.length,
     subscriptions: subscriptions.map((sub) => ({
@@ -430,35 +431,6 @@ export async function updateUserPlan(
     },
   })
   return {}
-}
-
-export interface AuditEntryInput {
-  adminId?: string | null
-  action: string
-  targetType: string
-  targetId?: string | null
-  targetUserId?: string | null
-  reason?: string | null
-  metadata?: Record<string, unknown>
-}
-
-export async function logAudit(input: AuditEntryInput): Promise<void> {
-  try {
-    await prisma.adminAuditLog.create({
-      data: {
-        adminId: input.adminId || null,
-        action: input.action,
-        targetType: input.targetType,
-        targetId: input.targetId || null,
-        targetUserId: input.targetUserId || null,
-        reason: input.reason ?? null,
-        metadata: (input.metadata ?? {}) as Prisma.InputJsonValue,
-        createdAt: new Date(),
-      },
-    })
-  } catch (error) {
-    console.error('[admin] failed to write audit log:', error)
-  }
 }
 
 export interface AdminAuditEntry {
@@ -677,7 +649,7 @@ export async function getAdminAnalytics(): Promise<AdminAnalytics> {
       skip: offset,
       take: 1000,
       orderBy: { createdAt: 'asc' },
-      select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true },
+      select: { id: true, email: true, createdAt: true, lastLoginAt: true, metadata: true, suspendedAt: true },
     })
   })
 
@@ -1414,13 +1386,14 @@ function escapeCsv(value: unknown): string {
 
 Object.assign(adminHandlers, {
   revenueStats: (async () => {
-    const [totalRevenueRes, activeCount, trialCount, failedCount] = await Promise.all([
+    const [totalRevenueRes, activeCount, trialCount, failedCount, payingCount] = await Promise.all([
       prisma.payment.aggregate({ where: { status: 'completed' }, _sum: { amountEgp: true } }),
       prisma.subscription.count({ where: { status: 'active', deletedAt: null } }),
       prisma.subscription.count({ where: { status: 'trial', deletedAt: null } }),
       prisma.payment.count({ where: { status: 'failed' } }),
+      prisma.subscription.count({ where: { status: 'active', deletedAt: null, plan: { name: { not: 'free' } } } }),
     ])
-    return { totalRevenue: totalRevenueRes._sum.amountEgp || 0, activeCount, trialCount, failedCount }
+    return { totalRevenue: totalRevenueRes._sum.amountEgp || 0, activeCount, trialCount, failedCount, payingCount }
   }) as unknown as Handler,
   adminFinanceReport: (async (_ctx: ApiCtx | null, monthsArg: unknown) => {
     const months = Math.min(Math.max(Number(monthsArg) || 12, 1), 36)

@@ -41,12 +41,13 @@ export default async function AnalyticsPage() {
                 <Activity className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Active (M/W/D)" /></p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider"><Tx s="Active users" /></p>
                 <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">
-                  {data.active_month}
-                  <span className="ml-1 text-sm font-normal text-[var(--color-text-muted)] tabular-nums">
-                    /{data.active_week}/{data.active_today}
-                  </span>
+                  {data.active_month} <span className="text-sm font-normal text-[var(--color-text-muted)]"><Tx s="month" /></span>
+                  <span className="mx-1 text-[var(--color-text-muted)]">·</span>
+                  {data.active_week} <span className="text-sm font-normal text-[var(--color-text-muted)]"><Tx s="week" /></span>
+                  <span className="mx-1 text-[var(--color-text-muted)]">·</span>
+                  {data.active_today} <span className="text-sm font-normal text-[var(--color-text-muted)]"><Tx s="day" /></span>
                 </p>
               </div>
             </div>

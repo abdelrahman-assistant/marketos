@@ -513,7 +513,7 @@ export function AdminPageClient({
                 <CreditCard className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Active Subscribers')}</p>
+                <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider">{t('Paying Subscribers')}</p>
                 <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.active_subscribers}</p>
               </div>
             </div>

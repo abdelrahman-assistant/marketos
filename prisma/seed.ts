@@ -64,11 +64,11 @@ async function main() {
       priceEgp: 900,
       workspaceLimit: 25,
       postsPerMonth: 5000,
-      storageMb: 50000,
+      storageMb: 51200,
       isActive: false,
       trialDays: 14,
       sortOrder: 2,
-      features: { workspaces: 25, storageMb: 50000 },
+      features: { workspaces: 25, storageMb: 51200 },
     },
   ]
 

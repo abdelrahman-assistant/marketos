@@ -109,24 +109,35 @@ export async function createUser(
 
   const passwordHash = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS)
 
-  const user = await prisma.user.create({
-    data: {
-      email: normalizedEmail,
-      passwordHash,
-      displayName: (metadata.displayName as string) || normalizedEmail.split('@')[0],
-      isAdmin: Boolean(metadata.isAdmin || false),
-      emailVerified: Boolean(metadata.emailVerified || false),
-      metadata: metadata as Prisma.InputJsonValue,
-    },
-  })
+  const user = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        email: normalizedEmail,
+        passwordHash,
+        displayName: (metadata.displayName as string) || normalizedEmail.split('@')[0],
+        isAdmin: Boolean(metadata.isAdmin || false),
+        emailVerified: Boolean(metadata.emailVerified || false),
+        metadata: metadata as Prisma.InputJsonValue,
+      },
+    })
 
-  await prisma.profile.create({
-    data: {
-      userId: user.id,
-      displayName: user.displayName || undefined,
-      avatarUrl: (metadata.avatarUrl as string) || undefined,
-      isAdmin: user.isAdmin,
-    },
+    await tx.profile.create({
+      data: {
+        userId: created.id,
+        displayName: created.displayName || undefined,
+        avatarUrl: (metadata.avatarUrl as string) || undefined,
+        isAdmin: created.isAdmin,
+      },
+    })
+
+    // Every account starts on the free plan so admin stats and analytics count it
+    // from day one (previously the row was only created lazily on first billing view).
+    const freePlan = await tx.plan.findFirst({ where: { name: 'free', isActive: true }, select: { id: true } })
+    if (freePlan) {
+      await tx.subscription.create({ data: { userId: created.id, planId: freePlan.id, status: 'active' } })
+    }
+
+    return created
   })
 
   return user

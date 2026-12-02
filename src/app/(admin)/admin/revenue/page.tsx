@@ -7,7 +7,7 @@ export default async function RevenueAdminPage() {
   const [paymentsData, subscriptionsData, stats] = await Promise.all([
     mustAsync(getAdminPayments(1, 20)),
     mustAsync(getAdminSubscriptions(1, 20)),
-    rpc<{ totalRevenue: number; activeCount: number; trialCount: number; failedCount: number }>('admin', 'revenueStats'),
+    rpc<{ totalRevenue: number; activeCount: number; payingCount: number; trialCount: number; failedCount: number }>('admin', 'revenueStats'),
   ])
 
   return (

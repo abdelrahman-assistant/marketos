@@ -188,6 +188,8 @@ export const arToEn: Record<string, string> = {
   'متابعة الدفعات النقدية، سجل العمليات، وإدارة التراخيص والاشتراكات اليدوية.': 'Track cash payments, the transaction log, and manage licenses and manual subscriptions.',
   'إجمالي الإيرادات': 'Total revenue',
   'اشتراكات نشطة': 'Active subscriptions',
+  'اشتراكات نشطة (كل الخطط)': 'Active subscriptions (all plans)',
+  'مشتركون مدفوعون': 'Paying subscribers',
   'فترة تجريبية': 'Trial',
   'عمليات فاشلة': 'Failed payments',
   'أقسام الإيرادات': 'Revenue sections',

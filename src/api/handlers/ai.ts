@@ -4,6 +4,7 @@ import { assertSafeBaseUrl, chatComplete } from '@/lib/ai'
 import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import { isAdminUser } from './admin'
+import { logAudit } from '../audit'
 import type { Handler } from '../rpc'
 
 const MAX_NAME = 80
@@ -74,6 +75,7 @@ export async function saveAiProvider(
         ...(apiKey ? { secretEnc: encryptToken(apiKey), keyHint: apiKey.slice(-4) } : {}),
       },
     })
+    await logAudit({ adminId: owner.id, action: 'update_ai_provider', targetType: 'ai_provider', targetId: input.id, metadata: { name, baseUrl, enabled, keyChanged: !!apiKey } })
     return { id: input.id }
   }
   if (!apiKey) throw new Error('API key is required')
@@ -82,17 +84,19 @@ export async function saveAiProvider(
   const created = await prisma.aiProvider.create({
     data: { workspaceId: null, name, baseUrl, enabled, secretEnc: encryptToken(apiKey), keyHint: apiKey.slice(-4), updatedBy: owner.id },
   })
+  await logAudit({ adminId: owner.id, action: 'create_ai_provider', targetType: 'ai_provider', targetId: created.id, metadata: { name, baseUrl, enabled } })
   return { id: created.id }
 }
 
 export async function deleteAiProvider(ctx: ApiCtx | null, providerId: string) {
-  await requirePlatformOwner(ctx)
+  const owner = await requirePlatformOwner(ctx)
   await ownedProvider(providerId)
   await prisma.aiProvider.delete({ where: { id: providerId } })
+  await logAudit({ adminId: owner.id, action: 'delete_ai_provider', targetType: 'ai_provider', targetId: providerId })
 }
 
 export async function addAiModel(ctx: ApiCtx | null, providerId: string, input: { modelId: string; label?: string }) {
-  await requirePlatformOwner(ctx)
+  const owner = await requirePlatformOwner(ctx)
   await ownedProvider(providerId)
   const modelId = clean(input?.modelId, 200, 'Model id')
   const label = (typeof input?.label === 'string' && input.label.trim()) || modelId
@@ -101,13 +105,15 @@ export async function addAiModel(ctx: ApiCtx | null, providerId: string, input: 
   if (count >= MAX_MODELS_PER_PROVIDER) throw new Error('Model limit reached')
   const hasDefault = await prisma.aiModel.count({ where: { isDefault: true, provider: PLATFORM } })
   await prisma.aiModel.create({ data: { providerId, modelId, label, isDefault: hasDefault === 0 } })
+  await logAudit({ adminId: owner.id, action: 'add_ai_model', targetType: 'ai_provider', targetId: providerId, metadata: { modelId, label } })
 }
 
 export async function removeAiModel(ctx: ApiCtx | null, modelRowId: string) {
-  await requirePlatformOwner(ctx)
+  const owner = await requirePlatformOwner(ctx)
   const m = await prisma.aiModel.findFirst({ where: { id: modelRowId, provider: PLATFORM } })
   if (!m) throw new Error('Model not found')
   await prisma.aiModel.delete({ where: { id: m.id } })
+  await logAudit({ adminId: owner.id, action: 'remove_ai_model', targetType: 'ai_model', targetId: modelRowId, metadata: { modelId: m.modelId } })
   if (m.isDefault) {
     const next = await prisma.aiModel.findFirst({ where: { provider: PLATFORM }, orderBy: { createdAt: 'asc' } })
     if (next) await prisma.aiModel.update({ where: { id: next.id }, data: { isDefault: true } })
@@ -115,13 +121,14 @@ export async function removeAiModel(ctx: ApiCtx | null, modelRowId: string) {
 }
 
 export async function setDefaultAiModel(ctx: ApiCtx | null, modelRowId: string) {
-  await requirePlatformOwner(ctx)
+  const owner = await requirePlatformOwner(ctx)
   const m = await prisma.aiModel.findFirst({ where: { id: modelRowId, provider: PLATFORM } })
   if (!m) throw new Error('Model not found')
   await prisma.$transaction([
     prisma.aiModel.updateMany({ where: { provider: PLATFORM }, data: { isDefault: false } }),
     prisma.aiModel.update({ where: { id: m.id }, data: { isDefault: true } }),
   ])
+  await logAudit({ adminId: owner.id, action: 'set_default_ai_model', targetType: 'ai_model', targetId: modelRowId, metadata: { modelId: m.modelId } })
 }
 
 /** One tiny call to confirm key + URL + model work. */

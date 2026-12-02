@@ -39,6 +39,7 @@ interface RevenueClientProps {
   stats: {
     totalRevenue: number
     activeCount: number
+    payingCount: number
     trialCount: number
     failedCount: number
   }
@@ -228,7 +229,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
@@ -247,8 +248,20 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions }: 
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">{t('اشتراكات نشطة')}</p>
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">{t('اشتراكات نشطة (كل الخطط)')}</p>
               <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.activeCount}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="glass-card shadow-xs transition-shadow hover:shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
+              <CreditCard className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-semibold">{t('مشتركون مدفوعون')}</p>
+              <p className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums">{stats.payingCount}</p>
             </div>
           </div>
         </Card>
