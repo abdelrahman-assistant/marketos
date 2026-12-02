@@ -287,6 +287,12 @@ export const en = {
   'cta.title': 'Ready to build your professional presence?',
   'cta.subtitle': 'Subscribe free and organize your client work today.',
   'cta.microcopy': 'No credit card · Instant activation',
+  'download.title': 'Get the MarketOS app',
+  'download.subtitle': 'Publish and manage your channels from your phone or desktop.',
+  'download.android': 'Android app',
+  'download.androidHint': 'Download the APK and allow install from this source when asked.',
+  'download.windows': 'Windows app',
+  'download.windowsHint': 'Run the installer; click More info, then Run anyway if SmartScreen asks.',
 
   // Auth
   'auth.welcomeBack': 'Welcome back',
@@ -673,6 +679,12 @@ export const ar: Record<TranslationKey, string> = {
   'cta.title': 'جاهز تبني حضورك الاحترافي؟',
   'cta.subtitle': 'اشترك مجاناً ونظّم شغلك مع عملائك النهاردة.',
   'cta.microcopy': 'بدون بطاقة ائتمان · تفعيل فوري',
+  'download.title': 'حمّل تطبيق MarketOS',
+  'download.subtitle': 'انشر وتابع قنواتك من موبايلك أو جهازك.',
+  'download.android': 'تطبيق أندرويد',
+  'download.androidHint': 'حمّل ملف APK واسمح بالتثبيت من هذا المصدر لما يطلب منك.',
+  'download.windows': 'تطبيق ويندوز',
+  'download.windowsHint': 'شغّل المثبّت، ولو ظهر SmartScreen اضغط More info ثم Run anyway.',
 
   // Auth
   'auth.welcomeBack': 'مرحبًا بعودتك',

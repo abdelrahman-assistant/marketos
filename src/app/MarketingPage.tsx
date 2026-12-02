@@ -7,6 +7,7 @@ import { Features } from '@/components/marketing/Features'
 import { ComparisonTable } from '@/components/marketing/ComparisonTable'
 import { Testimonials } from '@/components/marketing/Testimonials'
 import { Pricing } from '@/components/marketing/Pricing'
+import { Download } from '@/components/marketing/Download'
 import { Faq } from '@/components/marketing/Faq'
 import { FinalCta } from '@/components/marketing/FinalCta'
 import { Footer } from '@/components/marketing/Footer'
@@ -56,6 +57,7 @@ export function MarketingPage({
           userName={userName}
           userEmail={userEmail}
         />
+        <Download />
         <Faq />
         <FinalCta />
       </main>
