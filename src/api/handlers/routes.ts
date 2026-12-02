@@ -312,6 +312,42 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
+  telegramConnect: route(async (ctx, req) => {
+    try {
+      if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }
+      const user = ctx.user
+      const { requireWorkspaceAccessCtx } = await import('../guards')
+      const workspaceId = String((req.body?.workspaceId as string) || req.query.workspaceId || '')
+      const chatRef = String((req.body?.chat as string) || '')
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') return { status: 403, json: { error: 'Forbidden' } }
+      if (!chatRef.trim()) return { status: 400, json: { error: 'Send the channel @username or t.me link' } }
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg()).telegram?.enabled) return { status: 400, json: { error: 'Telegram is disabled by the platform owner' } }
+      const paywall = await channelPaywallRedirect(workspaceId, 'telegram')
+      if (paywall) return { status: 402, json: { error: 'Channel pass required', paywall: 'telegram' } }
+      const { telegramVerifyChat } = await import('@/lib/publishing/telegram')
+      let chat
+      try {
+        chat = await telegramVerifyChat(chatRef)
+      } catch (e) {
+        return { status: 400, json: { error: e instanceof Error ? e.message : 'Could not verify the channel' } }
+      }
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ telegram: true, chatId: chat.chatId }))
+      const handle = (chat.username ? `@${chat.username}` : chat.title).trim().toLowerCase().slice(0, 100)
+      const pass = await stampPassCredit(workspaceId, 'telegram')
+      await prisma.socialAccount.upsert({
+        where: { workspaceId_network_handle: { workspaceId, network: 'telegram', handle } },
+        create: { userId: user.id, workspaceId, network: 'telegram', handle, externalId: chat.chatId, secretEnc, ...pass },
+        update: { externalId: chat.chatId, secretEnc, status: 'active', ...pass },
+      })
+      return { status: 200, json: { ok: true, handle } }
+    } catch (e) {
+      console.error('[telegram] connect failed', e instanceof Error ? e.message : e)
+      return { status: 500, json: { error: 'Could not connect Telegram, try again' } }
+    }
+  }),
   mastodonStart: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')

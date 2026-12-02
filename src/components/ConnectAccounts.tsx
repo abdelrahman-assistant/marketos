@@ -28,6 +28,7 @@ const DESC: Record<string, string> = {
   bluesky: 'Publish posts to your Bluesky profile',
   linkedin: 'Publish posts to your LinkedIn profile',
   x: 'Publish posts to your X profile',
+  telegram: 'Publish posts to your Telegram channel',
   mastodon: 'Publish posts to your Mastodon account',
   discord: 'Send posts to a Discord channel',
   slack: 'Send posts to a Slack channel',
@@ -38,6 +39,7 @@ const DESC: Record<string, string> = {
 function NetIcon({ id }: { id: string }) {
   if (id === 'bluesky') return <BlueskyIcon />
   if (id === 'x') return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z" /></svg>
+  if (id === 'telegram') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#229ED9" aria-hidden="true"><path d="M11.94 0C5.34 0 0 5.34 0 11.94c0 6.6 5.34 11.94 11.94 11.94 6.6 0 11.94-5.34 11.94-11.94C23.88 5.34 18.54 0 11.94 0zm5.85 8.12l-1.97 9.3c-.15.66-.54.82-1.09.51l-3.01-2.22-1.45 1.4c-.16.16-.3.3-.61.3l.22-3.06 5.57-5.03c.24-.22-.05-.34-.38-.12l-6.88 4.33-2.96-.93c-.64-.2-.66-.64.14-.95l11.57-4.46c.54-.2 1.01.13.85.93z"/></svg>
   if (id === 'linkedin') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#0A66C2" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z" /></svg>
   if (id === 'mastodon') return <MastodonIcon />
   if (id === 'discord') return <MessageCircle className="h-6 w-6 text-[#5865F2]" />
@@ -55,6 +57,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [showAdd, setShowAdd] = useState(false)
   const [pendingDisconnect, setPendingDisconnect] = useState<{ netId: string; netName: string; accountIds: string[] } | null>(null)
   const [paywallNet, setPaywallNet] = useState<string | null>(null)
+  const [tgOpen, setTgOpen] = useState(false)
+  const [tgChat, setTgChat] = useState('')
+  const [tgBusy, setTgBusy] = useState(false)
   const [payBusy, setPayBusy] = useState(false)
   const [billing, setBilling] = useState<{
     enabled: boolean
@@ -153,7 +158,37 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const unconnectedNets = state.networks.filter((n) => !state.accounts.some((a) => a.network === n.id))
 
   const connect = (netId: string) => {
+    if (netId === 'telegram') { setTgChat(''); setTgOpen(true); return }
     window.location.assign(`/api/social/${netId}/start?workspaceId=${encodeURIComponent(workspaceId)}`)
+  }
+
+  const submitTelegram = async () => {
+    if (tgBusy || !tgChat.trim()) return
+    setTgBusy(true)
+    try {
+      const res = await fetch('/api/social/telegram/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workspaceId, chat: tgChat.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setTgOpen(false)
+        setFlash('connected')
+        void load()
+        return
+      }
+      if (res.status === 402) {
+        setTgOpen(false)
+        setSelected(new Set(['net:telegram']))
+        setPaywallNet('telegram')
+        return
+      }
+      toast('error', data.error || t('Could not connect the account. Please try again.'))
+    } catch {
+      toast('error', t('Could not connect the account. Please try again.'))
+    }
+    setTgBusy(false)
   }
 
   const toggle = (netId: string, netName: string, on: boolean, accountIds: string[]) => {
@@ -348,6 +383,36 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           </ul>
         )}
       </Card>
+      {tgOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('Connect Telegram')}>
+          <Card className="w-full max-w-md p-6">
+            <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Connect Telegram')}</h3>
+            <p className="mt-2 text-sm text-[var(--color-text-muted)]">{t('Add @marketosapp_bot as an admin to your channel or group, then paste its @username or t.me link here.')}</p>
+            <input
+              type="text"
+              value={tgChat}
+              onChange={(e) => setTgChat(e.target.value)}
+              placeholder="@mychannel"
+              dir="ltr"
+              className="mt-4 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
+            />
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setTgOpen(false)} className="rounded-full px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)] cursor-pointer">
+                {t('Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={tgBusy || !tgChat.trim()}
+                onClick={() => void submitTelegram()}
+                className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {tgBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {t('Connect channel')}
+              </button>
+            </div>
+          </Card>
+        </div>
+      )}
       <ConfirmDialog
         open={pendingDisconnect !== null}
         onClose={() => setPendingDisconnect(null)}

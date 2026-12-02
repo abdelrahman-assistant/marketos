@@ -17,6 +17,7 @@ const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean
   slack: [{ id: 'native', name: 'Native (Slack incoming webhook)', implemented: true }],
   linkedin: [{ id: 'native', name: 'Native (LinkedIn OAuth)', implemented: true }],
   x: [{ id: 'native', name: 'Native (X OAuth 2.0)', implemented: true }],
+  telegram: [{ id: 'native', name: 'Native (Telegram bot)', implemented: true }],
   facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
   instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
 }
@@ -88,13 +89,15 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
   const liOk = !!(await linkedinCreds())
   const { xCreds } = await import('@/lib/publishing/x')
   const xOk = !!(await xCreds())
+  const { telegramCreds } = await import('@/lib/publishing/telegram')
+  const tgOk = !!(await telegramCreds())
   const [accounts, jobs] = await Promise.all([
     prisma.socialAccount.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' } }),
     prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ])
   return {
     canManage,
-    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'discord', name: 'Discord', available: platform.discord.enabled && !!dOk }, { id: 'slack', name: 'Slack', available: platform.slack.enabled && !!sOk }, { id: 'linkedin', name: 'LinkedIn', available: (platform.linkedin?.enabled ?? true) && liOk }, { id: 'x', name: 'X', available: (platform.x?.enabled ?? true) && xOk }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
+    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'discord', name: 'Discord', available: platform.discord.enabled && !!dOk }, { id: 'slack', name: 'Slack', available: platform.slack.enabled && !!sOk }, { id: 'linkedin', name: 'LinkedIn', available: (platform.linkedin?.enabled ?? true) && liOk }, { id: 'x', name: 'X', available: (platform.x?.enabled ?? true) && xOk }, { id: 'telegram', name: 'Telegram', available: (platform.telegram?.enabled ?? true) && tgOk }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
     accounts: accounts.map((a) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status })),
     jobs: jobs.map((j) => ({
       id: j.id, text: j.text, accountId: j.accountId, status: j.status, error: j.error,
