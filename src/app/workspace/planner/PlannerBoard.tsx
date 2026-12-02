@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CalendarX2, Target } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CalendarX2, FileText, Target } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { useToast } from '@/components/ui/Toast'
 import { setMonthlyQuota, type PlannerOverview, type PlannerClient } from '@/lib/actions/planner'
@@ -119,8 +119,14 @@ export function PlannerBoard({ data }: { data: PlannerOverview }) {
               )}
               <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
                 <QuotaEditor client={c} />
-                <span className="flex items-center gap-3">
-                  <Link href={`/workspace/report/${c.id}?month=${data.month}`} data-testid="report-link" className="text-xs font-medium text-[var(--color-primary)] hover:underline">{t('تقرير PDF')}</Link>
+                <span className="flex items-center gap-2">
+                  <Link
+                    href={`/workspace/report/${c.id}?month=${data.month}`}
+                    data-testid="report-link"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary)] px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                  >
+                    <FileText className="h-3.5 w-3.5" />{t('تقرير PDF')}
+                  </Link>
                   <Link href={`/workspace/${c.id}/calendar`} className="text-xs font-medium text-[var(--color-primary)] hover:underline">{t('افتح التقويم')}</Link>
                 </span>
               </div>
