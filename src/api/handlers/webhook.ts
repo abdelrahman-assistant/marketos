@@ -465,6 +465,7 @@ export const webhookHandlers: Record<string, Handler> = {
         return { status: 503, json: { error: 'Webhook not configured' } }
       }
       if (!verifyXpayWebhook(rawBody, headers, cfg.webhookSecret)) {
+        console.warn('[xpay webhook] signature mismatch', { hasHeader: Boolean(headers['xpay-signature'] || headers['XPay-Signature']) })
         return { status: 401, json: { error: 'Signature mismatch' } }
       }
 

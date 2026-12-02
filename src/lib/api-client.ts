@@ -88,7 +88,7 @@ export async function proxyRoute(name: string, request: Request): Promise<Respon
     try { body = JSON.parse(rawBody) } catch { body = null }
   }
   const query = Object.fromEntries(new URL(request.url).searchParams.entries())
-  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body, rawBody, cookies: Object.fromEntries((request.headers.get('cookie') || '').split(/;\s*/).map((c) => c.split('=')).filter((kv) => kv[0] === 'g_state' && kv[1])), headers: { authorization: request.headers.get('authorization') || '', hmac: request.headers.get('hmac') || request.headers.get('x-hmac') || '', 'stripe-signature': request.headers.get('stripe-signature') || '', 'webhook-id': request.headers.get('webhook-id') || '', 'webhook-timestamp': request.headers.get('webhook-timestamp') || '', 'webhook-signature': request.headers.get('webhook-signature') || '' } })
+  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body, rawBody, cookies: Object.fromEntries((request.headers.get('cookie') || '').split(/;\s*/).map((c) => c.split('=')).filter((kv) => kv[0] === 'g_state' && kv[1])), headers: { authorization: request.headers.get('authorization') || '', hmac: request.headers.get('hmac') || request.headers.get('x-hmac') || '', 'stripe-signature': request.headers.get('stripe-signature') || '', 'xpay-signature': request.headers.get('xpay-signature') || '', 'webhook-id': request.headers.get('webhook-id') || '', 'webhook-timestamp': request.headers.get('webhook-timestamp') || '', 'webhook-signature': request.headers.get('webhook-signature') || '' } })
   if (result.redirect) {
     const h = new Headers({ location: result.redirect })
     for (const c of result.cookies ?? []) {
