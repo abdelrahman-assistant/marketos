@@ -131,50 +131,6 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           })}
         </div>
       </Card>
-
-      <Card className="space-y-5 p-6">
-        <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Schedule a post')}</h3>
-        {!state.canManage ? (
-          <p className="text-sm text-[var(--color-text-muted)]">{t('Only the workspace owner or a manager can schedule posts from this workspace.')}</p>
-        ) : state.accounts.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-muted)]">{t('Connect an account above to start publishing.')}</p>
-        ) : (
-          <div className="space-y-3">
-            {state.accounts.length > 1 && (
-              <select value={selected} onChange={(e) => setAccountId(e.target.value)} className="w-full rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-2 text-sm">
-                {state.accounts.map((a) => <option key={a.id} value={a.id}>@{a.handle}</option>)}
-              </select>
-            )}
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={3000} dir="auto" placeholder={t('Post text')}
-              className="w-full rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]" />
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-[14rem]"><Input label={t('Publish at')} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
-              <Button onClick={submit} loading={busy}><Send className="h-4 w-4" /> {t('Schedule')}</Button>
-            </div>
-          </div>
-        )}
-        <div>
-          <h4 className="mb-2 text-sm font-semibold text-[var(--color-text-primary)]">{t('Queue')}</h4>
-          {state.jobs.length === 0 ? (
-            <p className="text-sm text-[var(--color-text-muted)]">{t('No scheduled posts yet.')}</p>
-          ) : (
-            <ul className="divide-y divide-[var(--color-border)]">
-              {state.jobs.map((j) => (
-                <li key={j.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-[var(--color-text-primary)]">{j.text}</p>
-                    <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{fmt(j.scheduledFor)}{j.error ? ` · ${j.error}` : ''}</p>
-                  </div>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[j.status] ?? ''}`}>{t(j.status.charAt(0).toUpperCase() + j.status.slice(1))}</span>
-                  {j.externalUrl && <a href={j.externalUrl} target="_blank" rel="noreferrer" className="text-[var(--color-primary)]"><ExternalLink className="h-4 w-4" /></a>}
-                  {j.status === 'failed' && <button type="button" title={t('Retry')} className="cursor-pointer" onClick={() => act(() => retrySocialJob(workspaceId, j.id))}><RotateCcw className="h-4 w-4" /></button>}
-                  {(j.status === 'queued' || j.status === 'failed') && <button type="button" title={t('Cancel')} className="cursor-pointer" onClick={() => act(() => cancelSocialJob(workspaceId, j.id))}><XCircle className="h-4 w-4" /></button>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Card>
     </div>
   )
 }

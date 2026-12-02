@@ -119,8 +119,6 @@ export function PublishingSettings({ workspaceId }: { workspaceId: string }) {
       </Card>
 
       <ProviderForm key={provider.id} workspaceId={workspaceId} provider={provider} activeId={state.activeProvider} ar={ar} onChanged={load} toast={toast} t={t} />
-
-      <QueueCard workspaceId={workspaceId} state={state} ar={ar} onChanged={load} toast={toast} t={t} />
     </div>
   )
 }
@@ -238,85 +236,6 @@ function ProviderForm({ workspaceId, provider, activeId, ar, onChanged, toast, t
           <Button variant="ghost" onClick={remove} loading={busy === 'remove'} className="ms-auto">
             <Trash2 className="h-4 w-4" /> {t('Remove keys')}
           </Button>
-        )}
-      </div>
-    </Card>
-  )
-}
-
-function QueueCard({ workspaceId, state, ar, onChanged, toast, t }: {
-  workspaceId: string; state: PublishingState; ar: boolean; onChanged: () => Promise<unknown>; toast: ToastFn; t: TFn
-}) {
-  const [text, setText] = useState('')
-  const [when, setWhen] = useState('')
-  const [busy, setBusy] = useState(false)
-  const fmt = (iso: string) => new Date(iso).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-  const hasActive = !!state.activeProvider
-  const activeName = state.providers.find((p) => p.id === state.activeProvider)?.name
-
-  const submit = async () => {
-    if (!text.trim() || !when) return toast('error', t('Write the post and pick a time'))
-    setBusy(true)
-    try {
-      const r = await schedulePublishPost(workspaceId, { text, scheduledFor: new Date(when).toISOString() })
-      if (!r.ok) {
-        toast('error', r.error)
-        return
-      }
-      setText(''); setWhen('')
-      await onChanged()
-      toast('success', t('Post scheduled'))
-    } finally { setBusy(false) }
-  }
-  const act = async (fn: () => Promise<{ ok: boolean; error?: string }>) => { const r = await fn(); if (!r.ok) { toast('error', r.error || 'Failed'); return } await onChanged() }
-
-  return (
-    <Card className="space-y-5 p-6">
-      <div>
-        <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Schedule a post')}</h3>
-        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-          {hasActive ? `${t('Will be published through')} ${activeName}.` : t('Choose and activate a provider above first.')}
-        </p>
-      </div>
-      <div className="space-y-3">
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={3}
-          maxLength={3000}
-          placeholder={t('Post text')}
-          className="w-full rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-        />
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-[14rem]">
-            <Input label={t('Publish at')} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
-          </div>
-          <Button onClick={submit} loading={busy} disabled={!hasActive}><Send className="h-4 w-4" /> {t('Schedule')}</Button>
-        </div>
-      </div>
-
-      <div>
-        <h4 className="mb-2 text-sm font-semibold text-[var(--color-text-primary)]">{t('Queue')}</h4>
-        {state.jobs.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-muted)]">{t('No scheduled posts yet.')}</p>
-        ) : (
-          <ul className="divide-y divide-[var(--color-border)]">
-            {state.jobs.map((j) => (
-              <li key={j.id} className="flex flex-wrap items-center gap-3 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-[var(--color-text-primary)]">{j.text}</p>
-                  <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                    {fmt(j.scheduledFor)} · {j.provider}{j.error ? ` · ${j.error}` : ''}
-                  </p>
-                </div>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[j.status] ?? ''}`}>{t(j.status.charAt(0).toUpperCase() + j.status.slice(1))}</span>
-                {j.externalUrl && <a href={j.externalUrl} target="_blank" rel="noreferrer" className="text-[var(--color-primary)]"><ExternalLink className="h-4 w-4" /></a>}
-                {j.status === 'failed' && <button type="button" title={t('Retry')} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-primary)]" onClick={() => act(() => retryPublishJob(workspaceId, j.id))}><RotateCcw className="h-4 w-4" /></button>}
-                {(j.status === 'queued' || j.status === 'failed') && <button type="button" title={t('Cancel')} className="cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-danger)]" onClick={() => act(() => cancelPublishJob(workspaceId, j.id))}><XCircle className="h-4 w-4" /></button>}
-                {j.status === 'publishing' && <Loader2 className="h-4 w-4 animate-spin text-[var(--color-warning)]" />}
-              </li>
-            ))}
-          </ul>
         )}
       </div>
     </Card>
