@@ -15,6 +15,7 @@ interface PlanItem {
   workspaceLimit: number
   postsPerMonth: number
   storageMb: number
+  channelsLimit: number
   isActive: boolean
   trialDays: number
   sortOrder: number
@@ -171,6 +172,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         workspaceLimit: Number(planForm.workspaceLimit) || 1,
         postsPerMonth: Number(planForm.postsPerMonth) || 0,
         storageMb: Number(planForm.storageMb) || 0,
+        channelsLimit: Number(planForm.channelsLimit) || 100,
         isActive: Boolean(planForm.isActive),
         trialDays: Number(planForm.trialDays) || 0,
         features: planForm.features || {},
@@ -242,6 +244,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('مساحات العمل')}</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المنشورات/شهر')}</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('المساحة')}</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('القنوات')}</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الحالة')}</th>
                   <th scope="col" className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">{t('الإجراء')}</th>
                 </tr>
@@ -256,6 +259,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                       <td className="px-4 py-4 text-sm tabular-nums">{p.workspaceLimit}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.postsPerMonth}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.storageMb >= 1024 ? `${Math.round(p.storageMb / 1024)}GB` : `${p.storageMb}MB`}</td>
+                      <td className="px-4 py-4 text-sm tabular-nums">{p.channelsLimit ?? 100}</td>
                       <td className="px-4 py-4">
                         <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${p.isActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
                           {p.isActive ? t('نشطة') : t('معطلة')}
@@ -375,6 +379,21 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   inputMode="numeric"
                   value={planForm.storageMb ?? 500}
                   onChange={(e) => setPlanForm({ ...planForm, storageMb: Number(e.target.value) })}
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="plan-channels-limit" className="text-xs text-[var(--color-text-muted)] block mb-1">
+                  {t('حد القنوات')}
+                </label>
+                <input
+                  id="plan-channels-limit"
+                  name="channelsLimit"
+                  type="number"
+                  inputMode="numeric"
+                  value={planForm.channelsLimit ?? 100}
+                  onChange={(e) => setPlanForm({ ...planForm, channelsLimit: Number(e.target.value) })}
                   className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>

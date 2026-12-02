@@ -218,6 +218,7 @@ export async function upsertPlan(
     workspaceLimit: number
     postsPerMonth: number
     storageMb: number
+    channelsLimit?: number
     isActive: boolean
     trialDays: number
     features?: Record<string, unknown>
@@ -226,6 +227,24 @@ export async function upsertPlan(
 ): Promise<ActionResult<R<typeof H.upsertPlan>>> {
   return safe(async () => {
     const result = await rpc<R<typeof H.upsertPlan>>('admin', 'upsertPlan', id, data, adminId)
+    return result
+  })
+}
+
+export interface PostizOverview {
+  configured: boolean
+  connections: number
+  withKey: number
+  baseUrls: string[]
+  channels: number | null
+  cap: number
+  status: 'ok' | 'error' | 'unconfigured'
+  error?: string
+}
+
+export async function getPostizOverview(): Promise<ActionResult<PostizOverview>> {
+  return safe(async () => {
+    const result = await rpc<PostizOverview>('admin', 'postizOverview')
     return result
   })
 }

@@ -143,6 +143,12 @@ function mimeFor(name: string): string {
   return map[ext] || 'application/octet-stream'
 }
 
+/** Count channels connected in Postiz for these credentials (admin overview). */
+export async function postizChannelCount(cfg: ProviderConfig): Promise<number> {
+  const list = await listIntegrations(cfg)
+  return list.length
+}
+
 export const postizPublisher: Publisher = {
   spec: {
     id: 'postiz',

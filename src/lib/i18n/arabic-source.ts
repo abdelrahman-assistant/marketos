@@ -190,6 +190,8 @@ export const arToEn: Record<string, string> = {
   'اشتراكات نشطة': 'Active subscriptions',
   'اشتراكات نشطة (كل الخطط)': 'Active subscriptions (all plans)',
   'مشتركون مدفوعون': 'Paying subscribers',
+  'القنوات': 'Channels',
+  'حد القنوات': 'Channels limit',
   'فترة تجريبية': 'Trial',
   'عمليات فاشلة': 'Failed payments',
   'أقسام الإيرادات': 'Revenue sections',

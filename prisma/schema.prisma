@@ -666,6 +666,7 @@ model Plan {
   workspaceLimit       Int       @map("workspace_limit")
   postsPerMonth        Int       @map("posts_per_month")
   storageMb            Int       @map("storage_mb")
+  channelsLimit        Int       @default(100) @map("channels_limit")
   isActive             Boolean   @default(true)   @map("is_active")
   trialDays            Int       @map("trial_days")
   sortOrder            Int       @map("sort_order")
