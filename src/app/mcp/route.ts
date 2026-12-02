@@ -450,6 +450,81 @@ function buildServer(token: string) {
     },
   )
 
+  tool(
+    'schedule_posts',
+    'BULK: schedule many posts in one call (up to 50), each to one connected channel at its own date/time. SAFE BY DEFAULT: without confirm=true nothing is queued, you get a per-post check (ok or the exact problem) so you can fix rows and re-send. With confirm=true every valid post is queued, invalid ones are skipped and reported. Results come back per post in the same order, with a summary. Posts sent through Postiz-backed channels are released gradually (about 80 per hour); they stay queued and nothing is lost.',
+    {
+      workspace_id: z.string(),
+      posts: z
+        .array(
+          z.object({
+            channel_id: z.string().describe('Channel id from list_channels'),
+            text: z.string(),
+            scheduled_for: z.string().describe('ISO date/time with timezone'),
+            media_urls: z.array(z.string()).optional().describe('Image paths from upload_media'),
+            ref: z.string().optional().describe('Your own label for this row (echoed back in the result)'),
+          }),
+        )
+        .min(1)
+        .max(50),
+      confirm: z.boolean().optional().describe('Must be true to actually queue the posts'),
+    },
+    async (a) => {
+      const workspaceId = String(a.workspace_id)
+      const posts = (a.posts ?? []) as { channel_id: string; text: string; scheduled_for: string; media_urls?: string[]; ref?: string }[]
+      const st = await call<{ accounts: { id: string; network: string; handle: string | null; status: string; publishBlock: string | null }[] }>('social', 'getSocialState', workspaceId)
+      type Row = { index: number; ref: string | null; channel: string | null; when: string | null; ok: boolean; error?: string; job_id?: string }
+      const rows: Row[] = posts.map((p, index) => {
+        const ch = st.accounts.find((x) => x.id === p.channel_id)
+        const when = new Date(String(p.scheduled_for))
+        const base = { index, ref: p.ref ?? null, channel: ch ? `${ch.network}${ch.handle ? ' @' + ch.handle : ''}` : null, when: Number.isNaN(when.getTime()) ? null : when.toISOString() }
+        let error: string | undefined
+        if (!p.text || !p.text.trim()) error = 'Text is empty'
+        else if (!ch) error = 'Channel not found in this workspace (call list_channels)'
+        else if (ch.status !== 'active') error = `Channel is not active (status: ${ch.status})`
+        else if (ch.publishBlock) error = `Publishing is blocked on this channel: ${ch.publishBlock}`
+        else if (Number.isNaN(when.getTime())) error = 'scheduled_for must be an ISO date/time'
+        else if (when.getTime() < Date.now() - 60_000) error = 'scheduled_for is in the past'
+        return error ? { ...base, ok: false, error } : { ...base, ok: true }
+      })
+      if (a.confirm !== true) {
+        const valid = rows.filter((r) => r.ok).length
+        return ok({
+          queued: false,
+          summary: { total: rows.length, valid, invalid: rows.length - valid },
+          posts: rows,
+          next: valid === rows.length
+            ? 'Nothing was queued. Ask the user to confirm, then call again with the same posts and confirm=true.'
+            : 'Nothing was queued. Fix the rows with ok=false (or drop them), show the user, then call again with confirm=true.',
+        })
+      }
+      for (const r of rows) {
+        if (!r.ok) continue
+        const p = posts[r.index]
+        const media = (p.media_urls ?? []).filter((u) => typeof u === 'string' && u.startsWith('/uploads/'))
+        try {
+          const job = await call<{ id: string }>('social', 'scheduleSocialPost', workspaceId, {
+            accountId: p.channel_id,
+            text: p.text,
+            scheduledFor: new Date(String(p.scheduled_for)).toISOString(),
+            mediaUrls: media,
+          })
+          r.job_id = job.id
+        } catch (err) {
+          r.ok = false
+          r.error = err instanceof Error ? err.message : 'Could not queue this post'
+        }
+      }
+      const queued = rows.filter((r) => r.ok).length
+      return ok({
+        queued: true,
+        summary: { total: rows.length, queued, failed: rows.length - queued },
+        posts: rows,
+        next: rows.length - queued > 0 ? 'Some posts were not queued, see the error on each row. The queued ones are safe; use cancel_publish_job with a job_id to undo one.' : 'All posts are queued. Use list_channels to watch their status.',
+      })
+    },
+  )
+
   return server
 }
 

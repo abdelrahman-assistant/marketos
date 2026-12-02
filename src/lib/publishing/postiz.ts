@@ -261,3 +261,32 @@ export const postizPublisher: Publisher = {
     return { externalId: id }
   },
 }
+
+/**
+ * Postiz allows about 90 API requests per hour. The worker takes one slot here before every
+ * Postiz publish. Sliding one-hour window kept in Redis, with headroom (default 80) for
+ * connect and status calls. When the window is full the job waits (it does not burn an attempt
+ * and it is not lost).
+ */
+export async function postizTakeSlot(
+  limit = Number(process.env.POSTIZ_HOURLY_LIMIT) || 80,
+): Promise<{ ok: true } | { ok: false; retryAfterMs: number }> {
+  try {
+    const { redis } = await import('@/lib/redis')
+    const key = 'marketos:postiz:window'
+    const now = Date.now()
+    const HOUR = 3_600_000
+    await redis.zremrangebyscore(key, 0, now - HOUR)
+    const count = await redis.zcard(key)
+    if (count >= limit) {
+      const oldest = await redis.zrange(key, 0, 0, 'WITHSCORES')
+      const oldestTs = Number(oldest[1]) || now
+      return { ok: false, retryAfterMs: Math.max(30_000, oldestTs + HOUR - now + 1000) }
+    }
+    await redis.zadd(key, now, `${now}:${Math.random().toString(36).slice(2)}`)
+    await redis.expire(key, 3700)
+    return { ok: true }
+  } catch {
+    return { ok: true } // never block publishing because the limiter is unavailable
+  }
+}

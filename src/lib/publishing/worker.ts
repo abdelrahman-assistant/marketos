@@ -69,6 +69,13 @@ async function runJob(id: string) {
     job.contentId
       ? prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { ...data, ...(data.platform ? { platforms: [data.platform] } : {}) } }).catch(() => {})
       : Promise.resolve()
+  // Hourly Postiz limit reached: keep the job queued, free the attempt, try again when a slot opens.
+  const deferForRateLimit = async (ms: number) => {
+    await prisma.publishJob.update({
+      where: { id },
+      data: { status: 'queued', attempts: { decrement: 1 }, error: 'Waiting for the hourly publishing limit', scheduledFor: new Date(Date.now() + ms) },
+    })
+  }
   const fail = async (error: string) => {
     await prisma.publishJob.update({ where: { id }, data: { status: 'failed', error: error.slice(0, 500) } })
     await markContent({ status: 'failed' })
@@ -206,9 +213,11 @@ async function runJob(id: string) {
           await prisma.socialAccount.update({ where: { id: acc.id }, data: { status: 'reconnect' } })
           return void (await fail('Reconnect your LinkedIn Page'))
         }
-        const { postizCreds, postizPublisher } = await import('./postiz')
+        const { postizCreds, postizPublisher, postizTakeSlot } = await import('./postiz')
         const creds = await postizCreds()
         if (!creds) return void (await fail('Publishing to LinkedIn Pages is temporarily unavailable'))
+        const slot = await postizTakeSlot()
+        if (!slot.ok) return void (await deferForRateLimit(slot.retryAfterMs))
         const r = await postizPublisher.publish({ ...creds, integrationId: secret.integrationId, channelType: 'linkedin-page' }, { text: job.text.trim(), mediaUrls: job.mediaUrls })
         await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.externalId || null, externalUrl: r.externalUrl || null, error: null, publishedAt: new Date() } })
         await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
@@ -318,6 +327,11 @@ async function runJob(id: string) {
     if (!conn) return void (await fail('No active publishing provider is configured'))
     const publisher = getPublisher(conn.provider)
     if (!publisher || !publisher.spec.implemented) return void (await fail(`${conn.provider} is not enabled yet`))
+    if (conn.provider === 'postiz') {
+      const { postizTakeSlot } = await import('./postiz')
+      const slot = await postizTakeSlot()
+      if (!slot.ok) return void (await deferForRateLimit(slot.retryAfterMs))
+    }
     const result = await publisher.publish(loadConnectionConfig(conn), {
       text: job.text,
       mediaUrls: job.mediaUrls,
