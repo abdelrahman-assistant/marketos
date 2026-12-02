@@ -62,8 +62,8 @@ export interface ChannelBillingRow {
   priceEgp: number
 }
 
-export async function listWorkspaceChannelBilling(workspaceId: string): Promise<{ enabled: boolean; pricesKnown: boolean; prices: { default: number; networks: Record<string, number> }; channels: ChannelBillingRow[] }> {
-  const [enabled, prices, accounts] = await Promise.all([
+export async function listWorkspaceChannelBilling(workspaceId: string): Promise<{ enabled: boolean; pricesKnown: boolean; prices: { default: number; networks: Record<string, number> }; credits: string[]; channels: ChannelBillingRow[] }> {
+  const [enabled, prices, accounts, creditRows] = await Promise.all([
     isPerChannelBillingEnabled(),
     getChannelPrices(),
     prisma.socialAccount.findMany({
@@ -71,12 +71,14 @@ export async function listWorkspaceChannelBilling(workspaceId: string): Promise<
       select: { id: true, network: true, handle: true, status: true, paidUntil: true },
       orderBy: { createdAt: 'asc' },
     }),
+    prisma.channelPassCredit.findMany({ where: { workspaceId, paidUntil: { gt: new Date() } }, select: { network: true } }),
   ])
   const now = new Date()
   return {
     enabled,
     pricesKnown: prices.default > 0 || Object.keys(prices.networks).length > 0,
     prices,
+    credits: creditRows.map((c) => c.network),
     channels: accounts.map((a) => ({
       accountId: a.id,
       network: a.network,

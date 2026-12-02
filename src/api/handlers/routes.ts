@@ -218,6 +218,53 @@ export const routesHandlers: Record<string, Handler> = {
   discordCallback: chatCallback('discord'),
   slackStart: chatStart('slack'),
   slackCallback: chatCallback('slack'),
+  linkedinStart: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    const workspaceId = String(req.query.workspaceId || '')
+    try {
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg()).linkedin?.enabled) throw new Error('LinkedIn is disabled by the platform owner')
+      const paywall = await channelPaywallRedirect(workspaceId, 'linkedin')
+      if (paywall) return { status: 307, redirect: paywall }
+      const { linkedinAuthorizeUrl } = await import('@/lib/publishing/linkedin')
+      return { status: 307, redirect: await linkedinAuthorizeUrl(userId, workspaceId) }
+    } catch (e) {
+      console.error('[linkedin] start failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` }
+    }
+  }),
+  linkedinCallback: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    let workspaceId = ''
+    try {
+      const code = String(req.query.code || '')
+      const state = String(req.query.state || '')
+      if (!code || !state) throw new Error('Missing code')
+      const { linkedinExchange } = await import('@/lib/publishing/linkedin')
+      const r = await linkedinExchange(state, code)
+      workspaceId = r.w
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ linkedin: true, token: r.token, sub: r.sub }))
+      const handle = r.name.trim().toLowerCase().slice(0, 100) || 'linkedin user'
+      const pass = await stampPassCredit(workspaceId, 'linkedin')
+      await prisma.socialAccount.upsert({
+        where: { workspaceId_network_handle: { workspaceId, network: 'linkedin', handle } },
+        create: { userId, workspaceId, network: 'linkedin', handle, externalId: r.sub, secretEnc, ...pass },
+        update: { externalId: r.sub, secretEnc, status: 'active', ...pass },
+      })
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin` }
+    } catch (e) {
+      console.error('[linkedin] callback failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+    }
+  }),
   mastodonStart: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')
@@ -490,22 +537,34 @@ export const routesHandlers: Record<string, Handler> = {
       const { listWorkspaceChannelBilling, CHANNEL_PASS_DAYS, priceForNetwork } = await import('@/lib/billing/channels')
       const billing = await listWorkspaceChannelBilling(workspaceId)
       if (!billing.pricesKnown) return { status: 400, json: { error: 'Channel prices are not configured yet (Admin > Settings).' } }
-      // Pay-before-connect: a prospective network the user wants to add.
-      const newNetwork = String((req.body?.network as string) || '').trim().toLowerCase()
-      // When connecting a NEW network, bill ONLY that network: the paywall
-      // promised its single monthly price, so bundling existing channels'
-      // renewals into this checkout would charge more than the dialog showed.
-      // Without a network (Settings > Billing renewal), bill only connected
-      // channels whose pass is not currently active.
-      const items: { accountId?: string; network: string; handle?: string; priceEgp: number }[] = newNetwork
-        ? []
-        : billing.channels
-            .filter((c) => c.status === 'active' && !c.paid && c.priceEgp > 0)
-            .map((c) => ({ accountId: c.accountId, network: c.network, handle: c.handle, priceEgp: c.priceEgp }))
-      if (newNetwork) {
-        const price = priceForNetwork(billing.prices, newNetwork)
-        if (price <= 0) return { status: 400, json: { error: 'No price configured for this network.' } }
-        items.push({ network: newNetwork, priceEgp: price })
+      // Selection model: the pay sheet sends exactly what the user ticked -
+      // prospective networks (pay-before-connect) as `networks` and connected
+      // unpaid accounts to renew as `accountIds`. `network` is the legacy
+      // single-network form. With no selection at all (Settings > Billing),
+      // bill every connected channel whose pass is not currently active.
+      const newNetworks = Array.isArray(req.body?.networks)
+        ? (req.body.networks as unknown[]).map((x) => String(x).trim().toLowerCase()).filter(Boolean)
+        : []
+      const legacyNetwork = String((req.body?.network as string) || '').trim().toLowerCase()
+      if (legacyNetwork && !newNetworks.includes(legacyNetwork)) newNetworks.push(legacyNetwork)
+      const accountIds = Array.isArray(req.body?.accountIds) ? (req.body.accountIds as unknown[]).map((x) => String(x)) : []
+
+      const items: { accountId?: string; network: string; handle?: string; priceEgp: number }[] = []
+      if (!newNetworks.length && !accountIds.length) {
+        items.push(...billing.channels
+          .filter((c) => c.status === 'active' && !c.paid && c.priceEgp > 0)
+          .map((c) => ({ accountId: c.accountId, network: c.network, handle: c.handle, priceEgp: c.priceEgp })))
+      } else {
+        for (const c of billing.channels) {
+          if (accountIds.includes(c.accountId) && c.status === 'active' && !c.paid && c.priceEgp > 0) {
+            items.push({ accountId: c.accountId, network: c.network, handle: c.handle, priceEgp: c.priceEgp })
+          }
+        }
+        for (const n of [...new Set(newNetworks)]) {
+          const price = priceForNetwork(billing.prices, n)
+          if (price <= 0) return { status: 400, json: { error: 'No price configured for this network.' } }
+          items.push({ network: n, priceEgp: price })
+        }
       }
       if (!items.length) return { status: 400, json: { error: 'No billable connected channels in this workspace.' } }
 
@@ -517,7 +576,7 @@ export const routesHandlers: Record<string, Handler> = {
         userId: user.id,
         userEmail: user.email ?? undefined,
         workspaceId,
-        successUrl: `${SITE_URL()}/workspace/${workspaceId}/settings?tab=billing&payment=success`,
+        successUrl: items.some((i) => !i.accountId) ? `${SITE_URL()}/workspace/${workspaceId}/connect?paid=1` : `${SITE_URL()}/workspace/${workspaceId}/settings?tab=billing&payment=success`,
         webhookUrl: `${SITE_URL()}/api/payments/webhook/xpay`,
       })
 

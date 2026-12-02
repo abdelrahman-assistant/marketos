@@ -26,6 +26,7 @@ function BlueskyIcon({ className = 'h-6 w-6' }: { className?: string }) {
 
 const DESC: Record<string, string> = {
   bluesky: 'Publish posts to your Bluesky profile',
+  linkedin: 'Publish posts to your LinkedIn profile',
   mastodon: 'Publish posts to your Mastodon account',
   discord: 'Send posts to a Discord channel',
   slack: 'Send posts to a Slack channel',
@@ -35,6 +36,7 @@ const DESC: Record<string, string> = {
 
 function NetIcon({ id }: { id: string }) {
   if (id === 'bluesky') return <BlueskyIcon />
+  if (id === 'linkedin') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#0A66C2" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z" /></svg>
   if (id === 'mastodon') return <MastodonIcon />
   if (id === 'discord') return <MessageCircle className="h-6 w-6 text-[#5865F2]" />
   if (id === 'slack') return <Hash className="h-6 w-6 text-[#E01E5A]" />
@@ -51,39 +53,80 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [showAdd, setShowAdd] = useState(false)
   const [pendingDisconnect, setPendingDisconnect] = useState<{ netId: string; netName: string; accountIds: string[] } | null>(null)
   const [paywallNet, setPaywallNet] = useState<string | null>(null)
-  const [paywallPrice, setPaywallPrice] = useState<number | null>(null)
   const [payBusy, setPayBusy] = useState(false)
+  const [billing, setBilling] = useState<{
+    enabled: boolean
+    pricesKnown: boolean
+    prices: { default: number; networks: Record<string, number> }
+    credits: string[]
+    channels: { accountId: string; network: string; handle: string; status: string; paid: boolean; priceEgp: number }[]
+  } | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [paidFlash, setPaidFlash] = useState(false)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (q.get('error')) setFlash('error')
     else if (q.get('connected')) setFlash('connected')
     const pw = q.get('paywall')
-    if (pw) setPaywallNet(pw)
+    if (pw) {
+      setSelected(new Set([`net:${pw}`]))
+      setPaywallNet(pw)
+    }
+    if (q.get('paid')) setPaidFlash(true)
   }, [])
 
   useEffect(() => {
-    if (!paywallNet) return
     let alive = true
     fetch(`/api/channel-billing?workspaceId=${encodeURIComponent(workspaceId)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!alive || !d) return
-        const p = d?.prices?.networks?.[paywallNet] ?? d?.prices?.default
-        if (typeof p === 'number' && p > 0) setPaywallPrice(p)
+        if (!alive || !d || typeof d !== 'object') return
+        setBilling({
+          enabled: !!d.enabled,
+          pricesKnown: !!d.pricesKnown,
+          prices: { default: Number(d?.prices?.default) || 0, networks: (d?.prices?.networks as Record<string, number>) || {} },
+          credits: Array.isArray(d?.credits) ? (d.credits as string[]) : [],
+          channels: Array.isArray(d?.channels) ? d.channels : [],
+        })
       })
       .catch(() => {})
     return () => { alive = false }
-  }, [paywallNet, workspaceId])
+  }, [workspaceId])
 
-  const payAndConnect = async () => {
-    if (!paywallNet || payBusy) return
+  const billableNow = !!billing?.enabled && !!billing?.pricesKnown
+
+  // Sheet rows: connected-but-unpaid channels first, then every available
+  // network not yet connected (pay-before-connect).
+  const prospectiveRows = (state?.networks || [])
+    .filter((n) => n.available && !(state?.accounts || []).some((a) => a.network === n.id))
+    .map((n) => ({ key: `net:${n.id}`, label: n.name, sub: DESC[n.id] || '', price: billing ? (billing.prices.networks[n.id] ?? billing.prices.default) : 0, network: n.id as string | undefined, accountId: undefined as string | undefined }))
+  const renewalRows = (billing?.channels || [])
+    .filter((c) => c.status === 'active' && !c.paid)
+    .map((c) => ({ key: `acc:${c.accountId}`, label: c.network, sub: `@${c.handle}`, price: c.priceEgp, network: undefined as string | undefined, accountId: c.accountId as string | undefined }))
+  const sheetRows = [...renewalRows, ...prospectiveRows]
+  const totalEgp = sheetRows.filter((r) => selected.has(r.key)).reduce((sum, r) => sum + r.price, 0)
+
+  const toggleSelect = (key: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const paySelected = async () => {
+    if (payBusy) return
+    const networks = sheetRows.filter((r) => selected.has(r.key) && r.network).map((r) => r.network as string)
+    const accountIds = sheetRows.filter((r) => selected.has(r.key) && r.accountId).map((r) => r.accountId as string)
+    if (!networks.length && !accountIds.length) return
     setPayBusy(true)
     try {
       const res = await fetch('/api/channel-billing', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ workspaceId, network: paywallNet }),
+        body: JSON.stringify({ workspaceId, networks, accountIds }),
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.checkoutUrl) { window.location.assign(data.checkoutUrl); return }
@@ -137,34 +180,52 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       {flash === 'connected' && (
         <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Account connected')}</div>
       )}
+      {paidFlash && (
+        <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Payment received. Connect your channels now.')}</div>
+      )}
       {paywallNet && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('Channel pass')}>
           <Card className="w-full max-w-md p-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={paywallNet} /></div>
-              <div>
-                <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Channel pass')}</h3>
-                <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{t('Every channel publishes with its own monthly pass. Plans only set limits.')}</p>
-              </div>
+            <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Channel pass')}</h3>
+            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{t('Every channel publishes with its own monthly pass. Plans only set limits.')}</p>
+            <p className="mt-4 text-sm font-medium text-[var(--color-text-primary)]">{t('Select the channels you want to pay for')}</p>
+            <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+              {sheetRows.map((r) => (
+                <li key={r.key}>
+                  <button
+                    type="button"
+                    onClick={() => toggleSelect(r.key)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-[var(--color-border)] px-3.5 py-2.5 text-start transition-colors hover:bg-[var(--color-surface-secondary)]/40 cursor-pointer"
+                  >
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${selected.has(r.key) ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-[var(--color-border)]'}`}>
+                      {selected.has(r.key) && <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3.5" /></svg>}
+                    </span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={r.network || r.label} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold capitalize text-[var(--color-text-primary)]">{r.label}</span>
+                      {r.sub && <span className="block truncate text-xs text-[var(--color-text-muted)]" dir="auto">{t(r.sub)}</span>}
+                    </span>
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-[var(--color-text-primary)]">{r.price} {t('EGP')}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 px-4 py-3">
+              <span className="text-sm font-medium text-[var(--color-text-muted)]">{t('Total')}</span>
+              <span className="text-lg font-bold tabular-nums text-[var(--color-text-primary)]">{totalEgp} {t('EGP / month')}</span>
             </div>
-            <p className="mt-4 text-sm text-[var(--color-text-primary)]">{t('To connect this channel, get its monthly pass first.')}</p>
-            {paywallPrice !== null && (
-              <p className="mt-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/40 px-4 py-3 text-center text-lg font-bold text-[var(--color-text-primary)] tabular-nums">
-                {paywallPrice} {t('EGP / month')}
-              </p>
-            )}
             <div className="mt-5 flex items-center justify-end gap-2">
               <button type="button" onClick={() => setPaywallNet(null)} className="rounded-full px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)] cursor-pointer">
                 {t('Not now')}
               </button>
               <button
                 type="button"
-                onClick={() => void payAndConnect()}
-                disabled={payBusy || paywallPrice === null}
+                onClick={() => void paySelected()}
+                disabled={payBusy || selected.size === 0}
                 className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {payBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {t('Pay and connect')}
+                {t('Pay selected')}{selected.size > 0 ? ` (${selected.size})` : ''}
               </button>
             </div>
           </Card>
@@ -197,30 +258,56 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
             {unconnectedNets.length === 0 && (
               <li className="px-6 py-4 text-xs text-[var(--color-text-muted)]">{t('All available apps are connected.')}</li>
             )}
-            {unconnectedNets.map((n) => (
+            {unconnectedNets.map((n) => {
+              const hasCredit = !!billing?.credits?.includes(n.id)
+              const selectable = billableNow && n.available && !hasCredit
+              const rowKey = `net:${n.id}`
+              return (
               <li key={n.id}>
                 <button
                   type="button"
                   disabled={!n.available || busyNet === n.id}
-                  onClick={() => connect(n.id)}
+                  onClick={() => (selectable ? toggleSelect(rowKey) : connect(n.id))}
                   aria-label={`${t('Connect')} ${n.name}`}
                   className="flex w-full items-center gap-4 px-6 py-4 text-start transition-colors hover:bg-[var(--color-surface-secondary)]/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                 >
+                  {selectable && (
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${selected.has(rowKey) ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white' : 'border-[var(--color-border)]'}`}>
+                      {selected.has(rowKey) && <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M2 6.5 4.8 9 10 3.5" /></svg>}
+                    </span>
+                  )}
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={n.id} /></div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">{n.name}</p>
                       {!n.available && <span className="rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">{t('Coming soon')}</span>}
+                      {hasCredit && <span className="rounded-md border border-[var(--color-success)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-success)]">{t('Paid')}</span>}
                     </div>
                     <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{t(DESC[n.id] || '')}</p>
                   </div>
+                  {selectable && billing && (
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-[var(--color-text-primary)]">{billing.prices.networks[n.id] ?? billing.prices.default} {t('EGP')}</span>
+                  )}
                   {busyNet === n.id
                     ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--color-primary)]" />
-                    : n.available && <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />}
+                    : n.available && !selectable && <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />}
                 </button>
               </li>
-            ))}
+            )})}
           </ul>
+        )}
+
+        {showAdd && billableNow && selected.size > 0 && (
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-6 py-4" data-qa="pay-selected-bar">
+            <span className="text-sm font-medium text-[var(--color-text-muted)]">{selected.size} {t('selected')} · {totalEgp} {t('EGP / month')}</span>
+            <button
+              type="button"
+              onClick={() => setPaywallNet('multi')}
+              className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+            >
+              {t('Pay selected')} ({selected.size})
+            </button>
+          </div>
         )}
 
         {connectedNets.length === 0 ? (
