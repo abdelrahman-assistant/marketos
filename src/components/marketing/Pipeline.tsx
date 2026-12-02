@@ -26,7 +26,7 @@ export function Pipeline() {
   const { t } = useI18n()
 
   return (
-    <section className="border-y border-[var(--color-border)] bg-[var(--color-surface)]">
+    <section className="overflow-x-clip border-y border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
         <Reveal className="text-center">
           <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-primary)]">

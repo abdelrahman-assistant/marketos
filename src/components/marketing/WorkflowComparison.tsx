@@ -113,7 +113,7 @@ function StepChain({
 export function WorkflowComparison() {
   const { t } = useI18n()
   return (
-    <section id="workflow" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+    <section id="workflow" className="mx-auto overflow-x-clip max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="text-center">
         <h2 className="text-3xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-4xl">
           {t('compare.title1')} <span className="text-[var(--color-danger)]">{t('compare.title2')}</span>.
