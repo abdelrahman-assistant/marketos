@@ -12,6 +12,7 @@ export function AgencyTabs({ maxWidth = 'max-w-6xl' }: { maxWidth?: string }) {
     { href: '/workspace', label: t('Workspaces') },
     { href: '/workspace/planner', label: t('المخطط') },
     { href: '/workspace/tasks', label: t('All tasks') },
+    { href: '/workspace/members', label: t('Members') },
     { href: '/settings', label: t('Settings') },
   ]
   return (

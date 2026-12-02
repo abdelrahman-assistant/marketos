@@ -9,7 +9,6 @@ import {
   Plug,
   Settings,
   Target,
-  Users,
   type LucideIcon,
 } from 'lucide-react'
 import { ROLE_LEVEL, hasPermission, type Capability, type WorkspaceRole } from './permissions'
@@ -72,10 +71,6 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
     // Analytics and Reports are temporarily hidden from the sidebar (their
     // pages, routes, and functionality remain intact for future use).
     items: [],
-  },
-  {
-    label: 'Team',
-    items: [{ href: 'members', label: 'Members', icon: Users, requiredCapability: 'members:invite:employee' }],
   },
   {
     label: 'Settings',

@@ -22,7 +22,6 @@ import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
-import { TeamPage } from '@/components/members/TeamPage'
 import { ChannelPassesCard } from './ChannelPassesCard'
 import { SubscribeWhatsAppButton } from '@/components/SubscribeWhatsAppButton'
 import { formatDateUTC } from '@/lib/format-date'
@@ -52,7 +51,7 @@ export interface WorkspaceData {
   isOwner: boolean
 }
 
-export type SettingsTabId = 'general' | 'billing' | 'members' | 'danger'
+export type SettingsTabId = 'general' | 'billing' | 'danger'
 
 interface WorkspaceSettingsClientProps {
   workspace: WorkspaceData
@@ -287,19 +286,6 @@ export function WorkspaceSettingsClient({
           >
             <CreditCard className="h-4 w-4" />
             <span>{t('Billing')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('members')}
-            className={`flex cursor-pointer items-center gap-2 border-b-2 px-4 pb-3 text-sm font-medium transition-colors ${
-              activeTab === 'members'
-                ? 'border-[var(--color-primary)] text-[var(--color-primary)] font-semibold'
-                : 'border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            <span>{t('Members')}</span>
           </button>
 
           <button
@@ -680,15 +666,6 @@ export function WorkspaceSettingsClient({
             </div>
           </div>
         )}
-
-        {/* ── TAB 3: Members ── */}
-        {activeTab === 'members' && (
-          <div className="space-y-6">
-            <TeamPage workspaceId={workspace.id} currentRole={role} />
-          </div>
-        )}
-
-
 
         {/* ── TAB 4: Danger Zone ── */}
         {activeTab === 'danger' && (

@@ -455,11 +455,102 @@ export async function getWorkspaceRole(ctx: ApiCtx | null, workspaceId: string):
   return normalizeRole(member.role)
 }
 
+// ── Agency-level members ─────────────────────────────────────────────────
+// A member is one user account. Access to each workspace is a WorkspaceMember row
+// (role per workspace). The agency owner manages all of it from one page.
+export type AgencyMember = {
+  user_id: string | null
+  email: string | null
+  display_name: string | null
+  pending: boolean
+  assignments: { workspace_id: string; member_id: string; role: WorkspaceRole }[]
+}
+
+export async function getAgencyMembers(ctx: ApiCtx | null): Promise<{ workspaces: OwnedWorkspace[]; members: AgencyMember[] }> {
+  const user = (await requireUserCtx(ctx)).user
+  const workspaces = await getOwnedWorkspaces(ctx)
+  if (workspaces.length === 0) return { workspaces, members: [] }
+  const rows = await prisma.workspaceMember.findMany({
+    where: { workspaceId: { in: workspaces.map((w) => w.id) } },
+    orderBy: { invitedAt: 'asc' },
+  })
+  const ids = Array.from(new Set(rows.map((r) => r.userId).filter(Boolean))) as string[]
+  const profiles = ids.length
+    ? await prisma.profile.findMany({ where: { userId: { in: ids } }, select: { userId: true, displayName: true } })
+    : []
+  const names = new Map(profiles.map((p) => [p.userId, p.displayName]))
+  const byKey = new Map<string, AgencyMember>()
+  for (const r of rows) {
+    if (r.userId === user.id) continue
+    const role = normalizeRole(r.role)
+    if (role === 'admin') continue
+    const key = r.userId ?? `e:${(r.email ?? r.id).toLowerCase()}`
+    let m = byKey.get(key)
+    if (!m) {
+      m = { user_id: r.userId, email: r.email, display_name: r.userId ? names.get(r.userId) || null : null, pending: !r.acceptedAt, assignments: [] }
+      byKey.set(key, m)
+    }
+    if (r.acceptedAt) m.pending = false
+    m.assignments.push({ workspace_id: r.workspaceId, member_id: r.id, role })
+  }
+  return { workspaces, members: Array.from(byKey.values()) }
+}
+
+/** Replace a member's workspace access across the owner's workspaces. Empty list removes the member from the agency. */
+export async function setAgencyMemberAccess(
+  ctx: ApiCtx | null,
+  userId: string,
+  assignments: { workspaceId: string; role: WorkspaceRole }[],
+): Promise<{ removedAll: boolean }> {
+  const owner = (await requireUserCtx(ctx)).user
+  if (userId === owner.id) throw new Error('Cannot change your own access')
+  const owned = await prisma.workspace.findMany({ where: { ownerId: owner.id, deletedAt: null }, select: { id: true } })
+  const ownedIds = new Set(owned.map((w) => w.id))
+  const wanted = new Map<string, WorkspaceRole>()
+  for (const a of assignments) {
+    if (!ownedIds.has(a.workspaceId)) throw new Error('Forbidden')
+    if (a.role !== 'manager' && a.role !== 'employee') throw new Error('Role must be manager or employee')
+    wanted.set(a.workspaceId, a.role)
+  }
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true } })
+  if (!target) throw new Error('Member not found')
+  const existing = await prisma.workspaceMember.findMany({ where: { userId, workspaceId: { in: Array.from(ownedIds) } } })
+  if (existing.length === 0) throw new Error('Member not found')
+  const byWs = new Map(existing.map((e) => [e.workspaceId, e]))
+  for (const [wsId, role] of wanted) {
+    const row = byWs.get(wsId)
+    if (row) {
+      if (row.role !== role) await prisma.workspaceMember.update({ where: { id: row.id }, data: { role } })
+    } else {
+      await prisma.workspaceMember.create({
+        data: { workspaceId: wsId, userId, email: target.email, role, invitedBy: owner.id, invitedAt: new Date(), acceptedAt: new Date() },
+      })
+    }
+  }
+  for (const row of existing) {
+    if (!wanted.has(row.workspaceId)) await prisma.workspaceMember.delete({ where: { id: row.id } })
+  }
+  const removedAll = wanted.size === 0
+  if (removedAll) await deleteOrphanedUser(userId)
+  return { removedAll }
+}
+
+export async function resetAgencyMemberPassword(ctx: ApiCtx | null, userId: string, newPassword: string) {
+  const { workspaces } = await getAgencyMembers(ctx)
+  const ws = new Set(workspaces.map((w) => w.id))
+  const row = await prisma.workspaceMember.findFirst({ where: { userId, workspaceId: { in: Array.from(ws) } } })
+  if (!row) throw new Error('Member not found')
+  return resetMemberPassword(ctx, row.workspaceId, row.id, newPassword)
+}
+
 export { allowedRolesForInvite }
 
 export const membersHandlers: Record<string, Handler> = {
   getWorkspaceMembers: getWorkspaceMembers as unknown as Handler,
   getOwnedWorkspaces: getOwnedWorkspaces as unknown as Handler,
+  getAgencyMembers: getAgencyMembers as unknown as Handler,
+  setAgencyMemberAccess: setAgencyMemberAccess as unknown as Handler,
+  resetAgencyMemberPassword: resetAgencyMemberPassword as unknown as Handler,
   createMember: createMember as unknown as Handler,
   resetMemberPassword: resetMemberPassword as unknown as Handler,
   inviteMember: inviteMember as unknown as Handler,

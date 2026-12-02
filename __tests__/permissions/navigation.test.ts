@@ -42,9 +42,9 @@ describe('Admin navigation scope', () => {
     expect(canSeeWorkspacesDirectory('admin')).toBe(true)
   })
 
-  it('sees Admin-level navigation (Workspace Settings, Members)', () => {
+  it('sees Admin-level navigation (Workspace Settings; Members moved to agency)', () => {
     expect(workspaceHrefs('admin')).toEqual(
-      expect.arrayContaining(['settings', 'members', ...MEMBER_MODULES]),
+      expect.arrayContaining(['settings', ...MEMBER_MODULES]),
     )
   })
 
@@ -74,7 +74,7 @@ describe('manager navigation scope', () => {
   })
 
   it('sees Members and can manage Employees per the existing rules', () => {
-    expect(workspaceHrefs('manager')).toContain('members')
+    expect(workspaceHrefs('manager')).not.toContain('members')
     expect(allowedRolesForInvite('manager')).toEqual(['employee'])
     expect(hasPermission('manager', 'members:invite:manager')).toBe(false)
   })

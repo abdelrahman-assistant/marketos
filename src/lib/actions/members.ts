@@ -6,8 +6,8 @@ import { safe, type ActionResult } from '@/lib/action-result'
 import type { WorkspaceRole } from '@/types/roles'
 import type * as H from '@/api/handlers/members'
 
-import type { InviteMemberResult, CreateMemberResult, OwnedWorkspace, InviteContext } from '@/api/handlers/members'
-export type { WorkspaceMember, Role, RoleCapability, MinRole, MemberWithProfile, InviteMemberResult, CreateMemberResult, OwnedWorkspace, InviteContext } from '@/api/handlers/members'
+import type { InviteMemberResult, CreateMemberResult, OwnedWorkspace, InviteContext, AgencyMember } from '@/api/handlers/members'
+export type { AgencyMember, WorkspaceMember, Role, RoleCapability, MinRole, MemberWithProfile, InviteMemberResult, CreateMemberResult, OwnedWorkspace, InviteContext } from '@/api/handlers/members'
 type R<F> = F extends (...a: never[]) => Promise<infer T> ? T : never
 
 export async function getWorkspaceMembers(workspaceId: string) {
@@ -18,6 +18,26 @@ export async function getWorkspaceMembers(workspaceId: string) {
 export async function getOwnedWorkspaces(): Promise<OwnedWorkspace[]> {
   const result = await rpc<R<typeof H.getOwnedWorkspaces>>('members', 'getOwnedWorkspaces')
   return result
+}
+
+export async function getAgencyMembers() {
+  return rpc<R<typeof H.getAgencyMembers>>('members', 'getAgencyMembers')
+}
+
+export async function setAgencyMemberAccess(
+  userId: string,
+  assignments: { workspaceId: string; role: WorkspaceRole }[],
+): Promise<ActionResult<R<typeof H.setAgencyMemberAccess>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.setAgencyMemberAccess>>('members', 'setAgencyMemberAccess', userId, assignments)
+    revalidatePath('/workspace/members')
+    revalidatePath('/', 'layout')
+    return result
+  })
+}
+
+export async function resetAgencyMemberPassword(userId: string, newPassword: string): Promise<ActionResult<R<typeof H.resetAgencyMemberPassword>>> {
+  return safe(async () => rpc<R<typeof H.resetAgencyMemberPassword>>('members', 'resetAgencyMemberPassword', userId, newPassword))
 }
 
 export async function createMember(
