@@ -20,6 +20,55 @@ const SITE_URL = () => (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.onli
 
 const route = (fn: (ctx: ApiCtx | null, req: RouteReq) => Promise<RouteRes>) => fn as unknown as Handler
 
+function chatStart(n: 'discord' | 'slack') {
+  return route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    const workspaceId = String(req.query.workspaceId || '')
+    try {
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg())[n].enabled) throw new Error('disabled by the platform owner')
+      const { chatAuthorizeUrl } = await import('@/lib/publishing/chatwebhooks')
+      return { status: 307, redirect: await chatAuthorizeUrl(n, userId, workspaceId) }
+    } catch (e) {
+      console.error(`[${n}] start failed`, e instanceof Error ? e.message : e)
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` }
+    }
+  })
+}
+
+function chatCallback(n: 'discord' | 'slack') {
+  return route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    let workspaceId = ''
+    try {
+      const code = String(req.query.code || '')
+      const state = String(req.query.state || '')
+      if (!code || !state) throw new Error('Missing code')
+      const { chatExchange } = await import('@/lib/publishing/chatwebhooks')
+      const r = await chatExchange(n, state, code)
+      workspaceId = r.w
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      if (r.u !== userId) throw new Error('State does not match the signed-in user')
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ chatWebhook: n, url: r.url }))
+      await prisma.socialAccount.upsert({
+        where: { workspaceId_network_handle: { workspaceId, network: n, handle: r.handle } },
+        create: { userId, workspaceId, network: n, handle: r.handle, externalId: r.externalId, secretEnc },
+        update: { externalId: r.externalId, secretEnc, status: 'active' },
+      })
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=${n}` }
+    } catch (e) {
+      console.error(`[${n}] callback failed`, e instanceof Error ? e.message : e)
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+    }
+  })
+}
+
 export const routesHandlers: Record<string, Handler> = {
   blueskyStart: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
@@ -70,6 +119,10 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
+  discordStart: chatStart('discord'),
+  discordCallback: chatCallback('discord'),
+  slackStart: chatStart('slack'),
+  slackCallback: chatCallback('slack'),
   mastodonStart: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { requireWorkspaceAccess } from '@/lib/actions/members'
 import { ConnectAccounts } from '@/components/ConnectAccounts'
 import { PublishingSettings } from '@/app/workspace/[id]/settings/PublishingSettings'
+import { isAdminUser } from '@/lib/actions/admin'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 interface PageProps {
@@ -13,9 +14,9 @@ export default async function ConnectAccountsPage({ params }: PageProps) {
   const { id } = await params
   const access = await requireWorkspaceAccess(id, 'viewer').catch(() => null)
   if (!access) redirect(`/workspace/${id}/dashboard`)
-  // Publishing provider keys are guarded server-side at manager level and
-  // above; only show the section to members who can actually use it.
-  const canPublish = access.role === 'admin' || access.role === 'manager'
+  // Provider choice and keys are platform-owner only (server enforces it too).
+  const owner = await isAdminUser(access.user.id)
+  const canPublish = (access.role === 'admin' || access.role === 'manager') && owner.ok && owner.data === true
   return (
     <div className="space-y-10">
       <div>

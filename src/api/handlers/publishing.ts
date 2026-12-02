@@ -5,6 +5,13 @@ import { loadConnectionConfig, tick } from '@/lib/publishing/worker'
 import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceOwnerCtx } from '../guards'
 import type { Handler } from '../rpc'
+import { isAdminUser } from './admin'
+
+/** Provider choice and keys: platform owner only, enforced here and not just hidden in the UI. */
+async function requirePlatformOwnerCtx(ctx: ApiCtx | null, workspaceId: string) {
+  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  if (!(await isAdminUser(requireUserCtx(ctx).user.id))) throw new Error('Forbidden')
+}
 
 const MAX_TEXT = 3000
 const MAX_FIELD = 2000
@@ -55,7 +62,7 @@ export async function getPublishingState(ctx: ApiCtx | null, workspaceId: string
 }
 
 export async function saveConnection(ctx: ApiCtx | null, workspaceId: string, provider: string, values: Record<string, string>) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requirePlatformOwnerCtx(ctx, workspaceId)
   const user = requireUserCtx(ctx)
   const p = spec(provider)
   const existing = await prisma.publishingConnection.findUnique({ where: { workspaceId_provider: { workspaceId, provider } } })
@@ -91,13 +98,13 @@ export async function saveConnection(ctx: ApiCtx | null, workspaceId: string, pr
 }
 
 export async function removeConnection(ctx: ApiCtx | null, workspaceId: string, provider: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requirePlatformOwnerCtx(ctx, workspaceId)
   spec(provider)
   await prisma.publishingConnection.deleteMany({ where: { workspaceId, provider } })
 }
 
 export async function testConnection(ctx: ApiCtx | null, workspaceId: string, provider: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requirePlatformOwnerCtx(ctx, workspaceId)
   const p = spec(provider)
   const conn = await prisma.publishingConnection.findUnique({ where: { workspaceId_provider: { workspaceId, provider } } })
   if (!conn) throw new Error('Save the connection details first')
@@ -110,7 +117,7 @@ export async function testConnection(ctx: ApiCtx | null, workspaceId: string, pr
 }
 
 export async function setActiveProvider(ctx: ApiCtx | null, workspaceId: string, provider: string | null) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requirePlatformOwnerCtx(ctx, workspaceId)
   if (provider) {
     const p = spec(provider)
     if (!p.spec.implemented) throw new Error(`${p.spec.name} is not enabled yet`)

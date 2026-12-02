@@ -12,6 +12,8 @@ const PLATFORM_KEY = 'publishing.platforms'
 const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean }[]> = {
   bluesky: [{ id: 'native', name: 'Native (AT Protocol OAuth)', implemented: true }, { id: 'postiz', name: 'Postiz', implemented: false }],
   mastodon: [{ id: 'native', name: 'Native (Mastodon OAuth)', implemented: true }],
+  discord: [{ id: 'native', name: 'Native (Discord channel webhook)', implemented: true }],
+  slack: [{ id: 'native', name: 'Native (Slack incoming webhook)', implemented: true }],
   facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
   instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
 }
@@ -70,13 +72,15 @@ async function meAndRole(ctx: ApiCtx | null, workspaceId: string) {
 export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
   const { canManage } = await meAndRole(ctx, workspaceId)
   const platform = await loadPlatformCfg()
+  const { chatCreds } = await import('@/lib/publishing/chatwebhooks')
+  const [dOk, sOk] = await Promise.all([chatCreds('discord'), chatCreds('slack')])
   const [accounts, jobs] = await Promise.all([
     prisma.socialAccount.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' } }),
     prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ])
   return {
     canManage,
-    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
+    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'discord', name: 'Discord', available: platform.discord.enabled && !!dOk }, { id: 'slack', name: 'Slack', available: platform.slack.enabled && !!sOk }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
     accounts: accounts.map((a) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status })),
     jobs: jobs.map((j) => ({
       id: j.id, text: j.text, accountId: j.accountId, status: j.status, error: j.error,
