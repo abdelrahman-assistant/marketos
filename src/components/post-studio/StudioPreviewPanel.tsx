@@ -162,7 +162,7 @@ export function StudioPreviewPanel({
                     brandHandle={brandHandle}
                   />
                 )}
-                {(platform === 'x' || platform === 'bluesky') && (
+                {(platform === 'x' || platform === 'bluesky' || platform === 'mastodon' || platform === 'discord' || platform === 'slack') && (
                   <XPreview
                     caption={caption}
                     mediaUrls={mediaUrls}
@@ -224,7 +224,7 @@ export function StudioPreviewPanel({
                   brandHandle={brandHandle}
                 />
               )}
-              {(platform === 'x' || platform === 'bluesky') && (
+              {(platform === 'x' || platform === 'bluesky' || platform === 'mastodon' || platform === 'discord' || platform === 'slack') && (
                 <XPreview
                   caption={caption}
                   mediaUrls={mediaUrls}

@@ -35,6 +35,9 @@ export const captionLimits: Record<string, number> = {
   linkedin: 3000,
   threads: 500,
   tiktok: 2200,
+  mastodon: 500,
+  discord: 2000,
+  slack: 4000,
 }
 
 export const MAX_IMAGES = 10

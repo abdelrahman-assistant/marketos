@@ -371,36 +371,46 @@ export function PostStudio({
 
   // Brand name from user / workspace
   const me = members.find((m) => m.user_id === currentUserId)
-  const publishAccount = platforms.includes('bluesky')
-    ? socialAccounts.find((a) => a.network === 'bluesky' && a.status === 'active')
-    : undefined
+  const publishAccounts = platforms
+    .map((p) => socialAccounts.find((a) => a.network === p && a.status === 'active'))
+    .filter((a): a is NonNullable<typeof a> => !!a)
   const publishDisabledReason = socialAccounts.every((a) => a.status !== 'active')
     ? t('Connect an account first')
-    : !publishAccount
+    : publishAccounts.length === 0
       ? t('Select a connected channel first')
       : !caption.trim()
         ? t('Write the post first')
         : null
   const handlePublish = async () => {
-    if (!publishAccount || !caption.trim() || publishingNow) return
+    if (publishAccounts.length === 0 || !caption.trim() || publishingNow) return
     setPublishingNow(true)
     try {
       const scheduleLater = !!plannedAt && new Date(plannedAt).getTime() > Date.now() + 2 * 60_000
-      const scheduled = await scheduleSocialPost(workspaceId, { accountId: publishAccount.id, text: caption, scheduledFor: scheduleLater ? plannedAt! : new Date().toISOString(), mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
-      if (!scheduled.ok) { toast('error', scheduled.error); return }
-      const { id } = scheduled.data
+      const scheduledFor = scheduleLater ? plannedAt! : new Date().toISOString()
+      const jobIds: string[] = []
+      for (const acc of publishAccounts) {
+        const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
+        if (!scheduled.ok) { toast('error', scheduled.error); return }
+        jobIds.push(scheduled.data.id)
+      }
       if (scheduleLater) { setStatus('scheduled'); toast('success', t('Post scheduled')); router.refresh(); return }
       toast('success', t('Publishing…'))
-      for (let i = 0; i < 24; i++) {
+      const pending = new Set(jobIds)
+      let failed = ''
+      for (let i = 0; i < 24 && pending.size > 0; i++) {
         await new Promise((r) => setTimeout(r, 5000))
         const str = await getSocialState(workspaceId)
         if (!str.ok) continue
-        const st = str.data
-        const job = st.jobs.find((j) => j.id === id)
-        if (job?.status === 'published') { setStatus('published'); toast('success', t('Published')); router.refresh(); return }
-        if (job?.status === 'failed') { setStatus('failed'); toast('error', job.error || t('Publishing failed')); router.refresh(); return }
+        for (const j of str.data.jobs) {
+          if (!pending.has(j.id)) continue
+          if (j.status === 'published') pending.delete(j.id)
+          else if (j.status === 'failed') { pending.delete(j.id); failed = j.error || t('Publishing failed') }
+        }
       }
-      toast('success', t('Post scheduled'))
+      if (failed) { setStatus('failed'); toast('error', failed) }
+      else if (pending.size === 0) { setStatus('published'); toast('success', t('Published')) }
+      else toast('success', t('Post scheduled'))
+      router.refresh()
     } catch (e) {
       toast('error', e instanceof Error ? e.message : t('Publishing failed'))
     } finally { setPublishingNow(false) }
