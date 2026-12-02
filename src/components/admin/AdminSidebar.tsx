@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -53,12 +54,7 @@ export function AdminSidebar() {
             href="/admin"
             className="flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)] rounded-[var(--radius-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] text-xs font-semibold text-white shadow-xs"
-            >
-              A
-            </span>
+            <Image src="/logo-mark.png" alt="" width={28} height={28} className="h-7 w-7 rounded-[var(--radius-md)]" />
             <span className="tracking-tight">{t('Admin')}</span>
           </Link>
           <div className="flex items-center gap-1">
@@ -116,12 +112,7 @@ export function AdminSidebar() {
           href="/admin"
           className="mb-6 flex items-center gap-2.5 px-2 text-base font-bold text-[var(--color-text-primary)] rounded-[var(--radius-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
         >
-          <span
-            aria-hidden="true"
-            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] text-white shadow-xs font-semibold"
-          >
-            A
-          </span>
+          <Image src="/logo-mark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-[var(--radius-md)]" />
           <span className="tracking-tight">{t('Admin')}</span>
         </Link>
 
