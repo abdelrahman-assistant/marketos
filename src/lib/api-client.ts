@@ -73,6 +73,7 @@ export interface RouteResult {
   status: number
   json?: unknown
   redirect?: string
+  cookies?: { name: string; value: string; maxAge: number; httpOnly?: boolean }[]
 }
 
 /**
@@ -87,7 +88,13 @@ export async function proxyRoute(name: string, request: Request): Promise<Respon
     try { body = JSON.parse(rawBody) } catch { body = null }
   }
   const query = Object.fromEntries(new URL(request.url).searchParams.entries())
-  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body, rawBody, headers: { authorization: request.headers.get('authorization') || '', hmac: request.headers.get('hmac') || request.headers.get('x-hmac') || '', 'stripe-signature': request.headers.get('stripe-signature') || '', 'webhook-id': request.headers.get('webhook-id') || '', 'webhook-timestamp': request.headers.get('webhook-timestamp') || '', 'webhook-signature': request.headers.get('webhook-signature') || '' } })
-  if (result.redirect) return Response.redirect(result.redirect, 307)
+  const result = await rpc<RouteResult>('routes', name, { method: request.method, query, body, rawBody, cookies: Object.fromEntries((request.headers.get('cookie') || '').split(/;\s*/).map((c) => c.split('=')).filter((kv) => kv[0] === 'g_state' && kv[1])), headers: { authorization: request.headers.get('authorization') || '', hmac: request.headers.get('hmac') || request.headers.get('x-hmac') || '', 'stripe-signature': request.headers.get('stripe-signature') || '', 'webhook-id': request.headers.get('webhook-id') || '', 'webhook-timestamp': request.headers.get('webhook-timestamp') || '', 'webhook-signature': request.headers.get('webhook-signature') || '' } })
+  if (result.redirect) {
+    const h = new Headers({ location: result.redirect })
+    for (const c of result.cookies ?? []) {
+      h.append('set-cookie', `${c.name}=${encodeURIComponent(c.value)}; Path=/; Max-Age=${c.maxAge}; SameSite=Lax${c.httpOnly === false ? '' : '; HttpOnly'}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`)
+    }
+    return new Response(null, { status: 307, headers: h })
+  }
   return Response.json(result.json ?? null, { status: result.status })
 }

@@ -3,6 +3,7 @@
 import { useActionState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { GoogleButton } from '@/components/auth/GoogleButton'
 import { login } from '@/lib/actions/auth'
 import { useI18n } from '@/components/I18nProvider'
 import { ArrowLeft, Loader2 } from 'lucide-react'
@@ -15,6 +16,7 @@ function LoginForm() {
   const redirectTarget = searchParams.get('redirect') || ''
   const resetSuccess = searchParams.get('reset') === 'success'
   const verified = searchParams.get('verified') === 'true'
+  const googleErr = searchParams.get('google')
   const [state, action, pending] = useActionState(login, undefined)
   const { t } = useI18n()
 
@@ -51,6 +53,13 @@ function LoginForm() {
           {t('Your email has been verified. Sign in to continue.')}
         </div>
       )}
+
+      {googleErr && (
+        <div role="alert" className="mb-6 rounded-[var(--radius-md)] border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/10 p-4 text-center text-sm font-medium text-[var(--color-danger)]">
+          {t('Google sign-in did not work. Please try again or use your email.')}
+        </div>
+      )}
+      <GoogleButton />
 
       <form action={action} className="space-y-5">
         {redirectTarget && <input type="hidden" name="redirect" value={redirectTarget} />}

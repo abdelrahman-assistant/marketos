@@ -2,6 +2,7 @@
 
 import { useActionState, Suspense } from 'react'
 import Link from 'next/link'
+import { GoogleButton } from '@/components/auth/GoogleButton'
 import { useSearchParams } from 'next/navigation'
 import { signup } from '@/lib/actions/auth'
 import { useI18n } from '@/components/I18nProvider'
@@ -32,6 +33,8 @@ function RegisterForm() {
           {t('auth.registerSubtitle')}
         </p>
       </div>
+
+      <GoogleButton />
 
       <form action={action} className="space-y-5">
         {ref && <input type="hidden" name="ref" value={ref} />}

@@ -9,16 +9,28 @@ interface RouteReq {
   method: string
   query: Record<string, string>
   body: Record<string, unknown> | null
+  cookies?: Record<string, string>
 }
 interface RouteRes {
   status: number
   json?: unknown
   redirect?: string
+  cookies?: { name: string; value: string; maxAge: number; httpOnly?: boolean }[]
 }
 
 const SITE_URL = () => (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online').replace(/\/$/, '')
 
 const route = (fn: (ctx: ApiCtx | null, req: RouteReq) => Promise<RouteRes>) => fn as unknown as Handler
+
+const GOOGLE_REDIRECT = () => `${SITE_URL()}/api/auth/google/callback`
+async function googleCreds(): Promise<{ id: string; secret: string } | null> {
+  const row = await prisma.systemSetting.findUnique({ where: { key: 'auth.google' } })
+  const v = (row?.value ?? {}) as { clientId?: string; clientSecret?: string }
+  const id = String(v.clientId || process.env.GOOGLE_CLIENT_ID || '')
+  const secret = String(v.clientSecret || process.env.GOOGLE_CLIENT_SECRET || '')
+  return id && secret ? { id, secret } : null
+}
+const SESSION_COOKIE_NAME = () => process.env.SESSION_COOKIE_NAME || 'session_token'
 
 function chatStart(n: 'discord' | 'slack') {
   return route(async (ctx, req) => {
@@ -117,6 +129,64 @@ export const routesHandlers: Record<string, Handler> = {
     } catch (e) {
       console.error('[bluesky] callback failed', e)
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+    }
+  }),
+  googleEnabled: route(async () => ({ status: 200, json: { enabled: !!(await googleCreds()) } })),
+  googleStart: route(async () => {
+    const c = await googleCreds()
+    if (!c) return { status: 307, redirect: `${SITE_URL()}/login?google=unavailable` }
+    const state = (await import('crypto')).randomBytes(24).toString('hex')
+    const q = new URLSearchParams({ client_id: c.id, redirect_uri: GOOGLE_REDIRECT(), response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account' })
+    return { status: 307, redirect: `https://accounts.google.com/o/oauth2/v2/auth?${q}`, cookies: [{ name: 'g_state', value: state, maxAge: 600 }] }
+  }),
+  googleCallback: route(async (_ctx, req) => {
+    const fail = { status: 307, redirect: `${SITE_URL()}/login?google=error`, cookies: [{ name: 'g_state', value: '', maxAge: 0 }] }
+    try {
+      const code = String(req.query.code || '')
+      const state = String(req.query.state || '')
+      const cookieState = String(req.cookies?.g_state || '')
+      if (!code || !state || !cookieState || state !== cookieState) throw new Error('state mismatch')
+      const c = await googleCreds()
+      if (!c) throw new Error('not configured')
+      const tok = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: c.id, client_secret: c.secret, redirect_uri: GOOGLE_REDIRECT(), grant_type: 'authorization_code' }), signal: AbortSignal.timeout(15000) })
+      const tj = (await tok.json().catch(() => ({}))) as { access_token?: string }
+      if (!tok.ok || !tj.access_token) throw new Error('token exchange failed')
+      const ui = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${tj.access_token}` }, signal: AbortSignal.timeout(15000) })
+      const info = (await ui.json().catch(() => ({}))) as { email?: string; email_verified?: boolean; name?: string; picture?: string }
+      if (!ui.ok || !info.email || info.email_verified !== true) throw new Error('email not verified by Google')
+      const email = info.email.trim().toLowerCase()
+      const core = await import('../auth-core')
+      let user = await core.getUserByEmail(email)
+      let created = false
+      if (!user) {
+        const rnd = (await import('crypto')).randomBytes(24).toString('hex')
+        user = await core.createUser(email, rnd, { displayName: info.name || email.split('@')[0], avatarUrl: info.picture || '', emailVerified: true, signupMethod: 'google' })
+        created = true
+      } else if (!user.emailVerified) {
+        await prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } })
+      }
+      const admin = !!user.isAdmin || (await core.isAdminUser(user.id))
+      const token = await core.createSession(user.id)
+      await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }).catch(() => {})
+      if (created) {
+        try {
+          const { sendOwnerNewUser } = await import('@/lib/resend/send')
+          await sendOwnerNewUser({ userName: user.displayName || email, userEmail: email, registeredAt: new Date().toISOString() })
+        } catch { /* never break sign-in */ }
+      }
+      const maxAge = core.SESSION_EXPIRES_IN / 1000
+      return {
+        status: 307,
+        redirect: `${SITE_URL()}${admin ? '/admin' : '/workspace'}`,
+        cookies: [
+          { name: 'g_state', value: '', maxAge: 0 },
+          { name: SESSION_COOKIE_NAME(), value: token, maxAge },
+          { name: 'is_admin', value: admin ? '1' : '0', maxAge, httpOnly: false },
+        ],
+      }
+    } catch (e) {
+      console.error('[google] sign-in failed', e instanceof Error ? e.message : e)
+      return fail
     }
   }),
   discordStart: chatStart('discord'),
