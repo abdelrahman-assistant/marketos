@@ -26,7 +26,8 @@ jobs:
           mkdir -p "$HOME/.bubblewrap"
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           CTOOLS="$(ls -d "$SDK"/cmdline-tools/* | sort -V | tail -1)"
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$CTOOLS" > "$HOME/.bubblewrap/config.json"
+          sudo ln -sfn "$CTOOLS/bin" "$SDK/bin"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$SDK" > "$HOME/.bubblewrap/config.json"
           cat "$HOME/.bubblewrap/config.json"
           yes | "$CTOOLS/bin/sdkmanager" --licenses > /dev/null || true
 
