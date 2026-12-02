@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useRef, useCallback, useEffect, useState } from 'react'
 import { Loader2, MessageCircle, Hash, Plus } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -70,6 +70,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   } | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [paidFlash, setPaidFlash] = useState(false)
+  const [resumeNet, setResumeNet] = useState('')
+  const [resumeTriesTick, setResumeTriesTick] = useState(0)
+  const resumeTries = useRef(0)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -79,8 +82,14 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     if (pw) {
       setSelected(new Set([`net:${pw}`]))
       setPaywallNet(pw)
+      try { sessionStorage.setItem('pendingConnect', pw) } catch { /* ignore */ }
     }
     if (q.get('paid')) setPaidFlash(true)
+    const resume = q.get('paid') ? (() => { try { return sessionStorage.getItem('pendingConnect') || '' } catch { return '' } })() : ''
+    if (resume) {
+      try { sessionStorage.removeItem('pendingConnect') } catch { /* ignore */ }
+      setResumeNet(resume)
+    }
   }, [])
 
   useEffect(() => {
@@ -89,6 +98,22 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!alive || !d || typeof d !== 'object') return
+        const credits = Array.isArray(d?.credits) ? (d.credits as string[]) : []
+        if (resumeNet) {
+          if (credits.includes(resumeNet)) {
+            setResumeNet('')
+            if (resumeNet === 'telegram' || resumeNet === 'discord') { setTgChat(''); setTgOpen(resumeNet) }
+            else window.location.assign(`/api/social/${resumeNet}/start?workspaceId=${encodeURIComponent(workspaceId)}`)
+            return
+          }
+          // Webhook may lag the redirect; retry a few times before giving up.
+          resumeTries.current += 1
+          if (resumeTries.current < 8) {
+            setTimeout(() => { if (alive) setResumeTriesTick((n) => n + 1) }, 1500)
+          } else {
+            setResumeNet('')
+          }
+        }
         setBilling({
           enabled: !!d.enabled,
           pricesKnown: !!d.pricesKnown,
@@ -99,20 +124,22 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       })
       .catch(() => {})
     return () => { alive = false }
-  }, [workspaceId])
+  }, [workspaceId, resumeNet, resumeTriesTick])
 
   const billableNow = !!billing?.enabled && !!billing?.pricesKnown
 
   // Sheet rows: connected-but-unpaid channels first, then every available
   // network not yet connected (pay-before-connect).
   const prospectiveRows = (state?.networks || [])
-    .filter((n) => n.available && !(state?.accounts || []).some((a) => a.network === n.id))
+    .filter((n) => n.available && !(state?.accounts || []).some((a) => a.network === n.id) && !(billing?.credits || []).includes(n.id))
     .map((n) => ({ key: `net:${n.id}`, label: n.name, sub: DESC[n.id] || '', price: billing ? (billing.prices.networks[n.id] ?? billing.prices.default) : 0, network: n.id as string | undefined, accountId: undefined as string | undefined }))
   const renewalRows = (billing?.channels || [])
     .filter((c) => c.status === 'active' && !c.paid)
     .map((c) => ({ key: `acc:${c.accountId}`, label: c.network, sub: `@${c.handle}`, price: c.priceEgp, network: undefined as string | undefined, accountId: c.accountId as string | undefined }))
   const sheetRows = [...renewalRows, ...prospectiveRows]
-  const totalEgp = sheetRows.filter((r) => selected.has(r.key)).reduce((sum, r) => sum + r.price, 0)
+  const effectiveSelected = sheetRows.filter((r) => selected.has(r.key))
+  const selectedCount = effectiveSelected.length
+  const totalEgp = effectiveSelected.reduce((sum, r) => sum + r.price, 0)
 
   const toggleSelect = (key: string) => {
     setSelected((prev) => {
@@ -259,11 +286,11 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
               <button
                 type="button"
                 onClick={() => void paySelected()}
-                disabled={payBusy || selected.size === 0}
+                disabled={payBusy || selectedCount === 0}
                 className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {payBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {t('Pay selected')}{selected.size > 0 ? ` (${selected.size})` : ''}
+                {t('Pay selected')}{selectedCount > 0 ? ` (${selectedCount})` : ''}
               </button>
             </div>
           </Card>
@@ -335,15 +362,15 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           </ul>
         )}
 
-        {showAdd && billableNow && selected.size > 0 && (
+        {showAdd && billableNow && selectedCount > 0 && (
           <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 px-6 py-4" data-qa="pay-selected-bar">
-            <span className="text-sm font-medium text-[var(--color-text-muted)]">{selected.size} {t('selected')} · {totalEgp} {t('EGP / month')}</span>
+            <span className="text-sm font-medium text-[var(--color-text-muted)]">{selectedCount} {t('selected')} · {totalEgp} {t('EGP / month')}</span>
             <button
               type="button"
               onClick={() => setPaywallNet('multi')}
               className="flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
             >
-              {t('Pay selected')} ({selected.size})
+              {t('Pay selected')} ({selectedCount})
             </button>
           </div>
         )}
