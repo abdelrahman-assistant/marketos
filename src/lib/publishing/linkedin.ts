@@ -67,7 +67,7 @@ export async function linkedinExchange(state: string, code: string) {
 const REST_HEADERS = (token: string) => ({
   authorization: `Bearer ${token}`,
   'content-type': 'application/json',
-  'LinkedIn-Version': '202402',
+  'LinkedIn-Version': '202611',
   'X-Restli-Protocol-Version': '2.0.0',
 })
 
