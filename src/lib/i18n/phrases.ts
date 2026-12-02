@@ -1931,7 +1931,8 @@ export const phrases: Record<string, string> = {
   "Connect Telegram": "ربط تيليجرام",
   "Add @marketosapp_bot as an admin to your channel or group, then paste its @username or t.me link here.": "ضيف @marketosapp_bot كأدمن في قناتك أو جروبك، وبعدين الصق الـ @username أو رابط t.me هنا.",
   "Connect channel": "ربط القناة",
-  "Cancel": "إلغاء",
+  "Connect Discord": "ربط ديسكورد",
+  "Invite the MarketOS bot to your server, then paste the channel link (right-click the channel, Copy Link) or channel ID here.": "ادعُ بوت MarketOS لسيرفرك، وبعدين الصق رابط القناة (كليك يمين على القناة، Copy Link) أو الـ channel ID هنا.",
 
   "Publish posts to your Instagram account": "انشر البوستات على حسابك في إنستجرام",
   "Publish posts to your Facebook page": "انشر البوستات على صفحتك في فيسبوك",

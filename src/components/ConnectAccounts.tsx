@@ -57,7 +57,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [showAdd, setShowAdd] = useState(false)
   const [pendingDisconnect, setPendingDisconnect] = useState<{ netId: string; netName: string; accountIds: string[] } | null>(null)
   const [paywallNet, setPaywallNet] = useState<string | null>(null)
-  const [tgOpen, setTgOpen] = useState(false)
+  const [tgOpen, setTgOpen] = useState<'' | 'telegram' | 'discord'>('')
   const [tgChat, setTgChat] = useState('')
   const [tgBusy, setTgBusy] = useState(false)
   const [payBusy, setPayBusy] = useState(false)
@@ -158,7 +158,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const unconnectedNets = state.networks.filter((n) => !state.accounts.some((a) => a.network === n.id))
 
   const connect = (netId: string) => {
-    if (netId === 'telegram') { setTgChat(''); setTgOpen(true); return }
+    if (netId === 'telegram' || netId === 'discord') { setTgChat(''); setTgOpen(netId); return }
     window.location.assign(`/api/social/${netId}/start?workspaceId=${encodeURIComponent(workspaceId)}`)
   }
 
@@ -166,22 +166,23 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     if (tgBusy || !tgChat.trim()) return
     setTgBusy(true)
     try {
-      const res = await fetch('/api/social/telegram/connect', {
+      const res = await fetch(`/api/social/${tgOpen}/connect`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ workspaceId, chat: tgChat.trim() }),
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
-        setTgOpen(false)
+        setTgOpen('')
         setFlash('connected')
         void load()
         return
       }
       if (res.status === 402) {
-        setTgOpen(false)
-        setSelected(new Set(['net:telegram']))
-        setPaywallNet('telegram')
+        const net = tgOpen
+        setTgOpen('')
+        setSelected(new Set([`net:${net}`]))
+        setPaywallNet(net)
         return
       }
       toast('error', data.error || t('Could not connect the account. Please try again.'))
@@ -383,21 +384,21 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           </ul>
         )}
       </Card>
-      {tgOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={t('Connect Telegram')}>
+      {tgOpen !== '' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={tgOpen === 'discord' ? t('Connect Discord') : t('Connect Telegram')}>
           <Card className="w-full max-w-md p-6">
-            <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('Connect Telegram')}</h3>
-            <p className="mt-2 text-sm text-[var(--color-text-muted)]">{t('Add @marketosapp_bot as an admin to your channel or group, then paste its @username or t.me link here.')}</p>
+            <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">{tgOpen === 'discord' ? t('Connect Discord') : t('Connect Telegram')}</h3>
+            <p className="mt-2 text-sm text-[var(--color-text-muted)]">{tgOpen === 'discord' ? t('Invite the MarketOS bot to your server, then paste the channel link (right-click the channel, Copy Link) or channel ID here.') : t('Add @marketosapp_bot as an admin to your channel or group, then paste its @username or t.me link here.')}</p>
             <input
               type="text"
               value={tgChat}
               onChange={(e) => setTgChat(e.target.value)}
-              placeholder="@mychannel"
+              placeholder={tgOpen === 'discord' ? 'https://discord.com/channels/...' : '@mychannel'}
               dir="ltr"
               className="mt-4 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]"
             />
             <div className="mt-5 flex items-center justify-end gap-2">
-              <button type="button" onClick={() => setTgOpen(false)} className="rounded-full px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)] cursor-pointer">
+              <button type="button" onClick={() => setTgOpen('')} className="rounded-full px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)] cursor-pointer">
                 {t('Cancel')}
               </button>
               <button

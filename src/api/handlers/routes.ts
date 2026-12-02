@@ -312,6 +312,42 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
+  discordConnect: route(async (ctx, req) => {
+    try {
+      if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }
+      const user = ctx.user
+      const { requireWorkspaceAccessCtx } = await import('../guards')
+      const workspaceId = String((req.body?.workspaceId as string) || req.query.workspaceId || '')
+      const chatRef = String((req.body?.chat as string) || '')
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') return { status: 403, json: { error: 'Forbidden' } }
+      if (!chatRef.trim()) return { status: 400, json: { error: 'Send the channel link or channel ID' } }
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg()).discord?.enabled) return { status: 400, json: { error: 'Discord is disabled by the platform owner' } }
+      const paywall = await channelPaywallRedirect(workspaceId, 'discord')
+      if (paywall) return { status: 402, json: { error: 'Channel pass required', paywall: 'discord' } }
+      const { discordVerifyChannel } = await import('@/lib/publishing/discord')
+      let chan
+      try {
+        chan = await discordVerifyChannel(chatRef)
+      } catch (e) {
+        return { status: 400, json: { error: e instanceof Error ? e.message : 'Could not verify the channel' } }
+      }
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ discordBot: true, channelId: chan.channelId }))
+      const handle = `#${chan.name}`.trim().toLowerCase().slice(0, 100)
+      const pass = await stampPassCredit(workspaceId, 'discord')
+      await prisma.socialAccount.upsert({
+        where: { workspaceId_network_handle: { workspaceId, network: 'discord', handle } },
+        create: { userId: user.id, workspaceId, network: 'discord', handle, externalId: chan.channelId, secretEnc, ...pass },
+        update: { externalId: chan.channelId, secretEnc, status: 'active', ...pass },
+      })
+      return { status: 200, json: { ok: true, handle } }
+    } catch (e) {
+      console.error('[discord] connect failed', e instanceof Error ? e.message : e)
+      return { status: 500, json: { error: 'Could not connect Discord, try again' } }
+    }
+  }),
   telegramConnect: route(async (ctx, req) => {
     try {
       if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }

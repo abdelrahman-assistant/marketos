@@ -13,7 +13,7 @@ const PLATFORM_KEY = 'publishing.platforms'
 const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean }[]> = {
   bluesky: [{ id: 'native', name: 'Native (AT Protocol OAuth)', implemented: true }, { id: 'postiz', name: 'Postiz', implemented: false }],
   mastodon: [{ id: 'native', name: 'Native (Mastodon OAuth)', implemented: true }],
-  discord: [{ id: 'native', name: 'Native (Discord channel webhook)', implemented: true }],
+  discord: [{ id: 'native', name: 'Native (Discord bot)', implemented: true }],
   slack: [{ id: 'native', name: 'Native (Slack incoming webhook)', implemented: true }],
   linkedin: [{ id: 'native', name: 'Native (LinkedIn OAuth)', implemented: true }],
   x: [{ id: 'native', name: 'Native (X OAuth 2.0)', implemented: true }],
@@ -84,7 +84,8 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
   const { canManage } = await meAndRole(ctx, workspaceId)
   const platform = await loadPlatformCfg()
   const { chatCreds } = await import('@/lib/publishing/chatwebhooks')
-  const [dOk, sOk] = await Promise.all([chatCreds('discord'), chatCreds('slack')])
+  const { discordBotCreds } = await import('@/lib/publishing/discord')
+  const [dOk, sOk] = await Promise.all([discordBotCreds(), chatCreds('slack')])
   const { linkedinCreds } = await import('@/lib/publishing/linkedin')
   const liOk = !!(await linkedinCreds())
   const { xCreds } = await import('@/lib/publishing/x')
