@@ -34,15 +34,7 @@ export const en = {
     'Stop juggling Google Docs, Sheets, Notion, Canva, and WhatsApp threads. Client workspaces, strategy playbooks, live multi-platform previews, and automated scheduling — all in one place.',
   'hero.subheadline':
     'Showcase your work to clients like a pro, and keep every project in one place. No clutter, no tool sprawl.',
-  'hero.watchDemo': 'Explore the Platform',
-  'hero.microcopy': 'No credit card · Instant activation · Workspace ready in 2 minutes',
   'hero.publishTo': 'Publish everywhere your clients are',
-  'hero.stat1': 'Arabic + English',
-  'hero.stat1Sub': 'Full RTL support',
-  'hero.stat2': '14-day trial',
-  'hero.stat2Sub': 'No credit card',
-  'hero.stat3': '1 workspace',
-  'hero.stat3Sub': 'per client, kept apart',
   'hero.cta2': 'See it in action',
   'hero.previewTitle1': 'Your whole workflow,',
   'hero.previewTitle2': 'in one place',
@@ -57,11 +49,6 @@ export const en = {
   'auth.panelPoint3': 'Arabic and English, light and dark',
 
   // TrustBar
-  'trust.builtFor': 'Built for',
-  'trust.freelancers': 'Freelancers',
-  'trust.marketingTeams': 'Marketing Teams',
-  'trust.agencies': 'Agencies',
-  'trust.socialSpecialists': 'Social Media Specialists',
 
   // WorkflowComparison
   'compare.title1': 'Your workflow is',
@@ -236,7 +223,6 @@ export const en = {
   'testimonials.eyebrow': 'Testimonials',
   'testimonials.title': 'Built for the people making content happen',
   'testimonials.demo': 'Demo',
-  'testimonials.placeholder': 'Placeholder testimonial',
   'testimonials.quote1':
     'We used to lose a whole afternoon moving ideas between Docs, Sheets and the Meta scheduler. Now an idea goes from planning to published without leaving MarketOS.',
   'testimonials.name1': 'Sara Design Studio',
@@ -267,23 +253,12 @@ export const en = {
   'pricing.proMonthlyPrice': '150 EGP/month',
   'pricing.proYearlyPrice': '999 EGP/year',
   'pricing.proYearlyNote': 'Instead of 1,800 EGP · save 801 EGP',
-  'pricing.proPrice': '99 EGP',
-  'pricing.proAnnualPrice': '999 EGP',
   'pricing.perMonth': '/month',
   'pricing.billedAnnually': '/year',
   'pricing.proNote': 'per month · cancel anytime',
   'pricing.proAnnualNote': 'billed annually · save 44% · cancel anytime',
   'pricing.proPlanDesc': '10 workspaces + analytics + all features',
-  'pricing.workspaces': 'Workspaces',
-  'pricing.postsPerMonth': 'Posts per month',
-  'pricing.unlimited': 'Unlimited',
   'pricing.mostPopular': 'Most popular',
-  'pricing.postStudio': 'Post Studio',
-  'pricing.mediaLibrary': 'Media Library',
-  'pricing.shareLinks': 'Share Links',
-  'pricing.manualPublishing': 'Manual publishing',
-  'pricing.scheduledPublishing': 'Scheduled publishing',
-  'pricing.prioritySupport': 'Priority support',
   'pricing.goPro': 'Go Pro',
   'pricing.customLine': 'Prices in EGP. Need a custom plan for your agency?',
   'pricing.contactUs': 'Contact us',
@@ -293,22 +268,19 @@ export const en = {
   'faq.title': 'Frequently asked questions',
   'faq.q1': 'What is MarketOS?',
   'faq.a1':
-    'MarketOS is a platform for the Egyptian freelancer — workspaces to organize client projects: strategy, content, tasks, files, and calendar in one place. No paying for lots of tools.',
+    'MarketOS is a platform for the Egyptian freelancer — workspaces to organize client projects: strategy, content, tasks, files, calendar, and automatic publishing in one place. No paying for lots of tools.',
   'faq.q2': 'Do I need a credit card for the Free plan?',
   'faq.a2': 'No — the Free plan is free forever, no card needed.',
   'faq.q3': "What's the difference between Free and Pro?",
   'faq.a3':
-    'Free: 2 workspaces. Pro (99 EGP/month): 5 workspaces + analytics + more features.',
+    'Free: 3 workspaces and 30 posts a month. Pro (150 EGP/month or 999 EGP/year): 10 workspaces, 500 posts a month, analytics and every feature.',
   'faq.q4': 'Can my clients see the work?',
   'faq.a4': 'Yes — you share a direct link with them, no account or platform access needed.',
   'faq.q5': 'Is there automatic social media publishing?',
   'faq.a5':
-    'No — MarketOS is an organization tool, not a publishing tool. You post to social manually.',
+    'Yes — connect your social channels once, then schedule your posts and MarketOS publishes them automatically at the times you set.',
   'faq.q6': 'Can I cancel anytime?',
   'faq.a6': 'Yes — anytime from settings, with no extra fees.',
-  'faq.q7': 'Can I cancel anytime?',
-  'faq.a7':
-    'Absolutely. Plans are monthly or annual with no contracts, and you can downgrade back to Free whenever you like. Your content is always yours.',
 
 
   // FinalCta
@@ -448,15 +420,7 @@ export const ar: Record<TranslationKey, string> = {
     'تخلص من التشتت بين Google Docs وSheets وNotion وCanva ومحادثات واتساب. مساحات عمل مستقلة لكل عميل، استوديو محتوى مع معاينات حية، وجدولة نشر تلقائية.',
   'hero.subheadline':
     'اعرض أعمالك لعملائك باحتراف، ونظّم مشاريعك في مكان واحد. بدون تشتيت، بدون أدوات كتير.',
-  'hero.watchDemo': 'استكشف المنصة',
-  'hero.microcopy': 'بدون بطاقة ائتمان · تفعيل فوري · ورك سبيس جاهز في دقيقتين',
   'hero.publishTo': 'انشر في كل مكان يتواجد فيه عملاؤك',
-  'hero.stat1': 'عربي + إنجليزي',
-  'hero.stat1Sub': 'دعم كامل للاتجاه من اليمين',
-  'hero.stat2': 'تجربة ١٤ يوم',
-  'hero.stat2Sub': 'بدون بطاقة ائتمان',
-  'hero.stat3': 'مساحة لكل عميل',
-  'hero.stat3Sub': 'منفصلة تمامًا',
   'hero.cta2': 'شوف المنصة',
   'hero.previewTitle1': 'كل شغلك،',
   'hero.previewTitle2': 'في مكان واحد',
@@ -471,11 +435,6 @@ export const ar: Record<TranslationKey, string> = {
   'auth.panelPoint3': 'عربي وإنجليزي، فاتح وداكن',
 
   // TrustBar
-  'trust.builtFor': 'مصمم لـ',
-  'trust.freelancers': 'المستقلون',
-  'trust.marketingTeams': 'فرق التسويق',
-  'trust.agencies': 'الوكالات',
-  'trust.socialSpecialists': 'متخصصو السوشيال ميديا',
 
   // WorkflowComparison
   'compare.title1': 'سير عملك',
@@ -650,7 +609,6 @@ export const ar: Record<TranslationKey, string> = {
   'testimonials.eyebrow': 'آراء العملاء',
   'testimonials.title': 'مصمم للأشخاص الذين يصنعون المحتوى',
   'testimonials.demo': 'تجريبي',
-  'testimonials.placeholder': 'رأي تجريبي',
   'testimonials.quote1':
     'كنا نخسر ظهيرة كاملة في نقل الأفكار بين Docs وSheets ومجدول ميتا. الآن تنتقل الفكرة من التخطيط إلى النشر دون مغادرة MarketOS.',
   'testimonials.name1': 'Sara Design Studio',
@@ -681,23 +639,12 @@ export const ar: Record<TranslationKey, string> = {
   'pricing.proMonthlyPrice': '150 ج.م/شهر',
   'pricing.proYearlyPrice': '999 ج.م/سنة',
   'pricing.proYearlyNote': 'بدل 1,800 ج.م · توفير 801 ج.م',
-  'pricing.proPrice': '99 ج.م',
-  'pricing.proAnnualPrice': '999 ج.م',
   'pricing.perMonth': '/شهر',
   'pricing.billedAnnually': '/سنويًا',
   'pricing.proNote': 'شهريًا · يمكنك الإلغاء في أي وقت',
   'pricing.proAnnualNote': 'تدفع سنويًا · وفر 44% · يمكنك الإلغاء في أي وقت',
   'pricing.proPlanDesc': '10 ورك سبيس + إحصائيات + كل المميزات',
-  'pricing.workspaces': 'مساحات العمل',
-  'pricing.postsPerMonth': 'منشورات شهريًا',
-  'pricing.unlimited': 'غير محدود',
   'pricing.mostPopular': 'الأكثر شعبية',
-  'pricing.postStudio': 'استوديو المنشورات',
-  'pricing.mediaLibrary': 'مكتبة الوسائط',
-  'pricing.shareLinks': 'روابط المشاركة',
-  'pricing.manualPublishing': 'نشر يدوي',
-  'pricing.scheduledPublishing': 'نشر مجدول',
-  'pricing.prioritySupport': 'دعم ذو أولوية',
   'pricing.goPro': 'اشترك في Pro',
   'pricing.customLine': 'الأسعار بالجنيه المصري. تحتاج خطة مخصصة لوكالتك؟',
   'pricing.contactUs': 'اتصل بنا',
@@ -707,22 +654,19 @@ export const ar: Record<TranslationKey, string> = {
   'faq.title': 'الأسئلة الأكثر شيوعًا',
   'faq.q1': 'إيه هو MarketOS؟',
   'faq.a1':
-    'MarketOS منصة للفريلانسر المصري — ورك سبيس لتنظيم مشاريعك مع عملاءك: استراتيجية ومحتوى وتاسكات وملفات وتقويم في مكان واحد. من غير ما تدفع لأدوات كتير.',
+    'MarketOS منصة للفريلانسر المصري — ورك سبيس لتنظيم مشاريعك مع عملاءك: استراتيجية ومحتوى وتاسكات وملفات وتقويم ونشر تلقائي في مكان واحد. من غير ما تدفع لأدوات كتير.',
   'faq.q2': 'هل محتاج بطاقة ائتمان للباقة المجانية؟',
   'faq.a2': 'لأ، الباقة المجانية مجانية للأبد — بدون بطاقة.',
   'faq.q3': 'إيه الفرق بين Free وPro؟',
   'faq.a3':
-    'Free: 2 ورك سبيس. Pro (99 ج.م/شهر): 5 ورك سبيس + إحصائيات + مميزات أكتر.',
+    'Free: 3 ورك سبيس و30 بوست في الشهر. Pro (150 ج.م/شهر أو 999 ج.م/سنة): 10 ورك سبيس و500 بوست في الشهر + إحصائيات + كل المميزات.',
   'faq.q4': 'هل عملاءي هيقدروا يشوفوا الشغل؟',
   'faq.a4': 'آه، بتشاركهم رابط مباشر — من غير ما يعملوا حساب أو يدخلوا البلاتفورم.',
   'faq.q5': 'هل في نشر تلقائي على السوشيال ميديا؟',
   'faq.a5':
-    'لأ، MarketOS أداة تنظيم وعرض شغل — مش أداة نشر. التنشر على السوشيال بيتم منك يدوياً.',
+    'آه — توصّل قنوات السوشيال مرة واحدة، وبعدها جدول بوستاتك وMarketOS بينشرها تلقائيًا في المواعيد اللي انت محددها.',
   'faq.q6': 'هل أقدر ألغي الاشتراك؟',
   'faq.a6': 'آه، في أي وقت من الإعدادات — من غير أي رسوم إضافية.',
-  'faq.q7': 'هل يمكنني الإلغاء في أي وقت؟',
-  'faq.a7':
-    'بالتأكيد. الخطط شهرية أو سنوية بلا عقود، ويمكنك العودة إلى الخطة المجانية متى شئت. المحتوى يظل ملكك دائمًا.',
 
 
   // FinalCta

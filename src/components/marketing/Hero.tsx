@@ -31,12 +31,6 @@ export function Hero() {
   const orbitY = useTransform(scrollYProgress, [0, 1], [0, -70])
   const glowScale = useTransform(scrollYProgress, [0, 1], [1, 1.3])
 
-  const stats = [
-    { title: t('hero.stat1'), sub: t('hero.stat1Sub') },
-    { title: t('hero.stat2'), sub: t('hero.stat2Sub') },
-    { title: t('hero.stat3'), sub: t('hero.stat3Sub') },
-  ]
-
   return (
     <section ref={sectionRef} className="relative w-full overflow-hidden bg-[var(--color-page)] pt-28 sm:pt-32">
       {/* full-bleed app-like grid texture, fading out toward the edges */}
@@ -149,21 +143,6 @@ export function Hero() {
         </div>
       </FadeUp>
 
-      {/* Stat pills */}
-      <FadeUp delay={400}>
-        <div className="relative z-10 mx-auto mt-10 grid w-full max-w-4xl grid-cols-1 gap-3 px-4 sm:grid-cols-3 sm:px-6">
-          {stats.map((s) => (
-            <div
-              key={s.title}
-              className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-5 py-4 text-center shadow-[var(--shadow-sm)] backdrop-blur"
-            >
-              <p className="font-display text-xl font-semibold text-[var(--color-text-primary)]">{s.title}</p>
-              <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{s.sub}</p>
-            </div>
-          ))}
-        </div>
-      </FadeUp>
-
       <div className="h-14" />
     </section>
   )
@@ -174,19 +153,35 @@ export function TrustBar() {
   const { t } = useI18n()
   const platforms = ['instagram', 'facebook', 'linkedin', 'x', 'tiktok', 'threads', 'bluesky', 'mastodon', 'slack']
 
-  return (
-    <section className="border-y border-[var(--color-border)] bg-[var(--color-surface)]">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-4 py-6 sm:flex-row sm:justify-between sm:px-6">
-        <span className="max-w-[12rem] text-center text-sm font-semibold leading-snug text-[var(--color-text-primary)] sm:text-start">
-          {t('hero.publishTo')}
+  const row = (hidden = false) => (
+    <div aria-hidden={hidden || undefined} className="flex shrink-0 items-center gap-x-10 pe-10">
+      {platforms.map((p) => (
+        <span
+          key={p}
+          className="flex items-center gap-2.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text-primary)]"
+        >
+          <PlatformTile platform={p} className="h-7 w-7 rounded-lg shadow-[var(--shadow-sm)]" />
+          {PLATFORM_BRANDS[p as keyof typeof PLATFORM_BRANDS].label}
         </span>
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-          {platforms.map((p) => (
-            <span key={p} className="flex items-center gap-2 text-sm font-medium text-[var(--color-text-secondary)]">
-              <PlatformTile platform={p} className="h-6 w-6 rounded-md" />
-              {PLATFORM_BRANDS[p as keyof typeof PLATFORM_BRANDS].label}
-            </span>
-          ))}
+      ))}
+    </div>
+  )
+
+  return (
+    <section className="border-y border-[var(--color-border)] bg-[var(--color-surface)] py-5">
+      <p className="mb-4 text-center text-sm font-semibold text-[var(--color-text-primary)]">{t('hero.publishTo')}</p>
+      <div
+        className="relative overflow-hidden"
+        style={{
+          maskImage:
+            'linear-gradient(to right, transparent, black 12%, black 88%, transparent)',
+          WebkitMaskImage:
+            'linear-gradient(to right, transparent, black 12%, black 88%, transparent)',
+        }}
+      >
+        <div className="mos-marquee flex w-max">
+          {row()}
+          {row(true)}
         </div>
       </div>
     </section>

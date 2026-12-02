@@ -273,3 +273,19 @@ body {
 }
 .mos-float { animation: mos-float 6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .mos-float { animation: none; } }
+
+/* Platform marquee (homepage trust strip) */
+@keyframes mos-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.mos-marquee {
+  animation: mos-marquee 30s linear infinite;
+}
+[dir='rtl'] .mos-marquee {
+  animation-name: mos-marquee;
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mos-marquee { animation: none; flex-wrap: wrap; justify-content: center; width: 100%; }
+}
