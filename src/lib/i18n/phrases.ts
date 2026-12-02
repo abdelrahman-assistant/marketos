@@ -1962,7 +1962,7 @@ export const phrases: Record<string, string> = {
   "System": "النظام",
   "Team Members": "أعضاء الفريق",
   "Team member": "عضو الفريق",
-  "Temporarily freeze activity in this workspace. Scheduled publishing and task edits will be suspended.": "تجميد النشاط في مساحة العمل مؤقتًا. هيتوقف النشر المجدول وتعديل المهام.",
+  "Pause scheduled publishing for this workspace. You can keep editing, and resume anytime.": "إيقاف النشر المجدول في مساحة العمل دي مؤقتًا. تقدر تكمل تعديل، وترجع تشغّلها في أي وقت.",
   "Theme": "المظهر",
   "Theme Accent Color": "لون التمييز",
   "This file will be removed from the library. If it is still used in posts or portfolio content, it will be kept in storage so existing links keep working.": "هيتم حذف الملف من المكتبة. لو لسه مستخدم في منشورات أو أعمال، هيفضل محفوظ عشان الروابط الحالية تفضل شغالة.",

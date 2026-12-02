@@ -699,7 +699,7 @@ export function WorkspaceSettingsClient({
                   <p className="mt-1 text-xs text-[var(--color-text-muted)] leading-relaxed max-w-md">
                     {status === 'paused'
                       ? t('Resume all actions, scheduling, and editing in this workspace.')
-                      : t('Temporarily freeze activity in this workspace. Scheduled publishing and task edits will be suspended.')}
+                      : t('Pause scheduled publishing for this workspace. You can keep editing, and resume anytime.')}
                   </p>
                 </div>
                 <Button
