@@ -176,6 +176,35 @@ async function ensureXpayWebhook(endpointUrl: string): Promise<void> {
   })
 }
 
+/**
+ * MarketOS dark-UI identity for the hosted checkout page. Matches globals.css:
+ * primary #0066cc brand blue, dark surfaces, Inter. Logo, business name and
+ * favicon are dashboard-only (XPay Settings -> Branding), not per-session.
+ */
+const XPAY_BRANDING = {
+  colorMode: 'dark',
+  borderStyle: 'rounded',
+  spacing: 'normal',
+  inputSize: 'medium',
+  inputStyle: 'outlined',
+  formLayout: 'spacious',
+  fontFamily: 'Inter, sans-serif',
+  colors: {
+    primary: '#0066cc',
+    primaryForeground: '#ffffff',
+    background: '#0e0e10',
+    foreground: '#f5f5f7',
+    muted: '#1f1f23',
+    mutedForeground: '#a1a1a6',
+    accent: '#2997ff',
+    accentForeground: '#ffffff',
+    border: '#333336',
+    input: '#333336',
+    ring: '#2997ff',
+    destructive: '#F87171',
+  },
+}
+
 export async function createXpayCheckout(opts: {
   planName: string
   billingCycle: 'monthly' | 'annual'
@@ -189,6 +218,7 @@ export async function createXpayCheckout(opts: {
 
   const body: Record<string, unknown> = {
     afterCompletion: { type: 'redirect', redirect: { url: opts.successUrl } },
+    brandingSettings: XPAY_BRANDING,
     lineItems: [
       {
         priceData: {
