@@ -55,7 +55,7 @@ function buildServer(token: string) {
     { name: 'marketos', version: '1.0.0' },
     {
       instructions:
-        'MarketOS is a marketing content workspace for agencies and their clients. Use list_workspaces first to discover workspace ids, then read content, tasks and calendar for that workspace. To post a picture, call upload_media with the image bytes in base64 and pass the returned url in create_content or update_content media_urls. Scheduling sets a post to "scheduled" at a date/time and, when the workspace has a publishing provider connected, also queues the actual publish job.',
+        'MarketOS is a marketing content workspace for agencies and their clients. Use list_workspaces first to discover workspace ids, then read content, tasks and calendar for that workspace. To post a picture, call upload_media with the image bytes in base64 and pass the returned url in create_content or update_content media_urls. To publish to a connected channel (now or at a time) use list_channels then publish_to_channel: it previews first and posts only with confirm=true, so always show the user the preview and wait for their yes. Scheduling sets a post to "scheduled" at a date/time and, when the workspace has a publishing provider connected, also queues the actual publish job.',
     },
   )
 
@@ -372,6 +372,81 @@ function buildServer(token: string) {
         publish_job_id: publishJobId,
         note,
       })
+    },
+  )
+
+  tool(
+    'list_channels',
+    'Connected social channels of a workspace (id, network, handle, status, whether publishing is blocked) and the 20 latest publish jobs. Use the channel id with publish_to_channel.',
+    { workspace_id: z.string() },
+    async (a) => {
+      const st = await call<{ accounts: unknown[]; jobs: unknown[] }>('social', 'getSocialState', a.workspace_id)
+      return ok({ channels: st.accounts, recent_jobs: st.jobs })
+    },
+  )
+
+  tool(
+    'publish_to_channel',
+    'Publish a content item (or free text) to one connected channel, now or at a date/time. SAFE BY DEFAULT: without confirm=true it only returns a preview of exactly what would be published and where, and nothing is posted. Show the preview to the user, then call again with confirm=true once they agree.',
+    {
+      workspace_id: z.string(),
+      channel_id: z.string().describe('Channel id from list_channels'),
+      content_id: z.string().optional().describe('Content item to publish; its caption (or title) and media are used'),
+      text: z.string().optional().describe('Post text when no content_id is given'),
+      scheduled_for: z.string().optional().describe('ISO date/time with timezone. Omit to publish right away.'),
+      confirm: z.boolean().optional().describe('Must be true to actually queue the post'),
+    },
+    async (a) => {
+      const workspaceId = String(a.workspace_id)
+      let text = typeof a.text === 'string' ? a.text : ''
+      let mediaUrls: string[] = []
+      let contentTitle: string | null = null
+      if (a.content_id) {
+        const c = await call<{ id: string; title: string; caption: string; media_urls?: string[]; mediaUrls?: string[] }>('content', 'getContent', a.content_id)
+        text = text || c.caption || c.title
+        mediaUrls = (c.media_urls ?? c.mediaUrls ?? []).filter((u) => typeof u === 'string' && u.startsWith('/uploads/'))
+        contentTitle = c.title
+      }
+      if (!text.trim()) return fail('Nothing to publish: give content_id or text')
+      let when = new Date()
+      if (a.scheduled_for) {
+        when = new Date(String(a.scheduled_for))
+        if (Number.isNaN(when.getTime())) return fail('scheduled_for must be an ISO date/time')
+        if (when.getTime() < Date.now() - 60_000) return fail('scheduled_for is in the past')
+      }
+      const st = await call<{ accounts: { id: string; network: string; handle: string | null; status: string; publishBlock: string | null }[] }>('social', 'getSocialState', workspaceId)
+      const ch = st.accounts.find((x) => x.id === a.channel_id)
+      if (!ch) return fail('Channel not found in this workspace. Call list_channels.')
+      if (ch.status !== 'active') return fail(`Channel is not active (status: ${ch.status}).`)
+      if (ch.publishBlock) return fail(`Publishing is blocked on this channel: ${ch.publishBlock}`)
+      const preview = {
+        channel: { id: ch.id, network: ch.network, handle: ch.handle },
+        content_title: contentTitle,
+        text,
+        media_count: mediaUrls.length,
+        when: a.scheduled_for ? when.toISOString() : 'now',
+      }
+      if (a.confirm !== true) {
+        return ok({ posted: false, preview, next: 'Nothing was posted. Ask the user to confirm, then call again with confirm=true.' })
+      }
+      const job = await call<{ id: string }>('social', 'scheduleSocialPost', workspaceId, {
+        accountId: ch.id,
+        text,
+        scheduledFor: when.toISOString(),
+        mediaUrls,
+        contentId: a.content_id,
+      })
+      return ok({ posted: true, job_id: job.id, preview })
+    },
+  )
+
+  tool(
+    'cancel_publish_job',
+    'Cancel a queued or failed publish job (from list_channels recent_jobs). Already published posts cannot be recalled.',
+    { workspace_id: z.string(), job_id: z.string() },
+    async (a) => {
+      await call('social', 'cancelSocialJob', a.workspace_id, a.job_id)
+      return ok({ canceled: true, job_id: a.job_id })
     },
   )
 
