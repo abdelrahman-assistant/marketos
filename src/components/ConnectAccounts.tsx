@@ -128,7 +128,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                 {n.available && state.canManage && n.id === 'mastodon' && (
                   <form method="GET" action="/api/social/mastodon/start" className="flex flex-wrap items-center gap-2">
                     <input type="hidden" name="workspaceId" value={workspaceId} />
-                    <input name="instance" required dir="ltr" placeholder="mastodon.social" aria-label={t('Mastodon server')} className="w-36 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm" />
+                    <input name="instance" defaultValue="mastodon.social" dir="ltr" placeholder="mastodon.social" aria-label={t('Mastodon server')} className="w-36 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm" />
                     <button type="submit" className="inline-flex cursor-pointer items-center gap-1.5 rounded-[12px] border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface)]"><Plug className="h-4 w-4" /> {t(mine.length ? 'Add another' : 'Connect')}</button>
                   </form>
                 )}

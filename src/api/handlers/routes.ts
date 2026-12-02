@@ -81,7 +81,7 @@ export const routesHandlers: Record<string, Handler> = {
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).mastodon.enabled) throw new Error('Mastodon is disabled by the platform owner')
       const { cleanInstance, mastodonAuthorizeUrl } = await import('@/lib/publishing/mastodon')
-      const instance = cleanInstance(String(req.query.instance || ''))
+      const instance = cleanInstance(String(req.query.instance || 'mastodon.social'))
       return { status: 307, redirect: await mastodonAuthorizeUrl(instance, userId, workspaceId) }
     } catch (e) {
       console.error('[mastodon] start failed', e instanceof Error ? e.message : e)
