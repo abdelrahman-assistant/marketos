@@ -60,8 +60,8 @@ async function runJob(id: string) {
   try {
     // A suspended or archived workspace must never publish, even if a job was
     // already queued before the admin action.
-    const wsState = await prisma.workspace.findUnique({ where: { id: job.workspaceId }, select: { suspendedAt: true, archivedAt: true } })
-    if (wsState?.suspendedAt) return void (await fail('Workspace suspended by the platform. Publishing is frozen until the suspension is lifted.'))
+    const wsState = await prisma.workspace.findUnique({ where: { id: job.workspaceId }, select: { suspendedByAdmin: true, archivedAt: true } })
+    if (wsState?.suspendedByAdmin) return void (await fail('Workspace suspended by the platform. Publishing is frozen until the suspension is lifted.'))
     if (wsState?.archivedAt) return void (await fail('Workspace archived. Publishing is disabled until it is restored.'))
     if (job.accountId) {
       const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId } })

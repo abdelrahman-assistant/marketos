@@ -10,6 +10,7 @@ export interface Workspace {
   updated_at: string
   deleted_at: string | null
   suspended_at: string | null
+  suspended_by_admin?: boolean
   archived_at: string | null
 }
 

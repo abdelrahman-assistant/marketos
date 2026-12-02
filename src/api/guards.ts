@@ -95,10 +95,10 @@ export async function assertWorkspaceWritable(ctx: ApiCtx | null, workspaceId: s
   const lang = ctx?.lang ?? 'ar'
   const ws = await prisma.workspace.findUnique({
     where: { id: workspaceId },
-    select: { suspendedAt: true, archivedAt: true },
+    select: { suspendedByAdmin: true, archivedAt: true },
   })
   if (!ws) return // the access guard already rejects missing workspaces
-  if (ws.suspendedAt) {
+  if (ws.suspendedByAdmin) {
     throw new Error(pick(lang, 'This workspace has been suspended by the platform. Contact support.', '\u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0647\u0630\u0647 \u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u0645\u0646\u0635\u0629. \u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u062f\u0639\u0645.'))
   }
   if (ws.archivedAt) {

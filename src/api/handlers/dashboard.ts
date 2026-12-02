@@ -36,7 +36,7 @@ export interface DashboardActivityItem {
 
 export interface DashboardData {
   workspaceName?: string
-  workspaceStatus?: 'active' | 'suspended' | 'archived'
+  workspaceStatus?: 'active' | 'paused' | 'suspended' | 'archived'
   metrics: DashboardMetricsData
   progress: DashboardProgressData
   upcoming: DashboardUpcomingItem[]
@@ -66,7 +66,7 @@ async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string
   const [workspace, contentRows, memberCount, taskRows] = await Promise.all([
     prisma.workspace.findUnique({
       where: { id: workspaceId },
-      select: { name: true, suspendedAt: true, archivedAt: true },
+      select: { name: true, suspendedAt: true, suspendedByAdmin: true, archivedAt: true },
     }),
     prisma.content.findMany({
       where: { workspaceId, deletedAt: null },
@@ -162,7 +162,7 @@ async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string
     campaigns: { total: campaignIds.size, completed: 0, percentage: 0 },
   }
 
-  return { workspaceName: workspace?.name, workspaceStatus: workspace?.suspendedAt ? 'suspended' : workspace?.archivedAt ? 'archived' : 'active', metrics, progress, upcoming: [...upcomingTasks, ...upcoming], activity }
+  return { workspaceName: workspace?.name, workspaceStatus: workspace?.suspendedByAdmin ? 'suspended' : workspace?.archivedAt ? 'archived' : workspace?.suspendedAt ? 'paused' : 'active', metrics, progress, upcoming: [...upcomingTasks, ...upcoming], activity }
 }
 
 export const dashboardHandlers: Record<string, Handler> = {

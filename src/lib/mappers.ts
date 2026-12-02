@@ -52,6 +52,7 @@ export function mapWorkspace(w: PrismaWorkspace): Workspace {
     updated_at: w.updatedAt.toISOString(),
     deleted_at: w.deletedAt ? w.deletedAt.toISOString() : null,
     suspended_at: w.suspendedAt ? w.suspendedAt.toISOString() : null,
+    suspended_by_admin: w.suspendedByAdmin,
     archived_at: w.archivedAt ? w.archivedAt.toISOString() : null,
   }
 }

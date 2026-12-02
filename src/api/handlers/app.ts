@@ -62,7 +62,7 @@ export const appHandlers: Record<string, Handler> = {
     const [workspace, profile, unread] = await Promise.all([
       prisma.workspace.findUnique({
         where: { id: id as string },
-        select: { id: true, name: true, logoUrl: true, themeColor: true, suspendedAt: true, archivedAt: true, deletedAt: true },
+        select: { id: true, name: true, logoUrl: true, themeColor: true, suspendedAt: true, suspendedByAdmin: true, archivedAt: true, deletedAt: true },
       }),
       prisma.profile.findUnique({
         where: { userId: access.user.id },
@@ -85,14 +85,14 @@ export const appHandlers: Record<string, Handler> = {
     await requireWorkspaceAccessCtx(ctx, id as string, 'viewer')
     return prisma.workspace.findUnique({
       where: { id: id as string },
-      select: { id: true, name: true, logoUrl: true, themeColor: true, suspendedAt: true, archivedAt: true, deletedAt: true },
+      select: { id: true, name: true, logoUrl: true, themeColor: true, suspendedAt: true, suspendedByAdmin: true, archivedAt: true, deletedAt: true },
     })
   }),
   workspaceSettingsRow: h(async (ctx, id) => {
     await requireWorkspaceAccessCtx(ctx, id as string, 'viewer')
     return prisma.workspace.findFirst({
       where: { id: id as string, deletedAt: null },
-      select: { id: true, name: true, description: true, logoUrl: true, themeColor: true, suspendedAt: true, archivedAt: true, ownerId: true },
+      select: { id: true, name: true, description: true, logoUrl: true, themeColor: true, suspendedAt: true, suspendedByAdmin: true, archivedAt: true, ownerId: true },
     })
   }),
   planningItemSummary: h(async (ctx, id) => {

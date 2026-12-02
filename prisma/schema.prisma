@@ -122,6 +122,8 @@ model Workspace {
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
   suspendedAt  DateTime? @map("suspended_at")
+  // true when a platform admin suspended it (frozen); false for an owner's own pause
+  suspendedByAdmin Boolean @default(false) @map("suspended_by_admin")
   archivedAt   DateTime? @map("archived_at")
 
   members           WorkspaceMember[]

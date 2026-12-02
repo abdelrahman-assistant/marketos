@@ -25,6 +25,7 @@ export interface WorkspaceManagementData {
   created_at: string
   updated_at: string
   status: WorkspaceStatus
+  platform_suspended?: boolean
   is_owner: boolean
   posts_count: number
   members_count: number

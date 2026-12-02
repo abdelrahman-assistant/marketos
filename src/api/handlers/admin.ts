@@ -801,9 +801,9 @@ export async function getAdminWorkspaces(
         { owner: { email: { contains: search, mode: 'insensitive' } } }
       ]
     } : {}),
-    ...(status === 'suspended' ? { suspendedAt: { not: null } } : {}),
+    ...(status === 'suspended' ? { suspendedByAdmin: true } : {}),
     ...(status === 'archived' ? { archivedAt: { not: null } } : {}),
-    ...(status === 'active' ? { suspendedAt: null, archivedAt: null } : {}),
+    ...(status === 'active' ? { suspendedByAdmin: false, archivedAt: null } : {}),
   }
 
   const [workspaces, total] = await Promise.all([
@@ -827,7 +827,7 @@ export async function getAdminWorkspaces(
       owner: w.owner,
       membersCount: w._count.members,
       contentCount: w._count.content,
-      status: (w.suspendedAt ? 'suspended' : w.archivedAt ? 'archived' : 'active') as 'active' | 'suspended' | 'archived',
+      status: (w.suspendedByAdmin ? 'suspended' : w.archivedAt ? 'archived' : 'active') as 'active' | 'suspended' | 'archived',
       createdAt: w.createdAt.toISOString(),
     })),
     total,
@@ -841,9 +841,9 @@ export async function adminSetWorkspaceStatus(
   adminId: string,
   reason?: string
 ) {
-  const data: Record<string, Date | null> = {}
-  if (action === 'suspend') data.suspendedAt = new Date()
-  else if (action === 'unsuspend') data.suspendedAt = null
+  const data: Record<string, Date | boolean | null> = {}
+  if (action === 'suspend') { data.suspendedAt = new Date(); data.suspendedByAdmin = true }
+  else if (action === 'unsuspend') { data.suspendedAt = null; data.suspendedByAdmin = false }
   else if (action === 'archive') data.archivedAt = new Date()
   else if (action === 'restore') data.archivedAt = null
 
@@ -1009,7 +1009,7 @@ export async function getAdminWorkspaceDetails(workspaceId: string) {
     id: ws.id,
     name: ws.name,
     createdAt: ws.createdAt.toISOString(),
-    suspendedAt: ws.suspendedAt ? ws.suspendedAt.toISOString() : null,
+    suspendedAt: ws.suspendedByAdmin && ws.suspendedAt ? ws.suspendedAt.toISOString() : null,
     archivedAt: ws.archivedAt ? ws.archivedAt.toISOString() : null,
     owner: ws.owner,
     members: ws.members.map((m) => ({ id: m.user?.id || m.id, email: m.user?.email || m.email || '', displayName: m.user?.displayName || null, role: m.role })),

@@ -112,8 +112,16 @@ function getGreeting(): string {
   return 'Good evening'
 }
 
-function StatusPill({ status }: { status: WorkspaceStatus }) {
+function StatusPill({ status, platformSuspended }: { status: WorkspaceStatus; platformSuspended?: boolean }) {
   const { t } = useI18n()
+  if (platformSuspended) {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-danger)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--color-danger)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+        {t('Suspended by platform')}
+      </span>
+    )
+  }
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyles[status]}`}
@@ -363,7 +371,7 @@ function WorkspaceCard({
             <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]">{category}</p>
           )}
           <div className="mt-1.5">
-            <StatusPill status={workspace.status} />
+            <StatusPill status={workspace.status} platformSuspended={workspace.platform_suspended} />
           </div>
         </div>
         {workspace.is_owner && (
@@ -451,7 +459,7 @@ function WorkspaceListRow({
           </h2>
           <p className="mt-0.5 flex items-center gap-2 truncate text-xs text-[var(--color-text-muted)]">
             {category && <span className="truncate">{category}</span>}
-            <StatusPill status={workspace.status} />
+            <StatusPill status={workspace.status} platformSuspended={workspace.platform_suspended} />
           </p>
         </div>
       </div>

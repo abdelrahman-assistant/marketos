@@ -14,7 +14,7 @@ export interface ShellWorkspace {
   name: string
   logoUrl: string | null
   themeColor: string | null
-  status: 'active' | 'paused' | 'archived'
+  status: 'active' | 'paused' | 'archived' | 'suspended'
 }
 
 const SIDEBAR_COLLAPSED_KEY = 'marketos:ws-shell-collapsed'

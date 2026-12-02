@@ -8,11 +8,11 @@ import { useI18n } from '@/components/I18nProvider'
  * the workspace (frozen: no edits, scheduling or publishing) or the owner
  * archived it (read-only).
  */
-export function WorkspaceStatusBanner({ status }: { status: 'active' | 'paused' | 'archived' }) {
+export function WorkspaceStatusBanner({ status }: { status: 'active' | 'paused' | 'archived' | 'suspended' }) {
   const { t } = useI18n()
-  if (status === 'active') return null
+  if (status === 'active' || status === 'paused') return null
 
-  const suspended = status === 'paused'
+  const suspended = status === 'suspended'
   return (
     <div
       role="alert"

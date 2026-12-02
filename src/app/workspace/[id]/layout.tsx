@@ -15,7 +15,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   const data = await rpc<{
     user: { id: string; email: string | null; displayName: string | null }
     role: import('@/types/roles').WorkspaceRole
-    workspace: { id: string; name: string; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; archivedAt: string | null; deletedAt: string | null } | null
+    workspace: { id: string; name: string; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; suspendedByAdmin: boolean; archivedAt: string | null; deletedAt: string | null } | null
     profile: { displayName: string | null; avatarUrl: string | null } | null
     unread: number
     publishAlerts?: { reconnect: { id: string; network: string; handle: string }[]; failedCount: number } | null
@@ -30,7 +30,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
     name: workspace.name,
     logoUrl: workspace.logoUrl ?? null,
     themeColor: workspace.themeColor ?? null,
-    status: workspace.archivedAt ? 'archived' : workspace.suspendedAt ? 'paused' : 'active',
+    status: workspace.archivedAt ? 'archived' : workspace.suspendedByAdmin ? 'suspended' : workspace.suspendedAt ? 'paused' : 'active',
   }
 
   const shellUser: ShellUser = {

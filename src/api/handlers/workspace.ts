@@ -19,6 +19,7 @@ export interface WorkspaceManagementData {
   created_at: string
   updated_at: string
   status: WorkspaceStatus
+  platform_suspended?: boolean
   is_owner: boolean
   posts_count: number
   members_count: number
@@ -27,7 +28,7 @@ export interface WorkspaceManagementData {
   last_activity: string
 }
 
-type WorkspaceRow = Workspace & { suspended_at?: string | null; archived_at?: string | null }
+type WorkspaceRow = Workspace & { suspended_at?: string | null; suspended_by_admin?: boolean; archived_at?: string | null }
 
 async function getWorkspaces(ctx: ApiCtx | null) {
   const { user } = requireUserCtx(ctx)
@@ -111,6 +112,7 @@ async function getWorkspaceManagementData(ctx: ApiCtx | null): Promise<Workspace
       created_at: w.created_at,
       updated_at: w.updated_at,
       status: w.suspended_at ? 'paused' : w.archived_at ? 'archived' : 'active',
+      platform_suspended: !!w.suspended_by_admin,
       is_owner: w.owner_id === user.id,
       posts_count: stats?.posts || 0,
       members_count: membersByWorkspace.get(w.id) || 0,
@@ -151,6 +153,8 @@ async function updateWorkspaceSettings(ctx: ApiCtx | null, id: unknown, rawInput
   }
 
   if (status) {
+    const cur = await prisma.workspace.findUnique({ where: { id: id as string }, select: { suspendedByAdmin: true } })
+    if (cur?.suspendedByAdmin) return { error: pick(lang, 'This workspace has been suspended by the platform. Contact support.', 'تم إيقاف مساحة العمل هذه من قبل المنصة. تواصل مع الدعم.') }
     updates.suspendedAt = status === 'paused' ? new Date() : null
     updates.archivedAt = status === 'archived' ? new Date() : null
   }
@@ -167,6 +171,8 @@ async function changeWorkspaceStatus(ctx: ApiCtx | null, id: unknown, rawStatus:
   const allowedStatuses: WorkspaceStatus[] = ['active', 'paused', 'archived']
   if (!allowedStatuses.includes(status)) return { error: pick(lang, 'Invalid status', 'حالة غير صالحة') }
 
+  const cur = await prisma.workspace.findUnique({ where: { id: id as string }, select: { suspendedByAdmin: true } })
+  if (cur?.suspendedByAdmin) return { error: pick(lang, 'This workspace has been suspended by the platform. Contact support.', 'تم إيقاف مساحة العمل هذه من قبل المنصة. تواصل مع الدعم.') }
   await prisma.workspace.update({
     where: { id: id as string },
     data: {
