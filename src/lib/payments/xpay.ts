@@ -208,7 +208,8 @@ export async function createXpayCheckout(opts: {
       user_id: opts.userId,
     },
   }
-  if (opts.userEmail) body.customer = { email: opts.userEmail }
+  body.externalCustomerId = opts.userId
+  if (opts.userEmail) body.customerDetails = { email: opts.userEmail }
 
   const { ok, status, data } = await xpayFetch('/checkout/sessions', { method: 'POST', body: JSON.stringify(body) })
   const id = typeof data?.id === 'string' ? data.id : ''
