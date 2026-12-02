@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "online.marktos.twa",
+      "sha256_cert_fingerprints": [
+        "96:A3:B6:CF:FE:51:47:FB:E8:87:CE:49:4A:30:28:74:CB:85:14:C2:EA:DB:70:AE:0B:9A:6E:85:ED:F7:A9:0F"
+      ]
+    }
+  }
+]

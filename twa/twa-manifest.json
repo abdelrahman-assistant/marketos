@@ -1,0 +1,40 @@
+{
+  "packageId": "online.marktos.twa",
+  "host": "marktos.online",
+  "name": "MarketOS",
+  "launcherName": "MarketOS",
+  "display": "standalone",
+  "themeColor": "#0066cc",
+  "navigationColor": "#0e0e10",
+  "navigationColorDark": "#0e0e10",
+  "navigationDividerColor": "#0e0e10",
+  "navigationDividerColorDark": "#0e0e10",
+  "backgroundColor": "#0e0e10",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://marktos.online/icons/icon-512x512.png",
+  "maskableIconUrl": "https://marktos.online/icons/maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "marketos"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://marktos.online/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "feature": []
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://marktos.online/",
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}
