@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { dictionaries, type Lang, type TranslationKey } from '@/lib/i18n/dictionary'
 import { lookupPhrase } from '@/lib/i18n/phrases'
 import { setUserLanguage } from '@/lib/actions/prefs'
@@ -8,8 +8,21 @@ import { arToEn } from '@/lib/i18n/arabic-source'
 
 const STORAGE_KEY = 'marketos-lang'
 
-let currentLang: Lang = 'ar'
+// Client-side language cache. Null until the first client read, which takes
+// the language the inline head script already synced from localStorage. The
+// server never reads this: SSR renders with the per-request initialLang (the
+// lang cookie) via getServerSnapshot, so server components and client
+// components render the same language and hydration matches.
+let currentLang: Lang | null = null
 const listeners = new Set<() => void>()
+
+function readStoredLang(): Lang {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'ar'
+  } catch {
+    return 'ar'
+  }
+}
 
 function subscribe(callback: () => void) {
   listeners.add(callback)
@@ -17,11 +30,8 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): Lang {
+  if (currentLang === null) currentLang = readStoredLang()
   return currentLang
-}
-
-function getServerSnapshot(): Lang {
-  return 'ar'
 }
 
 function applyDocumentLang(lang: Lang) {
@@ -54,7 +64,12 @@ interface I18nContextValue {
 
 const I18nContext = createContext<I18nContextValue | null>(null)
 
-export function I18nProvider({ children }: { children: ReactNode }) {
+export function I18nProvider({ initialLang = 'ar', children }: { initialLang?: Lang; children: ReactNode }) {
+  // SSR and the hydration render must use the language the server rendered
+  // (the lang cookie), not the persisted client default.
+  // The provider mounts once at the root, so the initial value is stable.
+  const initialRef = useRef(initialLang)
+  const getServerSnapshot = useCallback((): Lang => initialRef.current, [])
   const lang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   useEffect(() => {
@@ -65,7 +80,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       stored = null
     }
     const initial = stored === 'en' ? 'en' : 'ar'
-    setExternalLang(initial)
+    if (initial !== initialRef.current || currentLang !== initial) setExternalLang(initial)
+    else applyDocumentLang(initial)
     // Tell the server once per tab which language this user uses (emails, push).
     try {
       if (!window.sessionStorage.getItem('marketos-lang-synced:' + initial)) {
@@ -113,7 +129,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 }
 
 export function getLang(): Lang {
-  return currentLang
+  return currentLang ?? (typeof window !== 'undefined' ? readStoredLang() : 'ar')
 }
 
 export function useI18n() {
@@ -128,7 +144,8 @@ export function useI18n() {
  * directly; not reactive — fine for transient loading UI.
  */
 export function tStatic(input: string): string {
-  if (currentLang !== 'ar') return /[\u0600-\u06FF]/.test(input) ? arToEn[input] ?? input : input
+  const langNow = getLang()
+  if (langNow !== 'ar') return /[\u0600-\u06FF]/.test(input) ? arToEn[input] ?? input : input
   const keyed = dictionaries.ar[input as TranslationKey]
   return keyed ?? lookupPhrase(input) ?? input
 }

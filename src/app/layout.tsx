@@ -97,7 +97,7 @@ export default async function RootLayout({
             <ServiceWorkerRegistrar />
             <Toaster position="top-center" visibleToasts={1} duration={3000} />
             <ErrorBoundary>
-              <I18nProvider>
+              <I18nProvider initialLang={initialLang}>
                 <PlatformProvider name={platformName}>{children}</PlatformProvider>
               </I18nProvider>
             </ErrorBoundary>
