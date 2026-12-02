@@ -155,7 +155,7 @@ export function StudioHeader({
           <div className="h-4 w-px bg-[var(--color-border)] shrink-0 hidden xs:block" />
 
           {/* Post title (editable inline) */}
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             {canManage && !locked ? (
               <input
                 type="text"
@@ -163,7 +163,7 @@ export function StudioHeader({
                 onChange={(e) => onTitleChange(e.target.value)}
                 placeholder={t('Untitled Post')}
                 aria-label={t('Post title')}
-                className="h-8 max-w-[130px] sm:max-w-[200px] md:max-w-[260px] lg:max-w-[300px] rounded-[var(--radius-sm)] border border-transparent bg-transparent px-1.5 text-xs sm:text-sm font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]/30 transition-all truncate"
+                className="h-8 w-full min-w-0 max-w-[130px] sm:max-w-[200px] md:max-w-[260px] lg:max-w-[300px] rounded-[var(--radius-sm)] border border-transparent bg-transparent px-1.5 text-xs sm:text-sm font-bold text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border)] focus:border-[var(--color-primary)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]/30 transition-all truncate"
               />
             ) : (
               <span className="max-w-[140px] sm:max-w-[220px] truncate text-xs sm:text-sm font-bold text-[var(--color-text-primary)]">
@@ -281,15 +281,17 @@ export function StudioHeader({
 
           {/* Save Draft Button */}
           {onSaveDraft && canManage && !locked && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onSaveDraft}
-              loading={busy}
-              className="h-8 px-2.5 sm:px-3 text-xs font-semibold"
-            >
-              <span>{t('Save Draft')}</span>
-            </Button>
+            <span className="hidden sm:inline-flex">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onSaveDraft}
+                loading={busy}
+                className="h-8 px-2.5 sm:px-3 text-xs font-semibold"
+              >
+                <span>{t('Save Draft')}</span>
+              </Button>
+            </span>
           )}
 
           {/* Publish Button */}
@@ -311,16 +313,18 @@ export function StudioHeader({
 
           {/* Submit for Review Button */}
           {onSubmitForReview && canManage && canSubmit && !locked && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onSubmitForReview}
-              loading={submitting}
-              className="h-8 px-3 sm:px-3.5 text-xs font-semibold shadow-xs flex items-center gap-1.5"
-            >
-              <Send className="h-3 w-3" />
-              <span>{t('Submit for Review')}</span>
-            </Button>
+            <span className="hidden sm:inline-flex">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={onSubmitForReview}
+                loading={submitting}
+                className="h-8 px-3 sm:px-3.5 text-xs font-semibold shadow-xs flex items-center gap-1.5"
+              >
+                <Send className="h-3 w-3" />
+                <span>{t('Submit for Review')}</span>
+              </Button>
+            </span>
           )}
 
           {/* In-Review: Request Changes & Approve Buttons */}
