@@ -30,6 +30,15 @@ const SECTIONS = [
     ],
   },
   {
+    id: 'linkedin-platform-data',
+    title: 'LinkedIn Data and Organization Pages',
+    paragraphs: [
+      'When you connect LinkedIn, you authorize MarketOS through LinkedIn\'s OAuth consent screen. For a personal profile we access your name, profile picture and member ID so we can publish posts that you create. If you also choose to connect a LinkedIn Organization (Company) Page, we use LinkedIn\'s Community Management API to read the list of Organization Pages on which you hold an administrator role, and to publish posts to the pages you select, only when you create or schedule them.',
+      'We store only the access token, the organization or member identifier, and the display name and logo needed to show the page in your workspace. We do not read private messages, connections or analytics unrelated to publishing, and we do not sell or share LinkedIn data, or use it for advertising or profiling. Tokens are encrypted at rest.',
+      'You can disconnect LinkedIn at any time from your workspace settings, or remove MarketOS under LinkedIn Settings > Data privacy > Permitted services. Disconnecting stops all access; see our Data Deletion Instructions to have stored data removed.',
+    ],
+  },
+  {
     id: 'meta-platform-data',
     title: 'Meta Platform Data',
     paragraphs: [
