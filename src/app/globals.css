@@ -267,3 +267,10 @@ body {
 .mos-rise {
   animation: mos-rise 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
+
+@keyframes mos-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.mos-float { animation: mos-float 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mos-float { animation: none; } }

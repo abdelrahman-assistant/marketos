@@ -1,5 +1,5 @@
 import { Navbar } from '@/components/marketing/Navbar'
-import { Hero, TrustBar } from '@/components/marketing/Hero'
+import { Hero, TrustBar, ProductPreview } from '@/components/marketing/Hero'
 import { WorkflowComparison } from '@/components/marketing/WorkflowComparison'
 import { Pipeline } from '@/components/marketing/Pipeline'
 import { Showcase } from '@/components/marketing/Showcase'
@@ -43,6 +43,7 @@ export function MarketingPage({
       <main id="main">
         <Hero />
         <TrustBar />
+        <ProductPreview />
         <WorkflowComparison />
         <Pipeline />
         <Showcase />
