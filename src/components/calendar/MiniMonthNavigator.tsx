@@ -32,7 +32,7 @@ export function MiniMonthNavigator({
   onSelectDate,
   events = [],
 }: MiniMonthNavigatorProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [navDate, setNavDate] = useState<Date>(() => new Date(currentDate.getFullYear(), currentDate.getMonth(), 1))
 
   // Sync internal display month when center date changes to a different month
@@ -108,7 +108,7 @@ export function MiniMonthNavigator({
 
   const monthTitle = fmtDate(navDate, { month: 'long', year: 'numeric' })
 
-  const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+  const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en', { weekday: lang === 'ar' ? 'short' : 'narrow' }).format(new Date(2023, 0, 1 + i)).replace(/^ال/, '').slice(0, lang === 'ar' ? 2 : 2))
 
   return (
     <div className="w-full select-none">

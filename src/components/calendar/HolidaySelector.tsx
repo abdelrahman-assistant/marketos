@@ -113,7 +113,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
         <div
           role="listbox"
           aria-label={t('Holiday country')}
-          className="absolute end-0 max-w-[calc(100vw-1rem)] top-11 z-50 w-64 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-150"
+          className="absolute right-0 max-w-[calc(100vw-1rem)] bottom-12 z-50 w-64 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1.5 shadow-[var(--shadow-xl)] animate-in fade-in-0 zoom-in-95 duration-150"
         >
           <p className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
             {t('Public holidays')}
