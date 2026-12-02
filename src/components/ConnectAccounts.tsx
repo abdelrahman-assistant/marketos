@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, MessageCircle, Hash } from 'lucide-react'
+import { Loader2, MessageCircle, Hash, Plus } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
@@ -47,6 +47,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [state, setState] = useState<SocialState | null>(null)
   const [flash, setFlash] = useState<'error' | 'connected' | null>(null)
   const [busyNet, setBusyNet] = useState('')
+  const [showAdd, setShowAdd] = useState(false)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -64,8 +65,15 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
 
   if (!state) return <Card className="p-6"><Loader2 className="h-5 w-5 animate-spin" /></Card>
 
+  const connectedNets = state.networks.filter((n) => state.accounts.some((a) => a.network === n.id))
+  const unconnectedNets = state.networks.filter((n) => !state.accounts.some((a) => a.network === n.id))
+
+  const connect = (netId: string) => {
+    window.location.assign(`/api/social/${netId}/start?workspaceId=${encodeURIComponent(workspaceId)}`)
+  }
+
   const toggle = async (netId: string, netName: string, on: boolean, accountIds: string[]) => {
-    if (!on) { window.location.assign(`/api/social/${netId}/start?workspaceId=${encodeURIComponent(workspaceId)}`); return }
+    if (!on) { connect(netId); return }
     if (!window.confirm(`${t('Disconnect')} ${netName}?`)) return
     setBusyNet(netId)
     for (const id of accountIds) {
@@ -85,45 +93,91 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
         <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Account connected')}</div>
       )}
       <Card className="p-0">
-        <div className="border-b border-[var(--color-border)] p-6">
-          <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connected Apps')}</h3>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('These accounts belong to this workspace only. Every other workspace connects its own.')}</p>
-          {!state.canManage && (
-            <p className="mt-2 text-xs text-[var(--color-warning)]">{t('Only the workspace owner or a manager can connect or change accounts.')}</p>
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--color-border)] p-6">
+          <div>
+            <h3 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Connected Apps')}</h3>
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('These accounts belong to this workspace only. Every other workspace connects its own.')}</p>
+            {!state.canManage && (
+              <p className="mt-2 text-xs text-[var(--color-warning)]">{t('Only the workspace owner or a manager can connect or change accounts.')}</p>
+            )}
+          </div>
+          {state.canManage && (
+            <button
+              type="button"
+              onClick={() => setShowAdd((v) => !v)}
+              aria-expanded={showAdd}
+              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 px-3.5 text-xs font-semibold text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)] cursor-pointer"
+            >
+              <Plus className={`h-4 w-4 transition-transform ${showAdd ? 'rotate-45' : ''}`} />
+              {t('Add app')}
+            </button>
           )}
         </div>
-        <ul className="divide-y divide-[var(--color-border)]">
-          {state.networks.map((n) => {
-            const mine = state.accounts.filter((a) => a.network === n.id)
-            const on = mine.length > 0
-            const canToggle = n.available && state.canManage && busyNet !== n.id
-            return (
-              <li key={n.id} className="flex items-center gap-4 px-6 py-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={n.id} /></div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">{n.name}</p>
-                    {on && <span className="rounded-md border border-[var(--color-success)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-success)]">{t('Connected')}</span>}
-                    {mine.some((a) => a.status !== 'active') && <span className="rounded-md border border-[var(--color-warning)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-warning)]">{t('Reconnect needed')}</span>}
-                    {!n.available && <span className="rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">{t('Coming soon')}</span>}
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{on ? mine.map((a) => `@${a.handle}`).join(', ') : t(DESC[n.id] || '')}</p>
-                </div>
+
+        {showAdd && (
+          <ul className="divide-y divide-[var(--color-border)] border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]/20" data-qa="add-app-panel">
+            {unconnectedNets.length === 0 && (
+              <li className="px-6 py-4 text-xs text-[var(--color-text-muted)]">{t('All available apps are connected.')}</li>
+            )}
+            {unconnectedNets.map((n) => (
+              <li key={n.id}>
                 <button
                   type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={`${on ? t('Disconnect') : t('Connect')} ${n.name}`}
-                  disabled={!canToggle}
-                  onClick={() => void toggle(n.id, n.name, on, mine.map((a) => a.id))}
-                  className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${on ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`}
+                  disabled={!n.available || busyNet === n.id}
+                  onClick={() => connect(n.id)}
+                  aria-label={`${t('Connect')} ${n.name}`}
+                  className="flex w-full items-center gap-4 px-6 py-4 text-start transition-colors hover:bg-[var(--color-surface-secondary)]/40 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'start-[22px]' : 'start-0.5'}`} />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={n.id} /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">{n.name}</p>
+                      {!n.available && <span className="rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">{t('Coming soon')}</span>}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{t(DESC[n.id] || '')}</p>
+                  </div>
+                  {n.available && <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />}
                 </button>
               </li>
-            )
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
+
+        {connectedNets.length === 0 ? (
+          <div className="p-6 text-sm text-[var(--color-text-muted)]" data-qa="no-accounts">{t('No accounts connected yet.')}</div>
+        ) : (
+          <ul className="divide-y divide-[var(--color-border)]">
+            {connectedNets.map((n) => {
+              const mine = state.accounts.filter((a) => a.network === n.id)
+              const on = mine.length > 0
+              const canToggle = n.available && state.canManage && busyNet !== n.id
+              return (
+                <li key={n.id} className="flex items-center gap-4 px-6 py-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-secondary)]"><NetIcon id={n.id} /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-[15px] font-semibold text-[var(--color-text-primary)]">{n.name}</p>
+                      {on && <span className="rounded-md border border-[var(--color-success)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-success)]">{t('Connected')}</span>}
+                      {mine.some((a) => a.status !== 'active') && <span className="rounded-md border border-[var(--color-warning)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-warning)]">{t('Reconnect needed')}</span>}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{mine.map((a) => `@${a.handle}`).join(', ')}</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={`${on ? t('Disconnect') : t('Connect')} ${n.name}`}
+                    disabled={!canToggle}
+                    onClick={() => void toggle(n.id, n.name, on, mine.map((a) => a.id))}
+                    className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${on ? 'bg-[var(--color-success)]' : 'bg-[var(--color-border)]'}`}
+                  >
+                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'start-[22px]' : 'start-0.5'}`} />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </Card>
     </div>
   )
