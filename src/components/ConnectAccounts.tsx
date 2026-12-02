@@ -144,7 +144,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                     </div>
                     <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{t(DESC[n.id] || '')}</p>
                   </div>
-                  {n.available && <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />}
+                  {busyNet === n.id
+                    ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--color-primary)]" />
+                    : n.available && <Plus className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />}
                 </button>
               </li>
             ))}
