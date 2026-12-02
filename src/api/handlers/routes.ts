@@ -276,6 +276,76 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
+  // LinkedIn Page: connected through Postiz (the platform's approved LinkedIn app). The customer
+  // signs in on the Postiz connect page, then lands on the callback, which finds the new channel.
+  linkedinPageStart: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    const workspaceId = String(req.query.workspaceId || '')
+    try {
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      const { loadPlatformCfg } = await import('./social')
+      if (!(await loadPlatformCfg()).linkedin_page?.enabled) throw new Error('LinkedIn Page is disabled by the platform owner')
+      const { postizCreds, postizConnectLink, listIntegrations } = await import('@/lib/publishing/postiz')
+      const creds = await postizCreds()
+      if (!creds) throw new Error('LinkedIn Page is not set up yet')
+      // One page per pass. A lapsed page (slot released, pass still valid) reconnects without paying again.
+      const existing = await prisma.socialAccount.findMany({ where: { workspaceId, network: 'linkedin_page' }, select: { status: true, paidUntil: true } })
+      if (existing.some((a) => a.status === 'active')) throw new Error('A LinkedIn Page is already connected')
+      const reconnect = existing.some((a) => a.status === 'reconnect' && a.paidUntil && a.paidUntil > new Date())
+      if (!reconnect) {
+        const paywall = await channelPaywallRedirect(workspaceId, 'linkedin_page')
+        if (paywall) return { status: 307, redirect: paywall }
+      }
+      const known = (await listIntegrations(creds)).map((i) => String(i.id || '')).filter(Boolean)
+      const state = (await import('crypto')).randomBytes(18).toString('hex')
+      await prisma.oauthKv.create({ data: { kind: 'postiz-page-state', key: state, value: JSON.stringify({ u: userId, w: workspaceId, known }), expiresAt: new Date(Date.now() + 55 * 60_000) } })
+      const back = `${SITE_URL()}/api/social/linkedin_page/callback?state=${state}`
+      return { status: 307, redirect: await postizConnectLink(creds, 'linkedin-page', back) }
+    } catch (e) {
+      console.error('[linkedin_page] start failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` }
+    }
+  }),
+  linkedinPageCallback: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    let workspaceId = ''
+    try {
+      const state = String(req.query.state || '')
+      if (!/^[a-f0-9]{36}$/.test(state)) throw new Error('Missing state')
+      const row = await prisma.oauthKv.findUnique({ where: { kind_key: { kind: 'postiz-page-state', key: state } } })
+      await prisma.oauthKv.deleteMany({ where: { kind: 'postiz-page-state', key: state } })
+      if (!row || (row.expiresAt && row.expiresAt < new Date())) throw new Error('State expired')
+      const st = JSON.parse(row.value) as { u: string; w: string; known: string[] }
+      workspaceId = st.w
+      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const userId = requireUserCtx(ctx).user.id
+      if (st.u !== userId) throw new Error('State does not match the signed-in user')
+      const { postizCreds, listIntegrations } = await import('@/lib/publishing/postiz')
+      const creds = await postizCreds()
+      if (!creds) throw new Error('LinkedIn Page is not set up yet')
+      // The redirect query is forgeable: the connected channel is confirmed from Postiz itself.
+      const fresh = (await listIntegrations(creds)).filter((i) => i.identifier === 'linkedin-page' && i.id && !i.disabled && !st.known.includes(String(i.id)))
+      const claimed = fresh.length ? await prisma.socialAccount.findMany({ where: { network: 'linkedin_page', externalId: { in: fresh.map((i) => String(i.id)) } }, select: { externalId: true } }) : []
+      const ch = fresh.find((i) => !claimed.some((c) => c.externalId === i.id))
+      if (!ch || !ch.id) throw new Error('No new LinkedIn Page channel found in Postiz')
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ postiz: true, integrationId: String(ch.id), channelType: 'linkedin-page' }))
+      const handle = String(ch.profile || ch.name || '').trim().toLowerCase().slice(0, 100) || 'linkedin page'
+      const pass = await stampPassCredit(workspaceId, 'linkedin_page')
+      await prisma.socialAccount.upsert({
+        where: { workspaceId_network_handle: { workspaceId, network: 'linkedin_page', handle } },
+        create: { userId, workspaceId, network: 'linkedin_page', handle, externalId: String(ch.id), secretEnc, ...pass },
+        update: { externalId: String(ch.id), secretEnc, status: 'active', ...pass },
+      })
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=linkedin_page` }
+    } catch (e) {
+      console.error('[linkedin_page] callback failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+    }
+  }),
   xStart: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')

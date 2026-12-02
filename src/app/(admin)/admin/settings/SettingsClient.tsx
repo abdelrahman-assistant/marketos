@@ -792,10 +792,10 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
             {t('أسعار خاصة لشبكات معينة (اتركها فاضية لاستخدام السعر الافتراضي)')}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-            {['instagram','facebook','linkedin','x','tiktok','threads','bluesky','mastodon','slack'].map((net) => (
+            {['instagram','facebook','linkedin','linkedin_page','x','tiktok','threads','bluesky','mastodon','slack'].map((net) => (
               <div key={net}>
                 <label htmlFor={`channel-price-${net}`} className="text-[11px] capitalize text-[var(--color-text-muted)] block mb-1">
-                  {net === 'x' ? 'X (Twitter)' : net}
+                  {net === 'x' ? 'X (Twitter)' : net === 'linkedin_page' ? 'LinkedIn Page' : net}
                 </label>
                 <input
                   id={`channel-price-${net}`}

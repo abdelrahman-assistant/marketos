@@ -28,15 +28,32 @@ export const CHANNEL_PASS_DAYS = 30
 export const CHANNEL_GRACE_DAYS = 5
 
 /**
- * Postiz slot management hooks. No channel in the current product is
- * Postiz-backed (SocialAccount carries no Postiz integration id - every
- * provider is native, and Telegram/Discord use the platform bot), so there is
- * no slot to free today. If a Postiz-backed provider is added, mark its
- * accounts and implement the release/re-link here; the grace sweep calls
- * these once per account crossing the grace boundary.
+ * Postiz slot management. Only the LinkedIn Page channel is Postiz-backed
+ * (secret blob { postiz: true, integrationId }); every other provider is native.
+ * Releasing deletes the channel in Postiz to free its paid slot and parks the
+ * MarketOS account as "reconnect": the account, its history and its pass stay,
+ * and the customer reconnects (one sign-in) after renewing. Idempotent.
  */
-export async function releasePostizSlotIfAny(_accountId: string): Promise<void> { /* no Postiz-backed channels today */ }
-export async function relinkPostizSlotIfAny(_accountId: string): Promise<void> { /* no Postiz-backed channels today */ }
+export async function releasePostizSlotIfAny(accountId: string): Promise<void> {
+  if (!accountId) return
+  try {
+    const acc = await prisma.socialAccount.findUnique({ where: { id: accountId }, select: { id: true, network: true, secretEnc: true } })
+    if (!acc || acc.network !== 'linkedin_page' || !acc.secretEnc) return
+    const { decryptToken, encryptToken } = await import('@/lib/crypto')
+    const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { postiz?: boolean; integrationId?: string }
+    if (!secret.postiz || !secret.integrationId) return
+    const { postizCreds, postizDeleteChannel } = await import('@/lib/publishing/postiz')
+    const creds = await postizCreds()
+    if (!creds) return
+    await postizDeleteChannel(creds, secret.integrationId)
+    await prisma.socialAccount.update({ where: { id: acc.id }, data: { secretEnc: encryptToken(JSON.stringify({ postiz: true })), status: 'reconnect' } })
+  } catch (e) {
+    console.error('[postiz] slot release failed', e instanceof Error ? e.message : e)
+  }
+}
+
+/** Re-linking needs the customer to sign in again, so there is nothing to do silently. */
+export async function relinkPostizSlotIfAny(_accountId: string): Promise<void> { /* customer reconnects from the Connect page */ }
 
 export async function isPerChannelBillingEnabled(): Promise<boolean> {
   const row = await prisma.systemSetting.findUnique({ where: { key: ENABLED_KEY }, select: { value: true } })

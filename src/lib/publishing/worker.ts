@@ -69,7 +69,7 @@ async function runJob(id: string) {
       const { channelPublishBlockReason } = await import('@/lib/billing/channels')
       const channelBlock = await channelPublishBlockReason(acc)
       if (channelBlock) return void (await fail(channelBlock))
-      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; sub?: string; orgId?: string; x?: boolean; refreshToken?: string; expiresAt?: number; xUserId?: string; telegram?: boolean; chatId?: string; discordBot?: boolean; channelId?: string }
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; postiz?: boolean; integrationId?: string; sub?: string; orgId?: string; x?: boolean; refreshToken?: string; expiresAt?: number; xUserId?: string; telegram?: boolean; chatId?: string; discordBot?: boolean; channelId?: string }
       if (acc.network === 'discord' && secret.discordBot && secret.channelId) {
         const images: { bytes: Buffer; mime: string; name: string }[] = []
         try {
@@ -182,6 +182,20 @@ async function runJob(id: string) {
           }
           throw e
         }
+      }
+      if (acc.network === 'linkedin_page') {
+        // Postiz-backed LinkedIn Page. MarketOS schedules; Postiz publishes immediately.
+        if (!secret.postiz || !secret.integrationId) {
+          await prisma.socialAccount.update({ where: { id: acc.id }, data: { status: 'reconnect' } })
+          return void (await fail('Reconnect your LinkedIn Page'))
+        }
+        const { postizCreds, postizPublisher } = await import('./postiz')
+        const creds = await postizCreds()
+        if (!creds) return void (await fail('Publishing to LinkedIn Pages is temporarily unavailable'))
+        const r = await postizPublisher.publish({ ...creds, integrationId: secret.integrationId, channelType: 'linkedin-page' }, { text: job.text.trim(), mediaUrls: job.mediaUrls })
+        await prisma.publishJob.update({ where: { id }, data: { status: 'published', externalId: r.externalId || null, externalUrl: r.externalUrl || null, error: null, publishedAt: new Date() } })
+        await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
+        return
       }
       if (acc.network === 'linkedin' && secret.linkedin && secret.token && secret.sub) {
         const images: { bytes: Buffer; mime: string; name: string }[] = []
@@ -372,6 +386,13 @@ export async function sweepChannelExpiry() {
       const dup = await prisma.notification.findFirst({ where: { userId: ws.ownerId, type: 'CHANNEL_EXPIRY', body, createdAt: { gt: new Date(now - 20 * 60 * 60 * 1000) } }, select: { id: true } })
       if (dup) continue
       await createNotification({ userId: ws.ownerId, type: 'CHANNEL_EXPIRY', title, body, link })
+    }
+    // Past grace: free the paid Postiz slot of lapsed LinkedIn Page channels. The account and
+    // its history stay (status "reconnect"); the customer reconnects after renewing.
+    const lapsed = await prisma.socialAccount.findMany({ where: { network: 'linkedin_page', status: 'active', paidUntil: { lt: new Date(now - CHANNEL_GRACE_DAYS * DAY) } }, select: { id: true } })
+    if (lapsed.length) {
+      const { releasePostizSlotIfAny } = await import('@/lib/billing/channels')
+      for (const l of lapsed) await releasePostizSlotIfAny(l.id)
     }
   } catch (e) {
     console.error('[publishing] expiry sweep failed', e)

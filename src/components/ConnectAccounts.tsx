@@ -28,6 +28,7 @@ const DESC: Record<string, string> = {
   bluesky: 'Publish posts to your Bluesky profile',
   linkedin: 'Publish posts to your LinkedIn profile',
   x: 'Publish posts to your X profile',
+  linkedin_page: 'Publish posts to your LinkedIn company page',
   telegram: 'Publish posts to your Telegram channel',
   mastodon: 'Publish posts to your Mastodon account',
   discord: 'Send posts to a Discord channel',
@@ -40,7 +41,7 @@ function NetIcon({ id }: { id: string }) {
   if (id === 'bluesky') return <BlueskyIcon />
   if (id === 'x') return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z" /></svg>
   if (id === 'telegram') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#229ED9" aria-hidden="true"><path d="M11.94 0C5.34 0 0 5.34 0 11.94c0 6.6 5.34 11.94 11.94 11.94 6.6 0 11.94-5.34 11.94-11.94C23.88 5.34 18.54 0 11.94 0zm5.85 8.12l-1.97 9.3c-.15.66-.54.82-1.09.51l-3.01-2.22-1.45 1.4c-.16.16-.3.3-.61.3l.22-3.06 5.57-5.03c.24-.22-.05-.34-.38-.12l-6.88 4.33-2.96-.93c-.64-.2-.66-.64.14-.95l11.57-4.46c.54-.2 1.01.13.85.93z"/></svg>
-  if (id === 'linkedin') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#0A66C2" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z" /></svg>
+  if (id === 'linkedin' || id === 'linkedin_page') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#0A66C2" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z" /></svg>
   if (id === 'mastodon') return <MastodonIcon />
   if (id === 'discord') return <MessageCircle className="h-6 w-6 text-[#5865F2]" />
   if (id === 'slack') return <Hash className="h-6 w-6 text-[#E01E5A]" />

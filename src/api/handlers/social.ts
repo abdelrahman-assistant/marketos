@@ -18,6 +18,7 @@ const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean
   linkedin: [{ id: 'native', name: 'Native (LinkedIn OAuth)', implemented: true }],
   x: [{ id: 'native', name: 'Native (X OAuth 2.0)', implemented: true }],
   telegram: [{ id: 'native', name: 'Native (Telegram bot)', implemented: true }],
+  linkedin_page: [{ id: 'postiz', name: 'Postiz (LinkedIn Page)', implemented: true }],
   facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
   instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
 }
@@ -92,13 +93,15 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
   const xOk = !!(await xCreds())
   const { telegramCreds } = await import('@/lib/publishing/telegram')
   const tgOk = !!(await telegramCreds())
+  const { postizCreds } = await import('@/lib/publishing/postiz')
+  const lpOk = !!(await postizCreds())
   const [accounts, jobs] = await Promise.all([
     prisma.socialAccount.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' } }),
     prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ])
   return {
     canManage,
-    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'discord', name: 'Discord', available: platform.discord.enabled && !!dOk }, { id: 'slack', name: 'Slack', available: platform.slack.enabled && !!sOk }, { id: 'linkedin', name: 'LinkedIn', available: (platform.linkedin?.enabled ?? true) && liOk }, { id: 'x', name: 'X', available: (platform.x?.enabled ?? true) && xOk }, { id: 'telegram', name: 'Telegram', available: (platform.telegram?.enabled ?? true) && tgOk }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
+    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'discord', name: 'Discord', available: platform.discord.enabled && !!dOk }, { id: 'slack', name: 'Slack', available: platform.slack.enabled && !!sOk }, { id: 'linkedin', name: 'LinkedIn', available: (platform.linkedin?.enabled ?? true) && liOk }, { id: 'x', name: 'X', available: (platform.x?.enabled ?? true) && xOk }, { id: 'telegram', name: 'Telegram', available: (platform.telegram?.enabled ?? true) && tgOk }, { id: 'linkedin_page', name: 'LinkedIn Page', available: (platform.linkedin_page?.enabled ?? true) && lpOk }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
     accounts: accounts.map((a) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status })),
     jobs: jobs.map((j) => ({
       id: j.id, text: j.text, accountId: j.accountId, status: j.status, error: j.error,
@@ -136,6 +139,11 @@ export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string,
   // entitlement as a ChannelPassCredit so reconnecting this network does not
   // charge the workspace again.
   const acc = await prisma.socialAccount.findFirst({ where: { id: String(accountId), workspaceId }, select: { network: true, paidUntil: true } })
+  // Postiz-backed channel: free its Postiz slot first (the account row carries the integration id).
+  if (acc?.network === 'linkedin_page') {
+    const { releasePostizSlotIfAny } = await import('@/lib/billing/channels')
+    await releasePostizSlotIfAny(String(accountId))
+  }
   await prisma.socialAccount.deleteMany({ where: { id: String(accountId), workspaceId } })
   if (acc?.paidUntil && acc.paidUntil > new Date()) {
     await prisma.channelPassCredit.upsert({

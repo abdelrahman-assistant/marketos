@@ -33,6 +33,7 @@ export const captionLimits: Record<string, number> = {
   instagram: 2200,
   x: 280,
   linkedin: 3000,
+  linkedin_page: 3000,
   threads: 500,
   tiktok: 2200,
   mastodon: 500,

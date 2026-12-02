@@ -1,6 +1,7 @@
 import fs from 'fs/promises'
 import path from 'path'
 import { UPLOAD_DIR } from '../upload'
+import { prisma } from '@/lib/prisma'
 import { PublishError, fetchJson, type ConnectionCheck, type PostInput, type Publisher, type ProviderConfig, type PublishResult } from './types'
 
 /**
@@ -64,9 +65,9 @@ function authHeaders(cfg: ProviderConfig) {
   return { authorization: key }
 }
 
-type Integration = { id?: string; name?: string; identifier?: string; disabled?: boolean }
+type Integration = { id?: string; name?: string; identifier?: string; disabled?: boolean; profile?: string }
 
-async function listIntegrations(cfg: ProviderConfig): Promise<Integration[]> {
+export async function listIntegrations(cfg: ProviderConfig): Promise<Integration[]> {
   const { res, body } = await fetchJson(`${postizBaseUrl(cfg)}/integrations`, { headers: authHeaders(cfg) })
   if (res.status === 401 || res.status === 403) throw new PublishError('Postiz rejected the API key')
   if (res.status === 429 || res.status >= 500) throw new PublishError('Postiz is busy, will retry', true)
@@ -141,6 +142,48 @@ function mimeFor(name: string): string {
     '.mp4': 'video/mp4',
   }
   return map[ext] || 'application/octet-stream'
+}
+
+/**
+ * Platform-level Postiz credentials (owner only): system_settings key `social.postiz`
+ * { apiUrl, apiKey }. Used for the LinkedIn Page channel. Null until the owner
+ * has installed an API key, so the channel stays "coming soon" until then.
+ */
+export async function postizCreds(): Promise<ProviderConfig | null> {
+  const row = await prisma.systemSetting.findUnique({ where: { key: 'social.postiz' } })
+  const v = (row?.value ?? {}) as { apiUrl?: string; apiKey?: string }
+  const apiKey = String(v.apiKey || process.env.POSTIZ_API_KEY || '').trim()
+  if (!apiKey) return null
+  return { apiUrl: String(v.apiUrl || process.env.POSTIZ_API_URL || 'https://api.postiz.com').trim(), apiKey }
+}
+
+/**
+ * One-hour link where the customer signs in to the platform and approves.
+ * Postiz sends the browser to `redirectUrl` afterwards. The result must still be
+ * confirmed with listIntegrations: the redirect query can be forged.
+ * https://docs.postiz.com/public-api/integrations/connect-link
+ */
+export async function postizConnectLink(cfg: ProviderConfig, integration: string, redirectUrl: string): Promise<string> {
+  const { res, body } = await fetchJson(`${postizBaseUrl(cfg)}/integrations/connect`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify({ integration, redirectUrl }),
+    timeoutMs: 20000,
+  })
+  if (res.status === 401 || res.status === 403) throw new PublishError('Postiz rejected the API key')
+  if (res.status === 402) throw new PublishError('Postiz plan has no channel slots left')
+  if (res.status === 429 || res.status >= 500) throw new PublishError('Postiz is busy, try again shortly', true)
+  const url = String((body as { url?: unknown }).url || '')
+  if (!res.ok || !/^https:\/\//i.test(url)) throw new PublishError(`Postiz refused the connect request (${res.status})`)
+  return url
+}
+
+/** Frees the Postiz channel slot. Postiz also removes that channel's scheduled posts. */
+export async function postizDeleteChannel(cfg: ProviderConfig, id: string): Promise<void> {
+  const { res } = await fetchJson(`${postizBaseUrl(cfg)}/integrations/${encodeURIComponent(id)}`, { method: 'DELETE', headers: authHeaders(cfg), timeoutMs: 20000 })
+  if (res.status === 404) return
+  if (res.status === 401 || res.status === 403) throw new PublishError('Postiz rejected the API key')
+  if (!res.ok) throw new PublishError(`Postiz could not remove the channel (${res.status})`, res.status === 429 || res.status >= 500)
 }
 
 /** Count channels connected in Postiz for these credentials (admin overview). */

@@ -9,6 +9,7 @@ export const PLATFORM_BRANDS: Record<string, { label: string; tile: string; acce
   facebook: { label: 'Facebook', tile: 'bg-[#1877F2]', accent: '#1877F2' },
   tiktok: { label: 'TikTok', tile: 'bg-[#0B0B0F]', accent: '#FE2C55' },
   linkedin: { label: 'LinkedIn', tile: 'bg-[#0A66C2]', accent: '#0A66C2' },
+  linkedin_page: { label: 'LinkedIn Page', tile: 'bg-[#0A66C2]', accent: '#0A66C2' },
   x: { label: 'X', tile: 'bg-[#111418]', accent: 'var(--color-text-secondary)' },
   threads: { label: 'Threads', tile: 'bg-[#0B0B0F]', accent: 'var(--color-text-secondary)' },
   bluesky: { label: 'Bluesky', tile: 'bg-[#1185FE]', accent: '#1185FE' },
@@ -38,6 +39,7 @@ export const PLATFORM_ORDER: Content['platform'][] = [
   'facebook',
   'tiktok',
   'linkedin',
+  'linkedin_page',
   'x',
   'threads',
   'bluesky',
@@ -111,7 +113,7 @@ export function PlatformGlyph({
   platform: Content['platform'] | string
   className?: string
 }) {
-  const path = GLYPHS[platform as Content['platform']]
+  const path = GLYPHS[(platform === 'linkedin_page' ? 'linkedin' : platform) as Content['platform']]
   if (!path) return null
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">

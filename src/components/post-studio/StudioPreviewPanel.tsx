@@ -208,7 +208,7 @@ export function StudioPreviewPanel({
                     brandName={brandName}
                   />
                 )}
-                {platform === 'linkedin' && (
+                {(platform === 'linkedin' || platform === 'linkedin_page') && (
                   <LinkedInPreview
                     title={title}
                     caption={caption}
@@ -296,7 +296,7 @@ export function StudioPreviewPanel({
                   brandName={brandName}
                 />
               )}
-              {platform === 'linkedin' && (
+              {(platform === 'linkedin' || platform === 'linkedin_page') && (
                 <LinkedInPreview
                   title={title}
                   caption={caption}
