@@ -11,40 +11,107 @@ import { prisma } from '@/lib/prisma'
  * Webhooks:  XPay-Signature header `t=<ts>,v1=<hex>`; HMAC-SHA256 of `${t}.${rawBody}`
  *            with the endpoint's `whsec_` secret. Fulfil on `paymentStatus: "paid"`
  *            (checkout.session.completed, or async_payment_succeeded for Fawry).
- * Keys live in system_settings (entered via the admin UI), never in env/repo.
+ *
+ * The platform owner manages everything from Admin -> Settings -> XPay:
+ * test and live key pairs, a mode switch, and an enable toggle. All values live
+ * in system_settings, are redacted from API responses, and never touch env/repo.
  */
 
 const XPAY_API = 'https://api.xpay.app'
 const WEBHOOK_TOLERANCE_SECONDS = 300
 
-async function loadSettings(keys: string[]): Promise<Record<string, string>> {
+export type XpayMode = 'test' | 'live'
+
+const SETTING_KEYS = [
+  'xpay.enabled',
+  'xpay.mode',
+  'xpay.test_public_key',
+  'xpay.test_secret_key',
+  'xpay.live_public_key',
+  'xpay.live_secret_key',
+  'xpay.test_webhook_secret',
+  'xpay.test_webhook_endpoint_id',
+  'xpay.live_webhook_secret',
+  'xpay.live_webhook_endpoint_id',
+]
+
+async function readSettings(): Promise<Record<string, unknown>> {
   const rows = await prisma.systemSetting.findMany({
-    where: { key: { in: keys } },
+    where: { key: { in: SETTING_KEYS } },
     select: { key: true, value: true },
   })
-  const out: Record<string, string> = {}
-  for (const row of rows) {
-    if (typeof row.value === 'string' && row.value) out[row.key] = row.value
-  }
+  const out: Record<string, unknown> = {}
+  for (const row of rows) out[row.key] = row.value
   return out
 }
 
-export interface XpayConfig {
-  secretKey: string
-  publicKey: string
-  webhookSecret: string
-  webhookEndpointId: string
+function asString(v: unknown): string {
+  return typeof v === 'string' ? v : ''
 }
 
-export async function getXpayConfig(): Promise<XpayConfig> {
-  const s = await loadSettings(['xpay.secret_key', 'xpay.public_key', 'xpay.webhook_secret', 'xpay.webhook_endpoint_id'])
-  const secretKey = process.env.XPAY_SECRET_KEY || s['xpay.secret_key'] || ''
-  if (!secretKey) throw new Error('XPay secret key is not configured (system_settings xpay.secret_key)')
+function asEnabled(v: unknown, fallback: boolean): boolean {
+  if (typeof v === 'boolean') return v
+  if (v && typeof v === 'object' && 'enabled' in (v as Record<string, unknown>)) {
+    return Boolean((v as Record<string, unknown>).enabled)
+  }
+  if (typeof v === 'string') return v !== 'false' && v !== '0'
+  return fallback
+}
+
+export interface XpaySettings {
+  enabled: boolean
+  mode: XpayMode
+  testPublicKey: string
+  testSecretKey: string
+  livePublicKey: string
+  liveSecretKey: string
+  webhookSecret: string
+  webhookEndpointId: string
+  activeSecretKey: string
+  activePublicKey: string
+}
+
+export async function getXpaySettings(): Promise<XpaySettings> {
+  const s = await readSettings()
+  const mode: XpayMode = asString(s['xpay.mode']) === 'live' ? 'live' : 'test'
+  const testSecretKey = asString(s['xpay.test_secret_key'])
+  const liveSecretKey = asString(s['xpay.live_secret_key'])
+  const activeSecretKey = mode === 'live' ? liveSecretKey : testSecretKey
   return {
-    secretKey,
-    publicKey: process.env.XPAY_PUBLIC_KEY || s['xpay.public_key'] || '',
-    webhookSecret: s['xpay.webhook_secret'] || '',
-    webhookEndpointId: s['xpay.webhook_endpoint_id'] || '',
+    enabled: asEnabled(s['xpay.enabled'], false),
+    mode,
+    testPublicKey: asString(s['xpay.test_public_key']),
+    testSecretKey,
+    livePublicKey: asString(s['xpay.live_public_key']),
+    liveSecretKey,
+    webhookSecret: asString(s[`xpay.${mode}_webhook_secret`]),
+    webhookEndpointId: asString(s[`xpay.${mode}_webhook_endpoint_id`]),
+    activeSecretKey,
+    activePublicKey: mode === 'live' ? asString(s['xpay.live_public_key']) : asString(s['xpay.test_public_key']),
+  }
+}
+
+export async function getXpayConfig(): Promise<{ secretKey: string; publicKey: string; mode: XpayMode; webhookSecret: string; webhookEndpointId: string }> {
+  if (process.env.XPAY_SECRET_KEY) {
+    const secretKey = process.env.XPAY_SECRET_KEY
+    const s = await getXpaySettings()
+    return {
+      secretKey,
+      publicKey: process.env.XPAY_PUBLIC_KEY || s.activePublicKey,
+      mode: secretKey.startsWith('sk_live') ? 'live' : 'test',
+      webhookSecret: s.webhookSecret,
+      webhookEndpointId: s.webhookEndpointId,
+    }
+  }
+  const s = await getXpaySettings()
+  if (!s.enabled) throw new Error('XPay is disabled (Admin -> Settings -> XPay)')
+  if (!s.activeSecretKey) throw new Error(`XPay ${s.mode} secret key is not configured`)
+  return {
+    secretKey: s.activeSecretKey,
+    publicKey: s.activePublicKey,
+    mode: s.mode,
+    webhookSecret: s.webhookSecret,
+    webhookEndpointId: s.webhookEndpointId,
   }
 }
 
@@ -72,9 +139,9 @@ async function xpayFetch(path: string, init: RequestInit): Promise<{ ok: boolean
 }
 
 /**
- * Register our webhook endpoint with XPay (once) and store the signing secret.
- * The secret is only returned at creation, so it goes straight into
- * system_settings; if the endpoint already exists we skip the call.
+ * Register our webhook endpoint with XPay (once per mode) and store the
+ * signing secret. The secret is only returned at creation, so it goes straight
+ * into system_settings; if the endpoint already exists we skip the call.
  */
 async function ensureXpayWebhook(endpointUrl: string): Promise<void> {
   const cfg = await getXpayConfig()
@@ -95,15 +162,15 @@ async function ensureXpayWebhook(endpointUrl: string): Promise<void> {
   const id = typeof data?.id === 'string' ? data.id : ''
   const secret = typeof data?.signingSecret === 'string' ? data.signingSecret : typeof data?.secret === 'string' ? data.secret : ''
   if (!ok || !id || !secret) {
-    // Not fatal for checkout creation: the admin can create the endpoint in the
-    // XPay dashboard and paste whsec_ into xpay.webhook_secret instead.
+    // Not fatal for checkout creation: the owner can create the endpoint in the
+    // XPay dashboard and paste the whsec_ into the settings page instead.
     console.warn(`[xpay] webhook endpoint auto-registration failed (${status}): ${JSON.stringify(data).slice(0, 200)}`)
     return
   }
   await prisma.systemSetting.createMany({
     data: [
-      { key: 'xpay.webhook_secret', value: secret, type: 'string', description: 'XPay webhook signing secret (whsec_)' },
-      { key: 'xpay.webhook_endpoint_id', value: id, type: 'string', description: 'XPay webhook endpoint id' },
+      { key: `xpay.${cfg.mode}_webhook_secret`, value: secret, type: 'string', description: `XPay ${cfg.mode} webhook signing secret (whsec_)` },
+      { key: `xpay.${cfg.mode}_webhook_endpoint_id`, value: id, type: 'string', description: `XPay ${cfg.mode} webhook endpoint id` },
     ],
     skipDuplicates: true,
   })

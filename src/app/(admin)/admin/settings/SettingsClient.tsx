@@ -67,8 +67,16 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
     return s.value
   }
 
-  const [xpayPublicKey, setXpayPublicKey] = useState<string>('')
-  const [xpaySecretKey, setXpaySecretKey] = useState<string>('')
+  const [xpayEnabled, setXpayEnabled] = useState<boolean>(() =>
+    Boolean(settings.find((i) => i.key === 'xpay.enabled') && getSettingValue('xpay.enabled', false)),
+  )
+  const [xpayMode, setXpayMode] = useState<'test' | 'live'>(() =>
+    String(settings.find((i) => i.key === 'xpay.mode')?.value || 'test') === 'live' ? 'live' : 'test',
+  )
+  const [xpayTestPk, setXpayTestPk] = useState('')
+  const [xpayTestSk, setXpayTestSk] = useState('')
+  const [xpayLivePk, setXpayLivePk] = useState('')
+  const [xpayLiveSk, setXpayLiveSk] = useState('')
   const [savingXpay, setSavingXpay] = useState(false)
 
   const [whatsappNumber, setWhatsappNumber] = useState<string>(
@@ -103,18 +111,21 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
     )
   )
 
-  const xpayConfigured = settings.some((item) => item.key === 'xpay.secret_key')
+  const hasSettingKey = (key: string) => settings.some((item) => item.key === key)
+  const xpayTestConfigured = hasSettingKey('xpay.test_secret_key')
+  const xpayLiveConfigured = hasSettingKey('xpay.live_secret_key')
 
   const handleSaveXpay = async () => {
-    if (!xpayPublicKey.trim() && !xpaySecretKey.trim()) {
-      toast('error', t('أدخل مفاتيح XPay أولاً'))
-      return
-    }
     setSavingXpay(true)
     try {
-      const updates: { key: string; value: string }[] = []
-      if (xpayPublicKey.trim()) updates.push({ key: 'xpay.public_key', value: xpayPublicKey.trim() })
-      if (xpaySecretKey.trim()) updates.push({ key: 'xpay.secret_key', value: xpaySecretKey.trim() })
+      const updates: { key: string; value: unknown }[] = [
+        { key: 'xpay.enabled', value: { enabled: xpayEnabled } },
+        { key: 'xpay.mode', value: xpayMode },
+      ]
+      if (xpayTestPk.trim()) updates.push({ key: 'xpay.test_public_key', value: xpayTestPk.trim() })
+      if (xpayTestSk.trim()) updates.push({ key: 'xpay.test_secret_key', value: xpayTestSk.trim() })
+      if (xpayLivePk.trim()) updates.push({ key: 'xpay.live_public_key', value: xpayLivePk.trim() })
+      if (xpayLiveSk.trim()) updates.push({ key: 'xpay.live_secret_key', value: xpayLiveSk.trim() })
       for (const u of updates) {
         const res = await fetch('/admin/api/settings', {
           method: 'POST',
@@ -123,9 +134,11 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         })
         if (!res.ok) throw new Error(`Failed to save setting: ${u.key}`)
       }
-      setXpayPublicKey('')
-      setXpaySecretKey('')
-      toast('success', t('تم حفظ مفاتيح XPay'))
+      setXpayTestPk('')
+      setXpayTestSk('')
+      setXpayLivePk('')
+      setXpayLiveSk('')
+      toast('success', t('تم حفظ إعدادات XPay'))
     } catch (err) {
       toast('error', (err as Error).message)
     } finally {
@@ -697,50 +710,100 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
       {/* XPay payments */}
       <Card className="p-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-base font-bold text-white">{t('بوابة الدفع XPay')}</h3>
-          <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${xpayConfigured ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
-            {xpayConfigured ? t('مفعّلة') : t('غير مهيأة')}
-          </span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] p-1" role="group" aria-label={t('وضع التشغيل')}>
+              <button
+                type="button"
+                onClick={() => setXpayMode('test')}
+                className={`rounded px-3 py-1 text-xs font-semibold transition-colors ${xpayMode === 'test' ? 'bg-amber-500/15 text-amber-400' : 'text-[var(--color-text-muted)]'}`}
+              >
+                {t('تجريبي')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setXpayMode('live')}
+                className={`rounded px-3 py-1 text-xs font-semibold transition-colors ${xpayMode === 'live' ? 'bg-emerald-500/15 text-emerald-400' : 'text-[var(--color-text-muted)]'}`}
+              >
+                {t('حقيقي')}
+              </button>
+            </div>
+            <label htmlFor="xpay-enabled" className="flex items-center gap-2 text-sm text-white cursor-pointer">
+              <input
+                id="xpay-enabled"
+                type="checkbox"
+                checked={xpayEnabled}
+                onChange={(e) => setXpayEnabled(e.target.checked)}
+                className="w-4 h-4 rounded text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              />
+              {t('تفعيل البوابة')}
+            </label>
+          </div>
         </div>
         <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-          {t('مفاتيح الـ API من لوحة XPay. المفتاح السري لا يظهر بعد الحفظ.')}
+          {t('أدخل مفاتيح وضعي التجربة والتشغيل مرة واحدة، وبعدها التبديل بينهما من هنا فقط. المفاتيح السرية لا تظهر بعد الحفظ.')}
         </p>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="xpay-public-key" className="text-xs text-[var(--color-text-muted)] block mb-1">
-              {t('المفتاح العام (pk_)')}
-            </label>
-            <input
-              id="xpay-public-key"
-              type="text"
-              dir="ltr"
-              autoComplete="off"
-              value={xpayPublicKey}
-              onChange={(e) => setXpayPublicKey(e.target.value)}
-              placeholder="pk_test_..."
-              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-            />
+
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-amber-400">{t('وضع التجربة')}</p>
+              <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${xpayTestConfigured ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
+                {xpayTestConfigured ? t('مفاتيح محفوظة') : t('غير مهيأ')}
+              </span>
+            </div>
+            <div className="mt-3 space-y-3">
+              <div>
+                <label htmlFor="xpay-test-pk" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('المفتاح العام (pk_test)')}</label>
+                <input
+                  id="xpay-test-pk" type="text" dir="ltr" autoComplete="off" value={xpayTestPk}
+                  onChange={(e) => setXpayTestPk(e.target.value)} placeholder="pk_test_..."
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                />
+              </div>
+              <div>
+                <label htmlFor="xpay-test-sk" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('المفتاح السري (sk_test)')}</label>
+                <input
+                  id="xpay-test-sk" type="password" dir="ltr" autoComplete="new-password" value={xpayTestSk}
+                  onChange={(e) => setXpayTestSk(e.target.value)} placeholder={xpayTestConfigured ? '••••••••' : 'sk_test_...'}
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                />
+              </div>
+            </div>
           </div>
-          <div>
-            <label htmlFor="xpay-secret-key" className="text-xs text-[var(--color-text-muted)] block mb-1">
-              {t('المفتاح السري (sk_)')}
-            </label>
-            <input
-              id="xpay-secret-key"
-              type="password"
-              dir="ltr"
-              autoComplete="new-password"
-              value={xpaySecretKey}
-              onChange={(e) => setXpaySecretKey(e.target.value)}
-              placeholder={xpayConfigured ? '••••••••' : 'sk_test_...'}
-              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-            />
+
+          <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-emerald-400">{t('الوضع الحقيقي')}</p>
+              <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${xpayLiveConfigured ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-500/10 text-zinc-500'}`}>
+                {xpayLiveConfigured ? t('مفاتيح محفوظة') : t('غير مهيأ')}
+              </span>
+            </div>
+            <div className="mt-3 space-y-3">
+              <div>
+                <label htmlFor="xpay-live-pk" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('المفتاح العام (pk_live)')}</label>
+                <input
+                  id="xpay-live-pk" type="text" dir="ltr" autoComplete="off" value={xpayLivePk}
+                  onChange={(e) => setXpayLivePk(e.target.value)} placeholder="pk_live_..."
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                />
+              </div>
+              <div>
+                <label htmlFor="xpay-live-sk" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('المفتاح السري (sk_live)')}</label>
+                <input
+                  id="xpay-live-sk" type="password" dir="ltr" autoComplete="new-password" value={xpayLiveSk}
+                  onChange={(e) => setXpayLiveSk(e.target.value)} placeholder={xpayLiveConfigured ? '••••••••' : 'sk_live_...'}
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                />
+              </div>
+            </div>
           </div>
         </div>
+
         <div className="mt-4 flex justify-end">
           <Button variant="primary" onClick={handleSaveXpay} loading={savingXpay} className="px-5 py-2 text-sm">
-            {t('حفظ مفاتيح XPay')}
+            {t('حفظ إعدادات XPay')}
           </Button>
         </div>
       </Card>
