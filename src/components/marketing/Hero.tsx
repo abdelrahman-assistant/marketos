@@ -14,7 +14,7 @@ import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 // sits on a neat line. Every network shown is one Postiz actually supports.
 // x/y are percentages of the hero section; "m" marks tiles kept on mobile.
 const SCATTER: { p: string; x: number; y: number; s: number; d: number; dl: number; dx: number; dy: number; m?: boolean }[] = [
-  { p: 'instagram', x: 6, y: 14, s: 52, d: 19, dl: 0, dx: 14, dy: -18, m: true },
+  { p: 'instagram', x: 6, y: 14, s: 52, d: 19, dl: 0, dx: 14, dy: -18 },
   { p: 'linkedin', x: 17, y: 30, s: 44, d: 23, dl: -6, dx: -12, dy: 16 },
   { p: 'facebook', x: 3, y: 47, s: 48, d: 21, dl: -11, dx: 16, dy: 12, m: true },
   { p: 'tiktok', x: 13, y: 63, s: 54, d: 26, dl: -3, dx: -14, dy: -14, m: true },
@@ -26,7 +26,7 @@ const SCATTER: { p: string; x: number; y: number; s: number; d: number; dl: numb
   { p: 'discord', x: 58, y: 93, s: 44, d: 18, dl: -2, dx: -14, dy: -14 },
   { p: 'slack', x: 66, y: 6, s: 40, d: 24, dl: -16, dx: 12, dy: 16 },
   { p: 'mastodon', x: 74, y: 82, s: 46, d: 21, dl: -7, dx: 16, dy: -12 },
-  { p: 'wordpress', x: 94, y: 12, s: 50, d: 22, dl: -4, dx: -16, dy: 14, m: true },
+  { p: 'wordpress', x: 94, y: 12, s: 50, d: 22, dl: -4, dx: -16, dy: 14 },
   { p: 'medium', x: 83, y: 27, s: 40, d: 26, dl: -10, dx: 12, dy: -16 },
   { p: 'twitch', x: 95, y: 44, s: 46, d: 20, dl: -13, dx: -18, dy: -10, m: true },
   { p: 'googlebusiness', x: 86, y: 60, s: 52, d: 25, dl: -1, dx: 14, dy: 16, m: true },
