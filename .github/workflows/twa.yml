@@ -21,6 +21,12 @@ jobs:
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
+      - name: Point Bubblewrap at the runner JDK and Android SDK
+        run: |
+          mkdir -p "$HOME/.bubblewrap"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "${ANDROID_HOME:-/usr/local/lib/android/sdk}" > "$HOME/.bubblewrap/config.json"
+          cat "$HOME/.bubblewrap/config.json"
+
       - name: Decode signing keystore
         run: echo "${{ secrets.TWA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/android.keystore"
 
