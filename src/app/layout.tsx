@@ -41,7 +41,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(getAppUrl()),
-    manifest: '/manifest.webmanifest',
+    manifest: '/manifest.webmanifest?v=3',
+    icons: {
+      icon: [
+        { url: '/favicon.ico?v=3', sizes: '48x48', type: 'image/x-icon' },
+        { url: '/favicon.png?v=3', type: 'image/png' },
+      ],
+      apple: [{ url: '/apple-touch-icon.png?v=3' }],
+      shortcut: ['/favicon.ico?v=3'],
+    },
     appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: name },
     title: {
       default: title,
