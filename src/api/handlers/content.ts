@@ -9,7 +9,7 @@ export type ContentRow = Content & { approver_name: string | null }
 
 
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceAccessCtx, requireWorkspaceOwnerCtx, requireContentOwnerCtx } from '../guards'
+import { assertWorkspaceWritable, requireUserCtx, requireWorkspaceAccessCtx, requireWorkspaceOwnerCtx, requireContentOwnerCtx } from '../guards'
 import type { Handler } from '../rpc'
 async function enrichApproverNames(rows: Content[]): Promise<ContentRow[]> {
   const ids = [...new Set(rows.map((r) => r.approved_by).filter((id): id is string => !!id))]
@@ -116,6 +116,7 @@ export async function duplicateContent(ctx: ApiCtx | null, id: string) {
   const original = await prisma.content.findUnique({ where: { id } })
   if (!original) throw new Error('Content not found')
   await requireWorkspaceAccessCtx(ctx, original.workspaceId, 'manager')
+  await assertWorkspaceWritable(ctx, original.workspaceId)
 
   const limitCheck = await checkMonthlyPostLimit(ctx, original.workspaceId)
   if (!limitCheck.allowed) {
@@ -216,6 +217,7 @@ export async function updateContent(ctx: ApiCtx | null, id: string, updates: Par
   if (!content) throw new Error('Content not found')
 
   const { role } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
+  await assertWorkspaceWritable(ctx, content.workspaceId)
 
   const isManager = role === 'manager' || role === 'admin'
   const isAssigned = content.assignedTo === user.id

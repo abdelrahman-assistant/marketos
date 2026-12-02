@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { pick } from '@/lib/i18n/pick'
 import { normalizeRole, roleLevel } from './roles'
 import type { WorkspaceRole } from '@/types/roles'
 import type { ApiCtx } from './context'
@@ -84,8 +85,33 @@ export async function requireWorkspaceAccessCtx(
   return { user, role, workspaceId, ownerId }
 }
 
+/**
+ * Assert a workspace is not suspended or archived. Every workspace-scoped
+ * mutation must call this (directly or via requireWorkspaceOwnerCtx /
+ * requireContentOwnerCtx) so an admin suspension actually freezes the
+ * workspace and archiving makes it read-only.
+ */
+export async function assertWorkspaceWritable(ctx: ApiCtx | null, workspaceId: string) {
+  const lang = ctx?.lang ?? 'ar'
+  const ws = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { suspendedAt: true, archivedAt: true },
+  })
+  if (!ws) return // the access guard already rejects missing workspaces
+  if (ws.suspendedAt) {
+    throw new Error(pick(lang, 'This workspace has been suspended by the platform. Contact support.', '\u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0647\u0630\u0647 \u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u0645\u0646\u0635\u0629. \u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u062f\u0639\u0645.'))
+  }
+  if (ws.archivedAt) {
+    throw new Error(pick(lang, 'This workspace is archived and read-only. Restore it to make changes.', '\u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644 \u0647\u0630\u0647 \u0645\u0624\u0631\u0634\u0641\u0629 \u0648\u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637. \u0627\u0633\u062a\u0639\u062f\u0647\u0627 \u0644\u0625\u062c\u0631\u0627\u0621 \u062a\u063a\u064a\u064a\u0631\u0627\u062a.'))
+  }
+}
+
 export async function requireWorkspaceOwnerCtx(ctx: ApiCtx | null, workspaceId: string) {
-  return requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
+  const result = await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
+  // Manager/owner routes are mutations (create/update/delete/connect/share)
+  // across every handler, so a suspended or archived workspace stops here.
+  await assertWorkspaceWritable(ctx, workspaceId)
+  return result
 }
 
 export async function requireContentOwnerCtx(ctx: ApiCtx | null, contentId: string) {
@@ -96,5 +122,6 @@ export async function requireContentOwnerCtx(ctx: ApiCtx | null, contentId: stri
   })
   if (!content) throw new Error('Content not found')
   await requireWorkspaceAccessCtx(ctx, content.workspaceId, 'manager')
+  await assertWorkspaceWritable(ctx, content.workspaceId)
   return { user, content }
 }

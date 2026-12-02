@@ -60,10 +60,22 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-success)]/10 px-2.5 py-1 text-xs font-medium text-[var(--color-success)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" aria-hidden="true" />
-            {t('Active')}
-          </span>
+          {data.workspaceStatus === 'suspended' ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-danger)]/10 px-2.5 py-1 text-xs font-medium text-[var(--color-danger)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-danger)]" aria-hidden="true" />
+              {t('Suspended by platform')}
+            </span>
+          ) : data.workspaceStatus === 'archived' ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-text-muted)]/10 px-2.5 py-1 text-xs font-medium text-[var(--color-text-muted)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-text-muted)]" aria-hidden="true" />
+              {t('Archived')}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-success)]/10 px-2.5 py-1 text-xs font-medium text-[var(--color-success)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" aria-hidden="true" />
+              {t('Active')}
+            </span>
+          )}
         </div>
       </div>
 

@@ -76,7 +76,7 @@ function mapTask(t: {
 
 
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import { assertWorkspaceWritable, requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 export async function listTasks(ctx: ApiCtx | null, workspaceId: string): Promise<TaskWithAssignee[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
@@ -128,6 +128,7 @@ export async function getTask(ctx: ApiCtx | null, id: string): Promise<TaskRow |
 export async function createTask(ctx: ApiCtx | null, workspaceId: string, input: TaskInput): Promise<TaskRow> {
   const { user, role } = await requireWorkspaceAccessCtx(ctx, workspaceId)
   if (!hasPermission(role, 'tasks:create')) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
 
   const title = input.title.trim()
   if (!title) throw new Error('Title is required')
@@ -166,6 +167,7 @@ export async function updateTask(ctx: ApiCtx | null, id: string, input: Partial<
   if (!task) throw new Error('Task not found')
 
   const { role: workspaceRole } = await requireWorkspaceAccessCtx(ctx, task.workspaceId)
+  await assertWorkspaceWritable(ctx, task.workspaceId)
 
   const isManager = hasPermission(workspaceRole, 'tasks:update:any')
   const isAssigned = task.assignedToId === user.id
@@ -239,6 +241,7 @@ export async function deleteTask(ctx: ApiCtx | null, id: string): Promise<void> 
 
   const { role } = await requireWorkspaceAccessCtx(ctx, task.workspaceId)
   if (!hasPermission(role, 'tasks:update:any')) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, task.workspaceId)
 
   await prisma.task.update({ where: { id }, data: { deletedAt: new Date() } })
 }

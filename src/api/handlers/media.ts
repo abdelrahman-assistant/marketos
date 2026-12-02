@@ -6,7 +6,7 @@ import type { MediaItem } from '@/types'
 
 
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import { assertWorkspaceWritable, requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 export async function getMedia(ctx: ApiCtx | null, workspaceId: string): Promise<MediaItem[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
@@ -33,6 +33,7 @@ export async function createMedia(ctx: ApiCtx | null,
   },
 ): Promise<MediaItem> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
+  await assertWorkspaceWritable(ctx, workspaceId)
   requireUserCtx(ctx)
 
   const media = await prisma.media.create({
@@ -56,6 +57,7 @@ export async function deleteMedia(ctx: ApiCtx | null, id: string, workspaceId: s
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
   requireUserCtx(ctx)
 
+  await assertWorkspaceWritable(ctx, workspaceId)
   const rows = await prisma.media.findMany({
     where: { id, workspaceId, deletedAt: null },
     select: { cloudinaryId: true },
@@ -85,6 +87,7 @@ export async function deleteMediaBatch(ctx: ApiCtx | null, ids: string[], worksp
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
   requireUserCtx(ctx)
 
+  await assertWorkspaceWritable(ctx, workspaceId)
   const rows = await prisma.media.findMany({
     where: { id: { in: ids }, workspaceId, deletedAt: null },
     select: { id: true, cloudinaryId: true },
@@ -134,6 +137,7 @@ export async function deleteMediaSafe(ctx: ApiCtx | null, id: string, workspaceI
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
   requireUserCtx(ctx)
 
+  await assertWorkspaceWritable(ctx, workspaceId)
   const media = await prisma.media.findFirst({ where: { id, workspaceId, deletedAt: null } })
   if (!media) {
     return { deleted: false, preserved: false, references: 0 }

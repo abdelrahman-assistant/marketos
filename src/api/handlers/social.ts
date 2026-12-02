@@ -4,7 +4,7 @@ import { encryptToken } from '@/lib/crypto'
 import { ipAllowed } from '@/lib/action-rate-limit'
 import { blueskyPublisher } from '@/lib/publishing/bluesky'
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import { assertWorkspaceWritable, requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 import { isAdminUser } from './admin'
 
@@ -100,6 +100,7 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
 export async function connectBluesky(ctx: ApiCtx | null, workspaceId: string, handle: string, appPassword: string) {
   const { userId, canManage } = await meAndRole(ctx, workspaceId)
   if (!canManage) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
   const h = String(handle ?? '').trim().replace(/^@/, '').toLowerCase().slice(0, 253)
   const pw = String(appPassword ?? '').trim().slice(0, 100)
   if (!h || !pw) throw new Error('Handle and app password are required')
@@ -116,12 +117,14 @@ export async function connectBluesky(ctx: ApiCtx | null, workspaceId: string, ha
 export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string, accountId: string) {
   const { canManage } = await meAndRole(ctx, workspaceId)
   if (!canManage) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
   await prisma.socialAccount.deleteMany({ where: { id: String(accountId), workspaceId } })
 }
 
 export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string }) {
   const { userId, canManage } = await meAndRole(ctx, workspaceId)
   if (!canManage) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
   const text = String(input?.text ?? '').trim()
   if (!text) throw new Error('Post text is required')
   if (text.length > MAX_TEXT) throw new Error('Post text is too long')
@@ -156,12 +159,14 @@ export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string
 export async function cancelSocialJob(ctx: ApiCtx | null, workspaceId: string, jobId: string) {
   const { canManage } = await meAndRole(ctx, workspaceId)
   if (!canManage) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
   await prisma.publishJob.updateMany({ where: { id: String(jobId), workspaceId, status: { in: ['queued', 'failed'] } }, data: { status: 'canceled' } })
 }
 
 export async function retrySocialJob(ctx: ApiCtx | null, workspaceId: string, jobId: string) {
   const { canManage } = await meAndRole(ctx, workspaceId)
   if (!canManage) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
   await prisma.publishJob.updateMany({ where: { id: String(jobId), workspaceId, status: 'failed' }, data: { status: 'queued', attempts: 0, error: null, scheduledFor: new Date() } })
 }
 

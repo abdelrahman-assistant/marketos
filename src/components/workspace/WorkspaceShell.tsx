@@ -6,6 +6,7 @@ import { WorkspaceHeader, type ShellUser } from './WorkspaceHeader'
 import { WorkspaceContentWidth } from './WorkspaceContentWidth'
 import type { WorkspaceRole } from '@/types/roles'
 import { PublishAlertsBanner, type PublishAlerts } from './PublishAlertsBanner'
+import { WorkspaceStatusBanner } from './WorkspaceStatusBanner'
 
 export interface WorkspaceShellProps {
   workspace: ShellWorkspace
@@ -35,6 +36,7 @@ export function WorkspaceShell({ workspace, user, role, unreadCount = 0, publish
           unreadCount={unreadCount}
           onMenuToggle={() => setMobileOpen(true)}
         />
+        <WorkspaceStatusBanner status={workspace.status} />
         <PublishAlertsBanner workspaceId={workspace.id} alerts={publishAlerts} />
         <main className="min-h-0 min-w-0 w-full flex-1 overflow-y-auto overflow-x-clip">
           <WorkspaceContentWidth>{children}</WorkspaceContentWidth>

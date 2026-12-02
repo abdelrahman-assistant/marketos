@@ -19,7 +19,7 @@ export interface ContentWorkflowResult {
 
 
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import { assertWorkspaceWritable, requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 async function loadContent(id: string): Promise<ContentRow> {
   const content = await prisma.content.findUnique({
@@ -63,6 +63,7 @@ export async function transition(ctx: ApiCtx | null,
   const content = await loadContent(contentId)
 
   const { role } = await requireWorkspaceAccessCtx(ctx, content.workspace_id)
+  await assertWorkspaceWritable(ctx, content.workspace_id)
   const isManager = role === 'admin' || role === 'manager'
 
   const allowed =
@@ -113,6 +114,7 @@ export async function requestContentChanges(ctx: ApiCtx | null,
 
   if (!isManager && content.reviewer_id !== user.id) throw new Error('Forbidden')
 
+  await assertWorkspaceWritable(ctx, content.workspace_id)
   const trimmed = notes.trim()
   if (!trimmed) throw new Error('Review notes are required when requesting changes')
 
@@ -146,6 +148,7 @@ export async function approveContent(ctx: ApiCtx | null, contentId: string): Pro
 
   if (!isManager && content.reviewer_id !== user.id) throw new Error('Forbidden')
 
+  await assertWorkspaceWritable(ctx, content.workspace_id)
   if (!isContentStatus(content.status) || !canTransition(content.status, 'approved')) {
     throw new Error(`Cannot move content from ${content.status} to approved`)
   }

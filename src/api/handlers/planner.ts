@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import { assertWorkspaceWritable, requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 
 export interface PlannerClient {
@@ -145,6 +145,7 @@ export async function setMonthlyQuota(ctx: ApiCtx | null, workspaceId: string, q
   requireUserCtx(ctx)
   const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId)
   if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
   if (quota !== null && (!Number.isInteger(quota) || quota < 1 || quota > 1000)) throw new Error('Quota must be a whole number between 1 and 1000')
   const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { settings: true } })
   if (!ws) throw new Error('Workspace not found')
