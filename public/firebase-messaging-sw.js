@@ -1,24 +1,40 @@
-importScripts('https://www.gstatic.com/firebasejs/12.18.0/firebase-app-compat.js')
-importScripts('https://www.gstatic.com/firebasejs/12.18.0/firebase-messaging-compat.js')
-
-firebase.initializeApp({
-  apiKey: "AIzaSyB_iGofl6_nNdSFcjFgR2rWvxDqkPwkLG4",
-  authDomain: "business-7c5c4.firebaseapp.com",
-  projectId: "business-7c5c4",
-  storageBucket: "business-7c5c4.firebasestorage.app",
-  messagingSenderId: "48603673777",
-  appId: "1:48603673777:web:c07637ad7a25eb33bf5e90"
+/* MarketOS push handler. Imported by sw.js so one worker owns the root scope.
+   No third-party scripts: FCM Web Push delivers a standard Push API payload
+   ({ notification: { title, body }, data: { link } }) that we show ourselves. */
+self.addEventListener('push', (event) => {
+  let payload = {}
+  try {
+    payload = event.data ? event.data.json() : {}
+  } catch (e) {
+    payload = { notification: { title: 'MarketOS', body: event.data ? event.data.text() : '' } }
+  }
+  const n = payload.notification || {}
+  const data = payload.data || {}
+  const title = n.title || data.title || 'MarketOS'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: n.body || data.body || '',
+      icon: '/icons/icon-192x192.png',
+      badge: '/icons/icon-192x192.png',
+      dir: 'auto',
+      data: { link: data.link || '/' },
+    }),
+  )
 })
 
-const messaging = firebase.messaging()
-
-messaging.onBackgroundMessage((payload) => {
-  console.log('[SW] background message:', payload)
-  self.registration.showNotification(
-    (payload.notification && payload.notification.title) || 'MarketOS',
-    {
-      body: (payload.notification && payload.notification.body) || '',
-      icon: '/icons/icon-192x192.png',
-    }
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const link = (event.notification.data && event.notification.data.link) || '/'
+  const url = new URL(link, self.location.origin).href
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.startsWith(self.location.origin) && 'focus' in c) {
+          if ('navigate' in c) c.navigate(url).catch(() => {})
+          return c.focus()
+        }
+      }
+      return self.clients.openWindow(url)
+    }),
   )
 })

@@ -8,6 +8,15 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  "Push notifications": "الإشعارات على الجهاز",
+  "Get publishing results, channel pass reminders and subscription updates on this device, even when MarketOS is closed.": "استقبل نتايج النشر وتذكيرات اشتراكات القنوات وتحديثات الاشتراك على الجهاز ده، حتى لو MarketOS مقفول.",
+  "This browser does not support push notifications.": "المتصفح ده مش بيدعم الإشعارات.",
+  "Notifications are blocked in your browser settings for this site.": "الإشعارات متقفلة من إعدادات المتصفح للموقع ده.",
+  "Turn off on this device": "إيقاف على الجهاز ده",
+  "Turn on notifications": "تفعيل الإشعارات",
+  "Push notifications are on for this device.": "الإشعارات اتفعلت على الجهاز ده.",
+  "Notifications are blocked. Allow them in your browser settings, then try again.": "الإشعارات متقفلة. اسمح بيها من إعدادات المتصفح وجرب تاني.",
+  "Could not turn on push notifications. Try again.": "مقدرناش نفعل الإشعارات. جرب تاني.",
   "Channel pass": "اشتراك القناة",
   "Every channel publishes with its own monthly pass. Plans only set limits.": "كل قناة بتنشر باشتراكها الشهري الخاص. الباقات بتحدد الحدود بس.",
   "To connect this channel, get its monthly pass first.": "عشان توصل القناة دي، اشتري اشتراكها الشهري الأول.",

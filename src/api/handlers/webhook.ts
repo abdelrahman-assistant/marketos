@@ -58,6 +58,7 @@ export const webhookHandlers: Record<string, Handler> = {
         where: { id: existingSub.id },
         data: { status: 'active', startedAt: now, expiresAt, amountEgp },
       })
+      void import('@/lib/fcm/send').then((m) => m.notifySubscriptionActivated(existingSub.userId, existingSub.plan?.name || 'Pro', expiresAt)).catch(() => {})
 
       await prisma.subscriptionEvent.create({
         data: {
@@ -383,6 +384,7 @@ export const webhookHandlers: Record<string, Handler> = {
         where: { id: existingSub.id },
         data: { status: 'active', startedAt: now, expiresAt, amountEgp },
       })
+      void import('@/lib/fcm/send').then((m) => m.notifySubscriptionActivated(existingSub.userId, existingSub.plan?.name || 'Pro', expiresAt)).catch(() => {})
 
       await prisma.subscriptionEvent.create({
         data: {
@@ -534,6 +536,20 @@ export const webhookHandlers: Record<string, Handler> = {
           },
         })
         try {
+          const n = (pm.channels || []).length
+          const { createNotification } = await import('@/lib/notifications/create')
+          await createNotification({
+            userId: payment.userId,
+            type: 'CHANNEL_PASS_ACTIVATED',
+            title: 'Channel pass activated',
+            body: `${n} channel pass${n === 1 ? '' : 'es'} paid for ${days} days.`,
+            ar: { title: 'اشتراك القناة اتفعّل', body: `تم دفع ${n} اشتراك قناة لمدة ${days} يوم.` },
+            link: pm.workspace_id ? `/workspace/${pm.workspace_id}/connect` : '/settings',
+          })
+        } catch (err) {
+          console.error('[channel_renew] push failed:', err)
+        }
+        try {
           const { sendOwnerPayment } = await import('@/lib/resend/send')
           const payer = await prisma.user.findUnique({ where: { id: payment.userId }, select: { email: true, displayName: true } })
           await sendOwnerPayment({
@@ -595,6 +611,7 @@ export const webhookHandlers: Record<string, Handler> = {
         where: { id: existingSub.id },
         data: { status: 'active', startedAt: now, expiresAt, amountEgp },
       })
+      void import('@/lib/fcm/send').then((m) => m.notifySubscriptionActivated(existingSub.userId, existingSub.plan?.name || 'Pro', expiresAt)).catch(() => {})
 
       await prisma.subscriptionEvent.create({
         data: {

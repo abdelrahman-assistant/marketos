@@ -571,6 +571,10 @@ export const routesHandlers: Record<string, Handler> = {
     if (!ctx) return { status: 401, json: { error: 'Unauthorized' } }
     const token = typeof req.body?.token === 'string' ? req.body.token : ''
     if (!token) return { status: 400, json: { error: 'Missing token' } }
+    if (req.body?.remove === true) {
+      await prisma.fcmToken.deleteMany({ where: { token, userId: ctx.user.id } })
+      return { status: 200, json: { ok: true } }
+    }
     await prisma.fcmToken.upsert({ where: { token }, update: { userId: ctx.user.id }, create: { token, userId: ctx.user.id } })
     return { status: 200, json: { ok: true } }
   }),

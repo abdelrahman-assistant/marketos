@@ -16,12 +16,14 @@ import {
   Sparkles,
   XCircle,
   Plug,
+  Bell,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { usePushSetup } from '@/lib/hooks/useFCM'
 import {
   updateAccountPersonalInfo,
   changeAccountPassword,
@@ -125,6 +127,52 @@ function EmailVerificationCard({ emailVerified }: { emailVerified: boolean }) {
                   ? t('إرسال رابط التأكيد مرة أخرى ({n})', {n: cooldown})
                   : t('إرسال رابط التأكيد مرة أخرى')}
           </Button>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+function PushNotificationsCard() {
+  const { t, dir } = useI18n()
+  const { toast } = useToast()
+  const { supported, permission, enabled, busy, enable, disable } = usePushSetup()
+
+  const onEnable = async () => {
+    const r = await enable()
+    if (r === 'ok') toast('success', t('Push notifications are on for this device.'))
+    else if (r === 'denied') toast('error', t('Notifications are blocked. Allow them in your browser settings, then try again.'))
+    else toast('error', t('Could not turn on push notifications. Try again.'))
+  }
+
+  return (
+    <Card className="p-5 sm:p-6">
+      <div dir={dir} className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="mb-1 flex items-center gap-2">
+            <Bell className="h-4 w-4 text-[var(--color-text-primary)]" />
+            <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{t('Push notifications')}</h2>
+          </div>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            {t('Get publishing results, channel pass reminders and subscription updates on this device, even when MarketOS is closed.')}
+          </p>
+          {supported === false && (
+            <p className="mt-2 text-xs text-[var(--color-warning)]">{t('This browser does not support push notifications.')}</p>
+          )}
+          {supported && permission === 'denied' && (
+            <p className="mt-2 text-xs text-[var(--color-warning)]">{t('Notifications are blocked in your browser settings for this site.')}</p>
+          )}
+        </div>
+        {supported && permission !== 'denied' && (
+          enabled ? (
+            <Button variant="secondary" onClick={disable} loading={busy} className="shrink-0">
+              {t('Turn off on this device')}
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={onEnable} loading={busy} className="shrink-0">
+              {t('Turn on notifications')}
+            </Button>
+          )
         )}
       </div>
     </Card>
@@ -614,6 +662,8 @@ export default function SettingsClient({
               </div>
             </div>
           </Card>
+
+          <PushNotificationsCard />
         </div>
       )}
 

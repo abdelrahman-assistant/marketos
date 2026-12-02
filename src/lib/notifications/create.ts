@@ -18,6 +18,8 @@ export type NotificationType =
   | 'ACCOUNT_RECONNECT'
   | 'CHANNEL_EXPIRY'
   | 'CLIENT_APPROVAL'
+  | 'PUBLISH_SUCCEEDED'
+  | 'CHANNEL_PASS_ACTIVATED'
 
 export async function createNotification({
   userId,
@@ -25,17 +27,27 @@ export async function createNotification({
   title,
   body,
   link,
+  ar,
+  push = true,
 }: {
   userId: string
   type: NotificationType
   title: string
   body: string
   link?: string
+  /** Arabic copy for the push (the in-app row keeps the source text; the bell translates it). */
+  ar?: { title: string; body: string }
+  /** Also send a phone/browser push. Defaults to true. */
+  push?: boolean
 }) {
   try {
     await db.notification.create({
       data: { userId, type, title, body, link },
     })
+    if (push) {
+      const { pushToUser } = await import('@/lib/fcm/send')
+      await pushToUser(userId, { title, body, ar }, link, type)
+    }
   } catch (err) {
     console.error('[Notifications] createNotification failed:', err)
   }

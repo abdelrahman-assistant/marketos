@@ -17,6 +17,9 @@ async function alertFailure(job: { id: string; workspaceId: string; createdBy: s
         title: reconnect ? 'Reconnect your account' : 'A scheduled post failed to publish',
         body: reconnect ? `Publishing to ${job.provider} stopped: ${error}. "${snippet}" was not posted.` : `"${snippet}" could not be published after retries: ${error}`,
         link: `/workspace/${job.workspaceId}/connect`,
+        ar: reconnect
+          ? { title: 'أعد ربط حسابك', body: `النشر على ${job.provider} اتوقف: ${error}. البوست "${snippet}" ما اتنشرش.` }
+          : { title: 'فشل نشر بوست مجدول', body: `تعذّر نشر "${snippet}" بعد عدة محاولات: ${error}` },
       })
     }
     const { sendPublishFailedEmail } = await import('@/lib/resend/send')
@@ -48,7 +51,21 @@ export function loadConnectionConfig(conn: { settings: unknown; secretEnc: strin
 async function runJob(id: string) {
   const job = await prisma.publishJob.findUnique({ where: { id } })
   if (!job) return
-  const markContent = (data: { status: string; publishedAt?: Date; platform?: string }) =>
+  const markContent = (data: { status: string; publishedAt?: Date; platform?: string }) => {
+    if (data.status === 'published' && job.createdBy) {
+      const snippet = job.text.replace(/\s+/g, ' ').slice(0, 80)
+      createNotification({
+        userId: job.createdBy,
+        type: 'PUBLISH_SUCCEEDED',
+        title: `Published to ${job.provider}`,
+        body: `"${snippet}" is live.`,
+        ar: { title: `تم النشر على ${job.provider}`, body: `البوست "${snippet}" اتنشر.` },
+        link: `/workspace/${job.workspaceId}/content`,
+      }).catch(() => {})
+    }
+    return markContentRow(data)
+  }
+  const markContentRow = (data: { status: string; publishedAt?: Date; platform?: string }) =>
     job.contentId
       ? prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { ...data, ...(data.platform ? { platforms: [data.platform] } : {}) } }).catch(() => {})
       : Promise.resolve()
@@ -385,7 +402,12 @@ export async function sweepChannelExpiry() {
       }
       const dup = await prisma.notification.findFirst({ where: { userId: ws.ownerId, type: 'CHANNEL_EXPIRY', body, createdAt: { gt: new Date(now - 20 * 60 * 60 * 1000) } }, select: { id: true } })
       if (dup) continue
-      await createNotification({ userId: ws.ownerId, type: 'CHANNEL_EXPIRY', title, body, link })
+      await createNotification({
+        userId: ws.ownerId, type: 'CHANNEL_EXPIRY', title, body, link,
+        ar: expired
+          ? { title: `اشتراك قناة ${a.network} انتهى`, body: `${a.handle}: الاشتراك انتهى. هيفضل بينشر ${graceLeft} يوم كمان وبعدها هيتوقف. محتواك واتصالك محفوظين. جدّد عشان تكمل.` }
+          : { title: `اشتراك قناة ${a.network} هينتهي قريب`, body: `${a.handle}: الاشتراك هينتهي بعد ${daysLeft} يوم. جدّد عشان النشر يفضل شغال.` },
+      })
     }
     // Past grace: free the paid Postiz slot of lapsed LinkedIn Page channels. The account and
     // its history stay (status "reconnect"); the customer reconnects after renewing.
