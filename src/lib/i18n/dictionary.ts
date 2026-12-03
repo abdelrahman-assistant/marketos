@@ -24,6 +24,7 @@ export const en = {
   'footer.terms': 'Terms of Service',
   'footer.contact': 'Contact Us',
   'footer.dataDeletion': 'Data Deletion',
+  'footer.refund': 'Refund Policy',
   'footer.rights': '© {year} MarketOS. All rights reserved.',
 
   // Hero
@@ -422,6 +423,7 @@ export const ar: Record<TranslationKey, string> = {
   'footer.terms': 'شروط الاستخدام',
   'footer.contact': 'كلمنا',
   'footer.dataDeletion': 'حذف البيانات',
+  'footer.refund': 'سياسة الاسترجاع',
   'footer.rights': '© {year} MarketOS. كل الحقوق محفوظة.',
 
   // Hero

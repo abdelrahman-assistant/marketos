@@ -2118,7 +2118,15 @@ export const phrases: Record<string, string> = {
   "Open post": "افتح البوست",
   "Turn into post": "حوّلها لبوست",
   "Delete idea?": "تمسح الفكرة؟",
-  "Tasks cannot be unassigned": "المهمة مينفعش تتحط في غير مُسند"
+  "Tasks cannot be unassigned": "المهمة مينفعش تتحط في غير مُسند",
+
+  "Refund Policy": "سياسة الاسترجاع",
+  "December 3, 2026": "3 ديسمبر 2026",
+  "You can request a full refund of your first payment within 7 days of your first subscription, for any reason.": "تقدر تطلب استرداد كامل لأول عملية دفع خلال 7 أيام من تاريخ أول اشتراك، لأي سبب.",
+  "After this period, or upon subscription renewal, payments are non-refundable.": "بعد انتهاء هذه الفترة، أو عند تجديد الاشتراك، لا يمكن استرداد المدفوعات.",
+  "You can cancel your subscription at any time; your account stays active until the end of the paid period.": "يمكنك إلغاء اشتراكك في أي وقت، ويظل حسابك نشطًا حتى نهاية الفترة المدفوعة.",
+  "To request a refund, contact us at": "لطلب الاسترداد راسلنا على",
+  "and we will refund the amount to the original payment method.": "وسنعيد المبلغ لنفس وسيلة الدفع."
 }
 
 /**

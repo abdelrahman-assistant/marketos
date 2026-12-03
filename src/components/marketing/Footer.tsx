@@ -18,6 +18,7 @@ const LEGAL_LINKS = [
   { href: '/terms', key: 'footer.terms' },
   { href: '/contact', key: 'footer.contact' },
   { href: '/data-deletion', key: 'footer.dataDeletion' },
+  { href: '/refund', key: 'footer.refund' },
 ] as const
 
 export function Footer() {
