@@ -134,8 +134,25 @@ export function getLang(): Lang {
 
 export function useI18n() {
   const ctx = useContext(I18nContext)
-  if (!ctx) throw new Error('useI18n must be used within I18nProvider')
-  return ctx
+  if (ctx) return ctx
+  // Boundaries like app/error.tsx render without the root layout (and its
+  // provider) when the layout itself failed. Fall back to a non-reactive
+  // translator so the boundary still renders instead of crashing.
+  const lang = getLang()
+  return {
+    lang,
+    dir: (lang === 'ar' ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
+    t: (input: string, vars?: Record<string, string | number>) => {
+      let out = tStatic(input)
+      if (vars) {
+        for (const [name, value] of Object.entries(vars)) {
+          out = out.replaceAll(`{${name}}`, String(value))
+        }
+      }
+      return out
+    },
+    setLang: () => {},
+  }
 }
 
 /**
