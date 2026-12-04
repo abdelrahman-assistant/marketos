@@ -38,6 +38,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
+  // Client share links stay reachable by URL but out of search engines.
+  // They are not in the sitemap; this header covers the page response itself.
+  if (pathname === '/share' || pathname.startsWith('/share/')) {
+    const shareResponse = NextResponse.next({ request })
+    shareResponse.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return shareResponse
+  }
+
   const response = NextResponse.next({ request })
 
   const sessionToken = request.cookies.get(SESSION_COOKIE)?.value

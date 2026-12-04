@@ -1,5 +1,4 @@
 import type { MetadataRoute } from 'next'
-import { rpcPublic } from '@/lib/api-client'
 import { getAppUrl } from '@/lib/urls'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -17,20 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/contact`, changeFrequency: 'yearly', priority: 0.3 },
   ]
 
-  try {
-    const links = await rpcPublic<{ slug: string; createdAt: string }[]>('app', 'sitemapLinks')
-
-    for (const link of links) {
-      entries.push({
-        url: `${baseUrl}/share/${link.slug}`,
-        changeFrequency: 'daily',
-        priority: 0.6,
-        lastModified: new Date(link.createdAt),
-      })
-    }
-  } catch {
-    // sitemap should still work without DB access
-  }
+  // Client share links (/share/<slug>) are intentionally excluded: they are
+  // private client content and are marked noindex at the route and in middleware.
 
   return entries
 }

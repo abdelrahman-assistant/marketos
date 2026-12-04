@@ -14,11 +14,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const lang = await getServerLang()
   const t = makeServerT(lang)
-  return (
-    (await publicCalendarMetadata(slug, '/share')) ?? {
-      title: t('Calendar not found'),
-    }
-  )
+  const base = await publicCalendarMetadata(slug, '/share')
+  return {
+    ...(base ?? { title: t('Calendar not found') }),
+    // Client share pages are link-only: never indexed.
+    robots: { index: false, follow: false, nocache: true },
+  }
 }
 
 export default async function PublicCalendarPage({ params }: Props) {
