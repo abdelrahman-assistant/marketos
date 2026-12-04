@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Check, CheckCheck, EyeOff, Filter, Heart, Inbox, Loader2, MessageCircle, MessageSquare, Pin, RefreshCw, Send, Trash2, Zap } from 'lucide-react'
 import { AutomationPanel } from './AutomationPanel'
-import { PlatformTile } from '@/components/platform-icons'
+import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
 import {
   assignInboxItem, deleteInboxItem, getDmInbox, getInbox, hideInboxItem, likeInboxItem, markInboxRead, pinInboxItem, privateReplyInboxItem,
@@ -114,7 +114,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   const nf = new Intl.NumberFormat(loc)
   const nf0 = nf
   const rows: Row[] = useMemo(() => {
-    const out: Row[] = (state?.items ?? []).map((i) => ({ key: `c:${i.id}`, kind: 'comment', platform: i.platform, author: i.author || t('Someone'), text: i.replyText && i.repliedAt ? i.replyText : i.text, at: i.repliedAt && i.replyText ? i.repliedAt : i.postedAt, unread: i.unread, comment: i }))
+    const out: Row[] = (state?.items ?? []).map((i) => ({ key: `c:${i.id}`, kind: 'comment', platform: i.platform, author: i.author || t(`${PLATFORM_BRANDS[i.platform]?.label ?? i.platform} user (name not shared)`), text: i.replyText && i.repliedAt ? i.replyText : i.text, at: i.repliedAt && i.replyText ? i.repliedAt : i.postedAt, unread: i.unread, comment: i }))
     for (const ch of dm?.channels ?? []) {
       for (const c of ch.conversations) {
         const last = c.messages[c.messages.length - 1]
