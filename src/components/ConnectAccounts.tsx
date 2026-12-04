@@ -244,6 +244,12 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const unconnectedNets = state.networks.filter((n) => !state.accounts.some((a) => a.network === n.id))
 
   const connect = (netId: string) => {
+    const net = state?.networks.find((n) => n.id === netId)
+    // Upload-Post serves these networks: one hosted connect page for every platform.
+    if (net?.via === 'uploadpost') {
+      window.location.assign(`/api/social/uploadpost/start?workspaceId=${encodeURIComponent(workspaceId)}&network=${encodeURIComponent(netId)}`)
+      return
+    }
     if (netId === 'telegram' || netId === 'discord') { setTgChat(''); setTgOpen(netId); return }
     window.location.assign(`/api/social/${netId}/start?workspaceId=${encodeURIComponent(workspaceId)}`)
   }

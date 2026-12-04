@@ -21,6 +21,10 @@ const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean
   linkedin_page: [{ id: 'postiz', name: 'Postiz (LinkedIn Page)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post (LinkedIn Page)', implemented: true }],
   facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  tiktok: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  threads: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  youtube: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  pinterest: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
 }
 type PlatformCfg = Record<string, { provider: string; enabled: boolean }>
 
@@ -100,10 +104,42 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
     prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ])
   const { channelPublishBlockReason } = await import('@/lib/billing/channels')
+  // native = the provider can work without Upload-Post when it has its own credentials.
+  const NETWORKS: { id: string; name: string; native: boolean }[] = [
+    { id: 'bluesky', name: 'Bluesky', native: true },
+    { id: 'mastodon', name: 'Mastodon', native: true },
+    { id: 'discord', name: 'Discord', native: !!dOk },
+    { id: 'slack', name: 'Slack', native: !!sOk },
+    { id: 'linkedin', name: 'LinkedIn', native: liOk },
+    { id: 'x', name: 'X', native: xOk },
+    { id: 'telegram', name: 'Telegram', native: tgOk },
+    { id: 'linkedin_page', name: 'LinkedIn Page', native: lpOk },
+    { id: 'facebook', name: 'Facebook', native: false },
+    { id: 'instagram', name: 'Instagram', native: false },
+    { id: 'tiktok', name: 'TikTok', native: false },
+    { id: 'threads', name: 'Threads', native: false },
+    { id: 'youtube', name: 'YouTube', native: false },
+    { id: 'pinterest', name: 'Pinterest', native: false },
+  ]
   const publishBlocks = await Promise.all(accounts.map((a) => channelPublishBlockReason(a).catch(() => null)))
+  const { uploadPostCreds } = await import('@/lib/publishing/uploadpost')
+  const upOk = !!(await uploadPostCreds())
+  const okFor = (id: string, nativeOk: boolean): boolean => {
+    const c = platform[id]
+    if (c && c.enabled === false) return false
+    if (c?.provider === 'uploadpost') return upOk
+    return nativeOk
+  }
   return {
     canManage,
-    networks: [{ id: 'bluesky', name: 'Bluesky', available: platform.bluesky.enabled }, { id: 'mastodon', name: 'Mastodon', available: platform.mastodon.enabled }, { id: 'discord', name: 'Discord', available: platform.discord.enabled && !!dOk }, { id: 'slack', name: 'Slack', available: platform.slack.enabled && !!sOk }, { id: 'linkedin', name: 'LinkedIn', available: (platform.linkedin?.enabled ?? true) && liOk }, { id: 'x', name: 'X', available: (platform.x?.enabled ?? true) && xOk }, { id: 'telegram', name: 'Telegram', available: (platform.telegram?.enabled ?? true) && tgOk }, { id: 'linkedin_page', name: 'LinkedIn Page', available: (platform.linkedin_page?.enabled ?? true) && lpOk }, { id: 'facebook', name: 'Facebook', available: false }, { id: 'instagram', name: 'Instagram', available: false }],
+    // A network is connectable when its configured provider can actually publish:
+    // Upload-Post needs only the platform key, native providers need their own creds.
+    networks: NETWORKS.map((n) => ({
+      id: n.id,
+      name: n.name,
+      available: okFor(n.id, n.native),
+      via: platform[n.id]?.provider === 'uploadpost' ? 'uploadpost' : 'native',
+    })),
     accounts: accounts.map((a, i) => ({ id: a.id, network: a.network, handle: a.handle, status: a.status, paidUntil: a.paidUntil ? a.paidUntil.toISOString() : null, publishBlock: publishBlocks[i] })),
     jobs: jobs.map((j) => ({
       id: j.id, text: j.text, accountId: j.accountId, status: j.status, error: j.error,

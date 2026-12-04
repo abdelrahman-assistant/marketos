@@ -11,7 +11,6 @@ import type { ProviderConfig } from './types'
  * a single-use 48h JWT page; we only ever learn the platform handle, never a token.
  */
 
-const PLATFORM_KEY = 'publishing.platforms'
 const STATE_KIND = 'uploadpost-state'
 
 /** MarketOS network id -> Upload-Post platform id. */
@@ -41,8 +40,8 @@ export function profileNameForWorkspace(workspaceId: string): string {
 /** The workspace publishes through Upload-Post for this network, and the platform key exists. */
 export async function uploadPostServes(network: string): Promise<boolean> {
   if (!uploadPostPlatformFor(network)) return false
-  const row = await prisma.systemSetting.findUnique({ where: { key: PLATFORM_KEY } })
-  const cfg = (row?.value ?? {}) as Record<string, { provider?: string; enabled?: boolean }>
+  const { loadPlatformCfg } = await import('@/api/handlers/social')
+  const cfg = await loadPlatformCfg()
   if (cfg[network]?.provider !== 'uploadpost') return false
   if (cfg[network]?.enabled === false) return false
   return !!(await uploadPostCreds())
