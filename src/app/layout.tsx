@@ -43,12 +43,17 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(getAppUrl()),
     manifest: '/manifest.webmanifest?v=3',
     icons: {
+      // Sizes are declared explicitly: Google's favicon crawler only picks up an
+      // icon it can size, and it wants a multiple of 48px. The 512 entry is what
+      // Android and search surfaces scale from.
       icon: [
-        { url: '/favicon.ico?v=3', sizes: '48x48', type: 'image/x-icon' },
-        { url: '/favicon.png?v=3', type: 'image/png' },
+        { url: '/favicon.ico?v=4', sizes: '16x16 32x32 48x48', type: 'image/x-icon' },
+        { url: '/icons/icon-32x32.png?v=4', sizes: '32x32', type: 'image/png' },
+        { url: '/favicon.png?v=4', sizes: '192x192', type: 'image/png' },
+        { url: '/icons/icon-512x512.png?v=4', sizes: '512x512', type: 'image/png' },
       ],
-      apple: [{ url: '/apple-touch-icon.png?v=3' }],
-      shortcut: ['/favicon.ico?v=3'],
+      apple: [{ url: '/apple-touch-icon.png?v=4', sizes: '180x180', type: 'image/png' }],
+      shortcut: ['/favicon.ico?v=4'],
     },
     appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: name },
     title: {
@@ -62,7 +67,8 @@ export async function generateMetadata(): Promise<Metadata> {
       url: getAppUrl(),
       siteName: name,
       type: 'website',
-      images: '/opengraph.png',
+      locale: 'ar_EG',
+      images: [{ url: '/opengraph.png', width: 1200, height: 630, alt: `${name} — ${tagline}` }],
     },
     twitter: {
       card: 'summary_large_image',
