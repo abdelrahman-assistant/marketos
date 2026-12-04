@@ -1,7 +1,10 @@
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 
+// Arabic UI keeps Latin digits (counts, sizes, relative times and KPIs all do),
+// so dates match instead of mixing ٣ with 10 KB. Determinism comes from the UTC
+// getters below, not from the digit shape.
 function toArDigits(value: string | number): string {
-  return String(value).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)])
+  return String(value)
 }
 
 function pad2(n: number): string {
@@ -27,7 +30,7 @@ export function formatDateArUTC(iso: string | Date | null | undefined): string {
   return toArDigits(`${pad2(d.getUTCDate())}/${pad2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`)
 }
 
-/** Arabic-Indic digits to Latin digits (for English text that embeds an Arabic-formatted date). */
+/** Arabic-Indic digits to Latin digits (no-op now that dates render Latin digits; kept for callers). */
 export function latinDigits(value: string): string {
   return value.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
 }
