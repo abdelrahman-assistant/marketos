@@ -11,16 +11,16 @@ import { isAdminUser } from './admin'
 /** Platform-owner config: which provider serves each network. Users never see it. */
 const PLATFORM_KEY = 'publishing.platforms'
 const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean }[]> = {
-  bluesky: [{ id: 'native', name: 'Native (AT Protocol OAuth)', implemented: true }, { id: 'postiz', name: 'Postiz', implemented: false }],
-  mastodon: [{ id: 'native', name: 'Native (Mastodon OAuth)', implemented: true }],
+  bluesky: [{ id: 'native', name: 'Native (AT Protocol OAuth)', implemented: true }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  mastodon: [{ id: 'native', name: 'Native (Mastodon OAuth)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   discord: [{ id: 'native', name: 'Native (Discord bot)', implemented: true }],
   slack: [{ id: 'native', name: 'Native (Slack incoming webhook)', implemented: true }],
-  linkedin: [{ id: 'native', name: 'Native (LinkedIn OAuth)', implemented: true }],
-  x: [{ id: 'native', name: 'Native (X OAuth 2.0)', implemented: true }],
-  telegram: [{ id: 'native', name: 'Native (Telegram bot)', implemented: true }],
-  linkedin_page: [{ id: 'postiz', name: 'Postiz (LinkedIn Page)', implemented: true }],
-  facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
-  instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }],
+  linkedin: [{ id: 'native', name: 'Native (LinkedIn OAuth)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  x: [{ id: 'native', name: 'Native (X OAuth 2.0)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  telegram: [{ id: 'native', name: 'Native (Telegram bot)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  linkedin_page: [{ id: 'postiz', name: 'Postiz (LinkedIn Page)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post (LinkedIn Page)', implemented: true }],
+  facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
 }
 type PlatformCfg = Record<string, { provider: string; enabled: boolean }>
 

@@ -394,6 +394,80 @@ export const routesHandlers: Record<string, Handler> = {
       return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
     }
   }),
+  // Upload-Post: workspace Connect button. Creates the profile, mints the branded
+  // single-use connect page for that one platform, and returns to the callback.
+  uploadPostStart: route(async (ctx, req) => {
+    const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+    const workspaceId = String(req.query.workspaceId || '')
+    const network = String(req.query.network || '')
+    try {
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) throw new Error('Forbidden')
+      requireUserCtx(ctx)
+      const { uploadPostServes, beginUploadPostConnect } = await import('@/lib/publishing/uploadpost-connect')
+      if (!(await uploadPostServes(network))) throw new Error('Upload-Post does not serve that network')
+      const paywall = await channelPaywallRedirect(workspaceId, network)
+      if (paywall) return { status: 307, redirect: paywall }
+      const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { name: true } })
+      const url = await beginUploadPostConnect({
+        workspaceId,
+        network,
+        workspaceName: ws?.name,
+        redirectUrl: `${SITE_URL()}/api/social/uploadpost/callback`,
+        logoUrl: `${SITE_URL()}/brand/png/marketos-mark-dark-512.png`,
+      })
+      return { status: 307, redirect: url }
+    } catch (e) {
+      console.error('[uploadpost] start failed', e instanceof Error ? e.message : e)
+      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` }
+    }
+  }),
+  uploadPostCallback: route(async (ctx, req) => {
+    let workspaceId = ''
+    let lf: LinkFlow | null = null
+    let linkMode = false
+    try {
+      const { takeUploadPostState, confirmUploadPostPlatform } = await import('@/lib/publishing/uploadpost-connect')
+      const st = await takeUploadPostState(String(req.query.state || ''))
+      if (!st) throw new Error('State expired')
+      workspaceId = st.w
+      linkMode = !!st.r
+      let userId: string
+      if (st.r) {
+        const peek = await prisma.channelAccessRequest.findUnique({ where: { id: String(st.r) } })
+        if (!peek || peek.workspaceId !== st.w) throw new Error('This link is no longer valid')
+        userId = peek.createdBy
+      } else {
+        const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
+        const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (!permissions.includes('channels')) throw new Error('Forbidden')
+        userId = requireUserCtx(ctx).user.id
+      }
+      const handle = await confirmUploadPostPlatform(st)
+      if (st.r) lf = await linkFlowBegin(st, req.cookies?.mos_cl, st.n)
+      const { encryptToken } = await import('@/lib/crypto')
+      const secretEnc = encryptToken(JSON.stringify({ uploadpost: true, user: st.u, platform: st.p }))
+      const pass = await stampPassCredit(workspaceId, st.n)
+      const externalId = `${st.u}:${st.p}`
+      const parked = await prisma.socialAccount.findFirst({ where: { workspaceId, network: st.n, status: 'reconnect' }, select: { id: true } })
+      if (parked) {
+        await prisma.socialAccount.update({ where: { id: parked.id }, data: { handle, externalId, secretEnc, status: 'active', ...pass } })
+      } else {
+        await prisma.socialAccount.upsert({
+          where: { workspaceId_network_handle: { workspaceId, network: st.n, handle } },
+          create: { userId, workspaceId, network: st.n, handle, externalId, secretEnc, ...pass },
+          update: { externalId, secretEnc, status: 'active', ...pass },
+        })
+      }
+      if (lf) await markConnected(lf.req, handle)
+      return { status: 307, redirect: lf ? doneUrl(true, st.n) : `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?connected=${encodeURIComponent(st.n)}` }
+    } catch (e) {
+      console.error('[uploadpost] callback failed', e instanceof Error ? e.message : e)
+      if (lf) await release(lf.req.id)
+      if (linkMode || !ctx) return { status: 307, redirect: doneUrl(false) }
+      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+    }
+  }),
   xStart: route(async (ctx, req) => {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')

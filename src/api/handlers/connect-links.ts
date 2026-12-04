@@ -120,7 +120,21 @@ export async function connectLinkStart(_ctx: ApiCtx | null, token: string, ip: s
     const extra = { r: req.id, k: hashToken(nonce) }
     const { workspaceId, createdBy: userId, network } = req
     let url = ''
-    if (network === 'linkedin') {
+    const { uploadPostServes, beginUploadPostConnect } = await import('@/lib/publishing/uploadpost-connect')
+    if (await uploadPostServes(network)) {
+      // Upload-Post serves this network: the client connects their own account on
+      // Upload-Post's single-use page, and the callback records the channel.
+      const site = (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online').replace(/\/$/, '')
+      const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { name: true } })
+      url = await beginUploadPostConnect({
+        workspaceId,
+        network,
+        workspaceName: ws?.name,
+        redirectUrl: `${site}/api/social/uploadpost/callback`,
+        logoUrl: `${site}/brand/png/marketos-mark-dark-512.png`,
+        extra,
+      })
+    } else if (network === 'linkedin') {
       const { linkedinAuthorizeUrl } = await import('@/lib/publishing/linkedin')
       url = await linkedinAuthorizeUrl(userId, workspaceId, extra)
     } else if (network === 'slack') {
