@@ -140,7 +140,23 @@ export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string,
   // Preserve a paid channel pass across disconnect: park the remaining
   // entitlement as a ChannelPassCredit so reconnecting this network does not
   // charge the workspace again.
-  const acc = await prisma.socialAccount.findFirst({ where: { id: String(accountId), workspaceId }, select: { network: true, paidUntil: true } })
+  const acc = await prisma.socialAccount.findFirst({ where: { id: String(accountId), workspaceId }, select: { network: true, paidUntil: true, secretEnc: true } })
+  // Upload-Post backed channel: drop the platform from the workspace profile so
+  // the provider stops publishing for a channel the customer removed, and a
+  // later reconnect starts from a clean link.
+  if (acc?.secretEnc) {
+    try {
+      const { decryptToken } = await import('@/lib/crypto')
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { uploadpost?: boolean; user?: string; platform?: string }
+      if (secret.uploadpost && secret.user && secret.platform) {
+        const { uploadPostCreds, disconnectPlatform } = await import('@/lib/publishing/uploadpost')
+        const creds = await uploadPostCreds()
+        if (creds) await disconnectPlatform({ apiKey: creds.apiKey, user: secret.user }, secret.platform)
+      }
+    } catch (e) {
+      console.error('[uploadpost] channel disconnect failed', e instanceof Error ? e.message : e)
+    }
+  }
   // Postiz-backed channel: free its Postiz slot first (the account row carries the integration id).
   if (acc?.network === 'linkedin_page') {
     const { releasePostizSlotIfAny } = await import('@/lib/billing/channels')
