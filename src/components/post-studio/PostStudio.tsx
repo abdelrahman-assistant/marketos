@@ -9,6 +9,9 @@ import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
 import { StudioActionBar } from './StudioActionBar'
+import { useMediaInfo } from './useMediaInfo'
+import { ImageCropper } from './ImageCropper'
+import { uploadToCloudinary } from '@/lib/cloudinary'
 import { PrePublishCheck } from './PrePublishCheck'
 import { checkChannel } from '@/lib/publish-check'
 import { PlatformSettingsCard } from './PlatformSettingsCard'
@@ -110,6 +113,7 @@ export function PostStudio({
       return next
     })
   }, [])
+  const [cropUrl, setCropUrl] = useState<string | null>(null)
   const [pubOpts, setPubOpts] = useState<PublishOpts>({ firstComment: '', story: false })
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
@@ -153,6 +157,11 @@ export function PostStudio({
     },
     [toast],
   )
+
+  const mediaInfo = useMediaInfo(mediaUrls)
+  const replaceMedia = useCallback((from: string, to: string) => {
+    setMediaUrls((prev) => prev.map((u) => (u === from ? to : u)))
+  }, [])
 
   const removeMedia = useCallback((url: string) => {
     setMediaUrls((prev) => prev.filter((u) => u !== url))
@@ -418,6 +427,7 @@ export function PostStudio({
     const acc = socialAccounts.find((a) => a.network === p && a.status === 'active')
     return checkChannel({
       platform: p, caption: captionFor(p), videos: mediaUrls.filter(isVideoUrl).length, images: mediaUrls.filter((u) => !isVideoUrl(u)).length,
+      files: mediaUrls.map((u) => mediaInfo[u]).filter((m): m is NonNullable<typeof m> => !!m),
       option: platformOptions[p], connected: !!acc, blockReason: acc?.publishBlock ?? null, sharedFirstComment: pubOpts.firstComment,
     })
   })
@@ -575,6 +585,8 @@ export function PostStudio({
             onAppendMedia={appendMedia}
             onRemoveMedia={removeMedia}
             onReorderMedia={reorderMedia}
+            mediaInfo={mediaInfo}
+            onCropMedia={setCropUrl}
             onOpenMediaBrowser={() => setShowMediaBrowser(true)}
             onPreviewMedia={(url) => setLightboxUrl(url)}
             reviewNotes={content.status === 'changes_requested' ? content.review_notes : null}
@@ -587,6 +599,8 @@ export function PostStudio({
                   option={platformOptions[activePlatform]}
                   hasVideo={mediaUrls.some(isVideoUrl)}
                   hasMedia={mediaUrls.length > 0}
+                  videoUrl={mediaUrls.find(isVideoUrl)}
+                  videoInfo={mediaInfo[mediaUrls.find(isVideoUrl) ?? '']}
                   disabled={readOnly}
                   onSetting={(k, v) => patchOption(activePlatform, (o) => { const st = { ...(o.settings ?? {}) }; if (v === null) delete st[k]; else st[k] = v; return { ...o, settings: st } })}
                   onFirstComment={(v) => patchOption(activePlatform, (o) => ({ ...o, firstComment: v }))}
@@ -657,6 +671,19 @@ export function PostStudio({
           onDelete={() => setConfirmDelete(true)}
         />
       </div>
+
+      {cropUrl && (
+        <ImageCropper
+          url={cropUrl}
+          onClose={() => setCropUrl(null)}
+          onApply={async (file) => {
+            const r = await uploadToCloudinary(file, 'post')
+            replaceMedia(cropUrl, r.url)
+            setCropUrl(null)
+            toast('success', t('Image cropped'))
+          }}
+        />
+      )}
 
       {/* Media Browser Modal */}
       {showMediaBrowser && (

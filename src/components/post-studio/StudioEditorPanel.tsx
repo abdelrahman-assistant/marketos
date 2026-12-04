@@ -15,6 +15,7 @@ import {
   Maximize2,
   PenSquare,
   Pencil,
+  Crop,
   Plus,
   Smile,
   Sparkles,
@@ -28,6 +29,7 @@ import { validateContentLength } from '@/lib/utils/content'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 import Link from 'next/link'
+import { fmtBytes, fmtDuration } from './useMediaInfo'
 
 export const captionLimits: Record<string, number> = {
   facebook: 63206,
@@ -87,6 +89,8 @@ interface StudioEditorPanelProps {
   onPreviewMedia?: (url: string) => void
   assignmentSlot?: React.ReactNode
   settingsSlot?: React.ReactNode
+  mediaInfo?: Record<string, import('./useMediaInfo').MediaInfo>
+  onCropMedia?: (url: string) => void
   checkSlot?: React.ReactNode
   reviewNotes?: string | null
   contentId?: string
@@ -118,6 +122,8 @@ export function StudioEditorPanel({
   onPreviewMedia,
   assignmentSlot,
   settingsSlot,
+  mediaInfo = {},
+  onCropMedia,
   checkSlot,
   reviewNotes,
   contentId,
@@ -799,6 +805,14 @@ export function StudioEditorPanel({
                   <img src={url} alt="" className="h-full w-full object-cover" />
                 )}
 
+                {mediaInfo[url] && (
+                  <span dir="ltr" className="absolute right-2 top-2 left-2 flex flex-wrap justify-end gap-1 text-[10px] font-semibold text-white" data-qa="media-info">
+                    {mediaInfo[url].w > 0 && <span className="rounded-md bg-black/75 px-1.5 py-0.5 backdrop-blur-xs">{mediaInfo[url].w}×{mediaInfo[url].h}</span>}
+                    {mediaInfo[url].kind === 'video' && mediaInfo[url].duration ? <span className="rounded-md bg-black/75 px-1.5 py-0.5 backdrop-blur-xs">{fmtDuration(mediaInfo[url].duration)}</span> : null}
+                    {mediaInfo[url].bytes ? <span className="rounded-md bg-black/75 px-1.5 py-0.5 backdrop-blur-xs">{fmtBytes(mediaInfo[url].bytes)}</span> : null}
+                  </span>
+                )}
+
                 {/* Badge for Cover or Index */}
                 <span className="absolute bottom-2 left-2 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
                   {index === 0 ? t('Cover') : `#${index + 1}`}
@@ -817,6 +831,11 @@ export function StudioEditorPanel({
                     </button>
                   )}
 
+                  {!disabled && onCropMedia && !isVideoUrl(url) && (
+                    <button type="button" onClick={() => onCropMedia(url)} className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/40 transition-colors cursor-pointer" title={t('Crop')} data-qa="media-crop">
+                      <Crop className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   {!disabled && (
                     <>
                       {index > 0 && (

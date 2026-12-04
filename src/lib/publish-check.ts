@@ -19,6 +19,8 @@ export type CheckInput = {
   connected: boolean
   blockReason?: string | null
   sharedFirstComment?: string
+  /** What the browser read from each attached file. */
+  files?: { kind: 'image' | 'video'; w: number; h: number; duration?: number; bytes?: number }[]
 }
 
 /** Message keys are English phrases; the page translates them. */
@@ -40,6 +42,18 @@ export function checkChannel(i: CheckInput): ChannelCheck {
   if (media > MAX_FILES_SENT) warn('Only the first 4 files are sent. Extra files are left out')
   if (i.platform === 'tiktok' && media > 0 && !i.option?.settings?.privacy) err('Choose who can watch on TikTok')
   if (i.platform === 'x' && i.videos + i.images > 4) warn('X allows up to 4 files')
+  for (const f of i.files ?? []) {
+    if (!f.w || !f.h) continue
+    const r = f.w / f.h
+    if (i.platform === 'instagram' && f.kind === 'image' && (r < 0.8 || r > 1.91)) { warn('Instagram photos must be between 4:5 and 1.91:1. Crop the photo'); break }
+  }
+  for (const f of i.files ?? []) {
+    if (i.platform === 'tiktok' && f.kind === 'video' && f.w > f.h) { warn('TikTok works best with vertical video (9:16)'); break }
+  }
+  for (const f of i.files ?? []) {
+    if (i.platform === 'x' && f.kind === 'image' && (f.bytes ?? 0) > 5 * 1024 * 1024) { warn('X images should be under 5 MB'); break }
+    if (i.platform === 'x' && f.kind === 'video' && (f.duration ?? 0) > 140) { warn('X videos longer than 2:20 may be refused'); break }
+  }
   const fc = (i.option?.firstComment || i.sharedFirstComment || '').length
   if (fc > 1000) err('First comment is too long by', fc - 1000)
   if (i.platform === 'youtube') {

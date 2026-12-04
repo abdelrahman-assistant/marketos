@@ -3,13 +3,17 @@
 import { SlidersHorizontal } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
+import { CoverPicker } from './CoverPicker'
+import type { MediaInfo } from './useMediaInfo'
 import { PLATFORM_SETTINGS, FIRST_COMMENT_PLATFORMS, type SettingValue } from '@/lib/platform-settings'
 import type { PlatformOption, Content } from '@/types'
 
 const inputCls = 'h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-page)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] disabled:opacity-60'
 
 /** Settings that only exist for the channel being edited (privacy, collaborators, tags, first comment). */
-export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, disabled, onSetting, onFirstComment }: {
+export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, videoUrl, videoInfo, disabled, onSetting, onFirstComment }: {
+  videoUrl?: string
+  videoInfo?: MediaInfo
   platform: string
   option?: PlatformOption
   hasVideo: boolean
@@ -20,7 +24,9 @@ export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, dis
 }) {
   const { t } = useI18n()
   const brand = PLATFORM_BRANDS[platform as Content['platform']]
-  const fields = (PLATFORM_SETTINGS[platform] ?? []).filter((f) => f.media !== 'video' || hasVideo)
+  const COVER_KEY: Record<string, string> = { instagram: 'coverOffset', tiktok: 'coverTimestamp' }
+  const coverKey = COVER_KEY[platform]
+  const fields = (PLATFORM_SETTINGS[platform] ?? []).filter((f) => (f.media !== 'video' || hasVideo) && !(videoUrl && f.key === coverKey))
   const canComment = FIRST_COMMENT_PLATFORMS.includes(platform)
   const s = option?.settings ?? {}
   return (
@@ -62,6 +68,7 @@ export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, dis
               </label>
             )
           })}
+          {videoUrl && coverKey && <CoverPicker url={videoUrl} duration={videoInfo?.duration} valueMs={typeof s[coverKey] === 'number' ? (s[coverKey] as number) : undefined} disabled={disabled} onChange={(ms) => onSetting(coverKey, ms)} />}
           {canComment && (
             <label className="block sm:col-span-2">
               <span className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">{t('First comment for this channel')}</span>
