@@ -781,8 +781,8 @@ export async function listPostComments(cfg: ProviderConfig, platform: string, po
     const id = String(c.id ?? '')
     const text = typeof c.text === 'string' ? c.text : typeof c.message === 'string' ? c.message : ''
     if (!id || !text) continue
-    const u = (c.user && typeof c.user === 'object' ? c.user : {}) as { username?: string; name?: string }
-    out.push({ id, text: text.slice(0, 2000), author: (u.username || u.name || (typeof c.author === 'string' ? c.author : '') || null) as string | null, at: typeof c.timestamp === 'string' ? c.timestamp : null })
+    const u = (c.user && typeof c.user === 'object' ? c.user : c.from && typeof c.from === 'object' ? c.from : {}) as { username?: string; name?: string }
+    out.push({ id, text: text.slice(0, 2000), author: (u.username || u.name || (typeof c.author === 'string' ? c.author : '') || null) as string | null, at: typeof c.timestamp === 'string' ? c.timestamp : typeof c.created_time === 'string' ? c.created_time : null })
   }
   return out
 }

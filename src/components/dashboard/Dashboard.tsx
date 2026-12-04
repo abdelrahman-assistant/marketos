@@ -53,7 +53,12 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
       {/* ────────── Header: Greeting + Workspace name + Status ────────── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md"><BarChart3 className="h-7 w-7" /></span>
+          {data.workspaceLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={data.workspaceLogoUrl} alt={data.workspaceName || ''} className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-md" />
+          ) : (
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold text-white shadow-md" style={{ background: data.workspaceColor || 'var(--color-primary)' }}>{(data.workspaceName || 'W').charAt(0).toUpperCase()}</span>
+          )}
           <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
             {data.workspaceName || t('Workspace Dashboard')}

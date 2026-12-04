@@ -94,7 +94,8 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
     setBusy(key)
     setErr('')
     try {
-      await fn()
+      const r = await fn()
+      if (r && typeof r === 'object' && typeof (r as { error?: unknown }).error === 'string') throw new Error((r as { error: string }).error)
       if (after === 'dm') setDm(await getDmInbox(workspaceId, true))
       else setState(await getInbox(workspaceId))
     } catch (e) {
@@ -222,9 +223,9 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
               {state.assignees.map((a) => <option key={a.userId} value={a.userId}>{a.userId === state.meId ? `${a.name} (${t('me')})` : a.name}</option>)}
             </select>
             {['instagram', 'facebook', 'youtube', 'tiktok'].includes(c.platform) && <IconBtn label={c.hidden ? t('Unhide') : t('Hide')} onClick={() => void run(`h${c.id}`, () => hideInboxItem(workspaceId, c.id, !c.hidden))}><EyeOff className="h-4 w-4" /></IconBtn>}
-            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x'].includes(c.platform) && <IconBtn label={marks.liked.has(c.id) ? t('Unlike') : t('Like')} qa="inbox-like" on={marks.liked.has(c.id)} onClick={() => void run(`l${c.id}`, async () => { await likeInboxItem(workspaceId, c.id, !marks.liked.has(c.id)); toggleMark('liked', c.id) })}><Heart className="h-4 w-4" /></IconBtn>}
-            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky'].includes(c.platform) && c.platformPostId && <IconBtn label={marks.pinned.has(c.id) ? t('Unpin') : t('Pin')} qa="inbox-pin" on={marks.pinned.has(c.id)} onClick={() => void run(`p${c.id}`, async () => { await pinInboxItem(workspaceId, c.id, !marks.pinned.has(c.id)); toggleMark('pinned', c.id) })}><Pin className="h-4 w-4" /></IconBtn>}
-            {['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok'].includes(c.platform) && <IconBtn label={t('Delete')} qa="inbox-delete" onClick={() => { if (window.confirm(t('Delete this comment from the platform? This cannot be undone.'))) void run(`d${c.id}`, async () => { await deleteInboxItem(workspaceId, c.id); setSel(null) }) }}><Trash2 className="h-4 w-4" /></IconBtn>}
+            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x'].includes(c.platform) && <IconBtn label={marks.liked.has(c.id) ? t('Unlike') : t('Like')} qa="inbox-like" on={marks.liked.has(c.id)} onClick={() => void run(`l${c.id}`, async () => { const r = await likeInboxItem(workspaceId, c.id, !marks.liked.has(c.id)); if ('error' in r) return r; toggleMark('liked', c.id) })}><Heart className="h-4 w-4" /></IconBtn>}
+            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky'].includes(c.platform) && c.platformPostId && <IconBtn label={marks.pinned.has(c.id) ? t('Unpin') : t('Pin')} qa="inbox-pin" on={marks.pinned.has(c.id)} onClick={() => void run(`p${c.id}`, async () => { const r = await pinInboxItem(workspaceId, c.id, !marks.pinned.has(c.id)); if ('error' in r) return r; toggleMark('pinned', c.id) })}><Pin className="h-4 w-4" /></IconBtn>}
+            {['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok'].includes(c.platform) && <IconBtn label={t('Delete')} qa="inbox-delete" onClick={() => { if (window.confirm(t('Delete this comment from the platform? This cannot be undone.'))) void run(`d${c.id}`, async () => { const r = await deleteInboxItem(workspaceId, c.id); if ('error' in r) return r; setSel(null) }) }}><Trash2 className="h-4 w-4" /></IconBtn>}
           </div>
         )}
       </div>
@@ -268,14 +269,14 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
           )}
           <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={c ? (mode === 'private' ? 1000 : 1500) : shown.platform === 'bluesky' ? 1000 : 2000} rows={3} dir="auto" placeholder={c ? (mode === 'private' ? t('Write a private message to this person') : t('Write your reply. It is posted publicly from the connected account.')) : t('Write a message')} className="w-full resize-none rounded-xl border border-[var(--color-border)] bg-[var(--color-page)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]" data-qa="inbox-reply-text" />
           <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="text-xs text-[var(--color-text-muted)]">
+            <span className="min-w-0 flex-1 text-xs text-[var(--color-text-muted)]">
               {c && mode === 'private' ? t('Instagram allows a private reply within 7 days of the comment.') : shown.dm && shown.platform === 'instagram' ? t('Instagram only lets you reply within 24 hours of their message.') : ''}
             </span>
-            <button type="button" disabled={!draft.trim() || !!busy?.startsWith('send')} data-qa="inbox-reply-send" className="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            <button type="button" disabled={!draft.trim() || !!busy?.startsWith('send')} data-qa="inbox-reply-send" className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => {
                 const text = draft
-                if (c) void run('send', async () => { if (mode === 'private') await privateReplyInboxItem(workspaceId, c.id, text); else await replyInboxItem(workspaceId, c.id, text); setDraft(''); setMode('public') })
-                else if (shown.dm) void run('send', async () => { await sendDmReply(workspaceId, shown.platform, shown.dm!.id, shown.dm!.withId, text); setDraft('') }, 'dm')
+                if (c) void run('send', async () => { const r = mode === 'private' ? await privateReplyInboxItem(workspaceId, c.id, text) : await replyInboxItem(workspaceId, c.id, text); if (r && typeof r === 'object' && 'error' in r) return r; setDraft(''); setMode('public') })
+                else if (shown.dm) void run('send', async () => { const r = await sendDmReply(workspaceId, shown.platform, shown.dm!.id, shown.dm!.withId, text); if (r && typeof r === 'object' && 'error' in r) return r; setDraft('') }, 'dm')
               }}>
               {busy === 'send' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 rtl:-scale-x-100" />}{t('Send')}
             </button>
