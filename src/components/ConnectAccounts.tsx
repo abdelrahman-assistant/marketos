@@ -44,9 +44,9 @@ const DESC: Record<string, string> = {
 
 // Networks on the roadmap: shown with a Coming soon tag, never hidden.
 const MORE_SOON: { id: string; name: string }[] = [
-  { id: 'tiktok', name: 'TikTok' },
-  { id: 'threads', name: 'Threads' },
-  { id: 'google_business', name: 'Google Business Profile' },
+  { id: 'nostr', name: 'Nostr' },
+  { id: 'whop', name: 'Whop' },
+  { id: 'listmonk', name: 'Listmonk' },
 ]
 
 const SUB: Record<string, string> = {
@@ -58,6 +58,13 @@ const SUB: Record<string, string> = {
   discord: 'Server channel',
   slack: 'Workspace channel',
   x: 'Profile',
+  reddit: 'Profile or subreddit',
+  twitch: 'Channel',
+  wordpress: 'Site',
+  hashnode: 'Blog',
+  devto: 'Profile',
+  lemmy: 'Community',
+  whatsapp: 'Inbox only - not a publishing destination',
   facebook: 'Page',
   instagram: 'Business or creator',
   tiktok: 'Creator or business',
@@ -67,7 +74,7 @@ const SUB: Record<string, string> = {
 
 function NetIcon({ id }: { id: string }) {
   // Brand tiles carry the real logo for every platform we have a mark for.
-  if (id === 'tiktok' || id === 'threads' || id === 'youtube' || id === 'pinterest') return <PlatformTile platform={id} className="h-6 w-6 rounded-[6px]" />
+  if (['tiktok', 'threads', 'youtube', 'pinterest', 'reddit', 'twitch', 'wordpress', 'hashnode', 'devto', 'lemmy'].includes(id)) return <PlatformTile platform={id} className="h-6 w-6 rounded-[6px]" />
   if (id === 'google_business') return <PlatformTile platform="googlebusiness" className="h-6 w-6 rounded-[6px]" />
   if (id === 'bluesky') return <BlueskyIcon />
   if (id === 'x') return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z" /></svg>

@@ -27,6 +27,13 @@ export const UPLOADPOST_PLATFORMS: Record<string, string> = {
   bluesky: 'bluesky',
   telegram: 'telegram',
   mastodon: 'mastodon',
+  reddit: 'reddit',
+  twitch: 'twitch',
+  wordpress: 'wordpress',
+  hashnode: 'hashnode',
+  devto: 'devto',
+  lemmy: 'lemmy',
+  google_business: 'google_business',
 }
 
 export function uploadPostPlatformFor(network: string): string | null {

@@ -22,6 +22,13 @@ const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean
   facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   tiktok: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  reddit: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  twitch: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  wordpress: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  hashnode: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  devto: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  lemmy: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  google_business: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   threads: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   youtube: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   pinterest: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
@@ -120,6 +127,16 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
     { id: 'threads', name: 'Threads', native: false },
     { id: 'youtube', name: 'YouTube', native: false },
     { id: 'pinterest', name: 'Pinterest', native: false },
+    { id: 'reddit', name: 'Reddit', native: false },
+    { id: 'twitch', name: 'Twitch', native: false },
+    { id: 'wordpress', name: 'WordPress', native: false },
+    { id: 'hashnode', name: 'Hashnode', native: false },
+    { id: 'devto', name: 'DEV Community', native: false },
+    { id: 'lemmy', name: 'Lemmy', native: false },
+    // Google stays closed until the owner turns it on.
+    { id: 'google_business', name: 'Google Business Profile', native: false },
+    // Upload-Post offers WhatsApp as an inbox, not a publishing destination.
+    { id: 'whatsapp', name: 'WhatsApp', native: false },
   ]
   const publishBlocks = await Promise.all(accounts.map((a) => channelPublishBlockReason(a).catch(() => null)))
   const { uploadPostCreds } = await import('@/lib/publishing/uploadpost')
