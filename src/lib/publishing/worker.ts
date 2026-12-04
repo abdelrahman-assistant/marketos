@@ -93,7 +93,22 @@ async function runJob(id: string) {
       const { channelPublishBlockReason } = await import('@/lib/billing/channels')
       const channelBlock = await channelPublishBlockReason(acc)
       if (channelBlock) return void (await fail(channelBlock))
-      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; postiz?: boolean; integrationId?: string; sub?: string; orgId?: string; x?: boolean; refreshToken?: string; expiresAt?: number; xUserId?: string; telegram?: boolean; chatId?: string; discordBot?: boolean; channelId?: string }
+      const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { appPassword?: string; oauth?: boolean; did?: string; mastodon?: boolean; instance?: string; token?: string; chatWebhook?: string; url?: string; linkedin?: boolean; postiz?: boolean; integrationId?: string; sub?: string; orgId?: string; x?: boolean; refreshToken?: string; expiresAt?: number; xUserId?: string; telegram?: boolean; chatId?: string; discordBot?: boolean; channelId?: string; uploadpost?: boolean; user?: string; platform?: string }
+      // Upload-Post channels carry their own profile and platform on the account row,
+      // so a workspace with several channels publishes each through its own profile.
+      if (secret.uploadpost === true) {
+        const { uploadPostPublisher } = await import('./uploadpost')
+        const result = await uploadPostPublisher.publish(
+          { user: String(secret.user || ''), platform: String(secret.platform || '') },
+          { text: job.text, mediaUrls: job.mediaUrls, scheduledFor: job.scheduledFor },
+        )
+        await prisma.publishJob.update({
+          where: { id },
+          data: { status: 'published', provider: job.provider, externalId: result.externalId, externalUrl: result.externalUrl ?? null, error: null, publishedAt: new Date() },
+        })
+        await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
+        return
+      }
       if (acc.network === 'discord' && secret.discordBot && secret.channelId) {
         const images: { bytes: Buffer; mime: string; name: string }[] = []
         try {
@@ -325,33 +340,6 @@ async function runJob(id: string) {
     }
     // Upload-Post channels carry their own profile and platform on the account row,
     // so a workspace with several channels publishes each through its own profile.
-    if (job.accountId) {
-      const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId }, select: { secretEnc: true } })
-      const raw = acc?.secretEnc ? decryptToken(acc.secretEnc) : null
-      if (raw) {
-        let channelCfg: Record<string, unknown> | null = null
-        try {
-          channelCfg = JSON.parse(raw) as Record<string, unknown>
-        } catch {
-          channelCfg = null
-        }
-        if (channelCfg && channelCfg.uploadpost === true) {
-          const { uploadPostPublisher } = await import('./uploadpost')
-          const result = await uploadPostPublisher.publish(
-            { user: String(channelCfg.user || ''), platform: String(channelCfg.platform || '') },
-            { text: job.text, mediaUrls: job.mediaUrls, scheduledFor: job.scheduledFor },
-          )
-          await prisma.publishJob.update({
-            where: { id },
-            data: { status: 'published', provider: job.provider, externalId: result.externalId, externalUrl: result.externalUrl ?? null, error: null, publishedAt: new Date() },
-          })
-          if (job.contentId) {
-            await prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { publishedAt: new Date(), status: 'published' } })
-          }
-          return
-        }
-      }
-    }
     const conn = await prisma.publishingConnection.findFirst({ where: { workspaceId: job.workspaceId, isActive: true } })
     if (!conn) return void (await fail('No active publishing provider is configured'))
     const publisher = getPublisher(conn.provider)

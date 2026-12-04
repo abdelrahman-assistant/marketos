@@ -66,8 +66,8 @@ const SUB: Record<string, string> = {
 }
 
 function NetIcon({ id }: { id: string }) {
-  if (id === 'tiktok' || id === 'threads') return <PlatformTile platform={id} className="h-6 w-6 rounded-[6px]" />
-  if (id === 'google_business') return <Store className="h-5 w-5 text-[#4285F4]" />
+  // Brand tiles carry the real logo for every platform we have a mark for.
+  if (id === 'tiktok' || id === 'threads' || id === 'youtube' || id === 'pinterest' || id === 'google_business') return <PlatformTile platform={id} className="h-6 w-6 rounded-[6px]" />
   if (id === 'bluesky') return <BlueskyIcon />
   if (id === 'x') return <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.41z" /></svg>
   if (id === 'telegram') return <svg viewBox="0 0 24 24" className="h-6 w-6" fill="#229ED9" aria-hidden="true"><path d="M11.94 0C5.34 0 0 5.34 0 11.94c0 6.6 5.34 11.94 11.94 11.94 6.6 0 11.94-5.34 11.94-11.94C23.88 5.34 18.54 0 11.94 0zm5.85 8.12l-1.97 9.3c-.15.66-.54.82-1.09.51l-3.01-2.22-1.45 1.4c-.16.16-.3.3-.61.3l.22-3.06 5.57-5.03c.24-.22-.05-.34-.38-.12l-6.88 4.33-2.96-.93c-.64-.2-.66-.64.14-.95l11.57-4.46c.54-.2 1.01.13.85.93z"/></svg>
