@@ -11,6 +11,7 @@ import {
   Users,
   Target,
   BarChart3,
+  Inbox,
   type LucideIcon,
 } from 'lucide-react'
 import { ROLE_LEVEL, hasPermission, type Capability, type WorkspaceRole } from './permissions'
@@ -75,7 +76,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Insights',
-    items: [{ href: 'analytics', label: 'Analytics', icon: BarChart3, requiredPermission: 'analytics' }],
+    items: [{ href: 'inbox', label: 'Inbox', icon: Inbox, requiredPermission: 'content_edit' }, { href: 'analytics', label: 'Analytics', icon: BarChart3, requiredPermission: 'analytics' }],
   },
   {
     label: 'Settings',
@@ -99,6 +100,7 @@ export const WORKSPACE_MODULE_MIN_PERMISSION: Record<string, MemberPermission> =
   settings: 'team',
   members: 'team',
   analytics: 'analytics',
+  inbox: 'content_edit',
 }
 
 export function getWorkspaceNavGroups(

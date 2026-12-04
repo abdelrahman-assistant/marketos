@@ -1,0 +1,237 @@
+import { prisma } from '@/lib/prisma'
+import type { ApiCtx } from '../context'
+import { assertWorkspaceWritable, requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import type { Handler } from '../rpc'
+
+export interface InboxEntry {
+  id: string
+  platform: string
+  postTitle: string | null
+  author: string | null
+  text: string
+  postedAt: string | null
+  status: 'open' | 'done'
+  assignedTo: string | null
+  replyText: string | null
+  repliedAt: string | null
+  hidden: boolean
+}
+
+export interface InboxState {
+  items: InboxEntry[]
+  assignees: Array<{ userId: string; name: string }>
+  meId: string
+  canReply: boolean
+  counts: { open: number; done: number; mine: number }
+  notice: string | null
+  syncedAt: string | null
+}
+
+const SYNC_GAP_MS = 2 * 60 * 1000
+const lastSync = new Map<string, number>()
+const MAX_REPLY = 1500
+const POSTID_KIND = 'uploadpost-postid'
+
+async function cfgFor(workspaceId: string) {
+  const up = await import('@/lib/publishing/uploadpost')
+  const conn = await import('@/lib/publishing/uploadpost-connect')
+  const creds = await up.uploadPostCreds()
+  if (!creds) return null
+  return { up, cfg: { apiKey: creds.apiKey, user: conn.profileNameForWorkspace(workspaceId), platform: '' } }
+}
+
+/** The platform's own post id for a job we published through Upload-Post. Cached in oauth_kv. */
+async function platformPostId(
+  c: NonNullable<Awaited<ReturnType<typeof cfgFor>>>,
+  jobId: string,
+  externalId: string,
+  platform: string,
+): Promise<string | null> {
+  const hit = await prisma.oauthKv.findUnique({ where: { kind_key: { kind: POSTID_KIND, key: jobId } } })
+  if (hit?.value) return hit.value
+  let id: string | null = null
+  try {
+    const r = await c.up.postAnalyticsByRequest(c.cfg, externalId, platform)
+    id = r?.platformPostId ?? null
+    if (!id) {
+      const st = await c.up.uploadStatus(c.cfg, { jobId: externalId }).catch(() => null)
+      id = st?.results?.[platform]?.post_id ?? null
+    }
+  } catch {
+    id = null
+  }
+  if (id) await prisma.oauthKv.upsert({ where: { kind_key: { kind: POSTID_KIND, key: jobId } }, create: { kind: POSTID_KIND, key: jobId, value: id }, update: { value: id } })
+  return id
+}
+
+/** Pull new comments of the most recent published posts. Local status, assignment and replies are never overwritten. */
+export async function syncComments(workspaceId: string): Promise<{ notice: string | null; syncedAt: string | null }> {
+  const c = await cfgFor(workspaceId)
+  if (!c) return { notice: null, syncedAt: null }
+  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000)
+  const jobs = await prisma.publishJob.findMany({
+    where: { workspaceId, provider: 'uploadpost', status: 'published', externalId: { not: null }, publishedAt: { gte: since } },
+    orderBy: { publishedAt: 'desc' },
+    take: 12,
+    select: { id: true, text: true, externalId: true, contentId: true },
+  })
+  if (!jobs.length) return { notice: null, syncedAt: new Date().toISOString() }
+  const contents = await prisma.content.findMany({ where: { id: { in: jobs.map((j) => j.contentId).filter((x): x is string => !!x) } }, select: { id: true, title: true, platform: true } })
+  const byContent = new Map(contents.map((x) => [x.id, x]))
+  let notice: string | null = null
+  for (const j of jobs) {
+    const content = j.contentId ? byContent.get(j.contentId) : undefined
+    const platform = c.up.platformFromNetwork(content?.platform || '')
+    if (!platform || !(c.up.COMMENT_PLATFORMS as readonly string[]).includes(platform)) continue
+    try {
+      const pid = await platformPostId(c, j.id, String(j.externalId), platform)
+      if (!pid) continue
+      const comments = await c.up.listPostComments(c.cfg, platform, pid, 50)
+      const title = (content?.title || j.text || '').replace(/\s+/g, ' ').trim().slice(0, 90) || null
+      for (const cm of comments) {
+        await prisma.inboxItem.upsert({
+          where: { workspaceId_platform_externalId: { workspaceId, platform, externalId: cm.id } },
+          create: { workspaceId, kind: 'comment', platform, jobId: j.id, platformPostId: pid, postTitle: title, externalId: cm.id, authorName: cm.author, text: cm.text, postedAt: cm.at ? new Date(cm.at) : null },
+          update: {},
+        })
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : ''
+      if (/reconnect|scope|permission/i.test(msg)) notice = msg.slice(0, 200)
+    }
+  }
+  return { notice, syncedAt: new Date().toISOString() }
+}
+
+async function assigneesOf(workspaceId: string) {
+  const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { ownerId: true } })
+  const members = await prisma.workspaceMember.findMany({ where: { workspaceId, acceptedAt: { not: null }, userId: { not: null } }, select: { userId: true } })
+  const ids = [...new Set([ws?.ownerId, ...members.map((m) => m.userId)].filter((x): x is string => !!x))]
+  const profiles = ids.length ? await prisma.profile.findMany({ where: { userId: { in: ids } }, select: { userId: true, displayName: true } }) : []
+  const users = ids.length ? await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true } }) : []
+  return ids.map((id) => ({ userId: id, name: profiles.find((p) => p.userId === id)?.displayName || users.find((u) => u.id === id)?.email?.split('@')[0] || 'Member' }))
+}
+
+export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: { refresh?: boolean }): Promise<InboxState> {
+  const me = requireUserCtx(ctx).user.id
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  const ws = String(workspaceId)
+  let notice: string | null = null
+  let syncedAt: string | null = null
+  const last = lastSync.get(ws) ?? 0
+  if (opts?.refresh || Date.now() - last > SYNC_GAP_MS * 5) {
+    if (opts?.refresh && Date.now() - last < SYNC_GAP_MS) {
+      syncedAt = new Date(last).toISOString()
+    } else {
+      lastSync.set(ws, Date.now())
+      try {
+        const r = await syncComments(ws)
+        notice = r.notice
+        syncedAt = r.syncedAt
+      } catch (e) {
+        console.error('[inbox] sync failed', e instanceof Error ? e.message : e)
+      }
+    }
+  }
+  const rows = await prisma.inboxItem.findMany({ where: { workspaceId: ws }, orderBy: [{ postedAt: 'desc' }, { createdAt: 'desc' }], take: 300 })
+  const items: InboxEntry[] = rows.map((r) => ({
+    id: r.id,
+    platform: r.platform,
+    postTitle: r.postTitle,
+    author: r.authorName,
+    text: r.text,
+    postedAt: r.postedAt ? r.postedAt.toISOString() : null,
+    status: r.status === 'done' ? 'done' : 'open',
+    assignedTo: r.assignedTo,
+    replyText: r.replyText,
+    repliedAt: r.repliedAt ? r.repliedAt.toISOString() : null,
+    hidden: r.hidden,
+  }))
+  return {
+    items,
+    assignees: await assigneesOf(ws),
+    meId: me,
+    canReply: permissions.includes('content_edit') || permissions.includes('publish') || permissions.includes('channels'),
+    counts: { open: items.filter((i) => i.status === 'open').length, done: items.filter((i) => i.status === 'done').length, mine: items.filter((i) => i.assignedTo === me && i.status === 'open').length },
+    notice,
+    syncedAt,
+  }
+}
+
+async function writer(ctx: ApiCtx | null, workspaceId: string) {
+  const userId = requireUserCtx(ctx).user.id
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  if (!(permissions.includes('content_edit') || permissions.includes('publish') || permissions.includes('channels'))) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
+  return userId
+}
+
+async function itemOf(workspaceId: string, id: string) {
+  const row = await prisma.inboxItem.findFirst({ where: { id: String(id), workspaceId: String(workspaceId) } })
+  if (!row) throw new Error('Not found')
+  return row
+}
+
+export async function assignInboxItem(ctx: ApiCtx | null, workspaceId: string, id: string, userId: string | null) {
+  const me = await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  let target: string | null = null
+  if (userId) {
+    const ok = (await assigneesOf(String(workspaceId))).some((a) => a.userId === String(userId))
+    if (!ok) throw new Error('That person is not in this workspace')
+    target = String(userId)
+  }
+  await prisma.inboxItem.update({ where: { id: row.id }, data: { assignedTo: target } })
+  if (target && target !== me) {
+    const { createNotification } = await import('@/lib/notifications/create')
+    const snippet = row.text.replace(/\s+/g, ' ').slice(0, 80)
+    await createNotification({
+      userId: target,
+      type: 'TASK_ASSIGNED',
+      title: 'A comment was assigned to you',
+      body: `${row.authorName ? row.authorName + ': ' : ''}${snippet}`,
+      link: `/workspace/${workspaceId}/inbox`,
+      ar: { title: 'تعليق اتحوّل لك', body: `${row.authorName ? row.authorName + ': ' : ''}${snippet}` },
+    })
+  }
+  return { ok: true }
+}
+
+export async function setInboxStatus(ctx: ApiCtx | null, workspaceId: string, id: string, status: 'open' | 'done') {
+  await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  await prisma.inboxItem.update({ where: { id: row.id }, data: { status: status === 'done' ? 'done' : 'open' } })
+  return { ok: true }
+}
+
+export async function replyInboxItem(ctx: ApiCtx | null, workspaceId: string, id: string, text: string) {
+  const me = await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  const message = String(text ?? '').trim().slice(0, MAX_REPLY)
+  if (!message) throw new Error('Write a reply first')
+  if (row.repliedAt) throw new Error('This comment already has a reply')
+  const c = await cfgFor(String(workspaceId))
+  if (!c) throw new Error('Replies are not switched on for this platform yet')
+  await c.up.replyToComment(c.cfg, row.platform, row.externalId, message, row.platformPostId ?? undefined)
+  await prisma.inboxItem.update({ where: { id: row.id }, data: { replyText: message, repliedAt: new Date(), repliedBy: me, status: 'done' } })
+  return { ok: true }
+}
+
+export async function hideInboxItem(ctx: ApiCtx | null, workspaceId: string, id: string, hidden: boolean) {
+  await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  if (!['instagram', 'facebook', 'youtube', 'tiktok'].includes(row.platform)) throw new Error('Hiding is not available on this channel')
+  const c = await cfgFor(String(workspaceId))
+  if (!c) throw new Error('Not available right now')
+  await c.up.commentAction(c.cfg, row.platform, row.externalId, hidden ? 'hide' : 'unhide', row.platformPostId ?? undefined)
+  await prisma.inboxItem.update({ where: { id: row.id }, data: { hidden: !!hidden } })
+  return { ok: true }
+}
+
+export const inboxHandlers: Record<string, Handler> = {
+  getInbox: getInbox as unknown as Handler,
+  assignInboxItem: assignInboxItem as unknown as Handler,
+  setInboxStatus: setInboxStatus as unknown as Handler,
+  replyInboxItem: replyInboxItem as unknown as Handler,
+  hideInboxItem: hideInboxItem as unknown as Handler,
+}

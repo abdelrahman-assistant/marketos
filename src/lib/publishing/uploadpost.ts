@@ -626,3 +626,55 @@ export function platformFromNetwork(network: string): string | null {
   const known = ['instagram', 'facebook', 'tiktok', 'linkedin', 'x', 'threads', 'youtube', 'pinterest', 'bluesky', 'telegram', 'mastodon']
   return known.includes(p) ? p : null
 }
+
+// ---------------------------------------------------------------------------
+// Comments
+// ---------------------------------------------------------------------------
+
+export type RemoteComment = { id: string; text: string; author: string | null; at: string | null }
+
+/** Platforms whose comments Upload-Post can list. */
+export const COMMENT_PLATFORMS = ['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok'] as const
+
+export async function listPostComments(cfg: ProviderConfig, platform: string, postId: string, limit = 50): Promise<RemoteComment[]> {
+  const q = new URLSearchParams({ platform, user: profileName(cfg), post_id: postId, limit: String(Math.min(Math.max(limit, 1), 100)) })
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/comments?${q}`, { headers: authHeaders(cfg), timeoutMs: 25000 })
+  throwFor(res, 'the comments request', body)
+  const list = ((body as { comments?: unknown[] })?.comments ?? []) as Array<Record<string, unknown>>
+  const out: RemoteComment[] = []
+  for (const c of list) {
+    const id = String(c.id ?? '')
+    const text = typeof c.text === 'string' ? c.text : typeof c.message === 'string' ? c.message : ''
+    if (!id || !text) continue
+    const u = (c.user && typeof c.user === 'object' ? c.user : {}) as { username?: string; name?: string }
+    out.push({ id, text: text.slice(0, 2000), author: (u.username || u.name || (typeof c.author === 'string' ? c.author : '') || null) as string | null, at: typeof c.timestamp === 'string' ? c.timestamp : null })
+  }
+  return out
+}
+
+/** Public reply under a comment, written as the connected account. */
+export async function replyToComment(cfg: ProviderConfig, platform: string, commentId: string, message: string, postId?: string): Promise<void> {
+  const payload: Record<string, string> = { platform, user: profileName(cfg), comment_id: commentId, message }
+  if (postId && platform === 'tiktok') payload.post_id = postId
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/comments/create`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    timeoutMs: 25000,
+  })
+  const code = String((body as { error_code?: unknown } | undefined)?.error_code || '')
+  if (code === 'tiktok_reconnect_required') throw new PublishError('Reconnect TikTok to allow comments, then try again.')
+  throwFor(res, 'the reply', body)
+}
+
+export async function commentAction(cfg: ProviderConfig, platform: string, commentId: string, action: 'hide' | 'unhide', postId?: string): Promise<void> {
+  const payload: Record<string, string> = { platform, user: profileName(cfg), comment_id: commentId, action }
+  if (postId) payload.post_id = postId
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/comments/action`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    timeoutMs: 25000,
+  })
+  throwFor(res, 'the comment action', body)
+}
