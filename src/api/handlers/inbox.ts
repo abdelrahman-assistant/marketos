@@ -235,3 +235,59 @@ export const inboxHandlers: Record<string, Handler> = {
   replyInboxItem: replyInboxItem as unknown as Handler,
   hideInboxItem: hideInboxItem as unknown as Handler,
 }
+
+// ---------------------------------------------------------------------------
+// Direct messages: read live from the provider, nothing stored here.
+// ---------------------------------------------------------------------------
+
+const dmCache = new Map<string, { exp: number; value: unknown }>()
+
+export interface DmInbox {
+  channels: Array<{ platform: string; handle: string | null; conversations: import('@/lib/publishing/uploadpost').DmConversation[]; error: string | null }>
+  canReply: boolean
+  available: boolean
+}
+
+export async function getDmInbox(ctx: ApiCtx | null, workspaceId: string, refresh?: boolean): Promise<DmInbox> {
+  requireUserCtx(ctx)
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  const ws = String(workspaceId)
+  const canReply = permissions.includes('content_edit') || permissions.includes('publish') || permissions.includes('channels')
+  const c = await cfgFor(ws)
+  if (!c) return { channels: [], canReply, available: false }
+  const key = `dm:${ws}`
+  const hit = dmCache.get(key)
+  if (!refresh && hit && hit.exp > Date.now()) return { ...(hit.value as DmInbox), canReply }
+  const accounts = await prisma.socialAccount.findMany({ where: { workspaceId: ws, status: 'active', network: { in: [...c.up.DM_PLATFORMS] } }, select: { network: true, handle: true } })
+  const channels: DmInbox['channels'] = []
+  for (const a of accounts) {
+    try {
+      const conversations = await c.up.listDmConversations(c.cfg, a.network, a.handle)
+      channels.push({ platform: a.network, handle: a.handle, conversations, error: null })
+    } catch (e) {
+      channels.push({ platform: a.network, handle: a.handle, conversations: [], error: (e instanceof Error ? e.message : 'Could not load messages').slice(0, 200) })
+    }
+  }
+  const value: DmInbox = { channels, canReply, available: true }
+  if (dmCache.size > 200) dmCache.delete(dmCache.keys().next().value as string)
+  dmCache.set(key, { exp: Date.now() + 60_000, value })
+  return value
+}
+
+export async function sendDmReply(ctx: ApiCtx | null, workspaceId: string, platform: string, conversationId: string, recipientId: string | null, text: string) {
+  await writer(ctx, workspaceId)
+  const ws = String(workspaceId)
+  const c = await cfgFor(ws)
+  if (!c) throw new Error('Messages are not switched on for this platform yet')
+  if (!(c.up.DM_PLATFORMS as readonly string[]).includes(platform)) throw new Error('Messages are not available on this channel')
+  const acc = await prisma.socialAccount.findFirst({ where: { workspaceId: ws, network: platform, status: 'active' }, select: { id: true } })
+  if (!acc) throw new Error('This channel is not connected')
+  const message = String(text ?? '').trim().slice(0, platform === 'bluesky' ? 1000 : 2000)
+  if (!message) throw new Error('Write a message first')
+  await c.up.sendDm(c.cfg, platform, { conversationId: String(conversationId), recipientId: recipientId ? String(recipientId) : null, text: message })
+  dmCache.delete(`dm:${ws}`)
+  return { ok: true }
+}
+
+inboxHandlers.getDmInbox = getDmInbox as unknown as Handler
+inboxHandlers.sendDmReply = sendDmReply as unknown as Handler

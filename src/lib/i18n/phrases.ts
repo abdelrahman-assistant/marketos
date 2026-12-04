@@ -2212,6 +2212,16 @@ export const phrases: Record<string, string> = {
   "Remove slot": "حذف الموعد",
   "Add slot": "إضافة موعد",
   "Next free slots": "أقرب مواعيد فارغة",
+  "Comments and messages from your channels, in one place": "التعليقات والرسائل من قنواتك في مكان واحد",
+  "Messages": "الرسائل",
+  "Could not load the messages. Try again in a minute.": "تعذر تحميل الرسائل. جرّب بعد دقيقة.",
+  "Check for new messages": "تحقق من رسائل جديدة",
+  "No message channel connected": "لا توجد قناة رسائل مربوطة",
+  "Connect Instagram, Bluesky or Telegram to answer direct messages here.": "اربط إنستغرام أو بلوسكاي أو تيليجرام لترد على الرسائل الخاصة من هنا.",
+  "No conversations yet.": "لا توجد محادثات بعد.",
+  "Write a message": "اكتب رسالة",
+  "Instagram only lets you reply within 24 hours of their message.": "إنستغرام يسمح بالرد خلال 24 ساعة من رسالتهم فقط.",
+  "Send": "إرسال",
 }
 
 /**

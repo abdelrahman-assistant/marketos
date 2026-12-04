@@ -695,3 +695,66 @@ export async function unpublishPost(cfg: ProviderConfig, platform: string, postI
   })
   throwFor(res, 'removing the post', body)
 }
+
+// ---------------------------------------------------------------------------
+// Direct messages (live, nothing is stored on our side)
+// ---------------------------------------------------------------------------
+
+export const DM_PLATFORMS = ['instagram', 'bluesky', 'telegram'] as const
+
+export type DmMessage = { id: string; text: string; at: string | null; mine: boolean }
+export type DmConversation = { id: string; with: string; withId: string | null; messages: DmMessage[]; unread: number }
+
+function asArray(v: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(v)) return v as Array<Record<string, unknown>>
+  if (v && typeof v === 'object' && Array.isArray((v as { data?: unknown }).data)) return (v as { data: Array<Record<string, unknown>> }).data
+  return []
+}
+
+/** `ownHandle` lets us tell which participant is the connected account (Instagram does not say). */
+export async function listDmConversations(cfg: ProviderConfig, platform: string, ownHandle: string | null): Promise<DmConversation[]> {
+  const q = new URLSearchParams({ platform, user: profileName(cfg), limit: '25' })
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/dms/conversations?${q}`, { headers: authHeaders(cfg), timeoutMs: 30000 })
+  const code = String((body as { error_code?: unknown } | undefined)?.error_code || '')
+  if (code === 'bluesky_dm_scope_missing') throw new PublishError('Reconnect Bluesky with an app password that allows direct messages.')
+  if (code === 'telegram_updates_not_enabled') throw new PublishError('Telegram messages are not switched on for this bot yet.')
+  throwFor(res, 'the messages request', body)
+  const list = asArray((body as { conversations?: unknown })?.conversations)
+  const own = (ownHandle || '').replace(/^@/, '').toLowerCase()
+  const out: DmConversation[] = []
+  for (const c of list) {
+    const id = String(c.id ?? '')
+    if (!id) continue
+    const parts = asArray(c.participants)
+    const other = parts.find((p) => String(p.username ?? p.handle ?? '').replace(/^@/, '').toLowerCase() !== own) ?? parts[0]
+    const otherName = String(other?.username ?? other?.handle ?? other?.name ?? other?.display_name ?? 'Contact')
+    const otherId = other?.id != null ? String(other.id) : null
+    const msgs: DmMessage[] = asArray(c.messages)
+      .map((m) => {
+        const from = (m.from && typeof m.from === 'object' ? m.from : {}) as { username?: string; id?: string }
+        const text = String(m.message ?? m.text ?? '')
+        const dir = String(m.direction ?? '')
+        const mine = dir ? dir === 'outgoing' || dir === 'outbound' : !!own && String(from.username ?? '').toLowerCase() === own
+        return { id: String(m.id ?? ''), text, at: typeof (m.created_time ?? m.sent_at ?? m.timestamp) === 'string' ? String(m.created_time ?? m.sent_at ?? m.timestamp) : null, mine }
+      })
+      .filter((m) => m.text)
+      .sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')))
+    out.push({ id, with: otherName, withId: otherId, messages: msgs.slice(-30), unread: Number(c.unread_count ?? 0) || 0 })
+  }
+  return out
+}
+
+export async function sendDm(cfg: ProviderConfig, platform: string, input: { conversationId: string; recipientId: string | null; text: string }): Promise<void> {
+  const payload: Record<string, string> = { platform, user: profileName(cfg), message: input.text }
+  if (platform === 'bluesky') payload.conversation_id = input.conversationId
+  else if (input.recipientId) payload.recipient_id = input.recipientId
+  else throw new PublishError('Could not find who to reply to')
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/dms/send`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    timeoutMs: 30000,
+  })
+  if (res.status === 504) throw new PublishError('The message may have been sent. Refresh and check before sending again.')
+  throwFor(res, 'sending the message', body)
+}

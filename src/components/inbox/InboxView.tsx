@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Check, EyeOff, Inbox, Loader2, MessageCircle, RefreshCw, Send, Undo2 } from 'lucide-react'
+import { DmPanel } from './DmPanel'
 import { PlatformTile } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
 import { assignInboxItem, getInbox, hideInboxItem, replyInboxItem, setInboxStatus, type InboxEntry, type InboxState } from '@/lib/actions/inbox'
@@ -13,6 +14,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   const { t, lang } = useI18n()
   const [state, setState] = useState<InboxState | null>(initial)
   const [filter, setFilter] = useState<Filter>('open')
+  const [tab, setTab] = useState<'comments' | 'messages'>('comments')
   const [busy, setBusy] = useState<string | null>(null)
   const [replyOpen, setReplyOpen] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -49,7 +51,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]"><Inbox className="h-5 w-5" /></span>
         <div>
           <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Inbox')}</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">{t('Comments on your published posts, in one place')}</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t('Comments and messages from your channels, in one place')}</p>
         </div>
       </div>
       <button type="button" onClick={() => void reload(true)} disabled={busy === 'refresh'} data-qa="inbox-refresh" className="flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[var(--color-border)] px-4 text-sm font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-60">
@@ -142,6 +144,12 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   return (
     <div className="mx-auto w-full max-w-4xl">
       {header}
+      <div role="tablist" aria-label={t('Inbox')} className="mb-4 inline-flex rounded-full border border-[var(--color-border)] p-1">
+        {([['comments', t('Comments')], ['messages', t('Messages')]] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} data-qa={`inbox-tab-${k}`} className={`h-8 cursor-pointer rounded-full px-4 text-sm font-medium transition-colors ${tab === k ? 'bg-[var(--color-primary)] text-white' : 'text-[var(--color-text-secondary)]'}`}>{label}</button>
+        ))}
+      </div>
+      {tab === 'messages' ? <DmPanel workspaceId={workspaceId} /> : <>
       {state.notice && <p role="status" className="mb-4 rounded-xl border border-[var(--color-warning,#d97706)]/40 bg-[var(--color-warning,#d97706)]/10 px-4 py-3 text-sm text-[var(--color-text-primary)]">{state.notice}</p>}
       <div role="tablist" className="mb-4 flex gap-2 overflow-x-auto">
         {tabs.map(([k, label, n]) => (
@@ -161,6 +169,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         <ul className="space-y-3" data-qa="inbox-list">{list.map(card)}</ul>
       )}
       {err && <p role="alert" className="mt-3 text-sm text-[var(--color-danger)]" data-qa="inbox-error">{err}</p>}
+      </>}
     </div>
   )
 }
