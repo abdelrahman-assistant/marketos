@@ -3,8 +3,8 @@
 import { AskAi } from './AskAi'
 import { OnboardingGuide } from '@/components/onboarding/OnboardingGuide'
 import Link from 'next/link'
-import { Plus, Calendar, PenTool } from 'lucide-react'
-import { DashboardMetrics } from './DashboardMetrics'
+import { BarChart3, Calendar, PenTool, Settings } from 'lucide-react'
+import { HomeBoard } from './HomeBoard'
 import { DashboardUpcoming } from './DashboardUpcoming'
 import { DashboardActivity } from './DashboardActivity'
 import type { DashboardData } from '@/lib/actions/dashboard'
@@ -51,8 +51,10 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
     <div className="w-full space-y-5 p-4 md:p-6 lg:p-8">
       <OnboardingGuide />
       {/* ────────── Header: Greeting + Workspace name + Status ────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md"><BarChart3 className="h-7 w-7" /></span>
+          <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
             {data.workspaceName || t('Workspace Dashboard')}
           </h1>
@@ -61,6 +63,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
             {isAr ? '، ' : ', '}
             {todayFormatted}
           </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -88,8 +91,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
         </div>
       </div>
 
-      {/* ────────── 4 KPI Cards in a row (full width) ────────── */}
-      <DashboardMetrics data={data.metrics} workspaceId={workspaceId} />
+      {workspaceId && <HomeBoard data={data} workspaceId={workspaceId} />}
 
       {workspaceId && <AskAi workspaceId={workspaceId} />}
 
@@ -102,35 +104,25 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
 
         {/* Right Column (40%): Quick actions + Upcoming deadlines */}
         <div className="space-y-5 lg:col-span-5 xl:col-span-4">
-          {/* Quick actions - Bento style grid */}
           <div>
-            <h2 className="mb-3 text-sm font-semibold text-[var(--color-text-primary)]">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--color-text-primary)]">
               {t('Quick Actions')}
             </h2>
-            <div className="grid grid-cols-2 gap-3">
-              <Link
-                href={`${baseUrl}/content/new`}
-                className="group flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xs transition-all hover:border-[var(--color-primary)]/50 hover:shadow-[var(--shadow-md)]"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)]/12 text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20 group-hover:bg-[var(--color-primary)] group-hover:text-white group-hover:ring-transparent transition-colors">
-                  <PenTool className="h-4 w-4" />
-                </div>
-                <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">{t('New Content')}</span>
-              </Link>
-              
-
-              <Link
-                href={`${baseUrl}/calendar`}
-                className="col-span-2 group flex flex-row items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xs transition-all hover:border-[var(--color-primary)]/50 hover:shadow-[var(--shadow-md)]"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)]/12 text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20 group-hover:bg-[var(--color-primary)] group-hover:text-white group-hover:ring-transparent transition-colors shrink-0">
-                  <Calendar className="h-4 w-4" />
-                </div>
-                <div className="flex flex-col text-start">
-                  <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">{t('Calendar')}</span>
-                  <span className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{t('خطط وشوف كل المحتوى في مكان واحد')}</span>
-                </div>
-              </Link>
+            <div className="grid grid-cols-2 gap-3" data-qa="home-quick">
+              {([
+                [`${baseUrl}/content/new`, PenTool, t('New Content'), t('Create a post'), '59,130,246'],
+                [`${baseUrl}/calendar`, Calendar, t('Calendar'), t('Schedule posts'), '168,85,247'],
+                [`${baseUrl}/analytics`, BarChart3, t('View analytics'), t('Track performance'), '16,185,129'],
+                [`${baseUrl}/settings`, Settings, t('Workspace Settings'), t('Manage workspace'), '245,158,11'],
+              ] as const).map(([href, Icon, title, sub, c]) => (
+                <Link key={href} href={href} className="group flex items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-all hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: `rgb(${c})` }}><Icon className="h-5 w-5" /></span>
+                  <span className="min-w-0 text-start">
+                    <span className="block truncate text-sm font-semibold text-[var(--color-text-primary)]">{title}</span>
+                    <span className="block truncate text-xs text-[var(--color-text-muted)]">{sub}</span>
+                  </span>
+                </Link>
+              ))}
             </div>
           </div>
 

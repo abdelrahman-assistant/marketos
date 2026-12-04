@@ -15,7 +15,7 @@ const NAMES: Record<string, string> = {
   pinterest: 'Pinterest', bluesky: 'Bluesky', telegram: 'Telegram', mastodon: 'Mastodon', reddit: 'Reddit',
 }
 
-const STYLE = `
+export const STYLE = `
 @keyframes mos-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes mos-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .mos-rise{animation:mos-rise .45s ease both}
@@ -30,14 +30,14 @@ function inRange(points: Pt[], from: string, to: string) {
 }
 
 /** Sum several channels' series by date. */
-function sumSeries(list: Pt[][]): Pt[] {
+export function sumSeries(list: Pt[][]): Pt[] {
   const m = new Map<string, number>()
   for (const s of list) for (const p of s) m.set(p.date, (m.get(p.date) ?? 0) + p.value)
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, value]) => ({ date, value }))
 }
 
 /** Total follower line across channels: each channel carries its last known value forward. */
-function followerSeries(a: WorkspaceAudience | null): Pt[] {
+export function followerSeries(a: WorkspaceAudience | null): Pt[] {
   if (!a?.available) return []
   const chans = a.channels.map((c) => c.growth.points.filter((p) => typeof p.total === 'number').map((p) => ({ date: p.date, value: p.total as number }))).filter((s) => s.length)
   if (!chans.length) return []
@@ -57,7 +57,7 @@ function followerSeries(a: WorkspaceAudience | null): Pt[] {
   return out
 }
 
-function Spark({ points, color }: { points: Pt[]; color: string }) {
+export function Spark({ points, color }: { points: Pt[]; color: string }) {
   if (points.length < 2) return <div className="h-10" aria-hidden />
   const vals = points.map((p) => p.value)
   const min = Math.min(...vals)
@@ -73,7 +73,7 @@ function Spark({ points, color }: { points: Pt[]; color: string }) {
   )
 }
 
-function Change({ pct, note }: { pct: number | null; note: string }) {
+export function Change({ pct, note }: { pct: number | null; note: string }) {
   if (pct === null) return <span className="text-[11px] text-[var(--color-text-muted)]">{note}</span>
   const up = pct > 0
   const zero = pct === 0
@@ -84,7 +84,7 @@ function Change({ pct, note }: { pct: number | null; note: string }) {
   )
 }
 
-function pctChange(series: Pt[], from: string, to: string, days: number, mode: 'sum' | 'last'): number | null {
+export function pctChange(series: Pt[], from: string, to: string, days: number, mode: 'sum' | 'last'): number | null {
   const cur = inRange(series, from, to)
   const prevTo = day(new Date(Date.parse(from) - 86400000))
   const prevFrom = day(new Date(Date.parse(from) - days * 86400000))

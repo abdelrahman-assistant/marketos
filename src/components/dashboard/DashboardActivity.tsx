@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { FileText, ArrowUpRight, Activity } from 'lucide-react'
+import { useState } from 'react'
 import type { DashboardActivityItem } from '@/lib/actions/dashboard'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -15,21 +16,19 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
   const isAr = lang === 'ar'
   const baseUrl = workspaceId ? `/workspace/${workspaceId}` : ''
 
-  const formatTimestamp = (iso: string) => {
-    const d = new Date(iso)
-    const now = new Date()
-    const isToday = d.toDateString() === now.toDateString()
-
-    if (isToday) {
-      return isAr
-        ? `اليوم، ${d.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}`
-        : `Today, ${d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
-    }
-
-    return d.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', {
-      month: 'short',
-      day: 'numeric',
-    })
+  const [now] = useState(() => Date.now())
+  const rtf = new Intl.RelativeTimeFormat(isAr ? 'ar-EG' : 'en', { numeric: 'auto' })
+  const rel = (iso: string) => {
+    const sec = Math.round((Date.parse(iso) - now) / 1000)
+    const a = Math.abs(sec)
+    if (a < 3600) return rtf.format(Math.round(sec / 60), 'minute')
+    if (a < 86400) return rtf.format(Math.round(sec / 3600), 'hour')
+    return rtf.format(Math.round(sec / 86400), 'day')
+  }
+  const full = (iso: string) => new Date(iso).toLocaleDateString(isAr ? 'ar-EG' : 'en', { month: 'short', day: 'numeric', year: 'numeric' })
+  const STATUS: Record<string, [string, string]> = {
+    draft: ['Draft', '59,130,246'], in_review: ['In review', '245,158,11'], ready: ['Ready', '16,185,129'], approved: ['Approved', '16,185,129'],
+    scheduled: ['Scheduled', '168,85,247'], published: ['Published', '34,197,94'],
   }
 
   return (
@@ -75,24 +74,17 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
                   className="group flex items-center justify-between p-3 rounded-[var(--radius-md)] hover:bg-[var(--color-surface-secondary)] transition-all"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:scale-110 transition-transform">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: `rgb(${(STATUS[item.type] ?? ['', '99,102,241'])[1]})` }}>
                       <FileText className="h-4 w-4" />
                     </span>
                     <div className="flex flex-col min-w-0">
-                      <span className="truncate text-sm font-semibold text-[var(--color-text-primary)]">
-                        {item.title}
-                      </span>
-                      <span className="text-[11px] font-medium text-[var(--color-text-muted)]">
-                        {t('Updated')}
-                      </span>
+                      <span className="truncate text-sm font-semibold text-[var(--color-text-primary)]" dir="auto">{item.title}</span>
+                      <span className="text-[11px] font-medium text-[var(--color-text-muted)]">{t('Updated')} {rel(item.timestamp)} · {full(item.timestamp)}</span>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-4 shrink-0">
-                    <span className="text-xs font-medium text-[var(--color-text-secondary)] tabular-nums px-2.5 py-1 rounded-[var(--radius-sm)] bg-[var(--color-page)] border border-[var(--color-border)]/50 shadow-xs">
-                      {formatTimestamp(item.timestamp)}
-                    </span>
-                  </div>
+                  {STATUS[item.type] && (
+                    <span className="ms-3 shrink-0 rounded-full px-3 py-1 text-xs font-semibold" style={{ background: `rgba(${STATUS[item.type][1]},0.14)`, color: `rgb(${STATUS[item.type][1]})` }}>{t(STATUS[item.type][0])}</span>
+                  )}
                 </Link>
               )
             })}

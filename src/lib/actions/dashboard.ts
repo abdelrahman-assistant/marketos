@@ -9,6 +9,7 @@ export type {
   DashboardUpcomingItem,
   DashboardActivityItem,
   DashboardData,
+  DashboardEvents,
 } from '@/api/handlers/dashboard'
 
 export async function getWorkspaceDashboardData(workspaceId: string): Promise<DashboardData> {

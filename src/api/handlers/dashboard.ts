@@ -38,7 +38,16 @@ export interface DashboardActivityItem {
   timestamp: string
 }
 
+/** Timestamps of things that happened in the last 180 days, so the page can draw daily lines for any date range. */
+export interface DashboardEvents {
+  posts: string[]
+  published: string[]
+  ideas: string[]
+  members: string[]
+}
+
 export interface DashboardData {
+  events: DashboardEvents
   workspaceName?: string
   workspaceStatus?: 'active' | 'paused' | 'suspended' | 'archived'
   metrics: DashboardMetricsData
@@ -83,6 +92,20 @@ async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string
     }),
     prisma.idea.count({ where: { workspaceId, deletedAt: null, status: { not: 'done' } } }),
   ])
+
+  const since = new Date(Date.now() - 180 * 24 * 3600 * 1000)
+  const [jobsPub, ideaRows, memberRows] = await Promise.all([
+    prisma.publishJob.findMany({ where: { workspaceId, status: 'published', publishedAt: { gte: since } }, select: { publishedAt: true }, take: 3000 }),
+    prisma.idea.findMany({ where: { workspaceId, deletedAt: null, createdAt: { gte: since } }, select: { createdAt: true }, take: 3000 }),
+    prisma.workspaceMember.findMany({ where: { workspaceId, acceptedAt: { gte: since } }, select: { acceptedAt: true }, take: 500 }),
+  ])
+  const iso = (d: Date | null) => (d ? d.toISOString() : null)
+  const events: DashboardEvents = {
+    posts: contentRows.filter((c) => c.createdAt >= since).map((c) => c.createdAt.toISOString()),
+    published: jobsPub.map((j) => iso(j.publishedAt)).filter((x): x is string => !!x),
+    ideas: ideaRows.map((i) => i.createdAt.toISOString()),
+    members: memberRows.map((m) => iso(m.acceptedAt)).filter((x): x is string => !!x),
+  }
 
   const content: ContentRow[] = contentRows.map((c) => ({
     id: c.id,
@@ -171,7 +194,7 @@ async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string
     campaigns: { total: campaignIds.size, completed: 0, percentage: 0 },
   }
 
-  return { workspaceName: workspace?.name, workspaceStatus: workspace?.suspendedByAdmin ? 'suspended' : workspace?.archivedAt ? 'archived' : workspace?.suspendedAt ? 'paused' : 'active', metrics, progress, upcoming: [...upcomingTasks, ...upcoming], activity }
+  return { events, workspaceName: workspace?.name, workspaceStatus: workspace?.suspendedByAdmin ? 'suspended' : workspace?.archivedAt ? 'archived' : workspace?.suspendedAt ? 'paused' : 'active', metrics, progress, upcoming: [...upcomingTasks, ...upcoming], activity }
 }
 
 export const dashboardHandlers: Record<string, Handler> = {
