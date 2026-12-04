@@ -91,6 +91,12 @@ function providerMessage(body: unknown): string {
 function throwFor(res: Response, what: string, body?: unknown) {
   const detail = providerMessage(body)
   const withDetail = detail ? `: ${detail}` : ''
+  const code = String((body as { error_code?: unknown } | undefined)?.error_code || '')
+  if (code === 'PROFILE_LIMIT_REACHED') {
+    throw new PublishError(
+      'Upload-Post allows 2 profiles on the current plan and both are used. Remove an unused profile in Upload-Post, or upgrade the plan, then connect again.',
+    )
+  }
   if (res.status === 401 || res.status === 403) throw new PublishError(`Upload-Post rejected the API key${withDetail}`)
   if (res.status === 402) throw new PublishError(`Upload-Post plan limit reached (profiles or quota)${withDetail}`)
   if (res.status === 404) throw new PublishError(`${what}: not found in Upload-Post${withDetail}`)

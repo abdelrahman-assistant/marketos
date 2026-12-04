@@ -85,6 +85,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const { toast } = useToast()
   const [state, setState] = useState<SocialState | null>(null)
   const [flash, setFlash] = useState<'error' | 'connected' | null>(null)
+  const [flashMsg, setFlashMsg] = useState('')
   const [busyNet, setBusyNet] = useState('')
   const [showAdd, setShowAdd] = useState(false)
   const [pendingDisconnect, setPendingDisconnect] = useState<{ netId: string; netName: string; accountIds: string[] } | null>(null)
@@ -116,7 +117,11 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (q.get('error')) setFlash('error')
+    if (q.get('error')) {
+      setFlash('error')
+      const why = q.get('msg')
+      if (why) setFlashMsg(why)
+    }
     else if (q.get('connected')) setFlash('connected')
     const pw = q.get('paywall')
     if (pw) {
@@ -335,7 +340,7 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="space-y-6">
       {flash === 'error' && (
-        <div role="alert" className="rounded-[14px] border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 p-4 text-sm text-[var(--color-danger)]">{t('Could not connect the account. Please try again.')}</div>
+        <div role="alert" className="rounded-[14px] border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 p-4 text-sm text-[var(--color-danger)]">{flashMsg || t('Could not connect the account. Please try again.')}</div>
       )}
       {flash === 'connected' && (
         <div role="status" className="rounded-[14px] border border-[var(--color-success)]/40 bg-[var(--color-success)]/10 p-4 text-sm text-[var(--color-success)]">{t('Account connected')}</div>

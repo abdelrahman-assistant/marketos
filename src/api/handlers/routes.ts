@@ -108,7 +108,13 @@ function chatCallback(n: 'discord' | 'slack') {
       console.error(`[${n}] callback failed`, e instanceof Error ? e.message : e)
       if (lf) await release(lf.req.id)
       if (linkMode || !ctx) return { status: 307, redirect: doneUrl(false) }
-      return { status: 307, redirect: workspaceId ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` : `${SITE_URL()}/workspace` }
+      const why = e instanceof Error ? e.message.slice(0, 240) : ''
+      return {
+        status: 307,
+        redirect: workspaceId
+          ? `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1${why ? `&msg=${encodeURIComponent(why)}` : ''}`
+          : `${SITE_URL()}/workspace`,
+      }
     }
   })
 }
@@ -418,8 +424,12 @@ export const routesHandlers: Record<string, Handler> = {
       })
       return { status: 307, redirect: url }
     } catch (e) {
-      console.error('[uploadpost] start failed', e instanceof Error ? e.message : e)
-      return { status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1` }
+      const why = e instanceof Error ? e.message : ''
+      console.error('[uploadpost] start failed', why)
+      return {
+        status: 307,
+        redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?error=1${why ? `&msg=${encodeURIComponent(why.slice(0, 240))}` : ''}`,
+      }
     }
   }),
   uploadPostCallback: route(async (ctx, req) => {
