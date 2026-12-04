@@ -1,0 +1,367 @@
+import fs from 'fs/promises'
+import path from 'path'
+import { UPLOAD_DIR } from '../upload'
+import { prisma } from '@/lib/prisma'
+import { PublishError, fetchJson, type ConnectionCheck, type PostInput, type Publisher, type ProviderConfig, type PublishResult } from './types'
+
+/**
+ * UPLOAD-POST ADAPTER
+ *
+ * Contract: https://docs.upload-post.com/api/reference (OpenAPI at /openapi.json)
+ *
+ * Auth:      `Authorization: Apikey <apiKey>` (note: no Bearer, capital A)
+ * Base URL:  https://api.upload-post.com/api
+ *
+ * Multi-tenant model: one Upload-Post *profile* per MarketOS workspace
+ * (`POST /uploadposts/users { username }`), and one connected social account per
+ * platform inside that profile. The client connects their own accounts through a
+ * single-use JWT page (`POST /uploadposts/users/generate-jwt` -> access_url, 48h),
+ * so MarketOS never sees their platform passwords.
+ *
+ * Publish:   POST /upload        multipart, `video` = file or public URL
+ *            POST /upload_photos multipart, `photos[]` = files or public URLs
+ *            POST /upload_text   multipart, `title` = the post text
+ *   Fields:  user, platform[], title, description, scheduled_date (ISO-8601, <=365d),
+ *            async_upload. `scheduled_date` schedules on Upload-Post's side; the
+ *            response then carries `job_id` (scheduled) or `request_id` (async).
+ * Status:    GET /uploadposts/status?request_id=... | ?job_id=...
+ * Webhooks:  POST /uploadposts/users/notifications (account level) with HMAC-SHA256
+ *            in `X-Upload-Post-Signature`; secret from POST /uploadposts/users/webhook-secret.
+ *
+ * Platform limits that matter here: Facebook publishes to Pages only (page id is
+ * chosen per post), Instagram needs a Business/Creator account, and each profile
+ * holds at most one account per platform.
+ */
+
+const BASE = 'https://api.upload-post.com/api'
+const MAX_MEDIA = 10
+
+export type UploadPostPlatform =
+  | 'instagram'
+  | 'facebook'
+  | 'tiktok'
+  | 'linkedin'
+  | 'x'
+  | 'threads'
+  | 'youtube'
+  | 'pinterest'
+  | 'bluesky'
+  | 'telegram'
+  | 'google_business'
+  | 'mastodon'
+  | 'wordpress'
+
+function authHeaders(cfg: ProviderConfig): Record<string, string> {
+  const key = (cfg.apiKey || '').trim()
+  if (!key) throw new PublishError('Upload-Post API key is required')
+  return { authorization: `Apikey ${key}` }
+}
+
+function profileName(cfg: ProviderConfig): string {
+  const user = (cfg.user || '').trim()
+  if (!user) throw new PublishError('Upload-Post profile (user) is required')
+  return user
+}
+
+function platformName(cfg: ProviderConfig): string {
+  const platform = (cfg.platform || '').trim().toLowerCase()
+  if (!platform) throw new PublishError('Upload-Post platform is required')
+  return platform
+}
+
+/** Map HTTP failures onto PublishError, so the worker knows what to retry. */
+function throwFor(res: Response, what: string) {
+  if (res.status === 401 || res.status === 403) throw new PublishError('Upload-Post rejected the API key')
+  if (res.status === 402) throw new PublishError('Upload-Post plan limit reached (profiles or quota)')
+  if (res.status === 404) throw new PublishError(`${what}: not found in Upload-Post`)
+  if (res.status === 429 || res.status >= 500) throw new PublishError('Upload-Post is busy, will retry', true)
+  if (!res.ok) throw new PublishError(`Upload-Post refused ${what} (${res.status})`)
+}
+
+/**
+ * Platform-level credentials (owner only): system_settings key `social.uploadpost`
+ * { apiKey }. One key covers every workspace profile, which is why it is stored
+ * once instead of per connection. Null until the owner has installed a key.
+ */
+export async function uploadPostCreds(): Promise<{ apiKey: string } | null> {
+  const row = await prisma.systemSetting.findUnique({ where: { key: 'social.uploadpost' } })
+  const v = (row?.value ?? {}) as { apiKey?: string }
+  const apiKey = String(v.apiKey || process.env.UPLOADPOST_API_KEY || '').trim()
+  return apiKey ? { apiKey } : null
+}
+
+/** Effective config for a connection: per-connection values win, the platform key fills the rest. */
+export async function withPlatformKey(cfg: ProviderConfig): Promise<ProviderConfig> {
+  if ((cfg.apiKey || '').trim()) return cfg
+  const creds = await uploadPostCreds()
+  return creds ? { ...cfg, apiKey: creds.apiKey } : cfg
+}
+
+type SocialAccount = { username?: string; handle?: string; display_name?: string; reauth_required?: boolean }
+type Profile = { username?: string; display_name?: string; social_accounts?: Record<string, SocialAccount> }
+
+export async function getProfile(cfg: ProviderConfig): Promise<Profile> {
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/users/${encodeURIComponent(profileName(cfg))}`, {
+    headers: authHeaders(cfg),
+  })
+  if (res.status === 404) throw new PublishError('That Upload-Post profile does not exist')
+  throwFor(res, 'the profile request')
+  return ((body as { profile?: Profile }).profile ?? {}) as Profile
+}
+
+/** Create the profile for a workspace if it is not there yet. Safe to call twice. */
+export async function ensureProfile(cfg: ProviderConfig, displayName?: string): Promise<{ created: boolean }> {
+  const user = profileName(cfg)
+  try {
+    await getProfile(cfg)
+    return { created: false }
+  } catch (e) {
+    if (!(e instanceof PublishError) || !/does not exist/.test(e.message)) throw e
+  }
+  const { res } = await fetchJson(`${BASE}/uploadposts/users`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify({ username: user, ...(displayName ? { display_name: displayName.slice(0, 100) } : {}) }),
+  })
+  // 409 = another request created it first, which is the same end state.
+  if (res.status === 409) return { created: false }
+  throwFor(res, 'the profile creation')
+  return { created: true }
+}
+
+/**
+ * Single-use link (48h) where the client signs in to each platform and approves.
+ * Returns the branded page URL; the platforms listed there can be narrowed.
+ * https://docs.upload-post.com/api/reference#generate-jwt
+ */
+export async function connectUrl(
+  cfg: ProviderConfig,
+  redirectUrl: string,
+  opts: { platforms?: string[]; title?: string; description?: string; logoUrl?: string } = {},
+): Promise<string> {
+  const user = profileName(cfg)
+  await ensureProfile(cfg)
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/users/generate-jwt`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify({
+      username: user,
+      redirect_url: redirectUrl,
+      ...(opts.platforms?.length ? { platforms: opts.platforms } : {}),
+      ...(opts.title ? { connect_title: opts.title } : {}),
+      ...(opts.description ? { connect_description: opts.description } : {}),
+      ...(opts.logoUrl ? { logo_image: opts.logoUrl } : {}),
+    }),
+    timeoutMs: 20000,
+  })
+  throwFor(res, 'the connect request')
+  const url = String((body as { access_url?: unknown }).access_url || '')
+  if (!/^https:\/\//i.test(url)) throw new PublishError('Upload-Post returned no connect link')
+  return url
+}
+
+/** Disconnect one platform from the profile (frees that channel). */
+export async function disconnectPlatform(cfg: ProviderConfig, platform: string): Promise<void> {
+  const { res } = await fetchJson(
+    `${BASE}/uploadposts/users/social?user=${encodeURIComponent(profileName(cfg))}&platform=${encodeURIComponent(platform)}`,
+    { method: 'DELETE', headers: authHeaders(cfg), timeoutMs: 20000 },
+  )
+  if (res.status === 404) return
+  throwFor(res, 'the disconnect request')
+}
+
+export async function deleteProfile(cfg: ProviderConfig): Promise<void> {
+  const { res } = await fetchJson(`${BASE}/uploadposts/users/${encodeURIComponent(profileName(cfg))}`, {
+    method: 'DELETE',
+    headers: authHeaders(cfg),
+    timeoutMs: 20000,
+  })
+  if (res.status === 404) return
+  throwFor(res, 'the profile deletion')
+}
+
+export type UploadStatus = {
+  success?: boolean
+  status?: string
+  results?: Record<string, { success?: boolean; url?: string; error?: string; post_id?: string; publish_id?: string }>
+}
+
+/** Poll a scheduled job (`jobId`) or an async upload (`requestId`). */
+export async function uploadStatus(cfg: ProviderConfig, id: { jobId?: string; requestId?: string }): Promise<UploadStatus> {
+  const q = id.jobId ? `job_id=${encodeURIComponent(id.jobId)}` : `request_id=${encodeURIComponent(id.requestId || '')}`
+  if (!id.jobId && !id.requestId) throw new PublishError('A job id or request id is needed')
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/status?${q}`, { headers: authHeaders(cfg) })
+  throwFor(res, 'the status request')
+  return body as UploadStatus
+}
+
+const MIME: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+}
+
+const VIDEO_EXT = new Set(['.mp4', '.mov', '.webm', '.m4v'])
+
+/** Attach one of our media files to a form. Local `/uploads/...` files are read
+ *  from the uploads volume (that route is not public); http(s) URLs are passed
+ *  through so Upload-Post fetches them itself. */
+async function attachMedia(form: FormData, field: string, mediaUrl: string) {
+  const clean = mediaUrl.split('?')[0]
+  if (/^https?:\/\//i.test(clean)) {
+    form.append(field, clean)
+    return
+  }
+  const name = path.basename(clean)
+  let bytes: Buffer
+  try {
+    bytes = await fs.readFile(path.join(UPLOAD_DIR, name))
+  } catch {
+    throw new PublishError('Attached media file was not found')
+  }
+  const mime = MIME[path.extname(name).toLowerCase()] || 'application/octet-stream'
+  form.append(field, new Blob([new Uint8Array(bytes)], { type: mime }), name)
+}
+
+async function postForm(endpoint: string, cfg: ProviderConfig, form: FormData) {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 60000)
+  let res: Response
+  try {
+    res = await fetch(`${BASE}${endpoint}`, {
+      method: 'POST',
+      headers: authHeaders(cfg),
+      body: form,
+      signal: ctl.signal,
+    })
+  } catch (e) {
+    throw new PublishError(e instanceof Error && e.name === 'AbortError' ? 'Upload-Post upload timed out' : 'Upload-Post upload failed', true)
+  } finally {
+    clearTimeout(timer)
+  }
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  throwFor(res, 'the upload')
+  return body
+}
+
+export const uploadPostPublisher: Publisher = {
+  spec: {
+    id: 'uploadpost',
+    name: 'Upload-Post',
+    description:
+      'Unified posting API with 22 networks. One Upload-Post profile per workspace; the client connects their own accounts through a single-use link. Schedules on its side.',
+    descriptionAr:
+      'واجهة نشر موحّدة لـ22 منصة. بروفايل Upload-Post لكل مساحة عمل، والعميل بيربط حساباته بنفسه من لينك لمرة واحدة. الجدولة عندهم.',
+    implemented: true,
+    nativeScheduling: true,
+    docsUrl: 'https://docs.upload-post.com/api/reference',
+    fields: [
+      {
+        key: 'apiKey',
+        label: 'API key',
+        labelAr: 'مفتاح الـ API',
+        secret: true,
+        required: false,
+        help: 'Set once for the whole platform in Admin, Publishing providers. Leave empty here to use that key.',
+        helpAr: 'يتحدد مرة واحدة لكل المنصة من لوحة الأدمن. سيبها فاضية هنا لو المفتاح متسجل هناك.',
+      },
+      {
+        key: 'user',
+        label: 'Profile (user)',
+        labelAr: 'البروفايل',
+        secret: false,
+        required: true,
+        placeholder: 'ws_5f3c1a2b',
+        help: 'The Upload-Post profile this workspace publishes as. Created on first connect.',
+        helpAr: 'بروفايل Upload-Post اللي مساحة العمل بتنشر بيه. بيتعمل أول مرة تربط.',
+      },
+      {
+        key: 'platform',
+        label: 'Platform',
+        labelAr: 'المنصة',
+        secret: false,
+        required: true,
+        placeholder: 'instagram',
+        help: 'instagram, facebook, tiktok, linkedin, x, threads, youtube, pinterest, bluesky, telegram.',
+        helpAr: 'instagram, facebook, tiktok, linkedin, x, threads, youtube, pinterest, bluesky, telegram.',
+      },
+      {
+        key: 'facebookPageId',
+        label: 'Facebook Page id (Facebook only)',
+        labelAr: 'معرّف صفحة فيسبوك (لو المنصة فيسبوك)',
+        secret: false,
+        required: false,
+        help: 'Upload-Post posts to Pages, so the page id is required for Facebook.',
+        helpAr: 'النشر على فيسبوك للصفحات بس، فمعرّف الصفحة مطلوب.',
+      },
+    ],
+  },
+
+  async check(rawCfg): Promise<ConnectionCheck> {
+    try {
+      const cfg = await withPlatformKey(rawCfg)
+      const platform = platformName(cfg)
+      const profile = await getProfile(cfg)
+      const account = profile.social_accounts?.[platform]
+      if (!account) return { ok: false, error: `That profile has no ${platform} account connected` }
+      if (account.reauth_required) return { ok: false, error: `${platform} needs to be reconnected` }
+      return { ok: true, account: account.handle || account.display_name || account.username || platform }
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'Check failed' }
+    }
+  },
+
+  async publish(rawCfg, post: PostInput): Promise<PublishResult> {
+    const cfg = await withPlatformKey(rawCfg)
+    const text = post.text.trim()
+    const platform = platformName(cfg)
+    if (post.mediaUrls.length > MAX_MEDIA) throw new PublishError(`Upload-Post accepts up to ${MAX_MEDIA} attachments per post`)
+
+    const videos = post.mediaUrls.filter((u) => VIDEO_EXT.has(path.extname(String(u).split('?')[0]).toLowerCase()))
+    const images = post.mediaUrls.filter((u) => !videos.includes(u))
+    if (videos.length > 1) throw new PublishError('One video per post is supported')
+    if (!text && post.mediaUrls.length === 0) throw new PublishError('Post text is empty')
+
+    const scheduled = post.scheduledFor instanceof Date && !Number.isNaN(post.scheduledFor.getTime())
+    const form = new FormData()
+    form.append('user', profileName(cfg))
+    form.append('platform[]', platform)
+    if (text) form.append('title', text)
+    if (platform === 'facebook' && (cfg.facebookPageId || '').trim()) form.append('facebook_page_id', String(cfg.facebookPageId).trim())
+    if (scheduled) {
+      form.append('scheduled_date', (post.scheduledFor as Date).toISOString())
+      form.append('async_upload', 'true')
+    }
+
+    let endpoint = '/upload_text'
+    if (videos.length) {
+      endpoint = '/upload'
+      await attachMedia(form, 'video', String(videos[0]))
+    } else if (images.length) {
+      endpoint = '/upload_photos'
+      for (const url of images) await attachMedia(form, 'photos[]', String(url))
+    }
+
+    const body = await postForm(endpoint, cfg, form)
+    const r = body as {
+      request_id?: string
+      job_id?: string
+      results?: Record<string, { success?: boolean; url?: string; error?: string; post_id?: string; publish_id?: string }>
+    }
+    const externalId = String(r.job_id || r.request_id || '')
+    const perPlatform = r.results?.[platform]
+    if (perPlatform && perPlatform.success === false) {
+      throw new PublishError(perPlatform.error || `Upload-Post could not post to ${platform}`)
+    }
+    if (!externalId && !perPlatform) throw new PublishError('Upload-Post accepted the post but returned no id')
+    return {
+      externalId: externalId || String(perPlatform?.post_id || perPlatform?.publish_id || ''),
+      externalUrl: perPlatform?.url,
+    }
+  },
+}

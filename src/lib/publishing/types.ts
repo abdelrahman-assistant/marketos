@@ -3,7 +3,7 @@
  * Switching the active provider is a workspace setting (no code change):
  * the worker resolves the adapter from the registry by provider id.
  */
-export type ProviderId = 'bluesky' | 'postiz' | 'meta'
+export type ProviderId = 'bluesky' | 'postiz' | 'meta' | 'uploadpost'
 
 export interface FieldSpec {
   key: string
