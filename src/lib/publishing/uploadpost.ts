@@ -628,6 +628,28 @@ export async function audienceInsights(cfg: ProviderConfig, platform: string): P
   }
 }
 
+export type HistoryPost = { platform: string; platformPostId: string; title: string; at: string | null; url: string | null }
+
+/**
+ * Posts Upload-Post itself published for this profile (any app or the dashboard), newest first.
+ * The history is account wide, so it is filtered to the profile here.
+ */
+export async function recentUploads(cfg: ProviderConfig, limit = 40): Promise<HistoryPost[]> {
+  const me = profileName(cfg)
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/history?limit=${limit}`, { headers: authHeaders(cfg), timeoutMs: 25000 })
+  throwFor(res, 'the upload history', body)
+  const list = (body && typeof body === 'object' && Array.isArray((body as { history?: unknown }).history) ? (body as { history: Array<Record<string, unknown>> }).history : [])
+  return list
+    .filter((h) => h.profile_username === me && h.success === true && h.platform_post_id)
+    .map((h) => ({
+      platform: String(h.platform),
+      platformPostId: String(h.platform_post_id),
+      title: String(h.post_title || h.post_caption || '').replace(/\s+/g, ' ').trim().slice(0, 90),
+      at: typeof h.upload_timestamp === 'string' ? h.upload_timestamp : null,
+      url: typeof h.post_url === 'string' ? h.post_url : null,
+    }))
+}
+
 export type PostMetrics = { metrics: Record<string, number>; url: string | null; platformPostId: string | null }
 
 /** Metrics of one upload by the id Upload-Post gave us (request_id). Null when it has no numbers yet. */

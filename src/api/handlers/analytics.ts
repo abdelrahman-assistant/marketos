@@ -138,7 +138,7 @@ export async function loadWorkspaceAnalytics(workspaceId: string, force = false)
   // Per post: the last published Upload-Post jobs of this workspace.
   const since = new Date(Date.now() - 90 * 24 * 3600 * 1000)
   const jobs = await prisma.publishJob.findMany({
-    where: { workspaceId, provider: 'uploadpost', status: 'published', externalId: { not: null }, publishedAt: { gte: since } },
+    where: { workspaceId, accountId: { in: await (await import('@/lib/publishing/up-jobs')).uploadPostAccountIds(workspaceId) }, status: 'published', externalId: { not: null }, publishedAt: { gte: since } },
     orderBy: { publishedAt: 'desc' },
     take: 20,
     select: { id: true, text: true, externalId: true, externalUrl: true, publishedAt: true, contentId: true },

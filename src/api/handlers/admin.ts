@@ -1299,6 +1299,8 @@ export async function enableUploadPostWebhooks(): Promise<{ ok: boolean; url?: s
       'social_account_connected',
       'social_account_disconnected',
       'social_account_reauth_required',
+      'comment_received',
+      'dm_received',
     ])
     await prisma.systemSetting.update({ where: { key: 'social.uploadpost' }, data: { value: { ...value, webhookSecret: secret, webhookUrl: url } } })
     return { ok: true, url }

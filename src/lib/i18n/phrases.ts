@@ -8,6 +8,10 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  'Shows comments on Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts sent through MarketOS or Upload-Post in the last 30 days (latest 20 posts).': 'بيعرض تعليقات منشورات إنستجرام وفيسبوك ويوتيوب وصفحات لينكدإن وتيك توك اللي اتنشرت من ماركت أو إس أو Upload-Post في آخر 30 يوم (آخر 20 منشور).',
+  'Checked now': 'اتفحص دلوقتي',
+  'Posts made directly inside the app are not visible here.': 'المنشورات اللي اتنشرت من التطبيق نفسه مش بتظهر هنا.',
+  'Shows direct messages of Instagram, Bluesky and Telegram. Instagram message requests from people you do not follow may not show up. WhatsApp is not available yet.': 'بيعرض رسائل إنستجرام وبلوسكاي وتيليجرام. طلبات الرسايل من ناس مش بتتابعهم على إنستجرام ممكن ماتظهرش. واتساب لسه مش متاح.',
   'Audience and growth': 'الجمهور والنمو',
   'Could not load audience numbers. Try again in a minute.': 'مقدرناش نحمّل أرقام الجمهور. جرّب كمان دقيقة.',
   'Follower growth': 'نمو المتابعين',

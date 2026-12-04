@@ -56,7 +56,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
       </div>
       <button type="button" onClick={() => void reload(true)} disabled={busy === 'refresh'} data-qa="inbox-refresh" className="flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[var(--color-border)] px-4 text-sm font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-60">
         {busy === 'refresh' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-        {t('Check for new comments')}
+        {t('Refresh')}
       </button>
     </div>
   )
@@ -150,6 +150,11 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         ))}
       </div>
       {tab === 'messages' ? <DmPanel workspaceId={workspaceId} /> : <>
+      <p className="mb-3 text-xs text-[var(--color-text-muted)]" data-qa="inbox-covered">
+        {state.syncedAt ? `${t('Last updated')} ${new Date(state.syncedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. ` : ''}
+        {t('Shows comments on Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts sent through MarketOS or Upload-Post in the last 30 days (latest 20 posts).')}
+        {state.coverage ? ` ${t('Checked now')}: ${state.coverage.posts} ${t('posts')}.` : ''} {t('Posts made directly inside the app are not visible here.')}
+      </p>
       {state.notice && <p role="status" className="mb-4 rounded-xl border border-[var(--color-warning,#d97706)]/40 bg-[var(--color-warning,#d97706)]/10 px-4 py-3 text-sm text-[var(--color-text-primary)]">{state.notice}</p>}
       <div role="tablist" className="mb-4 flex gap-2 overflow-x-auto">
         {tabs.map(([k, label, n]) => (

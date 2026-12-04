@@ -25,10 +25,12 @@ export interface InboxState {
   counts: { open: number; done: number; mine: number }
   notice: string | null
   syncedAt: string | null
+  coverage: SyncCoverage | null
 }
 
-const SYNC_GAP_MS = 2 * 60 * 1000
+const SYNC_GAP_MS = 20 * 1000
 const lastSync = new Map<string, number>()
+const lastCoverage = new Map<string, SyncCoverage>()
 const MAX_REPLY = 1500
 const POSTID_KIND = 'uploadpost-postid'
 
@@ -64,34 +66,61 @@ export async function platformPostId(
   return id
 }
 
-/** Pull new comments of the most recent published posts. Local status, assignment and replies are never overwritten. */
-export async function syncComments(workspaceId: string): Promise<{ notice: string | null; syncedAt: string | null }> {
+/** What the last sync looked at, so the page can say which posts are covered. */
+export interface SyncCoverage { posts: number; platforms: string[] }
+
+/**
+ * Pull new comments of the most recent published posts: the ones MarketOS published and
+ * anything Upload-Post's own history lists for this profile. Local status, assignment and
+ * replies are never overwritten. Posts made directly in the app are not visible to us.
+ */
+export async function syncComments(workspaceId: string): Promise<{ notice: string | null; syncedAt: string | null; coverage: SyncCoverage }> {
   const c = await cfgFor(workspaceId)
-  if (!c) return { notice: null, syncedAt: null }
+  const none: SyncCoverage = { posts: 0, platforms: [] }
+  if (!c) return { notice: null, syncedAt: null, coverage: none }
   const since = new Date(Date.now() - 30 * 24 * 3600 * 1000)
+  const { uploadPostAccountIds } = await import('@/lib/publishing/up-jobs')
   const jobs = await prisma.publishJob.findMany({
-    where: { workspaceId, provider: 'uploadpost', status: 'published', externalId: { not: null }, publishedAt: { gte: since } },
+    where: { workspaceId, accountId: { in: await uploadPostAccountIds(workspaceId) }, status: 'published', externalId: { not: null }, publishedAt: { gte: since } },
     orderBy: { publishedAt: 'desc' },
     take: 12,
     select: { id: true, text: true, externalId: true, contentId: true },
   })
-  if (!jobs.length) return { notice: null, syncedAt: new Date().toISOString() }
-  const contents = await prisma.content.findMany({ where: { id: { in: jobs.map((j) => j.contentId).filter((x): x is string => !!x) } }, select: { id: true, title: true, platform: true } })
+  const contents = jobs.length ? await prisma.content.findMany({ where: { id: { in: jobs.map((j) => j.contentId).filter((x): x is string => !!x) } }, select: { id: true, title: true, platform: true } }) : []
   const byContent = new Map(contents.map((x) => [x.id, x]))
-  let notice: string | null = null
+  const targets = new Map<string, { platform: string; pid: string; jobId: string | null; title: string | null }>()
+  const cp = c.up.COMMENT_PLATFORMS as readonly string[]
+  // 1. Upload-Post's own history for this profile (covers posts sent outside MarketOS too).
+  try {
+    for (const h of await c.up.recentUploads(c.cfg, 40)) {
+      if (!cp.includes(h.platform)) continue
+      if (h.at && new Date(h.at) < since) continue
+      targets.set(`${h.platform}:${h.platformPostId}`, { platform: h.platform, pid: h.platformPostId, jobId: null, title: h.title || null })
+    }
+  } catch {
+    /* fall back to our own jobs */
+  }
+  // 2. Jobs MarketOS knows about.
   for (const j of jobs) {
     const content = j.contentId ? byContent.get(j.contentId) : undefined
     const platform = c.up.platformFromNetwork(content?.platform || '')
-    if (!platform || !(c.up.COMMENT_PLATFORMS as readonly string[]).includes(platform)) continue
+    if (!platform || !cp.includes(platform)) continue
+    const pid = await platformPostId(c, j.id, String(j.externalId), platform).catch(() => null)
+    if (!pid) continue
+    const title = (content?.title || j.text || '').replace(/\s+/g, ' ').trim().slice(0, 90) || null
+    const key = `${platform}:${pid}`
+    const prev = targets.get(key)
+    targets.set(key, { platform, pid, jobId: j.id, title: title || prev?.title || null })
+  }
+  let notice: string | null = null
+  const list = [...targets.values()].slice(0, 20)
+  for (const t of list) {
     try {
-      const pid = await platformPostId(c, j.id, String(j.externalId), platform)
-      if (!pid) continue
-      const comments = await c.up.listPostComments(c.cfg, platform, pid, 50)
-      const title = (content?.title || j.text || '').replace(/\s+/g, ' ').trim().slice(0, 90) || null
+      const comments = await c.up.listPostComments(c.cfg, t.platform, t.pid, 50)
       for (const cm of comments) {
         await prisma.inboxItem.upsert({
-          where: { workspaceId_platform_externalId: { workspaceId, platform, externalId: cm.id } },
-          create: { workspaceId, kind: 'comment', platform, jobId: j.id, platformPostId: pid, postTitle: title, externalId: cm.id, authorName: cm.author, text: cm.text, postedAt: cm.at ? new Date(cm.at) : null },
+          where: { workspaceId_platform_externalId: { workspaceId, platform: t.platform, externalId: cm.id } },
+          create: { workspaceId, kind: 'comment', platform: t.platform, jobId: t.jobId, platformPostId: t.pid, postTitle: t.title, externalId: cm.id, authorName: cm.author, text: cm.text, postedAt: cm.at ? new Date(cm.at) : null },
           update: {},
         })
       }
@@ -100,7 +129,7 @@ export async function syncComments(workspaceId: string): Promise<{ notice: strin
       if (/reconnect|scope|permission/i.test(msg)) notice = msg.slice(0, 200)
     }
   }
-  return { notice, syncedAt: new Date().toISOString() }
+  return { notice, syncedAt: new Date().toISOString(), coverage: { posts: list.length, platforms: [...new Set(list.map((t) => t.platform))] } }
 }
 
 async function assigneesOf(workspaceId: string) {
@@ -119,7 +148,7 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
   let notice: string | null = null
   let syncedAt: string | null = null
   const last = lastSync.get(ws) ?? 0
-  if (opts?.refresh || Date.now() - last > SYNC_GAP_MS * 5) {
+  if (opts?.refresh || Date.now() - last > SYNC_GAP_MS * 6) {
     if (opts?.refresh && Date.now() - last < SYNC_GAP_MS) {
       syncedAt = new Date(last).toISOString()
     } else {
@@ -128,6 +157,7 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
         const r = await syncComments(ws)
         notice = r.notice
         syncedAt = r.syncedAt
+        lastCoverage.set(ws, r.coverage)
       } catch (e) {
         console.error('[inbox] sync failed', e instanceof Error ? e.message : e)
       }
@@ -154,7 +184,8 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
     canReply: permissions.includes('content_edit') || permissions.includes('publish') || permissions.includes('channels'),
     counts: { open: items.filter((i) => i.status === 'open').length, done: items.filter((i) => i.status === 'done').length, mine: items.filter((i) => i.assignedTo === me && i.status === 'open').length },
     notice,
-    syncedAt,
+    syncedAt: syncedAt ?? (lastSync.get(ws) ? new Date(lastSync.get(ws)!).toISOString() : null),
+    coverage: lastCoverage.get(ws) ?? null,
   }
 }
 
@@ -246,6 +277,7 @@ export interface DmInbox {
   channels: Array<{ platform: string; handle: string | null; conversations: import('@/lib/publishing/uploadpost').DmConversation[]; error: string | null }>
   canReply: boolean
   available: boolean
+  fetchedAt?: string
 }
 
 export async function getDmInbox(ctx: ApiCtx | null, workspaceId: string, refresh?: boolean): Promise<DmInbox> {
@@ -268,7 +300,7 @@ export async function getDmInbox(ctx: ApiCtx | null, workspaceId: string, refres
       channels.push({ platform: a.network, handle: a.handle, conversations: [], error: (e instanceof Error ? e.message : 'Could not load messages').slice(0, 200) })
     }
   }
-  const value: DmInbox = { channels, canReply, available: true }
+  const value: DmInbox = { channels, canReply, available: true, fetchedAt: new Date().toISOString() }
   if (dmCache.size > 200) dmCache.delete(dmCache.keys().next().value as string)
   dmCache.set(key, { exp: Date.now() + 60_000, value })
   return value

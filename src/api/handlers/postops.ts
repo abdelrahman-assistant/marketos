@@ -9,7 +9,7 @@ export async function getUnpublishInfo(ctx: ApiCtx | null, workspaceId: string, 
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
   const up = await import('@/lib/publishing/uploadpost')
   const job = await prisma.publishJob.findFirst({
-    where: { workspaceId: String(workspaceId), contentId: String(contentId), provider: 'uploadpost', status: 'published' },
+    where: { workspaceId: String(workspaceId), contentId: String(contentId), accountId: { in: await (await import('@/lib/publishing/up-jobs')).uploadPostAccountIds(String(workspaceId)) }, status: 'published' },
     orderBy: { publishedAt: 'desc' },
     select: { id: true },
   })
@@ -37,7 +37,7 @@ export async function unpublishContent(ctx: ApiCtx | null, workspaceId: string, 
     throw new Error(`${platform[0].toUpperCase()}${platform.slice(1)} does not let apps delete a published post. Delete it in the app itself.`)
   }
   const job = await prisma.publishJob.findFirst({
-    where: { workspaceId: ws, contentId: content.id, provider: 'uploadpost', status: 'published', externalId: { not: null } },
+    where: { workspaceId: ws, contentId: content.id, accountId: { in: await (await import('@/lib/publishing/up-jobs')).uploadPostAccountIds(ws) }, status: 'published', externalId: { not: null } },
     orderBy: { publishedAt: 'desc' },
   })
   if (!job) throw new Error('This post was not published through the connected provider')

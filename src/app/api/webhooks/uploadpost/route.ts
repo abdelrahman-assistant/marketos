@@ -35,6 +35,37 @@ export async function POST(request: Request) {
     await alertReconnectNeeded(acc.workspaceId, acc.network, acc.handle)
     return Response.json({ ok: true, reconnect: true })
   }
+  if (evName === 'comment_received' || evName === 'dm_received') {
+    // The payload shape is not published, so read it defensively and keep a sample for tuning.
+    const pick = (o: unknown, ...keys: string[]): string => {
+      if (!o || typeof o !== 'object') return ''
+      for (const k of keys) {
+        const v = (o as Record<string, unknown>)[k]
+        if (typeof v === 'string' || typeof v === 'number') return String(v)
+      }
+      return ''
+    }
+    const u = String(payload.profile_username || '')
+    const pl = String(payload.platform || '')
+    await prisma.oauthKv.upsert({ where: { kind_key: { kind: 'uploadpost-webhook-sample', key: evName } }, create: { kind: 'uploadpost-webhook-sample', key: evName, value: raw.slice(0, 4000) }, update: { value: raw.slice(0, 4000) } }).catch(() => null)
+    const acc = u && pl ? await prisma.socialAccount.findFirst({ where: { externalId: `${u}:${pl}` }, select: { workspaceId: true } }) : null
+    if (!acc) return Response.json({ ok: true, unmatched: true })
+    if (evName === 'dm_received') {
+      return Response.json({ ok: true, dm: true })
+    }
+    const data = (payload.data && typeof payload.data === 'object' ? payload.data : payload.comment && typeof payload.comment === 'object' ? payload.comment : payload) as Record<string, unknown>
+    const id = pick(data, 'comment_id', 'id')
+    const text = pick(data, 'text', 'message', 'content')
+    if (!id || !text) return Response.json({ ok: true, ignored: 'shape' })
+    const author = pick(data.from ?? data.author ?? data.sender, 'username', 'name', 'display_name') || pick(data, 'author_name', 'username')
+    const at = pick(data, 'created_time', 'created_at', 'timestamp')
+    await prisma.inboxItem.upsert({
+      where: { workspaceId_platform_externalId: { workspaceId: acc.workspaceId, platform: pl, externalId: id } },
+      create: { workspaceId: acc.workspaceId, kind: 'comment', platform: pl, platformPostId: pick(data, 'post_id', 'media_id') || null, externalId: id, authorName: author || null, text: text.slice(0, 4000), postedAt: at && !Number.isNaN(Date.parse(at)) ? new Date(at) : new Date() },
+      update: {},
+    })
+    return Response.json({ ok: true, comment: true })
+  }
   if (evName !== 'upload_completed') return Response.json({ ok: true, ignored: payload.event })
 
   const user = String(payload.profile_username || '')
