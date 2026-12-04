@@ -32,3 +32,13 @@ export async function getPlatformPublishing(): Promise<ActionResult<PlatformPubl
 export async function setPlatformPublishing(network: string, input: { provider: string; enabled: boolean }): Promise<ActionResult<null>> {
   return safe(async () => { await rpc('social', 'setPlatformPublishing', network, input); return null })
 }
+
+export type FacebookPageState = Awaited<ReturnType<typeof H.getFacebookPage>>
+
+export async function getFacebookPage(workspaceId: string): Promise<ActionResult<FacebookPageState>> {
+  return safe(() => rpc<FacebookPageState>('social', 'getFacebookPage', workspaceId))
+}
+
+export async function setFacebookPage(workspaceId: string, pageId: string): Promise<ActionResult<{ selectedPageId: string | null; selectedPageName: string | null }>> {
+  return safe(() => rpc<{ selectedPageId: string | null; selectedPageName: string | null }>('social', 'setFacebookPage', workspaceId, pageId))
+}

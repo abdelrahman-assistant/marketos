@@ -257,6 +257,32 @@ export async function retrySocialJob(ctx: ApiCtx | null, workspaceId: string, jo
   await prisma.publishJob.updateMany({ where: { id: String(jobId), workspaceId, status: 'failed' }, data: { status: 'queued', attempts: 0, error: null, scheduledFor: new Date() } })
 }
 
+/** Facebook publishes to a Page: list the profile's pages and the one currently chosen. */
+export async function getFacebookPage(ctx: ApiCtx | null, workspaceId: string) {
+  const { canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
+  const { uploadPostConfig, uploadPostServes } = await import('@/lib/publishing/uploadpost-connect')
+  if (!(await uploadPostServes('facebook'))) return { served: false, pages: [], selectedPageId: null, selectedPageName: null }
+  const cfg = await uploadPostConfig(workspaceId, 'facebook')
+  if (!cfg) return { served: false, pages: [], selectedPageId: null, selectedPageName: null }
+  const { listFacebookPages } = await import('@/lib/publishing/uploadpost')
+  const r = await listFacebookPages(cfg)
+  return { served: true, ...r }
+}
+
+export async function setFacebookPage(ctx: ApiCtx | null, workspaceId: string, pageId: string) {
+  const { canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
+  const { uploadPostConfig } = await import('@/lib/publishing/uploadpost-connect')
+  const cfg = await uploadPostConfig(workspaceId, 'facebook')
+  if (!cfg) throw new Error('Upload-Post is not configured')
+  const { setFacebookPage: setPage, listFacebookPages } = await import('@/lib/publishing/uploadpost')
+  await setPage(cfg, String(pageId))
+  const r = await listFacebookPages(cfg)
+  return { selectedPageId: r.selectedPageId, selectedPageName: r.selectedPageName }
+}
+
 export const socialHandlers: Record<string, Handler> = {
   getSocialState: getSocialState as unknown as Handler,
   getPlatformPublishing: getPlatformPublishing as unknown as Handler,
@@ -266,4 +292,6 @@ export const socialHandlers: Record<string, Handler> = {
   scheduleSocialPost: scheduleSocialPost as unknown as Handler,
   cancelSocialJob: cancelSocialJob as unknown as Handler,
   retrySocialJob: retrySocialJob as unknown as Handler,
+  getFacebookPage: getFacebookPage as unknown as Handler,
+  setFacebookPage: setFacebookPage as unknown as Handler,
 }

@@ -149,7 +149,7 @@ export async function ensureProfile(cfg: ProviderConfig, displayName?: string): 
 export async function connectUrl(
   cfg: ProviderConfig,
   redirectUrl: string,
-  opts: { platforms?: string[]; title?: string; description?: string; logoUrl?: string } = {},
+  opts: { platforms?: string[]; title?: string; description?: string; logoUrl?: string; redirectButtonText?: string } = {},
 ): Promise<string> {
   const user = profileName(cfg)
   await ensureProfile(cfg)
@@ -163,6 +163,7 @@ export async function connectUrl(
       ...(opts.title ? { connect_title: opts.title } : {}),
       ...(opts.description ? { connect_description: opts.description } : {}),
       ...(opts.logoUrl ? { logo_image: opts.logoUrl } : {}),
+      ...(opts.redirectButtonText ? { redirect_button_text: opts.redirectButtonText } : {}),
     }),
     timeoutMs: 20000,
   })
@@ -180,6 +181,36 @@ export async function disconnectPlatform(cfg: ProviderConfig, platform: string):
   )
   if (res.status === 404) return
   throwFor(res, 'the disconnect request')
+}
+
+export type FacebookPage = { id: string; name: string }
+
+/** Facebook publishes to a Page, so a profile must pick one before Facebook posts work. */
+export async function listFacebookPages(cfg: ProviderConfig): Promise<{ pages: FacebookPage[]; selectedPageId: string | null; selectedPageName: string | null }> {
+  const { res, body } = await fetchJson(
+    `${BASE}/uploadposts/users/facebook-page?profile_username=${encodeURIComponent(profileName(cfg))}`,
+    { headers: authHeaders(cfg), timeoutMs: 20000 },
+  )
+  throwFor(res, 'the Facebook pages request')
+  const b = body as { pages?: { id?: unknown; name?: unknown }[]; selected_page_id?: unknown; selected_page_name?: unknown }
+  const pages = (b.pages || [])
+    .map((p) => ({ id: String(p.id || ''), name: String(p.name || '') }))
+    .filter((p) => p.id)
+  return {
+    pages,
+    selectedPageId: b.selected_page_id ? String(b.selected_page_id) : null,
+    selectedPageName: b.selected_page_name ? String(b.selected_page_name) : null,
+  }
+}
+
+export async function setFacebookPage(cfg: ProviderConfig, pageId: string): Promise<void> {
+  const { res } = await fetchJson(`${BASE}/uploadposts/users/facebook-page`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify({ profile_username: profileName(cfg), facebook_page_id: String(pageId) }),
+    timeoutMs: 20000,
+  })
+  throwFor(res, 'the Facebook page selection')
 }
 
 export async function deleteProfile(cfg: ProviderConfig): Promise<void> {

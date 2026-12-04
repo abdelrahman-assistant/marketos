@@ -92,6 +92,8 @@ export async function beginUploadPostConnect(input: {
     title: 'MarketOS',
     description: input.workspaceName ? `${input.workspaceName}` : undefined,
     logoUrl: input.logoUrl,
+    // After the account is connected the page shows one button; make it say where it goes.
+    redirectButtonText: 'Return to MarketOS',
   })
 }
 

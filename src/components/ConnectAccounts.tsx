@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
-import { getSocialState, disconnectSocialAccount, type SocialState } from '@/lib/actions/social'
+import { getSocialState, disconnectSocialAccount, getFacebookPage, setFacebookPage, type SocialState, type FacebookPageState } from '@/lib/actions/social'
 import { createConnectLink, listConnectLinks, revokeConnectLink, type ConnectLinkRow } from '@/lib/actions/connect-links'
 
 // Networks a client can connect through a Request Access link.
@@ -108,6 +108,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [paidFlash, setPaidFlash] = useState(false)
   const [resumeNet, setResumeNet] = useState('')
   const [resumeTriesTick, setResumeTriesTick] = useState(0)
+  const [fb, setFb] = useState<FacebookPageState | null>(null)
+  const [fbPage, setFbPage] = useState('')
+  const [fbBusy, setFbBusy] = useState(false)
   const resumeTries = useRef(0)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
@@ -219,6 +222,19 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); void loadLinks() }, [load, loadLinks])
 
+  // Facebook publishes to a Page, so a connected Facebook needs one chosen.
+  const hasFacebook = !!state?.accounts.some((a) => a.network === 'facebook')
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => {
+    if (!hasFacebook) return
+    getFacebookPage(workspaceId).then((r) => {
+      if (r.ok && r.data.served) {
+        setFb(r.data)
+        setFbPage(r.data.selectedPageId || '')
+      }
+    })
+  }, [hasFacebook, workspaceId])
+
   const openRequest = async (id: string, name: string) => {
     setReqNet({ id, name })
     setReqLink(null)
@@ -302,6 +318,19 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
     setPendingDisconnect(null)
   }
 
+  const saveFbPage = async () => {
+    if (!fbPage || fbBusy) return
+    setFbBusy(true)
+    const r = await setFacebookPage(workspaceId, fbPage)
+    setFbBusy(false)
+    if (!r.ok) {
+      toast('error', r.error)
+      return
+    }
+    setFb((prev) => (prev ? { ...prev, selectedPageId: r.data.selectedPageId, selectedPageName: r.data.selectedPageName } : prev))
+    toast('success', t('Saved'))
+  }
+
   return (
     <div className="space-y-6">
       {flash === 'error' && (
@@ -315,6 +344,39 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
           {(billing?.channels || []).filter((c) => c.status === 'active' && (c.inGrace || c.expired || (c.paid && c.daysLeft != null && c.daysLeft <= 5))).map((c) => (
             <p key={c.accountId}>{c.network} @{c.handle}: {c.expired ? t('Publishing paused. Renew to resume. Your content is kept.') : c.inGrace ? t('Pass ended. Still publishing for a few days. Renew now.') : t('Pass ends soon. Renew to keep publishing.')}</p>
           ))}
+        </div>
+      )}
+      {fb?.served && (
+        <div className="rounded-[14px] border border-[var(--color-border)] p-4" data-qa="facebook-page-card">
+          <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('Facebook Page')}</p>
+          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+            {t('Facebook posts publish to a Page. Choose the Page they should go to.')}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              value={fbPage}
+              onChange={(e) => setFbPage(e.target.value)}
+              className="min-w-[200px] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-sm"
+              data-qa="facebook-page-select"
+            >
+              <option value="">{t('Choose a Page')}</option>
+              {(fb.pages || []).map((pg) => (
+                <option key={pg.id} value={pg.id}>{pg.name}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!fbPage || fbBusy}
+              onClick={saveFbPage}
+              className="cursor-pointer rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              data-qa="facebook-page-save"
+            >
+              {fbBusy ? t('Saving') : t('Save')}
+            </button>
+            {fb.selectedPageName && (
+              <span className="text-xs text-[var(--color-text-secondary)]">{t('Current Page')}: {fb.selectedPageName}</span>
+            )}
+          </div>
         </div>
       )}
       {paidFlash && (
