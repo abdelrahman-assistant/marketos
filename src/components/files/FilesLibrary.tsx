@@ -134,10 +134,12 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
   }, [])
 
   const shareUrlFor = useCallback((item: UnifiedFileItem): string => {
-    if (item.source === 'local') {
-      return `${window.location.origin}/share/file/${item.shareToken}`
-    }
-    return item.url
+    if (item.source !== 'local') return item.url
+    const path = `/share/file/${item.shareToken}`
+    // This runs during render, including on the server, where `window` does not exist and the
+    // whole page used to fail and fall back to client rendering. The value is only read when
+    // someone copies the link, so a relative path on the server is harmless.
+    return typeof window === 'undefined' ? path : `${window.location.origin}${path}`
   }, [])
 
   const handleCopy = useCallback(
