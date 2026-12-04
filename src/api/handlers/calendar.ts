@@ -90,14 +90,21 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
   const rangeStart = new Date(range.start)
   const rangeEnd = new Date(range.end)
 
-  const [contents, tasks, planningItems, events, campaigns] = await Promise.all([
+  const [contents, planningItems, events, campaigns] = await Promise.all([
     prisma.content.findMany({
-      where: { workspaceId, deletedAt: null, plannedAt: { gte: rangeStart, lt: rangeEnd } },
-      select: { id: true, title: true, caption: true, plannedAt: true, status: true, assignedTo: true, platforms: true, platform: true },
-    }),
-    prisma.task.findMany({
-      where: { workspaceId, deletedAt: null, dueDate: { gte: rangeStart, lt: rangeEnd } },
-      select: { id: true, title: true, description: true, dueDate: true, assignedToId: true },
+      // A post belongs on the calendar by whichever date it actually has: the plan date,
+      // the scheduled time, or the moment it went out. Matching only plannedAt hid every
+      // post that was scheduled through the scheduler or published straight away.
+      where: {
+        workspaceId,
+        deletedAt: null,
+        OR: [
+          { plannedAt: { gte: rangeStart, lt: rangeEnd } },
+          { scheduledAt: { gte: rangeStart, lt: rangeEnd } },
+          { publishedAt: { gte: rangeStart, lt: rangeEnd } },
+        ],
+      },
+      select: { id: true, title: true, caption: true, plannedAt: true, scheduledAt: true, publishedAt: true, status: true, assignedTo: true, platforms: true, platform: true },
     }),
     prisma.planningItem.findMany({
       where: { workspaceId, deletedAt: null, plannedDate: { gte: rangeStart, lt: rangeEnd } },
@@ -121,7 +128,6 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
   const profileIds = [
     ...new Set<string>([
       ...contents.map((c) => c.assignedTo).filter(Boolean),
-      ...tasks.map((t) => t.assignedToId).filter(Boolean),
       ...events.map((e) => e.createdById).filter(Boolean),
     ] as string[]),
   ]
@@ -150,7 +156,7 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
       id: c.id,
       sourceId: c.id,
       title: c.title || c.caption || 'Untitled',
-      date: c.plannedAt ? c.plannedAt.toISOString() : (null as unknown as string),
+      date: (c.plannedAt ?? c.scheduledAt ?? c.publishedAt)?.toISOString() ?? (null as unknown as string),
       status: c.status,
       platforms: (c.platforms as string[] | undefined)?.length
         ? (c.platforms as string[])
@@ -158,15 +164,6 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
           ? [c.platform]
           : undefined,
       assignee: assignee(c.assignedTo),
-    })),
-    ...tasks.map((t) => ({
-      type: 'task' as const,
-      id: t.id,
-      sourceId: t.id,
-      title: t.title,
-      date: t.dueDate ? t.dueDate.toISOString() : (null as unknown as string),
-      description: t.description || null,
-      assignee: assignee(t.assignedToId),
     })),
     ...planningItems.map((p) => ({
       type: 'planning' as const,
@@ -215,7 +212,14 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
     const endYear = new Date(range.end).getFullYear()
     const hLang = ctx?.user?.id ? await getUserLang(ctx.user.id) : 'ar'
     for (let year = startYear; year <= endYear; year++) {
-      holidays.push(...getHolidaysResolved(options.country, year, hLang))
+      // The holiday library returns a whole year; keep only the visible range so
+      // the filter counts and the mini month describe this period, not the year.
+      holidays.push(
+        ...getHolidaysResolved(options.country, year, hLang).filter((h) => {
+          const at = new Date(h.startDate).getTime()
+          return at >= rangeStart.getTime() && at < rangeEnd.getTime()
+        }),
+      )
     }
   }
 

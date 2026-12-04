@@ -23,7 +23,6 @@ import { useToast } from '@/components/ui/Toast'
 import { getCalendarEvents, updateCalendarEvent } from '@/lib/actions/calendar'
 import { must } from '@/lib/action-result'
 import { updateContent } from '@/lib/actions/content'
-import { updateTask } from '@/lib/actions/tasks'
 import { updatePlanningItem } from '@/lib/actions/planning'
 import { isPastDate } from '@/lib/calendar/validation'
 import {
@@ -48,7 +47,7 @@ const VIEW_LABELS: Record<ViewType, string> = {
   day: 'Day',
 }
 
-const VIEW_ORDER: ViewType[] = ['month', 'week', 'day']
+const VIEW_ORDER: ViewType[] = ['week', 'day', 'month']
 
 function defaultRange() {
   const now = new Date()
@@ -67,9 +66,9 @@ function dateKey(d: Date): string {
 }
 
 function initialViewFromUrl(): ViewType {
-  if (typeof window === 'undefined') return 'month'
+  if (typeof window === 'undefined') return 'week'
   const v = new URLSearchParams(window.location.search).get('view')
-  return v === 'day' || v === 'week' ? v : 'month'
+  return v === 'day' || v === 'month' || v === 'week' ? v : 'week'
 }
 
 function initialDateFromUrl(): Date {
@@ -202,7 +201,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     try {
       const data = must(await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry }))
       if (seq !== fetchSeq.current) return
-      setEvents(data.filter((e) => e.type !== 'task'))
+      setEvents(data)
       setError(null)
     } catch (err) {
       if (seq !== fetchSeq.current) return
@@ -355,9 +354,6 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
       case 'content':
         await updateContent(evt.sourceId!, { planned_at: iso })
         break
-      case 'task':
-        await updateTask(evt.sourceId!, { due_date: iso })
-        break
       case 'planning':
         await updatePlanningItem(evt.sourceId!, { planned_date: iso })
         break
@@ -453,6 +449,21 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     api.changeView(viewConfig[v])
     requestAnimationFrame(() => api.updateSize())
   }, [])
+
+  // A seven-column week is unreadable on a phone, so narrow screens open on the
+  // day view. Runs after mount (no hydration mismatch) and never overrides a
+  // view the visitor asked for with ?view= (read once at mount, because the
+  // URL-sync effect above writes ?view= immediately afterwards).
+  const viewPinnedByUrl = useRef<boolean>(
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') !== null,
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (viewPinnedByUrl.current) return
+    if (window.innerWidth >= 640) return
+    const id = window.requestAnimationFrame(() => switchView('day'))
+    return () => window.cancelAnimationFrame(id)
+  }, [switchView])
 
   const handleMiniMonthSelect = useCallback((date: Date) => {
     setViewDate(date)

@@ -7,13 +7,17 @@ import { useI18n } from '@/components/I18nProvider'
 
 
 const STORAGE_KEY = 'marketos:calendar:holiday-country'
+/** Shown until the marketer picks something else: the market the product is sold in. */
+export const DEFAULT_HOLIDAY_COUNTRY = 'EG'
 
 export function loadHolidayCountry(): string | null {
   if (typeof window === 'undefined') return null
   try {
-    return localStorage.getItem(STORAGE_KEY)
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved === 'none') return null
+    return saved || DEFAULT_HOLIDAY_COUNTRY
   } catch {
-    return null
+    return DEFAULT_HOLIDAY_COUNTRY
   }
 }
 
@@ -54,7 +58,7 @@ export function HolidaySelector({ country, onChange }: HolidaySelectorProps) {
     onChange(next)
     try {
       if (next) localStorage.setItem(STORAGE_KEY, next)
-      else localStorage.removeItem(STORAGE_KEY)
+      else localStorage.setItem(STORAGE_KEY, 'none')
     } catch {
       // storage unavailable — selection still applies for this session
     }
