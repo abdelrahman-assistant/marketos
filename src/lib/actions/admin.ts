@@ -298,6 +298,7 @@ export type UploadPostOverview = {
   profiles: number | null
   status: 'ok' | 'error' | 'unconfigured'
   error?: string
+  usage?: { plan: string | null; unlimited: boolean; used: number | null; limit: number | null; remaining: number | null; resetsAt: string | null }
 }
 
 export async function getUploadPostOverview(): Promise<ActionResult<UploadPostOverview>> {

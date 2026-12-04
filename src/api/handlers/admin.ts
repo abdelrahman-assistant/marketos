@@ -1221,14 +1221,17 @@ export async function uploadPostOverview(): Promise<{
   profiles: number | null
   status: 'ok' | 'error' | 'unconfigured'
   error?: string
+  usage?: { plan: string | null; unlimited: boolean; used: number | null; limit: number | null; remaining: number | null; resetsAt: string | null }
 }> {
   const row = await prisma.systemSetting.findUnique({ where: { key: 'social.uploadpost' } })
   const apiKey = String(((row?.value ?? {}) as { apiKey?: string }).apiKey || process.env.UPLOADPOST_API_KEY || '').trim()
   if (!apiKey) return { configured: false, profiles: null, status: 'unconfigured' }
   try {
     const { listProfiles } = await import('@/lib/publishing/uploadpost')
+    const { planUsage } = await import('@/lib/publishing/uploadpost')
     const profiles = await listProfiles({ apiKey })
-    return { configured: true, profiles: profiles.length, status: 'ok' }
+    const usage = await planUsage({ apiKey }).catch(() => undefined)
+    return { configured: true, profiles: profiles.length, status: 'ok', ...(usage ? { usage } : {}) }
   } catch (e) {
     return { configured: true, profiles: null, status: 'error', error: e instanceof Error ? e.message : 'Check failed' }
   }

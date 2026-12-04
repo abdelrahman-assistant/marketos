@@ -190,6 +190,13 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
             {t('Profiles')}: <span className="tabular-nums font-semibold">{up.profiles}</span>
           </p>
         )}
+        {up?.usage && (
+          <p className="mt-1 text-xs text-[var(--color-text-secondary)]" data-qa="up-usage">
+            {t('Plan')}: <span className="font-semibold">{up.usage.plan ?? '-'}</span>
+            {' · '}
+            {up.usage.unlimited ? t('Uploads: unlimited') : up.usage.limit != null ? <>{t('Uploads this month')}: <span className="tabular-nums font-semibold" dir="ltr">{up.usage.used ?? 0} / {up.usage.limit}</span>{up.usage.resetsAt ? ` · ${t('Resets')} ${new Date(up.usage.resetsAt).toLocaleDateString()}` : ''}</> : null}
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
             type="password"

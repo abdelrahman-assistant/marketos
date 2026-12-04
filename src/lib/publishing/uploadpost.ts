@@ -832,6 +832,18 @@ export async function bestTimes(cfg: ProviderConfig, platform: string, timezone:
   }
 }
 
+export type PlanUsage = { plan: string | null; unlimited: boolean; used: number | null; limit: number | null; remaining: number | null; resetsAt: string | null }
+
+/** The plan name and the monthly upload allowance. Read only. */
+export async function planUsage(cfg: ProviderConfig): Promise<PlanUsage> {
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/me`, { headers: authHeaders(cfg), timeoutMs: 20000 })
+  throwFor(res, 'the plan', body)
+  const b = body as { plan?: unknown; api_usage?: Record<string, unknown> | null }
+  const u = b.api_usage ?? {}
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return { plan: typeof b.plan === 'string' ? b.plan : null, unlimited: u.unlimited === true, used: num(u.used), limit: num(u.limit), remaining: num(u.remaining), resetsAt: typeof u.resets_at === 'string' ? u.resets_at : null }
+}
+
 // ---------------------------------------------------------------------------
 // Automatic replies (Instagram AutoDM rules, per-post comment monitors)
 // ---------------------------------------------------------------------------
