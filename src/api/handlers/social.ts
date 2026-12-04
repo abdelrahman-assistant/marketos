@@ -226,7 +226,7 @@ export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string,
   }
 }
 
-export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string }) {
+export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string; options?: { firstComment?: string; story?: boolean } }) {
   const { userId, canManage } = await meAndRole(ctx, workspaceId)
   if (!canManage) throw new Error('Forbidden')
   await assertWorkspaceWritable(ctx, workspaceId)
@@ -251,9 +251,13 @@ export async function scheduleSocialPost(ctx: ApiCtx | null, workspaceId: string
     if (!c) throw new Error('Content not found')
     contentId = c.id
   }
+  const firstComment = String(input?.options?.firstComment ?? '').trim().slice(0, 1000)
+  const story = input?.options?.story === true && (acc.network === 'instagram' || acc.network === 'facebook')
+  if (story && mediaUrls.length === 0) throw new Error('A Story needs a photo or video')
+  const options = firstComment || story ? { ...(firstComment ? { firstComment } : {}), ...(story ? { story: true } : {}) } : undefined
   if (!ipAllowed('publish', userId, 40, 10 * 60 * 1000)) throw new Error('Too many publish requests, try again shortly')
   const job = await prisma.publishJob.create({
-    data: { workspaceId, provider: acc.network, accountId: acc.id, text, mediaUrls, scheduledFor: when, createdBy: userId, contentId },
+    data: { workspaceId, provider: acc.network, accountId: acc.id, text, mediaUrls, scheduledFor: when, createdBy: userId, contentId, ...(options ? { options } : {}) },
   })
   if (contentId && when.getTime() > Date.now() + 60_000) {
     await prisma.content.updateMany({ where: { id: contentId, workspaceId }, data: { status: 'scheduled', plannedAt: when, platform: acc.network, platforms: [acc.network] } })

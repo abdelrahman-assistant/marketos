@@ -9,6 +9,7 @@ import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
 import { StudioActionBar } from './StudioActionBar'
+import { PublishOptions, type PublishOpts } from './PublishOptions'
 import { MediaBrowser } from '@/components/MediaBrowser'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
@@ -78,6 +79,7 @@ export function PostStudio({
   }, [workspaceId])
   const availablePlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active').map((a) => a.network))]
   const blockedPlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active' && a.publishBlock).map((a) => a.network))]
+  const [pubOpts, setPubOpts] = useState<PublishOpts>({ firstComment: '', story: false })
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
   const locked = status === 'published'
@@ -397,7 +399,7 @@ export function PostStudio({
       const scheduledFor = scheduleLater ? plannedAt! : new Date().toISOString()
       const jobIds: string[] = []
       for (const acc of publishAccounts) {
-        const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id })
+        const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id, options: { firstComment: pubOpts.firstComment.trim() || undefined, story: pubOpts.story || undefined } })
         if (!scheduled.ok) {
           toast('error', scheduled.error)
           setPublishBanner({ kind: 'error', text: scheduled.error || t('Publishing failed') })
@@ -511,6 +513,7 @@ export function PostStudio({
               : 'w-full'
           }`}
         >
+          <div className="px-4 pt-3"><PublishOptions value={pubOpts} onChange={setPubOpts} platforms={platforms} hasMedia={mediaUrls.length > 0} disabled={readOnly} /></div>
           <StudioEditorPanel
             workspaceId={workspaceId}
             availablePlatforms={availablePlatforms}

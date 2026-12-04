@@ -878,6 +878,7 @@ model PublishJob {
   error        String?
   createdBy    String?   @map("created_by")
   accountId    String?   @map("account_id")
+  options      Json?
   publishedAt  DateTime? @map("published_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")

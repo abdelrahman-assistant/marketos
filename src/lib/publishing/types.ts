@@ -37,6 +37,8 @@ export interface PostInput {
   mediaUrls: string[]
   /** only used by providers with nativeScheduling */
   scheduledFor?: Date
+  /** Optional extras: a first comment, and Story format (Instagram, Facebook). */
+  options?: { firstComment?: string; story?: boolean }
 }
 
 export interface PublishResult {

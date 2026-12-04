@@ -15,7 +15,7 @@ export async function connectBluesky(workspaceId: string, handle: string, appPas
 export async function disconnectSocialAccount(workspaceId: string, accountId: string): Promise<ActionResult<null>> {
   return safe(async () => { await rpc('social', 'disconnectAccount', workspaceId, accountId); return null })
 }
-export async function scheduleSocialPost(workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string }): Promise<ActionResult<{ id: string }>> {
+export async function scheduleSocialPost(workspaceId: string, input: { accountId: string; text: string; scheduledFor: string; mediaUrls?: string[]; contentId?: string; options?: { firstComment?: string; story?: boolean } }): Promise<ActionResult<{ id: string }>> {
   return safe(() => rpc<{ id: string }>('social', 'scheduleSocialPost', workspaceId, input))
 }
 export async function cancelSocialJob(workspaceId: string, jobId: string): Promise<ActionResult<null>> {

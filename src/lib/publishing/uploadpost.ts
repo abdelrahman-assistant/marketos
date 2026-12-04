@@ -456,6 +456,13 @@ export const uploadPostPublisher: Publisher = {
       }
       form.append('facebook_page_id', pageId)
     }
+    const fc = String(post.options?.firstComment || '').trim()
+    if (fc && ['instagram', 'facebook', 'threads', 'bluesky', 'reddit', 'x', 'youtube', 'linkedin'].includes(platform)) form.append('first_comment', fc)
+    if (post.options?.story) {
+      if (post.mediaUrls.length === 0) throw new PublishError('A Story needs a photo or video')
+      if (platform === 'instagram') form.append('media_type', 'STORIES')
+      else if (platform === 'facebook') form.append('facebook_media_type', 'STORIES')
+    }
     if (scheduled) {
       form.append('scheduled_date', (post.scheduledFor as Date).toISOString())
       form.append('async_upload', 'true')
