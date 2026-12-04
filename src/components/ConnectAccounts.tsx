@@ -116,12 +116,13 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const resumeTries = useRef(0)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    /* eslint-disable react-hooks/set-state-in-effect */
     if (q.get('error')) {
       setFlash('error')
       const why = q.get('msg')
       if (why) setFlashMsg(why)
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
     else if (q.get('connected')) setFlash('connected')
     const pw = q.get('paywall')
     if (pw) {
