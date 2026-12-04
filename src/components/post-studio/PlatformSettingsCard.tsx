@@ -4,6 +4,7 @@ import { SlidersHorizontal } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 import { CoverPicker } from './CoverPicker'
+import { ChannelTimeField } from './ChannelTimeField'
 import type { MediaInfo } from './useMediaInfo'
 import { PLATFORM_SETTINGS, FIRST_COMMENT_PLATFORMS, type SettingValue } from '@/lib/platform-settings'
 import type { PlatformOption, Content } from '@/types'
@@ -11,7 +12,7 @@ import type { PlatformOption, Content } from '@/types'
 const inputCls = 'h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-page)] px-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] disabled:opacity-60'
 
 /** Settings that only exist for the channel being edited (privacy, collaborators, tags, first comment). */
-export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, videoUrl, videoInfo, disabled, onSetting, onFirstComment }: {
+export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, videoUrl, videoInfo, disabled, onSetting, onFirstComment, timezone, onScheduledAt }: {
   videoUrl?: string
   videoInfo?: MediaInfo
   platform: string
@@ -21,6 +22,8 @@ export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, vid
   disabled?: boolean
   onSetting: (key: string, value: SettingValue | null) => void
   onFirstComment: (value: string) => void
+  timezone: string
+  onScheduledAt: (iso: string | null) => void
 }) {
   const { t } = useI18n()
   const brand = PLATFORM_BRANDS[platform as Content['platform']]
@@ -37,6 +40,7 @@ export function PlatformSettingsCard({ platform, option, hasVideo, hasMedia, vid
         <span className="flex items-center gap-1.5 normal-case tracking-normal text-[var(--color-text-primary)]"><PlatformTile platform={platform as Content['platform']} className="h-4 w-4 rounded-[4px]" />{brand?.label ?? platform}</span>
       </h2>
       <p className="mb-4 text-xs text-[var(--color-text-muted)]">{t('These settings apply to this channel only.')}</p>
+      <ChannelTimeField value={option?.scheduledAt ?? null} onChange={onScheduledAt} timezone={timezone} disabled={disabled} />
       {fields.length === 0 && !canComment ? (
         <p className="text-sm text-[var(--color-text-secondary)]">{t('This channel has no extra settings.')}</p>
       ) : (

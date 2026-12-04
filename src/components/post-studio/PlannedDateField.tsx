@@ -9,12 +9,15 @@ import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { formatPlannedDate } from '@/lib/calendar-utils'
 import { useI18n } from '@/components/I18nProvider'
+import { formatInZone, partsInZone, zoneShort, zonedToIso } from '@/lib/timezone'
 
 interface PlannedDateFieldProps {
   value: string | null
   onChange: (iso: string | null) => void
   disabled: boolean
   proposed?: boolean
+  /** Wall-clock times are read in this zone. */
+  timezone?: string
 }
 
 function toDateInput(date: Date) {
@@ -28,8 +31,8 @@ function toTimeInput(date: Date) {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-export function PlannedDateField({ value, onChange, disabled, proposed }: PlannedDateFieldProps) {
-  const { t } = useI18n()
+export function PlannedDateField({ value, onChange, disabled, proposed, timezone }: PlannedDateFieldProps) {
+  const { t, lang } = useI18n()
   const [open, setOpen] = useState(false)
   const [openUp, setOpenUp] = useState(false)
   const [date, setDate] = useState('')
@@ -64,13 +67,17 @@ export function PlannedDateField({ value, onChange, disabled, proposed }: Planne
       const below = window.innerHeight - r.bottom
       setOpenUp(below < 380 && r.top > below)
     }
-    const seed = value ? new Date(value) : new Date()
-    // Default to next hour if empty
-    if (!value) {
-      seed.setHours(seed.getHours() + 1, 0, 0, 0)
+    if (value && timezone) {
+      const p = partsInZone(value, timezone)
+      setDate(p.date)
+      setTime(p.time)
+    } else {
+      const seed = value ? new Date(value) : new Date()
+      // Default to next hour if empty
+      if (!value) seed.setHours(seed.getHours() + 1, 0, 0, 0)
+      setDate(toDateInput(seed))
+      setTime(toTimeInput(seed))
     }
-    setDate(toDateInput(seed))
-    setTime(toTimeInput(seed))
     setOpen(true)
     if (wsId && wsId !== 'report') {
       getPublishSlots(wsId).then((r) => setSlotTimes(nextFreeSlots(r.slots, r.taken, 3))).catch(() => setSlotTimes([]))
@@ -79,9 +86,9 @@ export function PlannedDateField({ value, onChange, disabled, proposed }: Planne
 
   const apply = () => {
     if (!date) return
-    const next = new Date(`${date}T${time || '09:00'}`)
-    if (isNaN(next.getTime())) return
-    onChange(next.toISOString())
+    const next = timezone ? zonedToIso(date, time || '09:00', timezone) : new Date(`${date}T${time || '09:00'}`).toISOString()
+    if (!next) return
+    onChange(next)
     setOpen(false)
   }
 
@@ -90,21 +97,31 @@ export function PlannedDateField({ value, onChange, disabled, proposed }: Planne
     setOpen(false)
   }
 
+  /** Today's calendar date in the chosen zone. */
+  const wallToday = () => (timezone ? partsInZone(new Date().toISOString(), timezone).date : toDateInput(new Date()))
+  const wallAdd = (days: number) => {
+    const d = new Date(`${wallToday()}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + days)
+    return d.toISOString().slice(0, 10)
+  }
+  const at = (dateStr: string, hours: number, minutes: number) => {
+    const hh = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+    if (timezone) return zonedToIso(dateStr, hh, timezone)
+    return new Date(`${dateStr}T${hh}`).toISOString()
+  }
+
   const applyPreset = (daysFromNow: number, hours: number, minutes: number = 0) => {
-    const target = new Date()
-    target.setDate(target.getDate() + daysFromNow)
-    target.setHours(hours, minutes, 0, 0)
-    onChange(target.toISOString())
+    const iso = at(wallAdd(daysFromNow), hours, minutes)
+    if (iso) onChange(iso)
     setOpen(false)
   }
 
   const getNextMonday = () => {
-    const d = new Date()
-    const day = d.getDay()
-    const diff = d.getDate() + ((7 - day + 1) % 7 || 7)
-    d.setDate(diff)
-    d.setHours(10, 0, 0, 0)
-    onChange(d.toISOString())
+    const base = wallAdd(0)
+    const day = new Date(`${base}T12:00:00Z`).getUTCDay()
+    const diff = ((8 - day) % 7) || 7
+    const iso = at(wallAdd(diff), 10, 0)
+    if (iso) onChange(iso)
     setOpen(false)
   }
 
@@ -141,7 +158,7 @@ export function PlannedDateField({ value, onChange, disabled, proposed }: Planne
           <div className="flex items-center gap-2 truncate">
             <Clock className={`h-3.5 w-3.5 shrink-0 ${value ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`} />
             <span className="truncate">
-              {value ? formatPlannedDate(value) : t('Pick date & time…')}
+              {value ? (timezone ? `${formatInZone(value, timezone, lang)} · ${zoneShort(timezone)}` : formatPlannedDate(value)) : t('Pick date & time…')}
             </span>
           </div>
           {value && (

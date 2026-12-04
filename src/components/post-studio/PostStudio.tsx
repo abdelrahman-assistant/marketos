@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { StudioHeader } from './StudioHeader'
-import { getSocialState, scheduleSocialPost } from '@/lib/actions/social'
+import { getSocialState, retrySocialJob, scheduleSocialPost } from '@/lib/actions/social'
 import { must } from '@/lib/action-result'
 import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
@@ -30,10 +30,14 @@ import type { Content, PlatformOption, PlatformOptions } from '@/types'
 import type { MemberWithProfile } from '@/lib/actions/members'
 import { useI18n } from '@/components/I18nProvider'
 import { X, Loader2 } from 'lucide-react'
+import { PlatformTile } from '@/components/platform-icons'
+import { browserZone } from '@/lib/timezone'
 
 function wsContentListPath(workspaceId: string | null | undefined) {
   return wsPath(workspaceId, 'content')
 }
+
+type ChannelRow = { network: string; jobId: string; status: 'queued' | 'working' | 'published' | 'failed'; error: string | null; at: string }
 
 interface PostStudioProps {
   workspaceId: string | null
@@ -78,6 +82,20 @@ export function PostStudio({
   )
   const [publishingNow, setPublishingNow] = useState(false)
   const [publishBanner, setPublishBanner] = useState<{ kind: 'info' | 'success' | 'error'; text: string } | null>(null)
+  /** Zone the schedule times are read in. Picked once and remembered on this device. */
+  const [timezone, setTimezone] = useState(() => {
+    try {
+      return (typeof window !== 'undefined' && localStorage.getItem('marketos-tz')) || browserZone()
+    } catch {
+      return 'Africa/Cairo'
+    }
+  })
+  const pickTimezone = useCallback((tz: string) => {
+    setTimezone(tz)
+    try { localStorage.setItem('marketos-tz', tz) } catch {}
+  }, [])
+  /** One row per channel after a publish or schedule, so each channel shows its own result. */
+  const [channelRows, setChannelRows] = useState<ChannelRow[]>([])
   const [socialAccounts, setSocialAccounts] = useState<{ id: string; network: string; handle: string; status: string; publishBlock?: string | null }[]>([])
   useEffect(() => {
     if (!workspaceId) return
@@ -445,41 +463,56 @@ export function PostStudio({
     setPublishingNow(true)
     setPublishBanner({ kind: 'info', text: `${t('Publishing to')} ${netNames}…` })
     try {
-      const scheduleLater = !!plannedAt && new Date(plannedAt).getTime() > Date.now() + 2 * 60_000
-      const scheduledFor = scheduleLater ? plannedAt! : new Date().toISOString()
-      const jobIds: string[] = []
+      const rows: ChannelRow[] = []
       for (const acc of publishAccounts) {
+        const own = typeof platformOptions[acc.network]?.scheduledAt === 'string' ? (platformOptions[acc.network]!.scheduledAt as string) : null
+        const target = own || plannedAt
+        const later = !!target && new Date(target).getTime() > Date.now() + 2 * 60_000
+        const scheduledFor = later ? (target as string) : new Date().toISOString()
         const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: captionFor(acc.network), scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id, options: { firstComment: (platformOptions[acc.network]?.firstComment || pubOpts.firstComment).trim() || undefined, story: pubOpts.story || undefined, settings: platformOptions[acc.network]?.settings } })
         if (!scheduled.ok) {
           toast('error', scheduled.error)
           setPublishBanner({ kind: 'error', text: scheduled.error || t('Publishing failed') })
+          setChannelRows([...rows])
           // The connection may have changed since this editor loaded (e.g. disconnected in another tab): resync so stale channels disappear.
           getSocialState(workspaceId).then((r) => { if (r.ok) setSocialAccounts(r.data.accounts) }).catch(() => {})
           return
         }
-        jobIds.push(scheduled.data.id)
+        rows.push({ network: acc.network, jobId: scheduled.data.id, status: later ? 'queued' : 'working', error: null, at: scheduledFor })
       }
-      if (scheduleLater) { setStatus('scheduled'); toast('success', t('Post scheduled')); setPublishBanner({ kind: 'success', text: t('Post scheduled') }); router.refresh(); return }
-      const pending = new Set(jobIds)
-      let failed = ''
-      for (let i = 0; i < 24 && pending.size > 0; i++) {
+      setChannelRows([...rows])
+      if (!rows.some((r) => r.status === 'working')) {
+        setStatus('scheduled')
+        toast('success', t('Post scheduled'))
+        setPublishBanner({ kind: 'success', text: t('Post scheduled') })
+        router.refresh()
+        return
+      }
+      for (let i = 0; i < 24 && rows.some((r) => r.status === 'working'); i++) {
         await new Promise((r) => setTimeout(r, 5000))
         const str = await getSocialState(workspaceId)
         if (!str.ok) continue
-        for (const j of str.data.jobs) {
-          if (!pending.has(j.id)) continue
-          if (j.status === 'published') pending.delete(j.id)
-          else if (j.status === 'failed') { pending.delete(j.id); failed = j.error || t('Publishing failed') }
+        for (const row of rows) {
+          if (row.status !== 'working') continue
+          const job = str.data.jobs.find((x) => x.id === row.jobId)
+          if (!job) continue
+          if (job.status === 'published') row.status = 'published'
+          else if (job.status === 'failed') { row.status = 'failed'; row.error = job.error || t('Publishing failed') }
         }
+        setChannelRows([...rows])
       }
-      if (failed) { setStatus('failed'); toast('error', failed); setPublishBanner({ kind: 'error', text: failed }) }
-      else if (pending.size === 0) {
+      const failed = rows.filter((r) => r.status === 'failed')
+      const done = rows.filter((r) => r.status === 'published')
+      if (failed.length) {
+        setStatus(done.length ? 'published' : 'failed')
+        setPublishBanner({ kind: 'error', text: `${t('Failed on')} ${failed.map((r) => r.network).join(', ')}` })
+        toast('error', failed[0].error || t('Publishing failed'))
+      } else if (done.length === rows.length) {
         setStatus('published')
         toast('success', t('Published'))
         setPublishBanner({ kind: 'success', text: `${t('Published to')} ${netNames}` })
       } else {
-        toast('success', t('Post scheduled'))
-        setPublishBanner({ kind: 'success', text: t('Post scheduled') })
+        setPublishBanner({ kind: 'info', text: t('Still publishing. Watch the channel status below.') })
       }
       router.refresh()
     } catch (e) {
@@ -489,6 +522,33 @@ export function PostStudio({
     } finally {
       setPublishingNow(false)
       setTimeout(() => setPublishBanner((b) => (b && b.kind !== 'error' ? null : b)), 10000)
+    }
+  }
+  /** Retry one failed channel. The job is reused, so nothing is published twice. */
+  const retryChannel = async (row: ChannelRow) => {
+    if (!workspaceId) return
+    setChannelRows((prev) => prev.map((r) => (r.network === row.network ? { ...r, status: 'working', error: null } : r)))
+    const res = await retrySocialJob(workspaceId, row.jobId)
+    if (!res.ok) {
+      toast('error', res.error)
+      setChannelRows((prev) => prev.map((r) => (r.network === row.network ? { ...r, status: 'failed', error: res.error } : r)))
+      return
+    }
+    for (let i = 0; i < 24; i++) {
+      await new Promise((r) => setTimeout(r, 5000))
+      const str = await getSocialState(workspaceId)
+      if (!str.ok) continue
+      const job = str.data.jobs.find((x) => x.id === row.jobId)
+      if (!job) continue
+      if (job.status === 'published') {
+        setChannelRows((prev) => prev.map((r) => (r.network === row.network ? { ...r, status: 'published', error: null } : r)))
+        toast('success', t('Published'))
+        return
+      }
+      if (job.status === 'failed') {
+        setChannelRows((prev) => prev.map((r) => (r.network === row.network ? { ...r, status: 'failed', error: job.error || t('Publishing failed') } : r)))
+        return
+      }
     }
   }
   const brandName = me?.display_name || 'MarketOS'
@@ -550,6 +610,27 @@ export function PostStudio({
         </div>
       )}
 
+      {channelRows.length > 0 && (
+        <div data-qa="channel-status" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2">
+          {channelRows.map((r) => {
+            const label = r.status === 'queued' ? t('Scheduled') : r.status === 'working' ? t('Publishing…') : r.status === 'published' ? t('Published') : t('Failed')
+            const tone = r.status === 'published' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : r.status === 'failed' ? 'bg-[var(--color-danger)]/15 text-[var(--color-danger)]' : r.status === 'queued' ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'
+            return (
+              <div key={r.network} data-qa={`channel-status-${r.network}`} className="flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-page)] px-2.5 py-1 text-[11px]">
+                <PlatformTile platform={r.network as Content['platform']} className="h-3.5 w-3.5 rounded-[3px]" />
+                <span className="font-semibold capitalize text-[var(--color-text-primary)]">{r.network}</span>
+                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${tone}`}>{label}</span>
+                {r.error && <span className="max-w-[16rem] truncate text-[var(--color-danger)]" title={r.error}>{r.error}</span>}
+                {r.status === 'failed' && (
+                  <button type="button" onClick={() => void retryChannel(r)} data-qa={`channel-retry-${r.network}`} className="rounded-full bg-[var(--color-primary)] px-2 py-0.5 text-[10px] font-semibold text-white">{t('Retry')}</button>
+                )}
+              </div>
+            )
+          })}
+          <button type="button" onClick={() => setChannelRows([])} className="ms-auto rounded-md px-1 text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]">{t('Dismiss')}</button>
+        </div>
+      )}
+
       {/* Studio Body: Split, Editor only, or Preview only */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Editor Column: ~50% width in split mode, scrollable */}
@@ -604,6 +685,8 @@ export function PostStudio({
                   disabled={readOnly}
                   onSetting={(k, v) => patchOption(activePlatform, (o) => { const st = { ...(o.settings ?? {}) }; if (v === null) delete st[k]; else st[k] = v; return { ...o, settings: st } })}
                   onFirstComment={(v) => patchOption(activePlatform, (o) => ({ ...o, firstComment: v }))}
+                  timezone={timezone}
+                  onScheduledAt={(iso) => patchOption(activePlatform, (o) => ({ ...o, scheduledAt: iso }))}
                 />
               ) : null
             }
@@ -617,6 +700,8 @@ export function PostStudio({
                 plannedAt={plannedAt}
                 proposedDate={!canPublishContent}
                 onPlannedAtChange={handlePlannedAtChange}
+                timezone={timezone}
+                onTimezoneChange={pickTimezone}
                 members={members}
                 canEdit={canPublishContent}
                 disabled={readOnly}

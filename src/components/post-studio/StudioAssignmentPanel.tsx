@@ -1,9 +1,10 @@
 'use client'
 
-import { ChevronDown, User, UserCheck } from 'lucide-react'
+import { ChevronDown, User, UserCheck, Globe2 } from 'lucide-react'
 import { PlannedDateField } from './PlannedDateField'
 import type { MemberWithProfile } from '@/lib/actions/members'
 import { useI18n } from '@/components/I18nProvider'
+import { COMMON_ZONES } from '@/lib/timezone'
 
 interface StudioAssignmentPanelProps {
   assignedTo: string | null
@@ -12,6 +13,8 @@ interface StudioAssignmentPanelProps {
   onReviewerChange: (userId: string | null) => void
   plannedAt?: string | null
   proposedDate?: boolean
+  timezone?: string
+  onTimezoneChange?: (tz: string) => void
   onPlannedAtChange?: (iso: string | null) => void
   members: MemberWithProfile[]
   canEdit: boolean
@@ -28,6 +31,8 @@ export function StudioAssignmentPanel({
   onReviewerChange,
   plannedAt,
   proposedDate,
+  timezone,
+  onTimezoneChange,
   onPlannedAtChange,
   members,
   canEdit,
@@ -90,10 +95,30 @@ export function StudioAssignmentPanel({
         </div>
       </div>
 
+      {/* Timezone the schedule times are read in */}
+      {timezone && onTimezoneChange && (
+        <div>
+          <label htmlFor="studio-timezone" className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+            <Globe2 className="h-3.5 w-3.5" />
+            {t('Timezone')}
+          </label>
+          <div className="relative mt-1.5">
+            <select id="studio-timezone" data-qa="timezone-select" value={timezone} onChange={(e) => onTimezoneChange(e.target.value)} disabled={disabled || !canEdit}
+              className="h-10 w-full cursor-pointer appearance-none rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 pe-8 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)] disabled:opacity-60">
+              {(COMMON_ZONES.some(([z]) => z === timezone) ? COMMON_ZONES : [...COMMON_ZONES, [timezone, timezone] as [string, string]]).map(([z, label]) => (
+                <option key={z} value={z}>{z === timezone ? `${label} · ${z}` : z}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute bottom-3.5 right-3 h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+          </div>
+        </div>
+      )}
+
       {/* Planned Date */}
       {plannedAt !== undefined && onPlannedAtChange && (
         <PlannedDateField
           value={plannedAt}
+          timezone={timezone}
           onChange={onPlannedAtChange}
           disabled={disabled || !canEdit}
           proposed={proposedDate}
