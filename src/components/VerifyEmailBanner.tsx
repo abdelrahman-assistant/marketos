@@ -65,17 +65,17 @@ export function VerifyEmailBanner({ emailVerified }: { emailVerified: boolean })
   return (
     <div dir={dir} className="sticky top-0 z-50 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2.5">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-        <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-amber-600 dark:text-amber-400">
           <span aria-hidden="true">⚠️</span>
           {sent ? (
             <span>{t('✅ اتبعت الإيميل! تحقق من بريدك الوارد.')}</span>
           ) : (
             <>
-              <span>{t('بريدك الإلكتروني لسه متأكدش — بعض المميزات مش متاحة.')}</span>
+              <span className="min-w-0">{t('بريدك الإلكتروني لسه متأكدش — بعض المميزات مش متاحة.')}</span>
               <button
                 onClick={handleResend}
                 disabled={sending || cooldown > 0}
-                className="font-medium underline hover:no-underline disabled:cursor-not-allowed disabled:opacity-60"
+                className="shrink-0 whitespace-nowrap font-medium underline hover:no-underline disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {sending ? t('جاري الإرسال...') : cooldown > 0 ? `إرسال رابط التأكيد (${cooldown})` : t('إرسال رابط التأكيد')}
               </button>
