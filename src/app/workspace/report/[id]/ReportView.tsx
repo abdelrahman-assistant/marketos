@@ -87,6 +87,20 @@ export function ReportView({ report }: { report: MonthlyReport }) {
                 </div>
               ))}
             </div>
+            {report.results.accounts.length > 0 && (
+              <ul className="mt-3 divide-y divide-[#eef0f3] rounded-xl border border-[#e5e7eb] text-sm" data-testid="report-accounts">
+                {report.results.accounts.map((a) => (
+                  <li key={a.platform} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
+                    <span className="font-medium">{getPlatformLabel(a.platform)}</span>
+                    <span className="text-xs tabular-nums text-[#555]" dir="ltr">
+                      {(a.followers ?? 0).toLocaleString('en-US')} {t('متابع')}
+                      {a.growth !== null && <span className="ms-2 font-semibold" style={{ color: a.growth >= 0 ? '#047857' : '#b42318' }}>{a.growth >= 0 ? '+' : ''}{a.growth.toLocaleString('en-US')}</span>}
+                      {a.bestHours.length > 0 && <span className="ms-2">· {t('أفضل ساعات النشر')}: {a.bestHours.map((h) => `${String(h).padStart(2, '0')}:00`).join(' ')}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {report.results.topPosts.length > 0 && (
               <ul className="mt-3 divide-y divide-[#eef0f3] rounded-xl border border-[#e5e7eb] text-sm">
                 {report.results.topPosts.map((p, i) => (

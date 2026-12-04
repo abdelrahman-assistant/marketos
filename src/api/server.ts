@@ -13,6 +13,7 @@ import { contentLibraryHandlers } from './handlers/content-library'
 import { contentSharesHandlers } from './handlers/content-shares'
 import { reportsHandlers } from './handlers/reports'
 import { analyticsHandlers } from './handlers/analytics'
+import { audienceHandlers } from './handlers/audience'
 import { inboxHandlers } from './handlers/inbox'
 import { postopsHandlers } from './handlers/postops'
 import { slotsHandlers } from './handlers/slots'
@@ -69,6 +70,7 @@ registerHandlers('client-approval', clientApprovalHandlers)
 registerHandlers('planner', plannerHandlers)
 registerHandlers('reports', reportsHandlers)
 registerHandlers('analytics', analyticsHandlers)
+registerHandlers('audience', audienceHandlers)
 registerHandlers('inbox', inboxHandlers)
 registerHandlers('postops', postopsHandlers)
 registerHandlers('slots', slotsHandlers)

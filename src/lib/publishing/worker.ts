@@ -477,7 +477,20 @@ export async function sweepChannelExpiry() {
   }
 }
 
+/** Once a day: record each connected workspace's follower counts so growth charts have history. */
+export async function snapshotFollowers() {
+  try {
+    const rows = await prisma.socialAccount.findMany({ where: { status: 'active' }, distinct: ['workspaceId'], select: { workspaceId: true }, take: 300 })
+    const { loadWorkspaceAnalytics } = await import('@/api/handlers/analytics')
+    for (const r of rows) await loadWorkspaceAnalytics(r.workspaceId, true).catch(() => null)
+  } catch (e) {
+    console.error('[publishing] follower snapshot failed', e)
+  }
+}
+
 export function startPublishWorker() {
+  setTimeout(() => void snapshotFollowers(), 5 * 60_000).unref?.()
+  setInterval(() => void snapshotFollowers(), 24 * 60 * 60 * 1000).unref?.()
   setTimeout(() => void sweepChannelExpiry(), 60_000).unref?.()
   setInterval(() => void sweepChannelExpiry(), 6 * 60 * 60 * 1000).unref?.()
   const timer = setInterval(() => void tick(), 30_000)

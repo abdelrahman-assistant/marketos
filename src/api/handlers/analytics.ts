@@ -188,6 +188,14 @@ export async function loadWorkspaceAnalytics(workspaceId: string, force = false)
     return base
   })
 
+  // Keep one follower count per channel per day so growth can be drawn for platforms that give no history.
+  try {
+    const { recordFollowers } = await import('@/lib/follower-snapshots')
+    for (const a of accounts) if (a.metrics) await recordFollowers(workspaceId, a.platform, a.metrics.followers)
+  } catch {
+    /* snapshots are best effort */
+  }
+
   const totals = { ...EMPTY_TOTALS }
   for (const a of accounts) {
     const m = a.metrics

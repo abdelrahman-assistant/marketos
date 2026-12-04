@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { BarChart3, ExternalLink, Loader2, Plug, RefreshCw } from 'lucide-react'
 import { PlatformTile } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
+import { AudienceSection } from './AudienceSection'
 import { getWorkspaceAnalytics, type WorkspaceAnalytics } from '@/lib/actions/analytics'
 
 const NAMES: Record<string, string> = {
@@ -124,6 +125,8 @@ export function AnalyticsView({ workspaceId, initial }: { workspaceId: string; i
           </div>
         ))}
       </div>
+
+      <AudienceSection workspaceId={workspaceId} />
 
       <h2 className="mb-3 mt-8 text-base font-semibold text-[var(--color-text-primary)]">{t('Recent posts')}</h2>
       {data.posts.length === 0 ? (

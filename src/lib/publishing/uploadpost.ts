@@ -581,6 +581,53 @@ export async function accountAnalytics(
   return out
 }
 
+// ---------------------------------------------------------------------------
+// Audience insights (demographics, followers online, daily follower series)
+// Upload-Post answers this for TikTok only today; other platforms return 400 platform_not_supported.
+// ---------------------------------------------------------------------------
+
+export type AudienceInsights = {
+  range: { start: string; end: string } | null
+  countries: Array<{ label: string; pct: number }>
+  cities: Array<{ label: string; pct: number }>
+  ages: Array<{ label: string; pct: number }>
+  genders: Array<{ label: string; pct: number }>
+  hours: Array<{ hour: number; online: number }>
+  daily: Array<{ date: string; total: number | null; gained: number | null; lost: number | null }>
+}
+
+export const AUDIENCE_PLATFORMS = ['tiktok'] as const
+
+export async function audienceInsights(cfg: ProviderConfig, platform: string): Promise<AudienceInsights | 'unsupported' | null> {
+  if (!(AUDIENCE_PLATFORMS as readonly string[]).includes(platform)) return 'unsupported'
+  const q = new URLSearchParams({ platform, user: profileName(cfg) })
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/audience?${q}`, { headers: authHeaders(cfg), timeoutMs: 30000 })
+  if (res.status === 400 && JSON.stringify(body ?? '').includes('platform_not_supported')) return 'unsupported'
+  if (res.status === 404) return null
+  throwFor(res, 'the audience request', body)
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
+  const aud = (b.audience && typeof b.audience === 'object' ? b.audience : {}) as Record<string, unknown>
+  const dist = (key: string, field: string) =>
+    (Array.isArray(aud[key]) ? (aud[key] as Array<Record<string, unknown>>) : [])
+      .map((x) => ({ label: String(x[field] ?? ''), pct: Math.round((num(x.percentage) ?? 0) * 1000) / 10 }))
+      .filter((x) => x.label && x.pct > 0)
+      .sort((a, c) => c.pct - a.pct)
+  const rng = b.range && typeof b.range === 'object' ? (b.range as Record<string, unknown>) : null
+  return {
+    range: rng && rng.start_date && rng.end_date ? { start: String(rng.start_date), end: String(rng.end_date) } : null,
+    countries: dist('countries', 'country').slice(0, 8),
+    cities: dist('cities', 'city').slice(0, 8),
+    ages: dist('ages', 'age'),
+    genders: dist('genders', 'gender'),
+    hours: (Array.isArray(b.activity_by_hour) ? (b.activity_by_hour as Array<Record<string, unknown>>) : [])
+      .map((x) => ({ hour: Number(x.hour), online: num(x.followers_online) ?? 0 }))
+      .filter((x) => Number.isInteger(x.hour) && x.hour >= 0 && x.hour <= 23),
+    daily: (Array.isArray(b.followers_daily) ? (b.followers_daily as Array<Record<string, unknown>>) : [])
+      .map((x) => ({ date: String(x.date ?? ''), total: num(x.total) ?? null, gained: num(x.new) ?? null, lost: num(x.lost) ?? null }))
+      .filter((x) => x.date),
+  }
+}
+
 export type PostMetrics = { metrics: Record<string, number>; url: string | null; platformPostId: string | null }
 
 /** Metrics of one upload by the id Upload-Post gave us (request_id). Null when it has no numbers yet. */

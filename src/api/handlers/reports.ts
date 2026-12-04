@@ -16,7 +16,7 @@ export interface MonthlyReport {
   published: Array<{ title: string; platform: string; at: string }>
   upcoming: Array<{ title: string; platform: string; at: string }>
   /** Live channel numbers at the time the report is opened (the provider keeps no monthly history). Null when no channel is connected. */
-  results: { totals: { followers: number; views: number; reach: number; likes: number; comments: number; shares: number; saves: number }; accounts: Array<{ platform: string; handle: string | null; followers: number | null; views: number | null; likes: number | null }>; topPosts: Array<{ title: string; platform: string; views: number; likes: number; comments: number }>; asOf: string } | null
+  results: { totals: { followers: number; views: number; reach: number; likes: number; comments: number; shares: number; saves: number }; accounts: Array<{ platform: string; handle: string | null; followers: number | null; views: number | null; likes: number | null; growth: number | null; bestHours: number[] }>; topPosts: Array<{ title: string; platform: string; views: number; likes: number; comments: number }>; asOf: string } | null
   /** Average of the 3 months before this one; null when there is no history. */
   baseline: { months_with_data: number; avg_planned: number | null; avg_published: number | null; planned_delta_pct: number | null; published_delta_pct: number | null }
 }
@@ -69,11 +69,13 @@ export async function getMonthlyReport(ctx: ApiCtx | null, workspaceId: string, 
   const q = typeof settings.monthlyPostQuota === 'number' ? settings.monthlyPostQuota : null
   const count = (s: string) => items.filter((r) => r.status === s).length
   const live = await (await import('./analytics')).loadWorkspaceAnalytics(workspaceId).catch(() => null)
+  const aud = await (await import('./audience')).loadWorkspaceAudience(workspaceId).catch(() => null)
+  const audOf = (pf: string) => aud?.channels.find((c) => c.platform === pf)
   const results: MonthlyReport['results'] =
     live && live.available
       ? {
           totals: live.totals,
-          accounts: live.accounts.filter((a) => a.metrics).map((a) => ({ platform: a.platform, handle: a.handle, followers: a.metrics?.followers ?? null, views: a.metrics?.views ?? null, likes: a.metrics?.likes ?? null })),
+          accounts: live.accounts.filter((a) => a.metrics).map((a) => ({ platform: a.platform, handle: a.handle, followers: a.metrics?.followers ?? null, views: a.metrics?.views ?? null, likes: a.metrics?.likes ?? null, growth: audOf(a.platform)?.growth.state === 'ok' ? (audOf(a.platform)?.growth.net ?? null) : null, bestHours: audOf(a.platform)?.hours.best ?? [] })),
           topPosts: live.posts.filter((p) => p.metrics).sort((a, b) => (b.metrics?.views ?? 0) - (a.metrics?.views ?? 0)).slice(0, 5).map((p) => ({ title: p.title, platform: p.platform, views: p.metrics?.views ?? 0, likes: p.metrics?.likes ?? 0, comments: p.metrics?.comments ?? 0 })),
           asOf: live.fetchedAt,
         }
