@@ -92,47 +92,27 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
   const rangeStart = new Date(range.start)
   const rangeEnd = new Date(range.end)
 
-  const [contents, planningItems, events, campaigns] = await Promise.all([
-    prisma.content.findMany({
-      // A post belongs on the calendar by whichever date it actually has: the plan date,
-      // the scheduled time, or the moment it went out. Matching only plannedAt hid every
-      // post that was scheduled through the scheduler or published straight away.
-      where: {
-        workspaceId,
-        deletedAt: null,
-        OR: [
-          { plannedAt: { gte: rangeStart, lt: rangeEnd } },
-          { scheduledAt: { gte: rangeStart, lt: rangeEnd } },
-          { publishedAt: { gte: rangeStart, lt: rangeEnd } },
-        ],
-      },
-      select: { id: true, title: true, caption: true, plannedAt: true, scheduledAt: true, publishedAt: true, status: true, assignedTo: true, platforms: true, platform: true },
-    }),
-    prisma.planningItem.findMany({
-      where: { workspaceId, deletedAt: null, plannedDate: { gte: rangeStart, lt: rangeEnd } },
-      select: { id: true, topic: true, notes: true, plannedDate: true },
-    }),
-    prisma.calendarEvent.findMany({
-      where: { workspaceId, deletedAt: null, startAt: { gte: rangeStart, lt: rangeEnd } },
-      select: { id: true, eventType: true, title: true, description: true, startAt: true, endAt: true, allDay: true, createdById: true },
-    }),
-    prisma.campaign.findMany({
-      where: {
-        workspaceId,
-        deletedAt: null,
-        startDate: { not: null, lt: rangeEnd },
-        OR: [{ endDate: null }, { endDate: { gte: rangeStart } }],
-      },
-      select: { id: true, name: true, startDate: true, endDate: true },
-    }),
-  ])
+  // The Marketing Calendar shows what actually exists as work in the app: content posts
+  // (scheduled, planned or published) plus public holidays. Campaigns, strategy notes,
+  // planning topics and ad-hoc calendar events have no page of their own in the app, so
+  // they no longer clutter the grid.
+  const contents = await prisma.content.findMany({
+    // A post belongs on the calendar by whichever date it actually has: the plan date,
+    // the scheduled time, or the moment it went out. Matching only plannedAt hid every
+    // post that was scheduled through the scheduler or published straight away.
+    where: {
+      workspaceId,
+      deletedAt: null,
+      OR: [
+        { plannedAt: { gte: rangeStart, lt: rangeEnd } },
+        { scheduledAt: { gte: rangeStart, lt: rangeEnd } },
+        { publishedAt: { gte: rangeStart, lt: rangeEnd } },
+      ],
+    },
+    select: { id: true, title: true, caption: true, plannedAt: true, scheduledAt: true, publishedAt: true, status: true, assignedTo: true, platforms: true, platform: true },
+  })
 
-  const profileIds = [
-    ...new Set<string>([
-      ...contents.map((c) => c.assignedTo).filter(Boolean),
-      ...events.map((e) => e.createdById).filter(Boolean),
-    ] as string[]),
-  ]
+  const profileIds = [...new Set<string>([...contents.map((c) => c.assignedTo).filter(Boolean)] as string[])]
 
   const profileMap = new Map<string, ProfileRef>()
   if (profileIds.length > 0) {
@@ -167,45 +147,6 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
           : undefined,
       assignee: assignee(c.assignedTo),
     })),
-    ...planningItems.map((p) => ({
-      type: 'planning' as const,
-      id: p.id,
-      sourceId: p.id,
-      title: p.topic || 'Planned post',
-      date: p.plannedDate ? p.plannedDate.toISOString() : (null as unknown as string),
-      description: p.notes || null,
-    })),
-    ...events.map((e) => ({
-      type: e.eventType as CalendarEventType,
-      id: e.id,
-      sourceId: e.id,
-      title: e.title,
-      date: e.startAt.toISOString(),
-      endDate: e.endAt ? e.endAt.toISOString() : null,
-      allDay: e.allDay,
-      description: e.description || null,
-      assignee: assignee(e.createdById),
-    })),
-    ...campaigns.flatMap((c) => {
-      if (!c.startDate) return []
-      const out: EventSourceInput[] = [{
-        type: 'campaign' as const,
-        id: `campaign-start:${c.id}`,
-        sourceId: c.id,
-        title: c.name,
-        date: c.startDate.toISOString(),
-      }]
-      if (c.endDate) {
-        out.push({
-          type: 'campaign' as const,
-          id: `campaign-end:${c.id}`,
-          sourceId: c.id,
-          title: `${c.name} ends`,
-          date: c.endDate.toISOString(),
-        })
-      }
-      return out
-    }),
   ]
 
   const holidays: CalendarEvent[] = []

@@ -13,7 +13,14 @@ import type { EventDropArg } from '@fullcalendar/core'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { CalendarEventContent } from './CalendarEventContent'
-import { EventTypeFilter, loadSavedVisibleTypes } from './calendar/EventTypeFilter'
+import {
+  HOLIDAY_FILTER_KEY,
+  NO_PLATFORM_FILTER_KEY,
+  PlatformFilter,
+  loadHiddenPlatforms,
+  type PlatformFilterOption,
+} from './calendar/PlatformFilter'
+import { PLATFORM_ORDER, getPlatformLabel } from './platform-icons'
 import { HolidaySelector, loadHolidayCountry } from './calendar/HolidaySelector'
 import { MiniMonthNavigator } from './calendar/MiniMonthNavigator'
 import { CalendarRightPanel } from './calendar/CalendarRightPanel'
@@ -27,7 +34,7 @@ import { updatePlanningItem } from '@/lib/actions/planning'
 import { isPastDate } from '@/lib/calendar/validation'
 import {
   EVENT_TYPE_CONFIG,
-  type CalendarEvent, type CalendarEventType,
+  type CalendarEvent,
 } from '@/lib/calendar/types'
 import { formatTime } from '@/lib/calendar-utils'
 import { useI18n } from '@/components/I18nProvider'
@@ -145,15 +152,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [visibleTypes, setVisibleTypes] = useState<CalendarEventType[]>(loadSavedVisibleTypes)
-  const revealType = useCallback((type: CalendarEventType) => {
-    setVisibleTypes((prev) => {
-      if (prev.includes(type)) return prev
-      const next = [...prev, type]
-      try { window.localStorage.setItem('marketos:calendar:visible-types', JSON.stringify(next)) } catch {}
-      return next
-    })
-  }, [])
+  const [hiddenPlatforms, setHiddenPlatforms] = useState<string[]>(loadHiddenPlatforms)
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null)
   const router = useRouter()
   const openCreatePost = useCallback((d: Date) => {
@@ -473,7 +472,13 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     }
   }, [])
 
-  const visibleEvents = events.filter((e) => visibleTypes.includes(e.type))
+  const platformsOf = (e: CalendarEvent): string[] => {
+    if (e.type === 'holiday') return [HOLIDAY_FILTER_KEY]
+    const list = (e.platforms ?? []).filter(Boolean)
+    return list.length > 0 ? list : [NO_PLATFORM_FILTER_KEY]
+  }
+
+  const visibleEvents = events.filter((e) => platformsOf(e).some((p) => !hiddenPlatforms.includes(p)))
 
   const query = debouncedQuery.trim().toLowerCase()
   const fcEvents = visibleEvents.map((e) =>
@@ -483,10 +488,33 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     }),
   )
 
-  const typeCounts = events.reduce<Partial<Record<CalendarEventType, number>>>((acc, e) => {
-    acc[e.type] = (acc[e.type] || 0) + 1
+  const platformCounts = events.reduce<Record<string, number>>((acc, e) => {
+    for (const key of platformsOf(e)) acc[key] = (acc[key] || 0) + 1
     return acc
   }, {})
+
+  const platformOptions: PlatformFilterOption[] = Object.keys(platformCounts)
+    .sort((a, b) => {
+      // Holidays last, then posts without a platform, then platforms in the app's usual order.
+      if (a === HOLIDAY_FILTER_KEY) return 1
+      if (b === HOLIDAY_FILTER_KEY) return -1
+      if (a === NO_PLATFORM_FILTER_KEY) return 1
+      if (b === NO_PLATFORM_FILTER_KEY) return -1
+      const ia = PLATFORM_ORDER.indexOf(a as never)
+      const ib = PLATFORM_ORDER.indexOf(b as never)
+      if (ia !== ib) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+      return a.localeCompare(b)
+    })
+    .map((key) => ({
+      key,
+      label:
+        key === HOLIDAY_FILTER_KEY
+          ? t('Holiday')
+          : key === NO_PLATFORM_FILTER_KEY
+            ? t('No platform')
+            : getPlatformLabel(key),
+      count: platformCounts[key],
+    }))
 
   if (loading) {
     return (
@@ -564,10 +592,10 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
 
             {/* 2. Event Type Filter Checkboxes */}
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)]/60 dark:border-[rgba(255,255,255,0.1)] bg-[var(--color-surface-secondary)]/30 p-2.5">
-              <EventTypeFilter
-                value={visibleTypes}
-                onChange={setVisibleTypes}
-                counts={typeCounts}
+              <PlatformFilter
+                options={platformOptions}
+                hidden={hiddenPlatforms}
+                onChange={setHiddenPlatforms}
               />
             </div>
 
