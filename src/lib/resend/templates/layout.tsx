@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BRAND_SHORT } from '@/lib/brand'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online'
 
@@ -27,9 +28,7 @@ export function EmailLayout({ lang, children, unsubscribeUrl }: { lang: 'ar' | '
         {/* Footer */}
         <div style={{ padding: '18px 40px', textAlign: 'center', borderTop: '1px solid #f0f0f2', backgroundColor: '#fafafa' }}>
           <p style={{ color: '#a1a1a6', fontSize: 12, margin: 0, lineHeight: 1.7 }}>
-            {lang === 'en'
-              ? '© 2026 MarketOS · Organize your work with your clients in one subscription'
-              : '© 2026 MarketOS · تنظيم شغلك مع عملائك في اشتراك واحد'}
+            {`© 2026 MarketOS · ${BRAND_SHORT[lang]}`}
           </p>
           {/* Required on any marketing/launch email. Transactional emails leave it out. */}
           {unsubscribeUrl && (

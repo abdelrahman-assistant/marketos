@@ -15,7 +15,7 @@ export const en = {
 
   // Footer
   'footer.tagline':
-    'Organized work with your clients — in one subscription. Made for the Egyptian freelancer.',
+    'An Egyptian social media workspace: plan, schedule and publish for every client from one place.',
   'footer.product': 'Product',
   'footer.account': 'Account',
   'footer.legal': 'Legal',
@@ -275,7 +275,7 @@ export const en = {
   'faq.title': 'Frequently asked questions',
   'faq.q1': 'What is MarketOS?',
   'faq.a1':
-    'MarketOS is a platform for the Egyptian freelancer — workspaces to organize client projects: strategy, content, tasks, files, calendar, and automatic publishing in one place. No paying for lots of tools.',
+    'MarketOS is an Egyptian social media workspace: plan, schedule and publish for every client from one place, with a team and approvals.',
   'faq.q2': 'Do I need a credit card for the Free plan?',
   'faq.a2': 'No — the Free plan is free forever, no card needed.',
   'faq.q3': 'How does pricing work?',
@@ -414,7 +414,7 @@ export const ar: Record<TranslationKey, string> = {
 
   // Footer
   'footer.tagline':
-    'شغلك مع عملائك منظم في اشتراك واحد. معمول مخصوص للفريلانسر المصري.',
+    'منصة مصرية لإدارة محتوى السوشيال ميديا لعدة عملاء من مكان واحد.',
   'footer.product': 'المنتج',
   'footer.account': 'الحساب',
   'footer.legal': 'قانوني',
@@ -674,7 +674,7 @@ export const ar: Record<TranslationKey, string> = {
   'faq.title': 'أكتر الأسئلة اللي بتتسأل',
   'faq.q1': 'يعني إيه MarketOS؟',
   'faq.a1':
-    'MarketOS منصة للفريلانسر المصري. فيها مساحات شغل تنظم بيها مشاريعك مع عملائك: استراتيجية ومحتوى ومهام وملفات وتقويم ونشر تلقائي في مكان واحد، من غير ما تدفع في أدوات كتير.',
+    'MarketOS منصة مصرية لإدارة محتوى السوشيال ميديا لعدة عملاء من مكان واحد: خطة، تقويم، جدولة ونشر تلقائي، وفريق بصلاحيات.',
   'faq.q2': 'محتاج بطاقة ائتمان للباقة المجانية؟',
   'faq.a2': 'لأ. الباقة المجانية مجانية للأبد ومن غير بطاقة.',
   'faq.q3': 'الأسعار بتتحسب إزاي؟',

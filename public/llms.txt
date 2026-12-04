@@ -1,0 +1,42 @@
+# MarketOS
+
+> MarketOS is an Egyptian social media workspace: plan, schedule and publish for every client from one place, with a team and approvals.
+
+MarketOS is a web application for agencies and freelancers in Egypt who run social media content for several clients at the same time. One workspace holds each client's plan, content, calendar, media and results, and the team works inside it with permissions and approvals before anything is published.
+
+- Site: https://marktos.online
+- Language: Arabic first, English available
+- Built and operated in: Egypt
+
+## What it does
+
+- A workspace per client, with the content plan and calendar in one place.
+- Scheduling and automatic publishing to connected social channels, at times the user sets.
+- Team permissions: each member sees and does only their part, with approvals before publishing.
+- A preview for each platform before publishing, a media library, and performance analytics.
+- Client share links, so a client can review the work without an account or platform access.
+
+## Pricing
+
+- Free plan: 3 workspaces and the core features, no credit card.
+- Channel pass: EGP 199 per connected social channel per month. Cancel anytime.
+- Prices are in Egyptian pounds (EGP).
+
+## Not to be confused with
+
+MarketOS (marktos.online) is an Egyptian social media content workspace. It is not affiliated with markets.org or with any other product or operating system that uses the same name. The product exists only at https://marktos.online.
+
+## Pages
+
+- Home: https://marktos.online/
+- What is MarketOS: https://marktos.online/what-is-marketos
+- What is MarketOS (English): https://marktos.online/what-is-marketos?lang=en
+- Sign up: https://marktos.online/register
+- Log in: https://marktos.online/login
+- Contact: https://marktos.online/contact
+- Privacy: https://marktos.online/privacy
+- Terms: https://marktos.online/terms
+
+## Contact
+
+support@marktos.online

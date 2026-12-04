@@ -8,6 +8,7 @@ import { I18nProvider } from '@/components/I18nProvider'
 import { getPlatformName } from '@/lib/platform'
 import { getServerLang } from '@/lib/i18n/server'
 import { getAppUrl } from '@/lib/urls'
+import { BRAND_DESCRIPTION } from '@/lib/brand'
 import './globals.css'
 import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar'
 import { StaleVersionGuard } from '@/components/StaleVersionGuard'
@@ -35,9 +36,12 @@ const arabic = Cairo({
 
 export async function generateMetadata(): Promise<Metadata> {
   const name = await getPlatformName()
+  const lang = await getServerLang()
   const tagline = 'Marketing Workspace for Content Creators'
   const title = `${name} — ${tagline}`
-  const description = 'منصة تنظيم الشغل مع العملاء للفريلانسر المصري'
+  // One approved description for every surface (meta, OG, Twitter, JSON-LD,
+  // llms.txt, email footer). See src/lib/brand.ts.
+  const description = BRAND_DESCRIPTION[lang]
 
   return {
     metadataBase: new URL(getAppUrl()),
@@ -67,7 +71,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: getAppUrl(),
       siteName: name,
       type: 'website',
-      locale: 'ar_EG',
+      locale: lang === 'en' ? 'en_US' : 'ar_EG',
       images: [{ url: '/opengraph.png', width: 1200, height: 630, alt: `${name} — ${tagline}` }],
     },
     twitter: {
