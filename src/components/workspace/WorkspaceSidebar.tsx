@@ -105,7 +105,7 @@ export function WorkspaceSidebar({
         {navGroups.map((group, groupIndex) => (
           <div key={group.label} className={groupIndex > 0 ? 'mt-2.5 border-t border-[var(--color-border)]/60 pt-2.5' : ''}>
             <p
-              className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)] ${
+              className={`px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-muted)] ${
                 collapsed ? 'lg:hidden' : ''
               }`}
             >
@@ -122,7 +122,7 @@ export function WorkspaceSidebar({
                     prefetch={true}
                     onClick={onClose}
                     title={collapsed ? t(item.label) : undefined}
-                    className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-[13px] font-medium transition-all duration-150 lg:py-1.5 ${
+                    className={`group/item relative flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-2 text-[14px] font-medium transition-all duration-150 lg:py-1.5 ${
                       collapsed ? 'lg:justify-center lg:px-0' : ''
                     } ${
                       active
@@ -150,7 +150,7 @@ export function WorkspaceSidebar({
               href="/workspace"
               onClick={onClose}
               title={collapsed ? t('All workspaces') : undefined}
-              className={`flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
+              className={`flex items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[14px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 ${
                 collapsed ? 'lg:justify-center lg:px-0' : ''
               }`}
             >
@@ -162,7 +162,7 @@ export function WorkspaceSidebar({
         <button
           onClick={() => setCollapsed((c) => !c)}
           title={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
-          className={`hidden lg:flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer ${
+          className={`hidden lg:flex w-full items-center gap-2.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-[14px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] transition-all duration-150 cursor-pointer ${
             collapsed ? 'lg:justify-center lg:px-0' : ''
           }`}
         >

@@ -57,9 +57,9 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
       {/* List */}
       <div className="flex-1 p-2 sm:p-3">
         {items.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center text-center text-xs text-[var(--color-text-muted)]">
-            <div className="w-12 h-12 rounded-full bg-[var(--color-surface-secondary)] flex items-center justify-center mb-3">
-              <Activity className="w-5 h-5 opacity-40" />
+          <div className="py-12 flex flex-col items-center justify-center text-center text-[13px] text-[var(--color-text-secondary)]">
+            <div className="w-12 h-12 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] flex items-center justify-center mb-3">
+              <Activity className="w-5 h-5 text-[var(--color-text-muted)]" />
             </div>
             {t('No recent activity recorded yet.')}
           </div>

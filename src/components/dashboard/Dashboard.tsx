@@ -108,10 +108,10 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
                 href={`${baseUrl}/content/new`}
                 className="group flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xs transition-all hover:border-[var(--color-primary)]/50 hover:shadow-[var(--shadow-md)]"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white transition-colors">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)]/12 text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20 group-hover:bg-[var(--color-primary)] group-hover:text-white group-hover:ring-transparent transition-colors">
                   <PenTool className="h-4 w-4" />
                 </div>
-                <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('New Content')}</span>
+                <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">{t('New Content')}</span>
               </Link>
               
 
@@ -119,12 +119,12 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
                 href={`${baseUrl}/calendar`}
                 className="col-span-2 group flex flex-row items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xs transition-all hover:border-[var(--color-primary)]/50 hover:shadow-[var(--shadow-md)]"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] group-hover:bg-[var(--color-primary)] group-hover:text-white transition-colors shrink-0">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-primary)]/12 text-[var(--color-primary)] ring-1 ring-[var(--color-primary)]/20 group-hover:bg-[var(--color-primary)] group-hover:text-white group-hover:ring-transparent transition-colors shrink-0">
                   <Calendar className="h-4 w-4" />
                 </div>
                 <div className="flex flex-col text-start">
-                  <span className="text-xs font-semibold text-[var(--color-text-primary)]">{t('Calendar')}</span>
-                  <span className="text-[10px] text-[var(--color-text-muted)] mt-0.5">{t('خطط وشوف كل المحتوى في مكان واحد')}</span>
+                  <span className="text-[13px] font-semibold text-[var(--color-text-primary)]">{t('Calendar')}</span>
+                  <span className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{t('خطط وشوف كل المحتوى في مكان واحد')}</span>
                 </div>
               </Link>
             </div>
