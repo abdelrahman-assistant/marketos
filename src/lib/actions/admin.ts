@@ -271,24 +271,6 @@ export async function upsertPlan(
   })
 }
 
-export interface PostizOverview {
-  configured: boolean
-  connections: number
-  withKey: number
-  baseUrls: string[]
-  channels: number | null
-  cap: number
-  status: 'ok' | 'error' | 'unconfigured'
-  error?: string
-}
-
-export async function getPostizOverview(): Promise<ActionResult<PostizOverview>> {
-  return safe(async () => {
-    const result = await rpc<PostizOverview>('admin', 'postizOverview')
-    return result
-  })
-}
-
 export async function enableUploadPostWebhooks(): Promise<ActionResult<{ ok: boolean; url?: string; error?: string }>> {
   return safe(async () => rpc<{ ok: boolean; url?: string; error?: string }>('admin', 'enableUploadPostWebhooks'))
 }

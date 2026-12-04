@@ -3,7 +3,7 @@
  * Switching the active provider is a workspace setting (no code change):
  * the worker resolves the adapter from the registry by provider id.
  */
-export type ProviderId = 'bluesky' | 'postiz' | 'meta' | 'uploadpost'
+export type ProviderId = 'bluesky' | 'meta' | 'uploadpost'
 
 export interface FieldSpec {
   key: string
@@ -24,7 +24,7 @@ export interface ProviderSpec {
   descriptionAr: string
   /** false = adapter is a documented stub, calls are rejected without network I/O */
   implemented: boolean
-  /** Postiz schedules natively on its side; others rely on MarketOS' worker. */
+  /** Some providers schedule on their own side; the rest rely on the MarketOS worker. */
   nativeScheduling: boolean
   fields: FieldSpec[]
   docsUrl: string

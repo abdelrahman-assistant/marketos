@@ -11,16 +11,16 @@ import { isAdminUser } from './admin'
 /** Platform-owner config: which provider serves each network. Users never see it. */
 const PLATFORM_KEY = 'publishing.platforms'
 const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean }[]> = {
-  bluesky: [{ id: 'native', name: 'Native (AT Protocol OAuth)', implemented: true }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  bluesky: [{ id: 'native', name: 'Native (AT Protocol OAuth)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   mastodon: [{ id: 'native', name: 'Native (Mastodon OAuth)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   discord: [{ id: 'native', name: 'Native (Discord bot)', implemented: true }],
   slack: [{ id: 'native', name: 'Native (Slack incoming webhook)', implemented: true }],
   linkedin: [{ id: 'native', name: 'Native (LinkedIn OAuth)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   x: [{ id: 'native', name: 'Native (X OAuth 2.0)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   telegram: [{ id: 'native', name: 'Native (Telegram bot)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
-  linkedin_page: [{ id: 'postiz', name: 'Postiz (LinkedIn Page)', implemented: true }, { id: 'uploadpost', name: 'Upload-Post (LinkedIn Page)', implemented: true }],
-  facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
-  instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'postiz', name: 'Postiz', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  linkedin_page: [{ id: 'uploadpost', name: 'Upload-Post (LinkedIn Page)', implemented: true }],
+  facebook: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  instagram: [{ id: 'meta', name: 'Meta Graph API', implemented: false }, { id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   tiktok: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   reddit: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   twitch: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
@@ -105,8 +105,8 @@ export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {
   const xOk = !!(await xCreds())
   const { telegramCreds } = await import('@/lib/publishing/telegram')
   const tgOk = !!(await telegramCreds())
-  const { postizCreds } = await import('@/lib/publishing/postiz')
-  const lpOk = !!(await postizCreds())
+  const { uploadPostServes } = await import('@/lib/publishing/uploadpost-connect')
+  const lpOk = await uploadPostServes('linkedin_page')
   const [accounts, jobs] = await Promise.all([
     prisma.socialAccount.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' } }),
     prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
@@ -210,11 +210,6 @@ export async function disconnectAccount(ctx: ApiCtx | null, workspaceId: string,
     } catch (e) {
       console.error('[uploadpost] channel disconnect failed', e instanceof Error ? e.message : e)
     }
-  }
-  // Postiz-backed channel: free its Postiz slot first (the account row carries the integration id).
-  if (acc?.network === 'linkedin_page') {
-    const { releasePostizSlotIfAny } = await import('@/lib/billing/channels')
-    await releasePostizSlotIfAny(String(accountId))
   }
   await prisma.socialAccount.deleteMany({ where: { id: String(accountId), workspaceId } })
   if (acc?.paidUntil && acc.paidUntil > new Date()) {

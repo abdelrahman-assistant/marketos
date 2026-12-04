@@ -11,7 +11,7 @@ import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 
 // Platform tiles scattered loosely across the whole hero background. Each one
 // drifts on its own slow path (own duration, delay and offsets), so nothing
-// sits on a neat line. Every network shown is one Postiz actually supports.
+// sits on a neat line. Every network shown is one MarketOS can publish to.
 // x/y are percentages of the hero section; "m" marks tiles kept on mobile.
 const SCATTER: { p: string; x: number; y: number; s: number; d: number; dl: number; dx: number; dy: number; m?: boolean }[] = [
   { p: 'instagram', x: 6, y: 14, s: 52, d: 19, dl: 0, dx: 14, dy: -18 },

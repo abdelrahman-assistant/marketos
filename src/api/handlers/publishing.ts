@@ -76,7 +76,7 @@ export async function saveConnection(ctx: ApiCtx | null, workspaceId: string, pr
     const v = f.secret ? raw || merged[f.key] || '' : raw
     if (f.required && !v) throw new Error(`${f.label} is required`)
     // The API URL is user supplied and our server calls it, so it must be https:
-    // the adapters refuse plain http and private-network hosts (see postiz.ts).
+    // the adapters refuse plain http and private-network hosts.
     if (f.key === 'apiUrl' && v && !/^https:\/\/[^\s]+$/i.test(v)) throw new Error('API URL must start with https://')
     if (!v) continue
     if (f.secret) secrets[f.key] = v

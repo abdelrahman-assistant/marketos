@@ -156,7 +156,7 @@ function buildServer(token: string) {
 
   tool(
     'publishing_status',
-    'Whether a workspace can actually auto-publish: the active provider (e.g. Postiz) and recent publish jobs.',
+    'Whether a workspace can actually auto-publish: the active provider and recent publish jobs.',
     { workspace_id: z.string() },
     async (a) => {
       const state = await call<{
@@ -452,7 +452,7 @@ function buildServer(token: string) {
 
   tool(
     'schedule_posts',
-    'BULK: schedule many posts in one call (up to 50), each to one connected channel at its own date/time. SAFE BY DEFAULT: without confirm=true nothing is queued, you get a per-post check (ok or the exact problem) so you can fix rows and re-send. With confirm=true every valid post is queued, invalid ones are skipped and reported. Results come back per post in the same order, with a summary. Posts sent through Postiz-backed channels are released gradually (about 80 per hour); they stay queued and nothing is lost.',
+    'BULK: schedule many posts in one call (up to 50), each to one connected channel at its own date/time. SAFE BY DEFAULT: without confirm=true nothing is queued, you get a per-post check (ok or the exact problem) so you can fix rows and re-send. With confirm=true every valid post is queued, invalid ones are skipped and reported. Results come back per post in the same order, with a summary. Posts are released gradually by the publishing worker; they stay queued and nothing is lost.',
     {
       workspace_id: z.string(),
       posts: z

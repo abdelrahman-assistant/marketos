@@ -27,7 +27,7 @@ Transform Calendar into **Marketing Calendar** with:
 1. **Planning-Only Semantics**
    - Content has `planned_at` (date + optional time) for calendar placement
    - `planned_at` is **independent** of workflow status
-   - `planned_at` does **NOT** trigger publishing, social accounts, Postiz, or queues
+   - `planned_at` does **NOT** trigger publishing, social accounts, or queues
    - Legacy `scheduled_at`/`published_at` preserved for future publishing (Phase N)
 
 2. **Unified Event System**
@@ -164,7 +164,6 @@ Transform Calendar into **Marketing Calendar** with:
 | Recurring Events | Repeating events | DEFER (nice-to-have) |
 | Calendar Notifications | Event reminders | DEFER (Phase 03 covers notifications) |
 | Automatic Publishing | Publish to social platforms | DEFER (explicitly out of scope) |
-| Postiz Integration | Publishing execution | DEFER (explicitly out of scope) |
 
 ---
 

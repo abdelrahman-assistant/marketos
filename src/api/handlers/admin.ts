@@ -2,7 +2,6 @@
 import { prisma } from '@/lib/prisma'
 import { logAudit, type AuditEntryInput } from '../audit'
 import { decryptToken } from '@/lib/crypto'
-import { postizChannelCount } from '@/lib/publishing/postiz'
 export { logAudit, type AuditEntryInput } from '../audit'
 import { Prisma } from '@prisma/client'
 
@@ -1163,59 +1162,6 @@ export async function upsertPlan(
 }
 
 
-/** Platform-level Postiz overview for the admin Publishing page. */
-export async function postizOverview(): Promise<{
-  configured: boolean
-  connections: number
-  withKey: number
-  baseUrls: string[]
-  channels: number | null
-  cap: number
-  status: 'ok' | 'error' | 'unconfigured'
-  error?: string
-}> {
-  const CAP = 100
-  const rows = await prisma.socialAccount.findMany({
-    where: { status: { not: 'deleted' }, secretEnc: { not: null } },
-    select: { secretEnc: true },
-  })
-  const postizCfgs: { apiUrl: string; apiKey: string }[] = []
-  for (const row of rows) {
-    try {
-      const raw = decryptToken(row.secretEnc)
-      if (!raw) continue
-      const cfg = JSON.parse(raw) as Record<string, unknown>
-      if (typeof cfg.apiUrl === 'string' && cfg.apiUrl) {
-        postizCfgs.push({ apiUrl: cfg.apiUrl, apiKey: typeof cfg.apiKey === 'string' ? cfg.apiKey : '' })
-      }
-    } catch {
-      // not a JSON provider config (native tokens) - skip
-    }
-  }
-  const withKey = postizCfgs.filter((c) => c.apiKey).length
-  const baseUrls = [...new Set(postizCfgs.map((c) => c.apiUrl))]
-  if (postizCfgs.length === 0 || withKey === 0) {
-    return { configured: postizCfgs.length > 0, connections: postizCfgs.length, withKey, baseUrls, channels: null, cap: CAP, status: postizCfgs.length ? 'error' : 'unconfigured', error: postizCfgs.length ? 'No API key set' : undefined }
-  }
-  // Count channels once per distinct credential set
-  const seen = new Map<string, { apiUrl: string; apiKey: string }>()
-  for (const c of postizCfgs) if (c.apiKey) seen.set(`${c.apiUrl}|${c.apiKey}`, c)
-  let channels = 0
-  try {
-    for (const c of seen.values()) {
-      channels += await postizChannelCount({ apiUrl: c.apiUrl, apiKey: c.apiKey } as never)
-    }
-    return { configured: true, connections: postizCfgs.length, withKey, baseUrls, channels, cap: CAP, status: 'ok' }
-  } catch (e) {
-    return { configured: true, connections: postizCfgs.length, withKey, baseUrls, channels: null, cap: CAP, status: 'error', error: e instanceof Error ? e.message : 'Check failed' }
-  }
-}
-
-/**
- * Upload-Post: one platform-level API key for every workspace profile.
- * The key is write-only from the browser's point of view: only its presence is
- * ever returned, never the value.
- */
 export async function uploadPostOverview(): Promise<{
   configured: boolean
   profiles: number | null
@@ -1663,7 +1609,6 @@ export const adminHandlers: Record<string, Handler> = {
   getAdminAllPlans: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminAllPlans) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   upsertPlan: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((upsertPlan) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getGlobalAuditLog: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getGlobalAuditLog) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
-  postizOverview: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((postizOverview) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   uploadPostOverview: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((uploadPostOverview) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   enableUploadPostWebhooks: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((enableUploadPostWebhooks) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   setUploadPostKey: (async (ctx: ApiCtx | null, ...a: unknown[]) =>

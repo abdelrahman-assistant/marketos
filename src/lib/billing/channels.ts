@@ -27,34 +27,6 @@ export const CHANNEL_PASS_DAYS = 30
 // resumes the channel with no action from the customer.
 export const CHANNEL_GRACE_DAYS = 5
 
-/**
- * Postiz slot management. Only the LinkedIn Page channel is Postiz-backed
- * (secret blob { postiz: true, integrationId }); every other provider is native.
- * Releasing deletes the channel in Postiz to free its paid slot and parks the
- * MarketOS account as "reconnect": the account, its history and its pass stay,
- * and the customer reconnects (one sign-in) after renewing. Idempotent.
- */
-export async function releasePostizSlotIfAny(accountId: string): Promise<void> {
-  if (!accountId) return
-  try {
-    const acc = await prisma.socialAccount.findUnique({ where: { id: accountId }, select: { id: true, network: true, secretEnc: true } })
-    if (!acc || acc.network !== 'linkedin_page' || !acc.secretEnc) return
-    const { decryptToken, encryptToken } = await import('@/lib/crypto')
-    const secret = JSON.parse(decryptToken(acc.secretEnc) || '{}') as { postiz?: boolean; integrationId?: string }
-    if (!secret.postiz || !secret.integrationId) return
-    const { postizCreds, postizDeleteChannel } = await import('@/lib/publishing/postiz')
-    const creds = await postizCreds()
-    if (!creds) return
-    await postizDeleteChannel(creds, secret.integrationId)
-    await prisma.socialAccount.update({ where: { id: acc.id }, data: { secretEnc: encryptToken(JSON.stringify({ postiz: true })), status: 'reconnect' } })
-  } catch (e) {
-    console.error('[postiz] slot release failed', e instanceof Error ? e.message : e)
-  }
-}
-
-/** Re-linking needs the customer to sign in again, so there is nothing to do silently. */
-export async function relinkPostizSlotIfAny(_accountId: string): Promise<void> { /* customer reconnects from the Connect page */ }
-
 export async function isPerChannelBillingEnabled(): Promise<boolean> {
   const row = await prisma.systemSetting.findUnique({ where: { key: ENABLED_KEY }, select: { value: true } })
   const v = row?.value
@@ -149,7 +121,6 @@ export async function channelPublishBlockReason(account: { id?: string; workspac
   if (account.paidUntil) {
     const graceEnd = new Date(account.paidUntil.getTime() + CHANNEL_GRACE_DAYS * 24 * 60 * 60 * 1000)
     if (graceEnd > now) return null
-    await releasePostizSlotIfAny(account.id || '')
   }
   return 'This channel has no active channel pass. Renew it from Settings > Billing to keep publishing.'
 }

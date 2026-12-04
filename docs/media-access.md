@@ -29,10 +29,10 @@ URL keeps working until it expires, so treat one as a bearer token for that file
 
 - Adapters that read the bytes themselves (Bluesky: `src/lib/publishing/worker.ts` reads
   `UPLOAD_DIR`) need no URL and no public access. This is the only implemented adapter today.
-- Adapters where the **provider fetches the image** (Meta Instagram `image_url`, any Postiz
+- Adapters where the **provider fetches the image** (Meta Instagram `image_url`, any provider
   media field that expects a link) must be handed a signed URL, not the bare `/uploads/...`
   path: call `signUploadUrl(path, ttl)` with a TTL that covers the publish time plus retries.
-  The Postiz and Meta adapters are stubs (`implemented: false`) today, so no provider
+  The Meta adapter is a stub (`implemented: false`) today, so no provider
   currently fetches media over HTTP.
 - Never widen the route to anonymous reads to make a provider work. Sign instead, and keep
   the TTL as short as the schedule allows.

@@ -153,17 +153,6 @@ export async function connectLinkStart(_ctx: ApiCtx | null, token: string, ip: s
       try { instance = cleanInstance(String(input?.instance || '')) } catch { return { ok: false as const, error: 'instance' } }
       try { await assertPublicHost(instance) } catch { return { ok: false as const, error: 'instance' } }
       url = await mastodonAuthorizeUrl(instance, userId, workspaceId, extra)
-    } else if (network === 'linkedin_page') {
-      const { postizCreds, postizConnectLink, listIntegrations } = await import('@/lib/publishing/postiz')
-      const creds = await postizCreds()
-      if (!creds) return { ok: false as const, error: 'unavailable' }
-      const active = await prisma.socialAccount.count({ where: { workspaceId, network: 'linkedin_page', status: 'active' } })
-      if (active > 0) return { ok: false as const, error: 'invalid' }
-      const known = (await listIntegrations(creds)).map((i) => String(i.id || '')).filter(Boolean)
-      const state = crypto.randomBytes(18).toString('hex')
-      await prisma.oauthKv.create({ data: { kind: 'postiz-page-state', key: state, value: JSON.stringify({ ...extra, u: userId, w: workspaceId, known }), expiresAt: new Date(Date.now() + 55 * 60_000) } })
-      const site = (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online').replace(/\/$/, '')
-      url = await postizConnectLink(creds, 'linkedin-page', `${site}/api/social/linkedin_page/callback?state=${state}`)
     } else {
       return { ok: false as const, error: 'paste' }
     }

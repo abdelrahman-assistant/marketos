@@ -70,9 +70,6 @@ vi.mock('@/lib/resend/send', () => ({
 vi.mock('@/lib/billing/channels', () => ({
   isPerChannelBillingEnabled: async () => billingEnabled,
   CHANNEL_GRACE_DAYS: 5,
-  releasePostizSlotIfAny: async (id: string) => {
-    releasedSlots.push(id)
-  },
 }))
 
 // Heavy publishing imports pulled in by worker.ts module load.
@@ -133,18 +130,6 @@ describe('sweepChannelExpiry', () => {
     await sweepChannelExpiry()
     expect(sentEmails).toHaveLength(0)
     expect(notifications).toHaveLength(0)
-  })
-
-  it('releases the Postiz slot of a LinkedIn Page channel past grace', async () => {
-    accounts.push({ ...ACC, id: 'lp1', network: 'linkedin_page', paidUntil: new Date(Date.now() - 6 * DAY) })
-    await sweepChannelExpiry()
-    expect(releasedSlots).toEqual(['lp1'])
-  })
-
-  it('keeps the Postiz slot while the channel is still in grace', async () => {
-    accounts.push({ ...ACC, id: 'lp2', network: 'linkedin_page', paidUntil: new Date(Date.now() - 2 * DAY) })
-    await sweepChannelExpiry()
-    expect(releasedSlots).toHaveLength(0)
   })
 
   it('ignores accounts with no pass date at all', async () => {

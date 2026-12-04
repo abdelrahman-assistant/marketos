@@ -102,10 +102,3 @@ describe('prices', () => {
   })
 })
 
-describe('releasePostizSlotIfAny', () => {
-  it('ignores empty ids and native accounts', async () => {
-    await ch.releasePostizSlotIfAny('')
-    accounts.push({ id: 'a1', network: 'telegram', secretEnc: null })
-    await expect(ch.releasePostizSlotIfAny('a1')).resolves.toBeUndefined()
-  })
-})

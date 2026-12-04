@@ -5,9 +5,9 @@
    `instagram_business_basic`, `instagram_business_content_publish`, ... (replacing `business_basic` etc., deprecated 2025-01-27).
 2. Live evidence from our own app: the error `Invalid Scopes: instagram_basic, instagram_content_publish` proves these
    names are rejected by App 1476910251152517 — no intermediate test cycle needed.
-3. Postiz issue #1578 (June 2026): identical error; accepted fix = `instagram_basic` → `instagram_business_basic`.
+3. Community reports (June 2026) of the identical error; accepted fix = `instagram_basic` → `instagram_business_basic`.
 4. `pages_manage_posts`: valid scope; rejected only because the "Manage everything on your Page" use case isn't
-   enabled in the dashboard (Meta forum + Postiz #1216).
+   enabled in the dashboard (Meta developer forum).
 5. `publish_video`: unused by our publish code (FB path = text/photos) and unavailable in this app's use-case config → drop.
 
 ## Scope change (single step)

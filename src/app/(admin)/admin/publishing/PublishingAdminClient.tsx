@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { getPlatformPublishing, setPlatformPublishing, type PlatformPublishingRow } from '@/lib/actions/social'
-import { getPostizOverview, getUploadPostOverview, setUploadPostKey, enableUploadPostWebhooks, getChannelBilling, setChannelBillingEnabled, type PostizOverview, type UploadPostOverview, type ChannelBillingOverview } from '@/lib/actions/admin'
+import { getUploadPostOverview, setUploadPostKey, enableUploadPostWebhooks, getChannelBilling, setChannelBillingEnabled,  type UploadPostOverview, type ChannelBillingOverview } from '@/lib/actions/admin'
 
 export function PublishingAdminClient({ initial }: { initial: PlatformPublishingRow[] }) {
   const { t } = useI18n()
   const { toast } = useToast()
   const [rows, setRows] = useState(initial)
   const [busy, setBusy] = useState<string | null>(null)
-  const [postiz, setPostiz] = useState<PostizOverview | null>(null)
   const [up, setUp] = useState<UploadPostOverview | null>(null)
   const [upKey, setUpKey] = useState('')
   const [upBusy, setUpBusy] = useState(false)
@@ -31,9 +30,6 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
   }
 
   useEffect(() => {
-    getPostizOverview().then((r) => {
-      if (r.ok) setPostiz(r.data)
-    })
     getUploadPostOverview().then((r) => {
       if (r.ok) setUp(r.data)
     })
@@ -241,57 +237,6 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
         </div>
       </div>
 
-      {/* Postiz platform status */}
-      <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4" data-qa="postiz-card">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-bold text-[var(--color-text-primary)]">{t('Postiz connection')}</h2>
-          {postiz && (
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                postiz.status === 'ok'
-                  ? 'bg-emerald-500/10 text-emerald-500'
-                  : postiz.status === 'error'
-                    ? 'bg-amber-500/10 text-amber-500'
-                    : 'bg-zinc-500/10 text-zinc-500'
-              }`}
-            >
-              {postiz.status === 'ok' ? t('Connected') : postiz.status === 'error' ? (postiz.error || t('Error')) : t('Not configured')}
-            </span>
-          )}
-        </div>
-        <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">{t('Base URL')}</dt>
-            <dd className="mt-0.5 font-mono text-xs text-[var(--color-text-primary)]" dir="ltr">
-              {postiz?.baseUrls?.length ? postiz.baseUrls.join(', ') : '—'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">{t('API key')}</dt>
-            <dd className="mt-0.5 text-[var(--color-text-primary)]">
-              {postiz ? (postiz.withKey > 0 ? t('Set') : t('Missing')) : '—'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">{t('Channels')}</dt>
-            <dd className="mt-0.5 tabular-nums text-[var(--color-text-primary)]">
-              {postiz?.channels != null ? `${postiz.channels} / ${postiz.cap}` : `— / ${postiz?.cap ?? 100}`}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">{t('Connections using Postiz')}</dt>
-            <dd className="mt-0.5 tabular-nums text-[var(--color-text-primary)]">{postiz?.connections ?? 0}</dd>
-          </div>
-        </dl>
-        {postiz?.channels != null && (
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--color-surface)]">
-            <div
-              className={`h-full rounded-full ${postiz.channels >= postiz.cap ? 'bg-red-500' : postiz.channels >= postiz.cap * 0.8 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-              style={{ width: `${Math.min(100, Math.round((postiz.channels / postiz.cap) * 100))}%` }}
-            />
-          </div>
-        )}
-      </div>
     </div>
   )
 }

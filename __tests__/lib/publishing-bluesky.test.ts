@@ -39,7 +39,6 @@ describe('bluesky adapter', () => {
     const f = vi.spyOn(globalThis, 'fetch')
     const { PUBLISHERS } = await import('@/lib/publishing')
     expect((await PUBLISHERS.meta.check({})).ok).toBe(false)
-    await expect(PUBLISHERS.postiz.publish({}, { text: 'x', mediaUrls: [] })).rejects.toThrow()
     expect(f).not.toHaveBeenCalled()
   })
 })

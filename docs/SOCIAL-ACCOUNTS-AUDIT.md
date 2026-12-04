@@ -184,7 +184,7 @@ Model: keep `Content` as canonical intent (title/caption/master media/campaign/s
 
 # 9. Direct Integration vs Unified Provider
 
-| Dimension | A: Direct (current path) | B: Unified (Ayrshare/Buffer/Postiz/…) | C: Hybrid |
+| Dimension | A: Direct (current path) | B: Unified (Ayrshare/Buffer/…) | C: Hybrid |
 |---|---|---|---|
 | Architecture | MarketOS ↔ each platform OAuth+API; own queue | MarketOS → vendor → platforms; vendor owns OAuth/refresh/media flows | Direct for Meta/IG (+TikTok), vendor only if a platform proves too costly |
 | Implementation | 60–70% done (Meta/TikTok/X OAuth+queue exist); remaining = picker, scope fix, variant model, hardening | Weeks to first post (one API + hosted OAuth), but multi-profile mapping + webhook rework | Direct now; vendor behind `SocialProvider` seam later |
