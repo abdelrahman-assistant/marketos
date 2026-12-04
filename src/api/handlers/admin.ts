@@ -1211,6 +1211,58 @@ export async function postizOverview(): Promise<{
   }
 }
 
+/**
+ * Upload-Post: one platform-level API key for every workspace profile.
+ * The key is write-only from the browser's point of view: only its presence is
+ * ever returned, never the value.
+ */
+export async function uploadPostOverview(): Promise<{
+  configured: boolean
+  profiles: number | null
+  status: 'ok' | 'error' | 'unconfigured'
+  error?: string
+}> {
+  const row = await prisma.systemSetting.findUnique({ where: { key: 'social.uploadpost' } })
+  const apiKey = String(((row?.value ?? {}) as { apiKey?: string }).apiKey || process.env.UPLOADPOST_API_KEY || '').trim()
+  if (!apiKey) return { configured: false, profiles: null, status: 'unconfigured' }
+  try {
+    const { listProfiles } = await import('@/lib/publishing/uploadpost')
+    const profiles = await listProfiles({ apiKey })
+    return { configured: true, profiles: profiles.length, status: 'ok' }
+  } catch (e) {
+    return { configured: true, profiles: null, status: 'error', error: e instanceof Error ? e.message : 'Check failed' }
+  }
+}
+
+/** Save (or clear) the Upload-Post key, after checking it against the API. */
+export async function setUploadPostKey(key: string, adminId: string): Promise<{ configured: boolean; profiles: number | null; verified: boolean; error?: string }> {
+  const apiKey = String(key || '').trim()
+  if (!apiKey) {
+    await prisma.systemSetting.deleteMany({ where: { key: 'social.uploadpost' } })
+    await logAudit({ adminId, action: 'setting_updated', targetType: 'setting', targetId: 'social.uploadpost', reason: '', metadata: { key: 'social.uploadpost', value: '[cleared]' } })
+    return { configured: false, profiles: null, verified: true }
+  }
+  let profiles: number | null = null
+  let verified = false
+  let error: string | undefined
+  try {
+    const { listProfiles } = await import('@/lib/publishing/uploadpost')
+    profiles = (await listProfiles({ apiKey })).length
+    verified = true
+  } catch (e) {
+    // A rejected key is not saved: the admin should see the provider's answer first.
+    error = e instanceof Error ? e.message : 'Check failed'
+    if (/rejected the API key|not a valid/i.test(error)) return { configured: false, profiles: null, verified: false, error }
+  }
+  await prisma.systemSetting.upsert({
+    where: { key: 'social.uploadpost' },
+    update: { value: { apiKey } as Prisma.InputJsonValue },
+    create: { key: 'social.uploadpost', value: { apiKey } as Prisma.InputJsonValue, type: 'json' },
+  })
+  await logAudit({ adminId, action: 'setting_updated', targetType: 'setting', targetId: 'social.uploadpost', reason: '', metadata: { key: 'social.uploadpost', value: '[redacted]', profiles, verified } })
+  return { configured: true, profiles, verified, error }
+}
+
 export async function getGlobalAuditLog(
   page = 1,
   limit = 50,
@@ -1563,6 +1615,9 @@ export const adminHandlers: Record<string, Handler> = {
   upsertPlan: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((upsertPlan) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getGlobalAuditLog: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getGlobalAuditLog) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   postizOverview: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((postizOverview) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  uploadPostOverview: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((uploadPostOverview) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  setUploadPostKey: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
+    setUploadPostKey(a[0] as string, ctx?.user?.id as string)) as Handler,
   adminGrantManualSubscription: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((adminGrantManualSubscription) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   activateManualSubscription: activateManualSubscription as unknown as Handler,
   cancelManualSubscription: cancelManualSubscription as unknown as Handler,

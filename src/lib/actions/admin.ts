@@ -289,6 +289,23 @@ export async function getPostizOverview(): Promise<ActionResult<PostizOverview>>
   })
 }
 
+export type UploadPostOverview = {
+  configured: boolean
+  profiles: number | null
+  status: 'ok' | 'error' | 'unconfigured'
+  error?: string
+}
+
+export async function getUploadPostOverview(): Promise<ActionResult<UploadPostOverview>> {
+  return safe(async () => rpc<UploadPostOverview>('admin', 'uploadPostOverview'))
+}
+
+export async function setUploadPostKey(
+  key: string,
+): Promise<ActionResult<{ configured: boolean; profiles: number | null; verified: boolean; error?: string }>> {
+  return safe(async () => rpc<{ configured: boolean; profiles: number | null; verified: boolean; error?: string }>('admin', 'setUploadPostKey', key))
+}
+
 export async function getGlobalAuditLog(
   page = 1,
   limit = 50,

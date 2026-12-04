@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { getPlatformPublishing, setPlatformPublishing, type PlatformPublishingRow } from '@/lib/actions/social'
-import { getPostizOverview, type PostizOverview } from '@/lib/actions/admin'
+import { getPostizOverview, getUploadPostOverview, setUploadPostKey, type PostizOverview, type UploadPostOverview } from '@/lib/actions/admin'
 
 export function PublishingAdminClient({ initial }: { initial: PlatformPublishingRow[] }) {
   const { t } = useI18n()
@@ -12,12 +12,35 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
   const [rows, setRows] = useState(initial)
   const [busy, setBusy] = useState<string | null>(null)
   const [postiz, setPostiz] = useState<PostizOverview | null>(null)
+  const [up, setUp] = useState<UploadPostOverview | null>(null)
+  const [upKey, setUpKey] = useState('')
+  const [upBusy, setUpBusy] = useState(false)
 
   useEffect(() => {
     getPostizOverview().then((r) => {
       if (r.ok) setPostiz(r.data)
     })
+    getUploadPostOverview().then((r) => {
+      if (r.ok) setUp(r.data)
+    })
   }, [])
+
+  const saveUploadPostKey = async (value: string) => {
+    setUpBusy(true)
+    const r = await setUploadPostKey(value)
+    setUpBusy(false)
+    if (!r.ok) {
+      toast('error', r.error)
+      return
+    }
+    if (r.data.error && !r.data.verified) {
+      toast('error', r.data.error)
+      return
+    }
+    setUpKey('')
+    setUp({ configured: r.data.configured, profiles: r.data.profiles, status: r.data.configured ? 'ok' : 'unconfigured' })
+    toast('success', t('Saved'))
+  }
 
   const save = async (network: string, provider: string, enabled: boolean) => {
     setBusy(network)
@@ -81,6 +104,66 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
             })}
           </tbody>
         </table>
+      </div>
+
+
+      {/* Upload-Post platform key: one key for every workspace profile */}
+      <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4" data-qa="uploadpost-card">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-[var(--color-text-primary)]">{t('Upload-Post API key')}</h2>
+          {up && (
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                up.status === 'ok'
+                  ? 'bg-emerald-500/10 text-emerald-500'
+                  : up.status === 'error'
+                    ? 'bg-amber-500/10 text-amber-500'
+                    : 'bg-zinc-500/10 text-zinc-500'
+              }`}
+            >
+              {up.status === 'ok' ? t('Connected') : up.status === 'error' ? (up.error || t('Error')) : t('Not configured')}
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+          {t('One key covers every workspace profile. It is stored encrypted and never shown again.')}
+        </p>
+        {up?.profiles != null && (
+          <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
+            {t('Profiles')}: <span className="tabular-nums font-semibold">{up.profiles}</span>
+          </p>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <input
+            type="password"
+            value={upKey}
+            onChange={(e) => setUpKey(e.target.value)}
+            placeholder={up?.configured ? t('Paste a new key to replace the saved one') : t('Paste the Upload-Post API key')}
+            className="min-w-[260px] flex-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm"
+            dir="ltr"
+            autoComplete="off"
+            data-qa="uploadpost-key-input"
+          />
+          <button
+            type="button"
+            disabled={upBusy || !upKey.trim()}
+            onClick={() => saveUploadPostKey(upKey)}
+            className="cursor-pointer rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            data-qa="uploadpost-key-save"
+          >
+            {upBusy ? t('Saving') : t('Save key')}
+          </button>
+          {up?.configured && (
+            <button
+              type="button"
+              disabled={upBusy}
+              onClick={() => saveUploadPostKey('')}
+              className="cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50"
+            >
+              {t('Clear key')}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Postiz platform status */}

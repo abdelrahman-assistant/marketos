@@ -100,6 +100,17 @@ export async function withPlatformKey(cfg: ProviderConfig): Promise<ProviderConf
 type SocialAccount = { username?: string; handle?: string; display_name?: string; reauth_required?: boolean }
 type Profile = { username?: string; display_name?: string; social_accounts?: Record<string, SocialAccount> }
 
+export type ProfileRow = { username?: string; display_name?: string; social_accounts?: Record<string, SocialAccount> }
+
+/** Every profile under the API key. Used by the admin overview and the connect check. */
+export async function listProfiles(cfg: ProviderConfig): Promise<ProfileRow[]> {
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/users`, { headers: authHeaders(cfg), timeoutMs: 20000 })
+  throwFor(res, 'the profile list')
+  const b = body as { profiles?: ProfileRow[]; users?: ProfileRow[] } | ProfileRow[]
+  if (Array.isArray(b)) return b
+  return (b.profiles || b.users || []) as ProfileRow[]
+}
+
 export async function getProfile(cfg: ProviderConfig): Promise<Profile> {
   const { res, body } = await fetchJson(`${BASE}/uploadposts/users/${encodeURIComponent(profileName(cfg))}`, {
     headers: authHeaders(cfg),
