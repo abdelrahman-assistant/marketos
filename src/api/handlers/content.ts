@@ -130,6 +130,7 @@ export async function duplicateContent(ctx: ApiCtx | null, id: string) {
       workspaceId: original.workspaceId,
       title: original.title ? `${original.title} (copy)` : '',
       caption: original.caption ?? '',
+      platformOptions: (original.platformOptions as object | null) ?? undefined,
       platform: original.platform ?? 'instagram',
       platforms: (original.platforms as string[] | null)?.length
         ? (original.platforms as string[])
@@ -158,6 +159,7 @@ const CONTENT_FIELD_MAP: Record<string, string> = {
   status: 'status',
   campaign_id: 'campaignId',
   media_urls: 'mediaUrls',
+  platform_options: 'platformOptions',
   scheduled_at: 'scheduledAt',
   planned_at: 'plannedAt',
   published_at: 'publishedAt',

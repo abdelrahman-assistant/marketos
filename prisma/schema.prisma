@@ -186,6 +186,7 @@ model Content {
   status               String
   campaignId           String?   @map("campaign_id")
   mediaUrls            String[]  @map("media_urls")
+  platformOptions      Json?     @map("platform_options")
   scheduledAt          DateTime? @map("scheduled_at")
   plannedAt            DateTime? @map("planned_at")
   publishedAt          DateTime? @map("published_at")

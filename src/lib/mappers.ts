@@ -68,6 +68,7 @@ export function mapContent(c: PrismaContent): Content {
     status: c.status as Content['status'],
     campaign_id: c.campaignId,
     media_urls: c.mediaUrls,
+    platform_options: (c.platformOptions ?? null) as Content['platform_options'],
     scheduled_at: c.scheduledAt ? c.scheduledAt.toISOString() : null,
     planned_at: c.plannedAt ? c.plannedAt.toISOString() : null,
     published_at: c.publishedAt ? c.publishedAt.toISOString() : null,

@@ -31,6 +31,8 @@ export interface Content {
   status: 'draft' | 'in_review' | 'changes_requested' | 'approved' | 'ready' | 'scheduled' | 'published' | 'failed'
   campaign_id: string | null
   media_urls: string[]
+  /** Per-channel overrides: own caption, settings, first comment and time. */
+  platform_options?: PlatformOptions | null
   scheduled_at: string | null
   planned_at: string | null
   published_at: string | null
@@ -403,3 +405,12 @@ export interface PlanningShare {
   created_by: string | null
   revoked_at: string | null
 }
+
+export type PlatformSettingValue = string | boolean | number
+export type PlatformOption = {
+  caption?: string
+  firstComment?: string
+  settings?: Record<string, PlatformSettingValue>
+  scheduledAt?: string | null
+}
+export type PlatformOptions = Record<string, PlatformOption>

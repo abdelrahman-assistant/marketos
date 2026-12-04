@@ -14,6 +14,7 @@ import {
   Lightbulb,
   Maximize2,
   PenSquare,
+  Pencil,
   Plus,
   Smile,
   Sparkles,
@@ -70,6 +71,10 @@ interface StudioEditorPanelProps {
   onTitleChange: (value: string) => void
   caption: string
   onCaptionChange: (value: string) => void
+  customized?: boolean
+  onCustomizedChange?: (on: boolean) => void
+  captionOf?: (platform: string) => string
+  customPlatforms?: string[]
   platforms: Content['platforms']
   onPlatformsChange: (platforms: Content['platforms']) => void
   activePreviewPlatform?: string
@@ -95,6 +100,10 @@ export function StudioEditorPanel({
   onTitleChange,
   caption,
   onCaptionChange,
+  customized = false,
+  onCustomizedChange,
+  captionOf,
+  customPlatforms = [],
   platforms,
   onPlatformsChange,
   activePreviewPlatform,
@@ -132,13 +141,14 @@ export function StudioEditorPanel({
     return platforms
       .map((p) => {
         const lim = captionLimits[p]
-        if (lim && caption.length > lim) {
-          return { platform: p, limit: lim, over: caption.length - lim }
+        const len = (captionOf ? captionOf(p) : caption).length
+        if (lim && len > lim) {
+          return { platform: p, limit: lim, over: len - lim }
         }
         return null
       })
       .filter((w): w is { platform: Content['platform']; limit: number; over: number } => w !== null)
-  }, [platforms, caption.length])
+  }, [platforms, caption, captionOf])
 
   // Word count & read time
   const wordCount = useMemo(() => {
@@ -506,6 +516,7 @@ export function StudioEditorPanel({
               >
                 <PlatformTile platform={p} className="h-3.5 w-3.5 rounded-[3px]" />
                 <span>{brand.label}</span>
+                {customPlatforms.includes(p) && <Pencil className="h-3 w-3 shrink-0 text-[var(--color-primary)]" aria-label={t('Custom caption')} />}
                 {isSelected && (
                   <span
                     className="h-1.5 w-1.5 rounded-full shrink-0"
@@ -516,6 +527,19 @@ export function StudioEditorPanel({
             )
           })}
         </div>
+
+        {/* Shared vs custom caption for the channel being edited */}
+        {onCustomizedChange && (
+          <div className="mb-3 flex flex-wrap items-center gap-2" data-qa="caption-scope">
+            <div className="inline-flex rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 p-0.5" role="tablist">
+              <button type="button" role="tab" aria-selected={!customized} disabled={disabled} onClick={() => customized && onCustomizedChange(false)} data-qa="caption-shared" className={`h-8 cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-colors ${!customized ? 'bg-[var(--color-primary)] text-white' : 'text-[var(--color-text-secondary)]'}`}>{t('Shared caption')}</button>
+              <button type="button" role="tab" aria-selected={customized} disabled={disabled} onClick={() => !customized && onCustomizedChange(true)} data-qa="caption-custom" className={`h-8 cursor-pointer rounded-full px-3.5 text-xs font-semibold transition-colors ${customized ? 'bg-[var(--color-primary)] text-white' : 'text-[var(--color-text-secondary)]'}`}>{t('Custom for')} {PLATFORM_BRANDS[activePlatform as Content['platform']]?.label ?? activePlatform}</button>
+            </div>
+            <span className="text-xs text-[var(--color-text-muted)]">
+              {customized ? t('Only this channel uses this text. The other channels keep the shared caption.') : t('All channels without a custom caption use this text.')}
+            </span>
+          </div>
+        )}
 
         {/* Textarea Container */}
         <div className="relative rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/20 transition-all focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20">

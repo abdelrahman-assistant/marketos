@@ -20,7 +20,7 @@ import { updateContent, softDeleteContent, duplicateContent } from '@/lib/action
 import { submitContentForReview, approveContent, requestContentChanges } from '@/lib/actions/content-workflow'
 import { wsContentPath, wsPath } from '@/lib/workspace-paths'
 import { MAX_IMAGES } from './StudioEditorPanel'
-import type { Content } from '@/types'
+import type { Content, PlatformOptions } from '@/types'
 import type { MemberWithProfile } from '@/lib/actions/members'
 import { useI18n } from '@/components/I18nProvider'
 import { X, Loader2 } from 'lucide-react'
@@ -79,6 +79,24 @@ export function PostStudio({
   }, [workspaceId])
   const availablePlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active').map((a) => a.network))]
   const blockedPlatforms = [...new Set(socialAccounts.filter((a) => a.status === 'active' && a.publishBlock).map((a) => a.network))]
+  const [platformOptions, setPlatformOptions] = useState<PlatformOptions>(content?.platform_options ?? {})
+  /** The caption a channel will really get: its own text when customized, else the shared one. */
+  const captionFor = useCallback((p: string) => { const c = platformOptions[p]?.caption; return typeof c === 'string' ? c : caption }, [platformOptions, caption])
+  const isCustom = useCallback((p: string) => typeof platformOptions[p]?.caption === 'string', [platformOptions])
+  const setCustom = useCallback((p: string, on: boolean) => {
+    setPlatformOptions((prev) => {
+      const next = { ...prev }
+      const cur = { ...(next[p] ?? {}) }
+      if (on) cur.caption = typeof cur.caption === 'string' ? cur.caption : caption
+      else delete cur.caption
+      if (Object.keys(cur).length) next[p] = cur; else delete next[p]
+      return next
+    })
+  }, [caption])
+  const setCaptionFor = useCallback((p: string, v: string) => {
+    if (typeof platformOptions[p]?.caption === 'string') setPlatformOptions((prev) => ({ ...prev, [p]: { ...prev[p], caption: v } }))
+    else setCaption(v)
+  }, [platformOptions])
   const [pubOpts, setPubOpts] = useState<PublishOpts>({ firstComment: '', story: false })
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
@@ -162,8 +180,8 @@ export function PostStudio({
   const [approvalState, setApprovalState] = useState<{ name: string | null; at: string | null } | null>(null)
 
   const currentData = useMemo(
-    () => ({ title, caption, platforms, mediaUrls }),
-    [title, caption, platforms, mediaUrls],
+    () => ({ title, caption, platforms, mediaUrls, platformOptions }),
+    [title, caption, platforms, mediaUrls, platformOptions],
   )
 
   // Cloud Autosave
@@ -179,6 +197,7 @@ export function PostStudio({
       if (JSON.stringify(data.mediaUrls) !== JSON.stringify(content.media_urls)) {
         trimmed.media_urls = data.mediaUrls
       }
+      if (JSON.stringify(data.platformOptions) !== JSON.stringify(content.platform_options ?? {})) trimmed.platform_options = data.platformOptions
       if (Object.keys(trimmed).length === 0) return
       await updateContent(content.id, trimmed)
     },
@@ -386,11 +405,11 @@ export function PostStudio({
     ? t('Connect an account first')
     : publishAccounts.length === 0
       ? t('Select a connected channel first')
-      : !caption.trim()
+      : publishAccounts.some((a) => !captionFor(a.network).trim()) && !mediaUrls.length
         ? t('Write the post first')
         : null
   const handlePublish = async () => {
-    if (publishAccounts.length === 0 || !caption.trim() || publishingNow) return
+    if (publishAccounts.length === 0 || (publishAccounts.some((a) => !captionFor(a.network).trim()) && !mediaUrls.length) || publishingNow) return
     const netNames = publishAccounts.map((a) => a.network.charAt(0).toUpperCase() + a.network.slice(1)).join(', ')
     setPublishingNow(true)
     setPublishBanner({ kind: 'info', text: `${t('Publishing to')} ${netNames}…` })
@@ -399,7 +418,7 @@ export function PostStudio({
       const scheduledFor = scheduleLater ? plannedAt! : new Date().toISOString()
       const jobIds: string[] = []
       for (const acc of publishAccounts) {
-        const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: caption, scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id, options: { firstComment: pubOpts.firstComment.trim() || undefined, story: pubOpts.story || undefined } })
+        const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: captionFor(acc.network), scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id, options: { firstComment: pubOpts.firstComment.trim() || undefined, story: pubOpts.story || undefined } })
         if (!scheduled.ok) {
           toast('error', scheduled.error)
           setPublishBanner({ kind: 'error', text: scheduled.error || t('Publishing failed') })
@@ -521,8 +540,12 @@ export function PostStudio({
             accounts={socialAccounts}
             title={title}
             onTitleChange={setTitle}
-            caption={caption}
-            onCaptionChange={setCaption}
+            caption={captionFor(activePlatform)}
+            onCaptionChange={(v) => setCaptionFor(activePlatform, v)}
+            customized={isCustom(activePlatform)}
+            onCustomizedChange={(on) => setCustom(activePlatform, on)}
+            captionOf={captionFor}
+            customPlatforms={Object.keys(platformOptions).filter((p) => typeof platformOptions[p]?.caption === 'string')}
             platforms={platforms}
             onPlatformsChange={handlePlatformsChange}
             activePreviewPlatform={availablePlatforms.includes(activePlatform) ? activePlatform : (availablePlatforms[0] ?? activePlatform)}
@@ -568,7 +591,7 @@ export function PostStudio({
             platform={availablePlatforms.includes(activePlatform) ? activePlatform : (availablePlatforms[0] ?? activePlatform)}
             onPlatformChange={handleActivePlatform}
             title={title}
-            caption={caption}
+            caption={captionFor(availablePlatforms.includes(activePlatform) ? activePlatform : (availablePlatforms[0] ?? activePlatform))}
             mediaUrls={mediaUrls}
             selectedPlatforms={platforms}
             previewTheme={previewTheme}
