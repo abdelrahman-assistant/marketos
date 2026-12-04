@@ -100,6 +100,26 @@ export async function syncComments(workspaceId: string): Promise<{ notice: strin
   } catch {
     /* fall back to our own jobs */
   }
+  // 1b. The platform's own list of recent posts, so posts made directly in the app are covered too.
+  try {
+    const { prisma: db } = await import('@/lib/prisma')
+    const accs = await db.socialAccount.findMany({ where: { workspaceId, status: 'active', externalId: { startsWith: 'ws_' }, network: { in: [...cp] } }, select: { network: true } })
+    for (const a of accs) {
+      const platform = c.up.platformFromNetwork(a.network)
+      if (!platform || !cp.includes(platform)) continue
+      try {
+        for (const m of await c.up.listMedia(c.cfg, platform, 10)) {
+          if (m.at && new Date(m.at) < since) continue
+          const key = `${platform}:${m.id}`
+          if (!targets.has(key)) targets.set(key, { platform, pid: m.id, jobId: null, title: m.caption || null })
+        }
+      } catch {
+        /* one platform failing must not hide the rest */
+      }
+    }
+  } catch {
+    /* media listing is best effort */
+  }
   // 2. Jobs MarketOS knows about.
   for (const j of jobs) {
     const content = j.contentId ? byContent.get(j.contentId) : undefined
@@ -113,7 +133,7 @@ export async function syncComments(workspaceId: string): Promise<{ notice: strin
     targets.set(key, { platform, pid, jobId: j.id, title: title || prev?.title || null })
   }
   let notice: string | null = null
-  const list = [...targets.values()].slice(0, 20)
+  const list = [...targets.values()].slice(0, 30)
   for (const t of list) {
     try {
       const comments = await c.up.listPostComments(c.cfg, t.platform, t.pid, 50)

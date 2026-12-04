@@ -679,6 +679,24 @@ export async function recentUploads(cfg: ProviderConfig, limit = 40): Promise<Hi
     }))
 }
 
+export type MediaItem = { id: string; caption: string; at: string | null; url: string | null }
+
+/** Recent posts of the connected account as the platform lists them, including posts made outside any tool. */
+export async function listMedia(cfg: ProviderConfig, platform: string, limit = 12): Promise<MediaItem[]> {
+  const q = new URLSearchParams({ platform, user: profileName(cfg), limit: String(limit) })
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/media?${q}`, { headers: authHeaders(cfg), timeoutMs: 30000 })
+  throwFor(res, 'the media list', body)
+  const list = (body && typeof body === 'object' && Array.isArray((body as { media?: unknown }).media) ? (body as { media: Array<Record<string, unknown>> }).media : [])
+  return list
+    .filter((m) => m.id)
+    .map((m) => ({
+      id: String(m.id),
+      caption: String(m.caption || '').replace(/\s+/g, ' ').trim().slice(0, 90),
+      at: typeof m.timestamp === 'string' ? m.timestamp : null,
+      url: typeof m.permalink === 'string' ? m.permalink : null,
+    }))
+}
+
 export type PostMetrics = { metrics: Record<string, number>; url: string | null; platformPostId: string | null }
 
 /** Metrics of one upload by the id Upload-Post gave us (request_id). Null when it has no numbers yet. */

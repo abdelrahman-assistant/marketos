@@ -152,8 +152,8 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
       {tab === 'messages' ? <DmPanel workspaceId={workspaceId} /> : <>
       <p className="mb-3 text-xs text-[var(--color-text-muted)]" data-qa="inbox-covered">
         {state.syncedAt ? `${t('Last updated')} ${new Date(state.syncedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. ` : ''}
-        {t('Shows comments on Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts sent through MarketOS or Upload-Post in the last 30 days (latest 20 posts).')}
-        {state.coverage ? ` ${t('Checked now')}: ${state.coverage.posts} ${t('posts')}.` : ''} {t('Posts made directly inside the app are not visible here.')}
+        {t('Shows comments on the latest Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts of the connected accounts, in the last 30 days.')}
+        {state.coverage ? ` ${t('Checked now')}: ${state.coverage.posts} ${t('posts')}.` : ''}
       </p>
       {state.notice && <p role="status" className="mb-4 rounded-xl border border-[var(--color-warning,#d97706)]/40 bg-[var(--color-warning,#d97706)]/10 px-4 py-3 text-sm text-[var(--color-text-primary)]">{state.notice}</p>}
       <div role="tablist" className="mb-4 flex gap-2 overflow-x-auto">
