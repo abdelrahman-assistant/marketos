@@ -13,6 +13,7 @@ import {
   ScrollText,
   Plug,
   Sparkles,
+  Users,
   ArrowLeft,
   LogOut,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ import { useI18n } from '@/components/I18nProvider'
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
+  { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/admin/workspaces', label: 'Workspaces', icon: Building2 },
   { href: '/admin/revenue', label: 'Revenue', icon: CreditCard },
