@@ -2221,6 +2221,7 @@ export const phrases: Record<string, string> = {
   "Nobody": "لا أحد",
   "me": "أنا",
   "Unhide": "إظهار",
+  "Text post": "منشور نصي",
   "Per page": "في الصفحة",
   "All channels": "كل القنوات",
   "Pages": "الصفحات",
