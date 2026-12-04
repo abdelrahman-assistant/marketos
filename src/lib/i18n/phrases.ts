@@ -2206,6 +2206,12 @@ export const phrases: Record<string, string> = {
   "This platform does not let apps delete a published post. Delete it in the app itself.": "هذه المنصة لا تسمح للتطبيقات بحذف منشور منشور. احذفه من التطبيق نفسه.",
   "Remove from the platform?": "حذف من المنصة؟",
   "The post is deleted on the channel and turns back into a draft here. Likes and comments on it are lost.": "يُحذف المنشور من القناة ويعود مسودة هنا. تضيع الإعجابات والتعليقات عليه.",
+  "Publishing slots": "مواعيد النشر",
+  "Set the days and times you usually post. When you schedule a post, pick the next free slot in one tap.": "حدد الأيام والأوقات التي تنشر فيها عادةً. عند جدولة منشور اختر أقرب موعد فارغ بلمسة واحدة.",
+  "No slots yet.": "لا توجد مواعيد بعد.",
+  "Remove slot": "حذف الموعد",
+  "Add slot": "إضافة موعد",
+  "Next free slots": "أقرب مواعيد فارغة",
 }
 
 /**

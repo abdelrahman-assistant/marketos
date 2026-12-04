@@ -15,6 +15,7 @@ import { reportsHandlers } from './handlers/reports'
 import { analyticsHandlers } from './handlers/analytics'
 import { inboxHandlers } from './handlers/inbox'
 import { postopsHandlers } from './handlers/postops'
+import { slotsHandlers } from './handlers/slots'
 import { plannerHandlers } from './handlers/planner'
 import { clientApprovalHandlers, startApprovalWorker } from './handlers/client-approval'
 import { contentWorkflowHandlers } from './handlers/content-workflow'
@@ -70,6 +71,7 @@ registerHandlers('reports', reportsHandlers)
 registerHandlers('analytics', analyticsHandlers)
 registerHandlers('inbox', inboxHandlers)
 registerHandlers('postops', postopsHandlers)
+registerHandlers('slots', slotsHandlers)
 registerHandlers('content-workflow', contentWorkflowHandlers)
 registerHandlers('content', contentHandlers)
 registerHandlers('dashboard', dashboardHandlers)

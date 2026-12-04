@@ -1,6 +1,9 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { usePathname } from 'next/navigation'
+import { getPublishSlots } from '@/lib/actions/slots'
+import { nextFreeSlots } from '@/lib/slots-next'
 import { CalendarDays, Clock, Sparkles, Check } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -32,6 +35,9 @@ export function PlannedDateField({ value, onChange, disabled, proposed }: Planne
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const popoverRef = useRef<HTMLDivElement>(null)
+  const pathname = usePathname()
+  const wsId = /^\/workspace\/([^/]+)/.exec(pathname || '')?.[1] ?? null
+  const [slotTimes, setSlotTimes] = useState<Date[]>([])
 
   useEffect(() => {
     if (!open) return
@@ -66,6 +72,9 @@ export function PlannedDateField({ value, onChange, disabled, proposed }: Planne
     setDate(toDateInput(seed))
     setTime(toTimeInput(seed))
     setOpen(true)
+    if (wsId && wsId !== 'report') {
+      getPublishSlots(wsId).then((r) => setSlotTimes(nextFreeSlots(r.slots, r.taken, 3))).catch(() => setSlotTimes([]))
+    }
   }
 
   const apply = () => {
@@ -184,6 +193,24 @@ export function PlannedDateField({ value, onChange, disabled, proposed }: Planne
                 </button>
               </div>
             </div>
+
+            {slotTimes.length > 0 && (
+              <div className="mb-3.5" data-qa="slot-presets">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">{t('Next free slots')}</p>
+                <div className="mt-2 grid grid-cols-1 gap-1.5">
+                  {slotTimes.map((d) => (
+                    <button
+                      key={d.toISOString()}
+                      type="button"
+                      onClick={() => { onChange(d.toISOString()); setOpen(false) }}
+                      className="rounded-lg border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/5 px-2 py-1.5 text-start text-[11.5px] font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-primary)]/10 cursor-pointer"
+                    >
+                      {formatPlannedDate(d.toISOString())}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="h-px bg-[var(--color-border)] mb-3" />
 
