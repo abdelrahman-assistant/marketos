@@ -75,7 +75,7 @@ export function AnalyticsView({ workspaceId, initial }: { workspaceId: string; i
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="w-full">
       {header}
       <AnalyticsDashboard workspaceId={workspaceId} data={data} />
 
