@@ -463,6 +463,7 @@ export const uploadPostPublisher: Publisher = {
       if (platform === 'instagram') form.append('media_type', 'STORIES')
       else if (platform === 'facebook') form.append('facebook_media_type', 'STORIES')
     }
+    applySettings(form, platform, post.options?.settings, videos.length > 0)
     if (scheduled) {
       form.append('scheduled_date', (post.scheduledFor as Date).toISOString())
       form.append('async_upload', 'true')
@@ -1052,6 +1053,38 @@ export async function listDmConversations(cfg: ProviderConfig, platform: string,
     out.push({ id, with: otherName, withId: otherId, messages: msgs.slice(-30), unread: Number(c.unread_count ?? 0) || 0 })
   }
   return out
+}
+
+/** Map the editor's per-channel settings onto the fields Upload-Post documents for each platform. */
+function applySettings(form: FormData, platform: string, raw: Record<string, string | boolean | number> | undefined, hasVideo: boolean) {
+  if (!raw) return
+  const s = raw
+  const on = (k: string) => s[k] === true
+  const str = (k: string) => (typeof s[k] === 'string' ? String(s[k]) : '')
+  const num = (k: string) => (typeof s[k] === 'number' ? String(s[k]) : '')
+  if (platform === 'instagram') {
+    if (hasVideo && 'shareToFeed' in s) form.append('share_to_feed', on('shareToFeed') ? 'true' : 'false')
+    if (str('collaborators')) form.append('collaborators', str('collaborators').replace(/@/g, ''))
+    if (str('userTags')) form.append('user_tags', str('userTags').replace(/@/g, ''))
+    if (str('locationId')) form.append('location_id', str('locationId'))
+    if (hasVideo && num('coverOffset')) form.append('thumb_offset', num('coverOffset'))
+  } else if (platform === 'tiktok') {
+    if (str('privacy')) form.append('privacy_level', str('privacy'))
+    if (on('disableComment')) form.append('disable_comment', 'true')
+    if (hasVideo && on('disableDuet')) form.append('disable_duet', 'true')
+    if (hasVideo && on('disableStitch')) form.append('disable_stitch', 'true')
+    if (hasVideo && on('isAigc')) form.append('is_aigc', 'true')
+    if (on('brandOrganic')) form.append('brand_organic_toggle', 'true')
+    if (on('brandContent')) form.append('brand_content_toggle', 'true')
+    if (hasVideo && num('coverTimestamp')) form.append('cover_timestamp', num('coverTimestamp'))
+  } else if (platform === 'linkedin') {
+    if (str('visibility')) form.append('visibility', str('visibility'))
+  } else if (platform === 'youtube' && hasVideo) {
+    if (str('ytTitle')) form.append('youtube_title', str('ytTitle'))
+    for (const tag of str('ytTags').split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean).slice(0, 30)) form.append('tags[]', tag)
+    if (str('privacyStatus')) form.append('privacyStatus', str('privacyStatus'))
+    if (on('madeForKids')) form.append('selfDeclaredMadeForKids', 'true')
+  }
 }
 
 export async function sendDm(cfg: ProviderConfig, platform: string, input: { conversationId: string; recipientId: string | null; text: string }): Promise<void> {

@@ -86,6 +86,8 @@ interface StudioEditorPanelProps {
   onOpenMediaBrowser: () => void
   onPreviewMedia?: (url: string) => void
   assignmentSlot?: React.ReactNode
+  settingsSlot?: React.ReactNode
+  checkSlot?: React.ReactNode
   reviewNotes?: string | null
   contentId?: string
   disabled: boolean
@@ -115,6 +117,8 @@ export function StudioEditorPanel({
   onOpenMediaBrowser,
   onPreviewMedia,
   assignmentSlot,
+  settingsSlot,
+  checkSlot,
   reviewNotes,
   contentId,
   disabled,
@@ -875,6 +879,10 @@ export function StudioEditorPanel({
           </div>
         )}
       </section>
+
+      {settingsSlot}
+
+      {checkSlot}
 
       {/* ──────────────── 5. SCHEDULE CARD ──────────────── */}
       {assignmentSlot && (

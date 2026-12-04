@@ -9,6 +9,9 @@ import { StudioEditorPanel } from './StudioEditorPanel'
 import { StudioAssignmentPanel } from './StudioAssignmentPanel'
 import { StudioPreviewPanel } from './StudioPreviewPanel'
 import { StudioActionBar } from './StudioActionBar'
+import { PrePublishCheck } from './PrePublishCheck'
+import { checkChannel } from '@/lib/publish-check'
+import { PlatformSettingsCard } from './PlatformSettingsCard'
 import { PublishOptions, type PublishOpts } from './PublishOptions'
 import { MediaBrowser } from '@/components/MediaBrowser'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -19,8 +22,8 @@ import { useWorkspaceCaps } from '@/components/workspace/WorkspaceCaps'
 import { updateContent, softDeleteContent, duplicateContent } from '@/lib/actions/content'
 import { submitContentForReview, approveContent, requestContentChanges } from '@/lib/actions/content-workflow'
 import { wsContentPath, wsPath } from '@/lib/workspace-paths'
-import { MAX_IMAGES } from './StudioEditorPanel'
-import type { Content, PlatformOptions } from '@/types'
+import { MAX_IMAGES, isVideoUrl } from './StudioEditorPanel'
+import type { Content, PlatformOption, PlatformOptions } from '@/types'
 import type { MemberWithProfile } from '@/lib/actions/members'
 import { useI18n } from '@/components/I18nProvider'
 import { X, Loader2 } from 'lucide-react'
@@ -97,6 +100,16 @@ export function PostStudio({
     if (typeof platformOptions[p]?.caption === 'string') setPlatformOptions((prev) => ({ ...prev, [p]: { ...prev[p], caption: v } }))
     else setCaption(v)
   }, [platformOptions])
+  const patchOption = useCallback((p: string, fn: (o: PlatformOption) => PlatformOption) => {
+    setPlatformOptions((prev) => {
+      const cur = fn({ ...(prev[p] ?? {}) })
+      const next = { ...prev }
+      if (cur.settings && !Object.keys(cur.settings).length) delete cur.settings
+      if (!cur.firstComment) delete cur.firstComment
+      if (Object.keys(cur).length) next[p] = cur; else delete next[p]
+      return next
+    })
+  }, [])
   const [pubOpts, setPubOpts] = useState<PublishOpts>({ firstComment: '', story: false })
   const [mediaUrls, setMediaUrls] = useState<string[]>(content?.media_urls ?? [])
   const [status, setStatus] = useState<Content['status']>(content?.status ?? 'draft')
@@ -401,15 +414,23 @@ export function PostStudio({
   const publishAccounts = platforms
     .map((p) => socialAccounts.find((a) => a.network === p && a.status === 'active'))
     .filter((a): a is NonNullable<typeof a> => !!a)
+  const channelChecks = platforms.map((p) => {
+    const acc = socialAccounts.find((a) => a.network === p && a.status === 'active')
+    return checkChannel({
+      platform: p, caption: captionFor(p), videos: mediaUrls.filter(isVideoUrl).length, images: mediaUrls.filter((u) => !isVideoUrl(u)).length,
+      option: platformOptions[p], connected: !!acc, blockReason: acc?.publishBlock ?? null, sharedFirstComment: pubOpts.firstComment,
+    })
+  })
+  const badChannels = channelChecks.filter((c) => !c.ready)
   const publishDisabledReason = socialAccounts.every((a) => a.status !== 'active')
     ? t('Connect an account first')
     : publishAccounts.length === 0
       ? t('Select a connected channel first')
-      : publishAccounts.some((a) => !captionFor(a.network).trim()) && !mediaUrls.length
-        ? t('Write the post first')
+      : badChannels.length > 0
+        ? t('Fix the channels marked Needs attention first')
         : null
   const handlePublish = async () => {
-    if (publishAccounts.length === 0 || (publishAccounts.some((a) => !captionFor(a.network).trim()) && !mediaUrls.length) || publishingNow) return
+    if (publishAccounts.length === 0 || badChannels.length > 0 || publishingNow) return
     const netNames = publishAccounts.map((a) => a.network.charAt(0).toUpperCase() + a.network.slice(1)).join(', ')
     setPublishingNow(true)
     setPublishBanner({ kind: 'info', text: `${t('Publishing to')} ${netNames}…` })
@@ -418,7 +439,7 @@ export function PostStudio({
       const scheduledFor = scheduleLater ? plannedAt! : new Date().toISOString()
       const jobIds: string[] = []
       for (const acc of publishAccounts) {
-        const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: captionFor(acc.network), scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id, options: { firstComment: pubOpts.firstComment.trim() || undefined, story: pubOpts.story || undefined } })
+        const scheduled = await scheduleSocialPost(workspaceId, { accountId: acc.id, text: captionFor(acc.network), scheduledFor, mediaUrls: mediaUrls.filter((u) => u.startsWith('/uploads/')), contentId: content?.id, options: { firstComment: (platformOptions[acc.network]?.firstComment || pubOpts.firstComment).trim() || undefined, story: pubOpts.story || undefined, settings: platformOptions[acc.network]?.settings } })
         if (!scheduled.ok) {
           toast('error', scheduled.error)
           setPublishBanner({ kind: 'error', text: scheduled.error || t('Publishing failed') })
@@ -559,6 +580,20 @@ export function PostStudio({
             reviewNotes={content.status === 'changes_requested' ? content.review_notes : null}
             contentId={content.id}
             disabled={readOnly}
+            settingsSlot={
+              platforms.includes(activePlatform as Content['platform']) ? (
+                <PlatformSettingsCard
+                  platform={activePlatform}
+                  option={platformOptions[activePlatform]}
+                  hasVideo={mediaUrls.some(isVideoUrl)}
+                  hasMedia={mediaUrls.length > 0}
+                  disabled={readOnly}
+                  onSetting={(k, v) => patchOption(activePlatform, (o) => { const st = { ...(o.settings ?? {}) }; if (v === null) delete st[k]; else st[k] = v; return { ...o, settings: st } })}
+                  onFirstComment={(v) => patchOption(activePlatform, (o) => ({ ...o, firstComment: v }))}
+                />
+              ) : null
+            }
+            checkSlot={<PrePublishCheck checks={channelChecks} active={activePlatform} onPick={handleActivePlatform} />}
             assignmentSlot={
               <StudioAssignmentPanel
                 assignedTo={assignedTo}

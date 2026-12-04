@@ -125,7 +125,7 @@ async function runJob(id: string) {
         const { uploadPostPublisher } = await import('./uploadpost')
         const result = await uploadPostPublisher.publish(
           { user: String(secret.user || ''), platform: String(secret.platform || '') },
-          { text: job.text, mediaUrls: job.mediaUrls, scheduledFor: job.scheduledFor, options: (job.options ?? undefined) as { firstComment?: string; story?: boolean } | undefined },
+          { text: job.text, mediaUrls: job.mediaUrls, scheduledFor: job.scheduledFor, options: (job.options ?? undefined) as { firstComment?: string; story?: boolean; settings?: Record<string, string | boolean | number> } | undefined },
         )
         await prisma.publishJob.update({
           where: { id },
