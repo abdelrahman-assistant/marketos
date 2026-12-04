@@ -783,9 +783,9 @@ export async function replyToComment(cfg: ProviderConfig, platform: string, comm
   throwFor(res, 'the reply', body)
 }
 
-export async function commentAction(cfg: ProviderConfig, platform: string, commentId: string, action: 'hide' | 'unhide', postId?: string): Promise<void> {
+export async function commentAction(cfg: ProviderConfig, platform: string, commentId: string, action: 'hide' | 'unhide' | 'like' | 'unlike' | 'pin' | 'unpin', postId?: string): Promise<void> {
   const payload: Record<string, string> = { platform, user: profileName(cfg), comment_id: commentId, action }
-  if (postId) payload.post_id = postId
+  if (postId && !action.endsWith('like')) payload.post_id = postId
   const { res, body } = await fetchJson(`${BASE}/uploadposts/comments/action`, {
     method: 'POST',
     headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
@@ -793,6 +793,19 @@ export async function commentAction(cfg: ProviderConfig, platform: string, comme
     timeoutMs: 25000,
   })
   throwFor(res, 'the comment action', body)
+}
+
+/** Delete a comment on one of our own posts. Platforms: instagram, facebook, youtube, linkedin, tiktok. */
+export async function deleteComment(cfg: ProviderConfig, platform: string, commentId: string, postId?: string): Promise<void> {
+  const payload: Record<string, string> = { platform, user: profileName(cfg), comment_id: commentId }
+  if (platform === 'linkedin' && postId) payload.post_id = postId
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/comments/delete`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    timeoutMs: 25000,
+  })
+  throwFor(res, 'deleting the comment', body)
 }
 
 // ---------------------------------------------------------------------------

@@ -27,3 +27,13 @@ export async function getDmInbox(workspaceId: string, refresh?: boolean): Promis
 export async function sendDmReply(workspaceId: string, platform: string, conversationId: string, recipientId: string | null, text: string) {
   return rpc<R<typeof H.sendDmReply>>('inbox', 'sendDmReply', workspaceId, platform, conversationId, recipientId, text)
 }
+
+export async function likeInboxItem(workspaceId: string, id: string, on: boolean) {
+  return rpc<R<typeof H.likeInboxItem>>('inbox', 'likeInboxItem', workspaceId, id, on)
+}
+export async function pinInboxItem(workspaceId: string, id: string, on: boolean) {
+  return rpc<R<typeof H.pinInboxItem>>('inbox', 'pinInboxItem', workspaceId, id, on)
+}
+export async function deleteInboxItem(workspaceId: string, id: string) {
+  return rpc<R<typeof H.deleteInboxItem>>('inbox', 'deleteInboxItem', workspaceId, id)
+}

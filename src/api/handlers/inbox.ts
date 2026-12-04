@@ -7,6 +7,7 @@ export interface InboxEntry {
   id: string
   platform: string
   postTitle: string | null
+  platformPostId: string | null
   author: string | null
   text: string
   postedAt: string | null
@@ -188,6 +189,7 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
     id: r.id,
     platform: r.platform,
     postTitle: r.postTitle,
+    platformPostId: r.platformPostId,
     author: r.authorName,
     text: r.text,
     postedAt: r.postedAt ? r.postedAt.toISOString() : null,
@@ -279,12 +281,51 @@ export async function hideInboxItem(ctx: ApiCtx | null, workspaceId: string, id:
   return { ok: true }
 }
 
+export const LIKE_PLATFORMS = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x']
+export const PIN_PLATFORMS = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky']
+export const DELETE_PLATFORMS = ['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok']
+
+export async function likeInboxItem(ctx: ApiCtx | null, workspaceId: string, id: string, on: boolean) {
+  await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  if (!LIKE_PLATFORMS.includes(row.platform)) throw new Error('Likes are not available on this channel')
+  const c = await cfgFor(String(workspaceId))
+  if (!c) throw new Error('Not available right now')
+  await c.up.commentAction(c.cfg, row.platform, row.externalId, on ? 'like' : 'unlike', row.platformPostId ?? undefined)
+  return { ok: true }
+}
+
+export async function pinInboxItem(ctx: ApiCtx | null, workspaceId: string, id: string, on: boolean) {
+  await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  if (!PIN_PLATFORMS.includes(row.platform)) throw new Error('Pinning is not available on this channel')
+  if (!row.platformPostId) throw new Error('This comment has no post to pin it on')
+  const c = await cfgFor(String(workspaceId))
+  if (!c) throw new Error('Not available right now')
+  await c.up.commentAction(c.cfg, row.platform, row.externalId, on ? 'pin' : 'unpin', row.platformPostId)
+  return { ok: true }
+}
+
+export async function deleteInboxItem(ctx: ApiCtx | null, workspaceId: string, id: string) {
+  await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  if (!DELETE_PLATFORMS.includes(row.platform)) throw new Error('Deleting is not available on this channel')
+  const c = await cfgFor(String(workspaceId))
+  if (!c) throw new Error('Not available right now')
+  await c.up.deleteComment(c.cfg, row.platform, row.externalId, row.platformPostId ?? undefined)
+  await prisma.inboxItem.delete({ where: { id: row.id } })
+  return { ok: true }
+}
+
 export const inboxHandlers: Record<string, Handler> = {
   getInbox: getInbox as unknown as Handler,
   assignInboxItem: assignInboxItem as unknown as Handler,
   setInboxStatus: setInboxStatus as unknown as Handler,
   replyInboxItem: replyInboxItem as unknown as Handler,
   hideInboxItem: hideInboxItem as unknown as Handler,
+  likeInboxItem: likeInboxItem as unknown as Handler,
+  pinInboxItem: pinInboxItem as unknown as Handler,
+  deleteInboxItem: deleteInboxItem as unknown as Handler,
 }
 
 // ---------------------------------------------------------------------------

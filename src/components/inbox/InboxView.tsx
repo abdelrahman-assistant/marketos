@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Check, EyeOff, Inbox, Loader2, MessageCircle, RefreshCw, Send, Undo2 } from 'lucide-react'
+import { Check, EyeOff, Heart, Inbox, Pin, Trash2, Loader2, MessageCircle, RefreshCw, Send, Undo2 } from 'lucide-react'
 import { DmPanel } from './DmPanel'
 import { PlatformTile } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
-import { assignInboxItem, getInbox, hideInboxItem, replyInboxItem, setInboxStatus, type InboxEntry, type InboxState } from '@/lib/actions/inbox'
+import { assignInboxItem, deleteInboxItem, getInbox, hideInboxItem, likeInboxItem, pinInboxItem, replyInboxItem, setInboxStatus, type InboxEntry, type InboxState } from '@/lib/actions/inbox'
 
 type Filter = 'open' | 'mine' | 'done'
 
@@ -19,6 +19,8 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   const [replyOpen, setReplyOpen] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [err, setErr] = useState('')
+  const [marks, setMarks] = useState<{ liked: Set<string>; pinned: Set<string> }>({ liked: new Set(), pinned: new Set() })
+  const toggleMark = (k: 'liked' | 'pinned', id: string) => setMarks((m) => { const n = new Set(m[k]); if (n.has(id)) n.delete(id); else n.add(id); return { ...m, [k]: n } })
 
   const reload = async (refresh = false) => {
     setBusy(refresh ? 'refresh' : 'reload')
@@ -118,6 +120,21 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
           {['instagram', 'facebook', 'youtube', 'tiktok'].includes(i.platform) && (
             <button type="button" onClick={() => void run(`h${i.id}`, () => hideInboxItem(workspaceId, i.id, !i.hidden))} disabled={busy === `h${i.id}`} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-60">
               <EyeOff className="h-3.5 w-3.5" />{i.hidden ? t('Unhide') : t('Hide')}
+            </button>
+          )}
+          {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x'].includes(i.platform) && (
+            <button type="button" onClick={() => void run(`l${i.id}`, async () => { const on = !marks.liked.has(i.id); await likeInboxItem(workspaceId, i.id, on); toggleMark('liked', i.id) })} disabled={busy === `l${i.id}`} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-60" data-qa="inbox-like">
+              <Heart className="h-3.5 w-3.5" />{marks.liked.has(i.id) ? t('Unlike') : t('Like')}
+            </button>
+          )}
+          {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky'].includes(i.platform) && i.platformPostId && (
+            <button type="button" onClick={() => void run(`p${i.id}`, async () => { const on = !marks.pinned.has(i.id); await pinInboxItem(workspaceId, i.id, on); toggleMark('pinned', i.id) })} disabled={busy === `p${i.id}`} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-60" data-qa="inbox-pin">
+              <Pin className="h-3.5 w-3.5" />{marks.pinned.has(i.id) ? t('Unpin') : t('Pin')}
+            </button>
+          )}
+          {['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok'].includes(i.platform) && (
+            <button type="button" onClick={() => { if (window.confirm(t('Delete this comment from the platform? This cannot be undone.'))) void run(`d${i.id}`, () => deleteInboxItem(workspaceId, i.id)) }} disabled={busy === `d${i.id}`} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-60" data-qa="inbox-delete">
+              <Trash2 className="h-3.5 w-3.5" />{t('Delete')}
             </button>
           )}
           <button type="button" onClick={() => void run(`s${i.id}`, () => setInboxStatus(workspaceId, i.id, i.status === 'done' ? 'open' : 'done'))} disabled={busy === `s${i.id}`} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-60" data-qa="inbox-toggle-done">
