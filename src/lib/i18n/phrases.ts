@@ -9,6 +9,8 @@
  */
 export const phrases: Record<string, string> = {
   'Create a member once, then choose which workspaces they can access.': 'أنشئ العضو مرة واحدة، وبعدها اختار المساحات اللي يقدر يدخلها.',
+  'Profile settings': 'إعدادات الحساب',
+  'Workspace settings': 'إعدادات مساحة العمل',
   'Job title': 'المسمى الوظيفي',
   'Social Media Manager': 'سوشيال ميديا مانجر',
   'Shown next to their name. What they can actually do is the list below.': 'بيظهر جنب اسمه. اللي يقدر يعمله فعلاً هو القائمة اللي تحت.',

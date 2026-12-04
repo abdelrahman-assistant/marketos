@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useViewportClamp } from '@/lib/use-viewport-clamp'
-import { Check, ChevronDown, Languages, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
+import { Check, ChevronDown, Languages, LogOut, Menu, Moon, Settings, Sun, UserRound } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { signout } from '@/lib/actions/auth'
 import { getWorkspaces } from '@/lib/actions/workspace'
@@ -336,12 +336,20 @@ export function WorkspaceHeader({
               </div>
               <div className="my-1.5 border-t border-[var(--color-border)] dark:border-[rgba(255,255,255,0.12)]" />
               <Link
+                href="/settings"
+                onClick={() => setUserOpen(false)}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
+              >
+                <UserRound className="h-4 w-4" />
+                <span>{t('Profile settings')}</span>
+              </Link>
+              <Link
                 href={`/workspace/${workspace.id}/settings`}
                 onClick={() => setUserOpen(false)}
                 className="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]"
               >
                 <Settings className="h-4 w-4" />
-                <span>{t('Settings')}</span>
+                <span>{t('Workspace settings')}</span>
               </Link>
               <button
                 type="button"
