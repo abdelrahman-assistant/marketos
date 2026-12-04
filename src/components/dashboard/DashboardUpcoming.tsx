@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, CalendarDays, FileText, CheckSquare } from 'lucide-react'
 import type { DashboardUpcomingItem } from '@/lib/actions/dashboard'
@@ -11,6 +12,14 @@ interface DashboardUpcomingProps {
 }
 
 export function DashboardUpcoming({ items: allItems, workspaceId }: DashboardUpcomingProps) {
+  // "Today"/"Tomorrow"/"Overdue" depend on the visitor's date; compute them after mount so the
+  // server's date does not have to match.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
   const items = allItems.filter((i) => i.type !== 'task')
   const { t, lang } = useI18n()
   const isAr = lang === 'ar'
@@ -88,9 +97,11 @@ export function DashboardUpcoming({ items: allItems, workspaceId }: DashboardUpc
                   </div>
                   
                   <div className="flex items-center justify-between ps-9.5">
-                    <span className={`shrink-0 px-2.5 py-0.5 rounded-[var(--radius-sm)] border text-[10px] font-bold tabular-nums ${dateBadge.color}`}>
-                      {dateBadge.label}
-                    </span>
+                    {mounted && (
+                      <span className={`shrink-0 px-2.5 py-0.5 rounded-[var(--radius-sm)] border text-[10px] font-bold tabular-nums ${dateBadge.color}`}>
+                        {dateBadge.label}
+                      </span>
+                    )}
                     
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
                       {isTask ? t('Task') : t('Content')}

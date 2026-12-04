@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { FileText, ArrowUpRight, Activity } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DashboardActivityItem } from '@/lib/actions/dashboard'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -16,10 +16,15 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
   const isAr = lang === 'ar'
   const baseUrl = workspaceId ? `/workspace/${workspaceId}` : ''
 
-  const [now] = useState(() => Date.now())
+  // The relative label needs the visitor's clock and zone; the server's differ, so wait for mount.
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setNow(Date.now()))
+    return () => cancelAnimationFrame(id)
+  }, [])
   const rtf = new Intl.RelativeTimeFormat(isAr ? 'ar-EG' : 'en', { numeric: 'auto' })
-  const rel = (iso: string) => {
-    const sec = Math.round((Date.parse(iso) - now) / 1000)
+  const rel = (iso: string, at: number) => {
+    const sec = Math.round((Date.parse(iso) - at) / 1000)
     const a = Math.abs(sec)
     if (a < 3600) return rtf.format(Math.round(sec / 60), 'minute')
     if (a < 86400) return rtf.format(Math.round(sec / 3600), 'hour')
@@ -79,7 +84,7 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
                     </span>
                     <div className="flex flex-col min-w-0">
                       <span className="truncate text-sm font-semibold text-[var(--color-text-primary)]" dir="auto">{item.title}</span>
-                      <span className="text-[11px] font-medium text-[var(--color-text-muted)]">{t('Updated')} {rel(item.timestamp)} · {full(item.timestamp)}</span>
+                      <span className="text-[11px] font-medium text-[var(--color-text-muted)]">{now !== null ? `${t('Updated')} ${rel(item.timestamp, now)} · ${full(item.timestamp)}` : ''}</span>
                     </div>
                   </div>
                   {STATUS[item.type] && (
