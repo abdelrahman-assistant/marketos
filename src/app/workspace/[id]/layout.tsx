@@ -15,13 +15,14 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   const data = await rpc<{
     user: { id: string; email: string | null; displayName: string | null }
     role: import('@/types/roles').WorkspaceRole
+    permissions: import('@/lib/member-permissions').MemberPermission[]
     workspace: { id: string; name: string; logoUrl: string | null; themeColor: string | null; suspendedAt: string | null; suspendedByAdmin: boolean; archivedAt: string | null; deletedAt: string | null } | null
     profile: { displayName: string | null; avatarUrl: string | null } | null
     unread: number
     publishAlerts?: { reconnect: { id: string; network: string; handle: string }[]; failedCount: number } | null
   }>('app', 'workspaceLayout', id).catch(() => null)
   if (!data) redirect('/workspace')
-  const { user, role, workspace, profile, unread: unreadCount, publishAlerts } = data
+  const { user, role, permissions, workspace, profile, unread: unreadCount, publishAlerts } = data
 
   if (!workspace || workspace.deletedAt) redirect('/workspace')
 
@@ -40,7 +41,14 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps)
   }
 
   return (
-    <WorkspaceShell workspace={shellWorkspace} user={shellUser} role={role} unreadCount={unreadCount} publishAlerts={publishAlerts ?? null}>
+    <WorkspaceShell
+      workspace={shellWorkspace}
+      user={shellUser}
+      role={role}
+      permissions={permissions ?? []}
+      unreadCount={unreadCount}
+      publishAlerts={publishAlerts ?? null}
+    >
       {children}
     </WorkspaceShell>
   )

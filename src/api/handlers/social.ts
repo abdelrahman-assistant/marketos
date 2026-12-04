@@ -77,8 +77,8 @@ const MAX_TEXT = 3000
  * workspace's accounts never appear in another workspace.
  */
 async function meAndRole(ctx: ApiCtx | null, workspaceId: string) {
-  const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-  return { userId: requireUserCtx(ctx).user.id, canManage: role === 'admin' || role === 'manager' }
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  return { userId: requireUserCtx(ctx).user.id, canManage: permissions.includes('channels') }
 }
 
 export async function getSocialState(ctx: ApiCtx | null, workspaceId: string) {

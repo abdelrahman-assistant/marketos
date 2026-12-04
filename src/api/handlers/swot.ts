@@ -77,7 +77,7 @@ export async function getPublicSwotCards(workspaceId: string): Promise<SwotCard[
 }
 
 export async function createSwotCard(ctx: ApiCtx | null, workspaceId: string, input: SwotCardInput): Promise<SwotCard> {
-  await requireWorkspaceAccessCtx(ctx, workspaceId, 'editor')
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'content_edit')
   const { title, description, tags, notes } = validateInput(input)
 
   const last = await prisma.swotCard.findFirst({
@@ -106,7 +106,7 @@ export async function updateSwotCard(ctx: ApiCtx | null,
   cardId: string,
   patch: Partial<SwotCardInput>,
 ): Promise<SwotCard> {
-  await requireWorkspaceAccessForCard(ctx, cardId, 'editor')
+  await requireWorkspaceAccessForCard(ctx, cardId, 'content_edit')
 
   const current = await fetchCard(cardId)
   const merged = {
@@ -136,7 +136,7 @@ export async function updateSwotCard(ctx: ApiCtx | null,
 }
 
 export async function softDeleteSwotCard(ctx: ApiCtx | null, cardId: string) {
-  await requireWorkspaceAccessForCard(ctx, cardId, 'editor')
+  await requireWorkspaceAccessForCard(ctx, cardId, 'content_edit')
 
   await prisma.swotCard.update({
     where: { id: cardId },
@@ -145,7 +145,7 @@ export async function softDeleteSwotCard(ctx: ApiCtx | null, cardId: string) {
 }
 
 export async function reorderSwotCards(ctx: ApiCtx | null, workspaceId: string, category: SwotCategory, orderedIds: string[]) {
-  await requireWorkspaceAccessCtx(ctx, workspaceId, 'editor')
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'content_edit')
 
   const cards = await prisma.swotCard.findMany({
     where: { workspaceId, category, deletedAt: null },
@@ -164,7 +164,7 @@ export async function reorderSwotCards(ctx: ApiCtx | null, workspaceId: string, 
 
 export async function moveSwotCard(ctx: ApiCtx | null, cardId: string, category: SwotCategory) {
   if (!CATEGORIES.includes(category)) throw new Error('Invalid category')
-  await requireWorkspaceAccessForCard(ctx, cardId, 'editor')
+  await requireWorkspaceAccessForCard(ctx, cardId, 'content_edit')
 
   const card = await fetchCard(cardId)
   if (card.category === category) return
@@ -225,7 +225,7 @@ async function fetchCard(cardId: string): Promise<SwotCard> {
   return toSwotCard(card)
 }
 
-export async function requireWorkspaceAccessForCard(ctx: ApiCtx | null, cardId: string, minRole: 'editor') {
+export async function requireWorkspaceAccessForCard(ctx: ApiCtx | null, cardId: string, minRole: 'content_edit') {
   const { user } = requireUserCtx(ctx)
   const card = await prisma.swotCard.findFirst({
     where: { id: cardId, deletedAt: null },
@@ -272,7 +272,7 @@ export interface GenerateStrategyResult {
 }
 
 export async function generateStrategyFromSwot(ctx: ApiCtx | null, workspaceId: string): Promise<GenerateStrategyResult> {
-  const { user } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'editor')
+  const { user } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'content_edit')
 
   const cardsData = await prisma.swotCard.findMany({
     where: { workspaceId, deletedAt: null },

@@ -126,8 +126,8 @@ export async function getTask(ctx: ApiCtx | null, id: string): Promise<TaskRow |
 }
 
 export async function createTask(ctx: ApiCtx | null, workspaceId: string, input: TaskInput): Promise<TaskRow> {
-  const { user, role } = await requireWorkspaceAccessCtx(ctx, workspaceId)
-  if (!hasPermission(role, 'tasks:create')) throw new Error('Forbidden')
+  const { user, permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId)
+  if (!permissions.includes('team')) throw new Error('Forbidden')
   await assertWorkspaceWritable(ctx, workspaceId)
 
   const title = input.title.trim()
@@ -166,10 +166,10 @@ export async function updateTask(ctx: ApiCtx | null, id: string, input: Partial<
   })
   if (!task) throw new Error('Task not found')
 
-  const { role: workspaceRole } = await requireWorkspaceAccessCtx(ctx, task.workspaceId)
+  const { permissions: workspacePermissions } = await requireWorkspaceAccessCtx(ctx, task.workspaceId)
   await assertWorkspaceWritable(ctx, task.workspaceId)
 
-  const isManager = hasPermission(workspaceRole, 'tasks:update:any')
+  const isManager = workspacePermissions.includes('team')
   const isAssigned = task.assignedToId === user.id
   if (!isManager && !isAssigned) throw new Error('Forbidden')
 
@@ -239,8 +239,8 @@ export async function deleteTask(ctx: ApiCtx | null, id: string): Promise<void> 
   })
   if (!task) throw new Error('Task not found')
 
-  const { role } = await requireWorkspaceAccessCtx(ctx, task.workspaceId)
-  if (!hasPermission(role, 'tasks:update:any')) throw new Error('Forbidden')
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, task.workspaceId)
+  if (!permissions.includes('team')) throw new Error('Forbidden')
   await assertWorkspaceWritable(ctx, task.workspaceId)
 
   await prisma.task.update({ where: { id }, data: { deletedAt: new Date() } })

@@ -23,8 +23,8 @@ export interface ConnectLinkRow {
 }
 
 async function managerOf(ctx: ApiCtx | null, workspaceId: string) {
-  const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-  if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  if (!permissions.includes('channels')) throw new Error('Forbidden')
   await assertWorkspaceWritable(ctx, workspaceId)
   return requireUserCtx(ctx).user.id
 }
@@ -64,8 +64,8 @@ export async function createConnectLink(ctx: ApiCtx | null, workspaceId: string,
 }
 
 export async function listConnectLinks(ctx: ApiCtx | null, workspaceId: string): Promise<ConnectLinkRow[]> {
-  const { role } = await requireWorkspaceAccessCtx(ctx, String(workspaceId), 'any')
-  if (role !== 'admin' && role !== 'manager') return []
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, String(workspaceId), 'any')
+  if (!permissions.includes('channels')) return []
   const rows = await prisma.channelAccessRequest.findMany({
     where: { workspaceId, createdAt: { gt: new Date(Date.now() - 7 * 86400_000) } },
     orderBy: { createdAt: 'desc' },

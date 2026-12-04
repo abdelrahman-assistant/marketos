@@ -39,6 +39,7 @@ export interface TimeSuggestion {
 
 import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
+import type { MemberPermission } from '@/lib/member-permissions'
 import type { Handler } from '../rpc'
 export async function getAiTimeSuggestions(ctx: ApiCtx | null, workspaceId: string): Promise<TimeSuggestion[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
@@ -247,8 +248,8 @@ async function getEventRow(id: string) {
   return { row }
 }
 
-function canManageEvent(role: string, createdBy: string | null, userId: string): boolean {
-  return role === 'manager' || role === 'admin' || createdBy === userId
+function canManageEvent(permissions: MemberPermission[], createdBy: string | null, userId: string): boolean {
+  return permissions.includes('publish') || createdBy === userId
 }
 
 export async function createCalendarEvent(ctx: ApiCtx | null, 
@@ -282,9 +283,9 @@ export async function updateCalendarEvent(ctx: ApiCtx | null, id: string, input:
   const { row } = await getEventRow(id)
   if (!row) throw new Error('Event not found')
 
-  const { role } = await requireWorkspaceAccessCtx(ctx, row.workspaceId)
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, row.workspaceId)
   const { user } = requireUserCtx(ctx)
-  if (!canManageEvent(role, row.createdById, user.id)) throw new Error('Forbidden')
+  if (!canManageEvent(permissions, row.createdById, user.id)) throw new Error('Forbidden')
 
   if (input.title !== undefined && input.title.trim() === '') throw new Error('Title is required')
   if (input.startDate !== undefined) assertNotPast(input.startDate, 'date')
@@ -304,9 +305,9 @@ export async function deleteCalendarEvent(ctx: ApiCtx | null, id: string) {
   const { row } = await getEventRow(id)
   if (!row) throw new Error('Event not found')
 
-  const { role } = await requireWorkspaceAccessCtx(ctx, row.workspaceId)
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, row.workspaceId)
   const { user } = requireUserCtx(ctx)
-  if (!canManageEvent(role, row.createdById, user.id)) throw new Error('Forbidden')
+  if (!canManageEvent(permissions, row.createdById, user.id)) throw new Error('Forbidden')
 
   await prisma.calendarEvent.update({
     where: { id },

@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useAutosave } from '@/hooks/useAutosave'
 import type { WorkspaceRole } from '@/types/roles'
+import { useWorkspaceCaps } from '@/components/workspace/WorkspaceCaps'
 import { updateContent, softDeleteContent, duplicateContent } from '@/lib/actions/content'
 import { submitContentForReview, approveContent, requestContentChanges } from '@/lib/actions/content-workflow'
 import { wsContentPath, wsPath } from '@/lib/workspace-paths'
@@ -38,17 +39,20 @@ interface PostStudioProps {
 export function PostStudio({
   workspaceId,
   initialContent,
-  role,
   currentUserId,
   members = [],
 }: PostStudioProps) {
   const { t } = useI18n()
+  const { can } = useWorkspaceCaps()
   const router = useRouter()
   const { toast } = useToast()
 
   const content = initialContent
 
-  const isManager = role === 'admin' || role === 'manager'
+  // Permissions drive the controls; the role only names them.
+  const isManager = can('content_edit')
+  const canApproveContent = can('content_approve')
+  const canPublishContent = can('publish')
   const isAssigned = !!content && !!currentUserId && content.assigned_to === currentUserId
   const canEditPerm = isManager || isAssigned
 
@@ -366,7 +370,7 @@ export function PostStudio({
     (status === 'draft' || status === 'changes_requested') && (isManager || isAssigned)
 
   const canApprove =
-    status === 'in_review' && (isManager || reviewerId === currentUserId)
+    status === 'in_review' && (canApproveContent || reviewerId === currentUserId)
 
   const approverName = approvalState?.name ?? content.approver_name ?? null
   const approvedAt = approvalState?.at ?? content.approved_at ?? null
@@ -453,7 +457,7 @@ export function PostStudio({
         onSubmitForReview={handleSubmitForReview}
         onPublish={handlePublish}
         publishing={publishingNow}
-        canPublish={isManager && status !== 'published'}
+        canPublish={canPublishContent && status !== 'published'}
         publishLabel={publishingNow ? t('Publishing…') : plannedAt && status !== 'published' ? t('Schedule') : undefined}
         publishDisabledReason={publishDisabledReason}
         onApprove={handleApprove}
@@ -536,10 +540,10 @@ export function PostStudio({
                 reviewerId={reviewerId}
                 onReviewerChange={handleReviewerChange}
                 plannedAt={plannedAt}
-                proposedDate={!isManager}
+                proposedDate={!canPublishContent}
                 onPlannedAtChange={handlePlannedAtChange}
                 members={members}
-                canEdit={isManager}
+                canEdit={canPublishContent}
                 disabled={readOnly}
               />
             }

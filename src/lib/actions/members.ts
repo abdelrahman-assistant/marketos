@@ -47,6 +47,8 @@ export async function createMember(
     email: string
     password: string
     role: WorkspaceRole
+    jobTitle?: string | null
+    permissions?: string[]
     workspaceIds?: string[]
   },
 ): Promise<ActionResult<CreateMemberResult>> {
@@ -111,6 +113,23 @@ export async function changeMemberRole(workspaceId: string, memberId: string, ne
   })
 }
 
+export async function getWorkspaceCaps(workspaceId: string) {
+  return rpc<R<typeof H.getWorkspaceCaps>>('members', 'getWorkspaceCaps', workspaceId)
+}
+
+export async function updateMemberAccess(
+  workspaceId: string,
+  memberId: string,
+  input: { jobTitle?: string | null; permissions?: string[] },
+): Promise<ActionResult<{ ok: boolean }>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.updateMemberAccess>>('members', 'updateMemberAccess', workspaceId, memberId, input)
+    revalidatePath('/settings')
+    revalidatePath('/', 'layout')
+    return result
+  })
+}
+
 export async function getWorkspaceRole(workspaceId: string): Promise<WorkspaceRole | null> {
   const result = await rpc<R<typeof H.getWorkspaceRole>>('members', 'getWorkspaceRole', workspaceId)
   return result
@@ -118,7 +137,13 @@ export async function getWorkspaceRole(workspaceId: string): Promise<WorkspaceRo
 
 
 type MinRoleArg = 'admin' | 'manager' | 'employee' | 'viewer' | 'editor' | 'owner' | 'any'
-type AccessResult = { user: { id: string; email: string; displayName: string | null; isAdmin: boolean }; role: WorkspaceRole; workspaceId: string; ownerId: string }
+type AccessResult = {
+  user: { id: string; email: string; displayName: string | null; isAdmin: boolean }
+  role: WorkspaceRole
+  permissions: import('@/lib/member-permissions').MemberPermission[]
+  workspaceId: string
+  ownerId: string
+}
 
 export async function requireUser() {
   return rpc<{ user: AccessResult['user'] }>('members', 'requireUser')

@@ -23,7 +23,7 @@ function spec(provider: string) {
 }
 
 export async function getPublishingState(ctx: ApiCtx | null, workspaceId: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requireWorkspaceOwnerCtx(ctx, workspaceId, 'channels')
   const [conns, jobs] = await Promise.all([
     prisma.publishingConnection.findMany({ where: { workspaceId } }),
     prisma.publishJob.findMany({ where: { workspaceId }, orderBy: { createdAt: 'desc' }, take: 20 }),
@@ -135,7 +135,7 @@ export async function schedulePost(
   workspaceId: string,
   input: { text: string; scheduledFor: string; contentId?: string | null },
 ) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requireWorkspaceOwnerCtx(ctx, workspaceId, 'publish')
   const user = requireUserCtx(ctx)
   const text = String(input?.text ?? '').trim()
   if (!text) throw new Error('Post text is required')
@@ -160,12 +160,12 @@ export async function schedulePost(
 }
 
 export async function cancelJob(ctx: ApiCtx | null, workspaceId: string, jobId: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requireWorkspaceOwnerCtx(ctx, workspaceId, 'publish')
   await prisma.publishJob.updateMany({ where: { id: jobId, workspaceId, status: { in: ['queued', 'failed'] } }, data: { status: 'canceled' } })
 }
 
 export async function retryJob(ctx: ApiCtx | null, workspaceId: string, jobId: string) {
-  await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  await requireWorkspaceOwnerCtx(ctx, workspaceId, 'publish')
   await prisma.publishJob.updateMany({ where: { id: jobId, workspaceId, status: 'failed' }, data: { status: 'queued', attempts: 0, error: null, scheduledFor: new Date() } })
   void tick()
 }

@@ -133,7 +133,7 @@ interface WorkspaceSettingsInput {
 
 async function updateWorkspaceSettings(ctx: ApiCtx | null, id: unknown, rawInput: unknown) {
   const { lang } = requireUserCtx(ctx)
-  await requireWorkspaceAccessCtx(ctx, id as string, 'manager')
+  await requireWorkspaceAccessCtx(ctx, id as string, 'team')
   const input = rawInput as WorkspaceSettingsInput
 
   const trimmedName = input.name.trim()

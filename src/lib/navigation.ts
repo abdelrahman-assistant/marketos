@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ROLE_LEVEL, hasPermission, type Capability, type WorkspaceRole } from './permissions'
+import { resolvePermissions, type MemberPermission } from './member-permissions'
 
 // ---------------------------------------------------------------------------
 // Single role-aware navigation configuration.
@@ -35,6 +36,8 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   requiredCapability?: Capability
+  /** The eight checklist permissions. Takes precedence over requiredCapability. */
+  requiredPermission?: MemberPermission
   requiresPlatformAdmin?: boolean
 }
 
@@ -79,8 +82,8 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
     label: 'Settings',
     items: [
       { href: 'connect', label: 'Channels', icon: Plug },
-      { href: 'members', label: 'Members', icon: Users, requiredCapability: 'workspace:settings' },
-      { href: 'settings', label: 'Workspace Settings', icon: Settings, requiredCapability: 'workspace:settings' },
+      { href: 'members', label: 'Members', icon: Users, requiredPermission: 'team' },
+      { href: 'settings', label: 'Workspace Settings', icon: Settings, requiredPermission: 'team' },
     ],
   },
 ]
@@ -89,17 +92,27 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
 // null = any accepted workspace member. The workspace/[id]/layout already
 // gates membership; these entries gate the admin/manager-only modules.
 export const WORKSPACE_MODULE_MIN_ROLE: Record<string, WorkspaceRole | null> = {
-  settings: 'admin',
   'settings/billing': 'admin',
-  members: 'admin',
 }
 
-export function getWorkspaceNavGroups(role: WorkspaceRole | null | undefined): NavGroup[] {
+/** Modules that need a checklist permission instead of a role. */
+export const WORKSPACE_MODULE_MIN_PERMISSION: Record<string, MemberPermission> = {
+  settings: 'team',
+  members: 'team',
+}
+
+export function getWorkspaceNavGroups(
+  role: WorkspaceRole | null | undefined,
+  permissions?: readonly string[],
+): NavGroup[] {
+  const perms = permissions ?? (role ? resolvePermissions(role, null) : [])
   return WORKSPACE_NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) =>
-      item.requiredCapability ? hasPermission(role, item.requiredCapability) : true,
-    ),
+    items: group.items.filter((item) => {
+      if (item.requiredPermission) return perms.includes(item.requiredPermission)
+      if (item.requiredCapability) return hasPermission(role, item.requiredCapability)
+      return true
+    }),
   })).filter((group) => group.items.length > 0)
 }
 
@@ -113,7 +126,16 @@ export function getWorkspaceModuleMinRole(href: string): WorkspaceRole | null {
 }
 
 /** Route-level check used for direct-URL security on workspace modules. */
-export function canAccessWorkspaceModule(role: WorkspaceRole | null | undefined, href: string): boolean {
+export function canAccessWorkspaceModule(
+  role: WorkspaceRole | null | undefined,
+  href: string,
+  permissions?: readonly string[],
+): boolean {
+  const need = WORKSPACE_MODULE_MIN_PERMISSION[href]
+  if (need) {
+    const perms = permissions ?? (role ? resolvePermissions(role, null) : [])
+    return perms.includes(need)
+  }
   const min = getWorkspaceModuleMinRole(href)
   if (min === null) return true
   if (!role) return false

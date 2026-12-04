@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getUserByEmail, createUser, updatePassword, evictSessionCache } from '../auth-core'
 import { getSiteUrl } from '@/lib/urls'
 import { hasPermission, allowedRolesForInvite, LEGACY_ROLE_MAP } from '@/lib/permissions'
+import { resolvePermissions, sanitizePermissions, type MemberPermission } from '@/lib/member-permissions'
 import { isWorkspaceRole, type WorkspaceRole, type Capability } from '@/types/roles'
 
 export type WorkspaceMember = {
@@ -11,6 +12,10 @@ export type WorkspaceMember = {
   user_id: string | null
   email: string | null
   role: WorkspaceRole
+  /** Free-text job title the owner typed, e.g. "Social Media Manager". */
+  job_title: string | null
+  /** The eight checklist permissions, resolved (never null). */
+  permissions: MemberPermission[]
   invited_by: string | null
   invite_token: string | null
   invited_at: string
@@ -29,7 +34,7 @@ function normalizeRole(value: string | null | undefined): WorkspaceRole {
 
 
 import type { ApiCtx } from '../context'
-import { requireUserCtx, requireWorkspaceAccessCtx, requireWorkspaceOwnerCtx, requireContentOwnerCtx } from '../guards'
+import { evictAccessCache, requireUserCtx, requireWorkspaceAccessCtx, requireWorkspaceOwnerCtx, requireContentOwnerCtx } from '../guards'
 import type { Handler } from '../rpc'
 export async function getWorkspaceMembers(ctx: ApiCtx | null, workspaceId: string) {
   const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
@@ -56,6 +61,8 @@ export async function getWorkspaceMembers(ctx: ApiCtx | null, workspaceId: strin
     user_id: m.userId,
     email: m.email,
     role: normalizeRole(m.role),
+    job_title: m.jobTitle ?? null,
+    permissions: resolvePermissions(normalizeRole(m.role), m.permissions),
     invited_by: canSeeInvitedBy ? m.invitedBy : null,
     invite_token: m.inviteToken,
     invited_at: m.invitedAt.toISOString(),
@@ -117,12 +124,18 @@ export async function createMember(ctx: ApiCtx | null,
     email: string
     password: string
     role: WorkspaceRole
+    /** Free text, shown next to the name. Not a permission. */
+    jobTitle?: string | null
+    /** The eight checklist permissions. Omitted = the role's defaults. */
+    permissions?: string[]
     workspaceIds?: string[]
   },
 ): Promise<CreateMemberResult> {
-  const { user, role: callerRole } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  const { user, role: callerRole, permissions: callerPermissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
 
   if (input.role === 'admin') throw new Error('You cannot create an Admin — the Admin is the workspace owner')
+  // Adding a teammate is the "team and settings" permission, not a role level.
+  if (!callerPermissions.includes('team')) throw new Error('Forbidden')
   if (input.role === 'manager') {
     if (!hasPermission(callerRole, 'members:invite:manager')) throw new Error('Forbidden')
   } else if (!hasPermission(callerRole, 'members:invite:employee')) {
@@ -162,6 +175,8 @@ export async function createMember(ctx: ApiCtx | null,
   }
 
   const displayName = input.name.trim()
+  const jobTitle = typeof input.jobTitle === 'string' ? input.jobTitle.trim().slice(0, 80) || null : null
+  const checklist = sanitizePermissions(input.permissions)
 
   let targetUser = await getUserByEmail(normalizedEmail)
   let status: CreateMemberResult['status'] = 'created'
@@ -187,6 +202,8 @@ export async function createMember(ctx: ApiCtx | null,
           userId: targetUser.id,
           email: normalizedEmail,
           role: input.role,
+          jobTitle,
+          ...(checklist ? { permissions: checklist } : {}),
           invitedBy: user.id,
           invitedAt: new Date(),
           acceptedAt: new Date(),
@@ -198,12 +215,58 @@ export async function createMember(ctx: ApiCtx | null,
         data: {
           userId: targetUser.id,
           role: input.role,
+          jobTitle,
+          ...(checklist ? { permissions: checklist } : {}),
           acceptedAt: existingInWs.acceptedAt || new Date(),
         },
       })
     }
   }
   return { status }
+}
+
+/**
+ * What the signed-in user may do in this workspace. The UI hides buttons from
+ * this list; every action re-checks the same permission on the server.
+ */
+export async function getWorkspaceCaps(ctx: ApiCtx | null, workspaceId: string) {
+  const access = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  return {
+    role: access.role,
+    permissions: access.permissions,
+    is_owner: access.ownerId === access.user.id,
+  }
+}
+
+/** Edit a member's job title and permission checklist. Needs the "team" permission. */
+export async function updateMemberAccess(
+  ctx: ApiCtx | null,
+  workspaceId: string,
+  memberId: string,
+  input: { jobTitle?: string | null; permissions?: string[] },
+) {
+  const access = await requireWorkspaceAccessCtx(ctx, workspaceId, 'team')
+
+  const member = await prisma.workspaceMember.findFirst({
+    where: { id: memberId, workspaceId },
+    select: { id: true, userId: true, role: true },
+  })
+  if (!member) throw new Error('Member not found')
+  if (member.userId && member.userId === access.ownerId) throw new Error('The workspace owner always has every permission')
+
+  const checklist = sanitizePermissions(input.permissions)
+  await prisma.workspaceMember.update({
+    where: { id: memberId },
+    data: {
+      ...(input.jobTitle !== undefined
+        ? { jobTitle: typeof input.jobTitle === 'string' ? input.jobTitle.trim().slice(0, 80) || null : null }
+        : {}),
+      ...(checklist ? { permissions: checklist } : {}),
+    },
+  })
+  // A changed checklist must take effect on the next request, not in 10s.
+  evictAccessCache(workspaceId)
+  return { ok: true }
 }
 
 export async function resetMemberPassword(ctx: ApiCtx | null, workspaceId: string, memberId: string, newPassword: string) {
@@ -462,6 +525,8 @@ export type AgencyMember = {
   user_id: string | null
   email: string | null
   display_name: string | null
+  /** Free-text job title set when the member was created. */
+  job_title: string | null
   pending: boolean
   assignments: { workspace_id: string; member_id: string; role: WorkspaceRole }[]
 }
@@ -487,7 +552,7 @@ export async function getAgencyMembers(ctx: ApiCtx | null): Promise<{ workspaces
     const key = r.userId ?? `e:${(r.email ?? r.id).toLowerCase()}`
     let m = byKey.get(key)
     if (!m) {
-      m = { user_id: r.userId, email: r.email, display_name: r.userId ? names.get(r.userId) || null : null, pending: !r.acceptedAt, assignments: [] }
+      m = { user_id: r.userId, email: r.email, display_name: r.userId ? names.get(r.userId) || null : null, job_title: r.jobTitle ?? null, pending: !r.acceptedAt, assignments: [] }
       byKey.set(key, m)
     }
     if (r.acceptedAt) m.pending = false
@@ -547,6 +612,8 @@ export { allowedRolesForInvite }
 
 export const membersHandlers: Record<string, Handler> = {
   getWorkspaceMembers: getWorkspaceMembers as unknown as Handler,
+  getWorkspaceCaps: getWorkspaceCaps as unknown as Handler,
+  updateMemberAccess: updateMemberAccess as unknown as Handler,
   getOwnedWorkspaces: getOwnedWorkspaces as unknown as Handler,
   getAgencyMembers: getAgencyMembers as unknown as Handler,
   setAgencyMemberAccess: setAgencyMemberAccess as unknown as Handler,

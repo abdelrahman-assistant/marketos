@@ -143,8 +143,8 @@ export async function getPlannerOverview(ctx: ApiCtx | null, monthArg?: string):
 
 export async function setMonthlyQuota(ctx: ApiCtx | null, workspaceId: string, quota: number | null): Promise<{ quota: number | null }> {
   requireUserCtx(ctx)
-  const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId)
-  if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId)
+  if (!permissions.includes('publish')) throw new Error('Forbidden')
   await assertWorkspaceWritable(ctx, workspaceId)
   if (quota !== null && (!Number.isInteger(quota) || quota < 1 || quota > 1000)) throw new Error('Quota must be a whole number between 1 and 1000')
   const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { settings: true } })

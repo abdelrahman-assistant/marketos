@@ -18,6 +18,7 @@ import { ShareDialog, type ShareDialogLink } from '@/components/ShareDialog'
 import { wsContentPath } from '@/lib/workspace-paths'
 import type { Content } from '@/types'
 import type { WorkspaceRole } from '@/types/roles'
+import { useWorkspaceCaps } from '@/components/workspace/WorkspaceCaps'
 import { useI18n } from '@/components/I18nProvider'
 
 
@@ -29,8 +30,9 @@ interface ContentLibraryProps {
   initialContents?: Content[]
 }
 
-export function ContentLibrary({ workspaceId, role, initialContents }: ContentLibraryProps) {
+export function ContentLibrary({ workspaceId, initialContents }: ContentLibraryProps) {
   const { t } = useI18n()
+  const { can } = useWorkspaceCaps()
   const router = useRouter()
   const { toast } = useToast()
   const [contents, setContents] = useState<Content[]>(initialContents ?? [])
@@ -160,7 +162,10 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
       .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
   }, [contents, debouncedSearch, statusFilter])
 
-  const isApprover = role === 'admin' || role === 'manager'
+  // Permissions, not the role name: a member with "approve content" ticked can
+  // approve even when their role is employee.
+  const isApprover = can('content_approve')
+  const canEdit = can('content_edit')
   const reviewCount = useMemo(
     () => (isApprover ? contents.filter((c) => c.status === 'in_review').length : 0),
     [contents, isApprover],
@@ -214,7 +219,7 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
             setPage(1)
           }}
           onNew={handleCreate}
-          canCreate={role !== 'employee'}
+          canCreate={canEdit}
           totalCount={filtered.length}
           reviewCount={reviewCount}
         />
@@ -231,9 +236,9 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
           <EmptyState
             icon={PenSquare}
             title={t('No content yet')}
-            description={role === 'employee' ? t('No content has been created yet.') : t('Your posts and drafts will appear here.')}
-            actionLabel={role === 'employee' ? undefined : t('Create your first post')}
-            onAction={role === 'employee' ? undefined : handleCreate}
+            description={canEdit ? t('Your posts and drafts will appear here.') : t('No content has been created yet.')}
+            actionLabel={canEdit ? t('Create your first post') : undefined}
+            onAction={canEdit ? handleCreate : undefined}
           />
         ) : filtered.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)] text-center py-16">
@@ -245,7 +250,7 @@ export function ContentLibrary({ workspaceId, role, initialContents }: ContentLi
               <PostCard
                 key={item.id}
                 content={item}
-                canManage={role !== 'employee'}
+                canManage={canEdit}
                 onOpen={() => router.push(wsContentPath(workspaceId, item.id))}
                 onDelete={() => handleDelete(item.id)}
                 onShare={() => setShareFor(item)}

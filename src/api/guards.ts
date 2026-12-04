@@ -3,8 +3,19 @@ import { pick } from '@/lib/i18n/pick'
 import { normalizeRole, roleLevel } from './roles'
 import type { WorkspaceRole } from '@/types/roles'
 import type { ApiCtx } from './context'
+import {
+  MEMBER_PERMISSIONS,
+  isMemberPermission,
+  resolvePermissions,
+  type MemberPermission,
+} from '@/lib/member-permissions'
 
-type MinRole = WorkspaceRole | 'viewer' | 'editor' | 'owner' | 'any'
+/**
+ * Third argument of requireWorkspaceAccessCtx: either a legacy role level or
+ * one of the eight member permissions. Permission keys win, so `'media'` means
+ * "may use the media library", not "is at least an employee".
+ */
+type MinRole = WorkspaceRole | 'viewer' | 'editor' | 'owner' | 'any' | MemberPermission
 
 export function requireUserCtx(ctx: ApiCtx | null): ApiCtx {
   if (!ctx) throw new Error('Unauthorized')
@@ -17,7 +28,7 @@ export function requireUserCtx(ctx: ApiCtx | null): ApiCtx {
 const ACCESS_TTL_MS = 10_000
 const ACCESS_CACHE_MAX = 10_000
 const ownerCache = new Map<string, { ownerId: string | null; exp: number }>()
-const memberCache = new Map<string, { role: string | null; exp: number }>()
+const memberCache = new Map<string, { role: string | null; permissions: unknown; exp: number }>()
 
 function capMap<V>(m: Map<string, V>) {
   if (m.size >= ACCESS_CACHE_MAX) {
@@ -60,7 +71,7 @@ export async function requireWorkspaceAccessCtx(
   const ownerId = ownerEntry.ownerId
 
   if (ownerId === user.id) {
-    return { user, role: 'admin' as WorkspaceRole, workspaceId, ownerId }
+    return { user, role: 'admin' as WorkspaceRole, permissions: [...MEMBER_PERMISSIONS] as MemberPermission[], workspaceId, ownerId }
   }
 
   const key = `${workspaceId}:${user.id}`
@@ -68,9 +79,9 @@ export async function requireWorkspaceAccessCtx(
   if (!memberEntry || memberEntry.exp <= now) {
     const member = await prisma.workspaceMember.findFirst({
       where: { workspaceId, userId: user.id, acceptedAt: { not: null } },
-      select: { role: true },
+      select: { role: true, permissions: true },
     })
-    memberEntry = { role: member ? (member.role as string) : null, exp: now + ACCESS_TTL_MS }
+    memberEntry = { role: member ? (member.role as string) : null, permissions: member ? member.permissions : null, exp: now + ACCESS_TTL_MS }
     if (member) {
       capMap(memberCache)
       memberCache.set(key, memberEntry)
@@ -79,10 +90,22 @@ export async function requireWorkspaceAccessCtx(
   if (memberEntry.role === null) throw new Error('Forbidden')
 
   const role = normalizeRole(memberEntry.role)
-  const min = minRole === 'any' || minRole === 'viewer' || minRole === 'employee' ? 'employee' : normalizeRole(minRole)
-  if (roleLevel(role) < roleLevel(min)) throw new Error('Forbidden')
+  const permissions = resolvePermissions(role, memberEntry.permissions)
+  if (isMemberPermission(minRole)) {
+    if (!permissions.includes(minRole)) throw new Error('Forbidden')
+  } else {
+    const min = minRole === 'any' || minRole === 'viewer' || minRole === 'employee' ? 'employee' : normalizeRole(minRole)
+    if (roleLevel(role) < roleLevel(min)) throw new Error('Forbidden')
+  }
 
-  return { user, role, workspaceId, ownerId }
+  return { user, role, permissions, workspaceId, ownerId }
+}
+
+/** Access check that needs one specific permission instead of a role level. */
+export async function requirePermissionCtx(ctx: ApiCtx | null, workspaceId: string, permission: MemberPermission) {
+  const access = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  if (!access.permissions.includes(permission)) throw new Error('Forbidden')
+  return access
 }
 
 /**
@@ -106,8 +129,8 @@ export async function assertWorkspaceWritable(ctx: ApiCtx | null, workspaceId: s
   }
 }
 
-export async function requireWorkspaceOwnerCtx(ctx: ApiCtx | null, workspaceId: string) {
-  const result = await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
+export async function requireWorkspaceOwnerCtx(ctx: ApiCtx | null, workspaceId: string, permission: MemberPermission = 'content_edit') {
+  const result = await requirePermissionCtx(ctx, workspaceId, permission)
   // Manager/owner routes are mutations (create/update/delete/connect/share)
   // across every handler, so a suspended or archived workspace stops here.
   await assertWorkspaceWritable(ctx, workspaceId)
@@ -121,7 +144,7 @@ export async function requireContentOwnerCtx(ctx: ApiCtx | null, contentId: stri
     select: { id: true, workspaceId: true },
   })
   if (!content) throw new Error('Content not found')
-  await requireWorkspaceAccessCtx(ctx, content.workspaceId, 'manager')
+  await requirePermissionCtx(ctx, content.workspaceId, 'content_edit')
   await assertWorkspaceWritable(ctx, content.workspaceId)
   return { user, content }
 }

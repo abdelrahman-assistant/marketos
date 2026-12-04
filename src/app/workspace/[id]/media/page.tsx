@@ -13,8 +13,8 @@ interface PageProps {
 export default async function WorkspaceFilesPage({ params }: PageProps) {
   const { id } = await params
 
-  const { role } = await requireWorkspaceAccess(id)
-  const canManage = role === 'admin' || role === 'manager'
+  const { permissions } = await requireWorkspaceAccess(id)
+  const canManage = permissions.includes('media')
   const user = await getCurrentUser()
   const [initialCloudinary, initialLocal] = await Promise.all([
     mustAsync(getMedia(id)).catch(() => undefined),

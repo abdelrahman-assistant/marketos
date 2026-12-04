@@ -7,17 +7,28 @@ import { WorkspaceContentWidth } from './WorkspaceContentWidth'
 import type { WorkspaceRole } from '@/types/roles'
 import { PublishAlertsBanner, type PublishAlerts } from './PublishAlertsBanner'
 import { WorkspaceStatusBanner } from './WorkspaceStatusBanner'
+import { WorkspaceCapsProvider } from './WorkspaceCaps'
+import type { MemberPermission } from '@/lib/member-permissions'
 
 export interface WorkspaceShellProps {
   workspace: ShellWorkspace
   user: ShellUser
   role?: WorkspaceRole | null
+  permissions?: MemberPermission[]
   unreadCount?: number
   publishAlerts?: PublishAlerts | null
   children: React.ReactNode
 }
 
-export function WorkspaceShell({ workspace, user, role, unreadCount = 0, publishAlerts = null, children }: WorkspaceShellProps) {
+export function WorkspaceShell({
+  workspace,
+  user,
+  role,
+  permissions = [],
+  unreadCount = 0,
+  publishAlerts = null,
+  children,
+}: WorkspaceShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
@@ -30,10 +41,12 @@ export function WorkspaceShell({ workspace, user, role, unreadCount = 0, publish
   }, [mobileOpen])
 
   return (
+    <WorkspaceCapsProvider role={role ?? null} permissions={permissions}>
     <div className="flex h-full w-full overflow-hidden bg-[var(--color-page)]">
       <WorkspaceSidebar
         workspace={workspace}
         role={role}
+        permissions={permissions}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
       />
@@ -52,5 +65,6 @@ export function WorkspaceShell({ workspace, user, role, unreadCount = 0, publish
         </main>
       </div>
     </div>
+    </WorkspaceCapsProvider>
   )
 }

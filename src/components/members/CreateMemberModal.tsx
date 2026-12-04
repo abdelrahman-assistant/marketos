@@ -6,21 +6,9 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/Toast'
 import { createMember, getOwnedWorkspaces, type OwnedWorkspace } from '@/lib/actions/members'
-import { allowedRolesForInvite } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
 import { useI18n } from '@/components/I18nProvider'
-
-const ROLE_HINTS: Record<WorkspaceRole, string> = {
-  admin: 'Manages workspaces, assigns managers, and controls organization settings',
-  manager: 'Runs daily marketing operations, creates employee accounts, and manages content',
-  employee: 'Can only see and work on assigned tasks and content',
-}
-
-const ROLE_DISPLAY: Record<WorkspaceRole, string> = {
-  admin: 'Admin',
-  manager: 'Manager',
-  employee: 'Employee',
-}
+import { MEMBER_PERMISSIONS, MEMBER_PERMISSION_LABELS, type MemberPermission } from '@/lib/member-permissions'
 
 interface CreateMemberModalProps {
   workspaceId: string
@@ -37,11 +25,13 @@ export function CreateMemberModal({
   onClose,
   onCreated,
 }: CreateMemberModalProps) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<WorkspaceRole>('employee')
+  const [jobTitle, setJobTitle] = useState('')
+  // A new teammate starts able to write and submit content; the owner ticks the rest.
+  const [perms, setPerms] = useState<MemberPermission[]>(['content_edit', 'content_submit'])
   const [loading, setLoading] = useState(false)
   const [workspaces, setWorkspaces] = useState<OwnedWorkspace[]>(ownedWorkspaces || [])
   const [selectedWorkspaceIds, setSelectedWorkspaceIds] = useState<string[]>(() =>
@@ -51,7 +41,9 @@ export function CreateMemberModal({
   )
   const { toast } = useToast()
 
-  const allowedRoles = allowedRolesForInvite(currentRole)
+  const role: WorkspaceRole = 'employee'
+  const togglePerm = (p: MemberPermission) =>
+    setPerms((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]))
 
   // Fetch all workspaces the current user owns (role = ADMIN) if not preloaded
   useEffect(() => {
@@ -119,6 +111,8 @@ export function CreateMemberModal({
       email,
       password,
       role,
+      jobTitle: jobTitle.trim() || null,
+      permissions: perms,
       workspaceIds: showWorkspaceSelector ? selectedWorkspaceIds : [workspaceId],
     })
     if (!r.ok) {
@@ -134,7 +128,7 @@ export function CreateMemberModal({
         : t('{email} already had an account and is now a member', { email }),
     )
     onCreated(result.status)
-  }, [name, email, password, role, showWorkspaceSelector, selectedWorkspaceIds, workspaceId, toast, onCreated, t])
+  }, [name, email, password, role, jobTitle, perms, showWorkspaceSelector, selectedWorkspaceIds, workspaceId, toast, onCreated, t])
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4" onClick={onClose}>
@@ -192,26 +186,63 @@ export function CreateMemberModal({
             </p>
           </div>
 
-          {/* Role Selector */}
           <div>
-            <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">{t('Role')}</label>
-            <div className="flex items-center gap-1 border border-[var(--color-border)] rounded-[var(--radius-md)] p-0.5">
-              {allowedRoles.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  className={`cursor-pointer flex-1 text-xs px-3 py-1.5 rounded-[var(--radius-sm)] font-medium transition-colors capitalize ${
-                    role === r
-                      ? 'bg-[var(--color-primary)] text-white shadow-xs'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]'
-                  }`}
-                >
-                  {t(ROLE_DISPLAY[r])}
-                </button>
-              ))}
+            <label className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1.5">
+              {t('Job title')}
+            </label>
+            <Input
+              placeholder={t('Social Media Manager')}
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+            />
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
+              {t('Shown next to their name. What they can actually do is the list below.')}
+            </p>
+          </div>
+
+          {/* What this person may do in the workspace */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="block text-xs font-semibold text-[var(--color-text-primary)]">
+                {t('Permissions')}
+              </label>
+              <button
+                type="button"
+                onClick={() => setPerms(perms.length === MEMBER_PERMISSIONS.length ? [] : [...MEMBER_PERMISSIONS])}
+                className="cursor-pointer text-[11px] font-medium text-[var(--color-primary)] hover:underline"
+              >
+                {perms.length === MEMBER_PERMISSIONS.length ? t('Clear all') : t('Select all')}
+              </button>
             </div>
-            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">{t(ROLE_HINTS[role])}</p>
+            <div className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/30 p-2">
+              {MEMBER_PERMISSIONS.map((p) => {
+                const meta = MEMBER_PERMISSION_LABELS[p]
+                const checked = perms.includes(p)
+                return (
+                  <label
+                    key={p}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-sm)] p-2 transition-colors ${
+                      checked ? 'bg-[var(--color-surface)] shadow-xs' : 'hover:bg-[var(--color-surface)]/50'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => togglePerm(p)}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded-[var(--radius-sm)] border-[var(--color-border)] accent-[var(--color-primary)]"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-medium text-[var(--color-text-primary)]">
+                        {lang === 'ar' ? meta.ar : meta.en}
+                      </span>
+                      <span className="block text-[10px] leading-relaxed text-[var(--color-text-muted)]">
+                        {lang === 'ar' ? meta.hintAr : meta.hintEn}
+                      </span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
           </div>
 
           {/* Workspace Access Multi-Select List (Shown for Manager / Admin, hidden for Employee) */}
@@ -289,13 +320,7 @@ export function CreateMemberModal({
                 )}
               </div>
               <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
-                {t(
-                  role === 'manager'
-                    ? 'Select which workspaces this manager will have access to.'
-                    : role === 'admin'
-                    ? 'Select which workspaces this admin will have access to.'
-                    : 'Select which workspaces this employee will have access to.',
-                )}
+                {t('Select which workspaces this member will have access to.')}
               </p>
             </div>
           )}

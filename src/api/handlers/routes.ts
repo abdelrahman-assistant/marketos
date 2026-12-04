@@ -53,8 +53,8 @@ function chatStart(n: 'discord' | 'slack') {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')
     try {
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) throw new Error('Forbidden')
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg())[n].enabled) throw new Error('disabled by the platform owner')
@@ -89,8 +89,8 @@ function chatCallback(n: 'discord' | 'slack') {
         userId = lf.userId
         workspaceId = lf.workspaceId
       } else {
-        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (!permissions.includes('channels')) throw new Error('Forbidden')
         userId = requireUserCtx(ctx).user.id
         if (r.u !== userId) throw new Error('State does not match the signed-in user')
       }
@@ -236,8 +236,8 @@ export const routesHandlers: Record<string, Handler> = {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')
     try {
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) throw new Error('Forbidden')
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).linkedin?.enabled) throw new Error('LinkedIn is disabled by the platform owner')
@@ -269,8 +269,8 @@ export const routesHandlers: Record<string, Handler> = {
         userId = lf.userId
         workspaceId = lf.workspaceId
       } else {
-        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (!permissions.includes('channels')) throw new Error('Forbidden')
         userId = requireUserCtx(ctx).user.id
         if (r.u !== userId) throw new Error('State does not match the signed-in user')
       }
@@ -309,8 +309,8 @@ export const routesHandlers: Record<string, Handler> = {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')
     try {
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) throw new Error('Forbidden')
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).linkedin_page?.enabled) throw new Error('LinkedIn Page is disabled by the platform owner')
@@ -356,8 +356,8 @@ export const routesHandlers: Record<string, Handler> = {
         if (!peek || peek.workspaceId !== st.w) throw new Error('This link is no longer valid')
         userId = peek.createdBy
       } else {
-        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (!permissions.includes('channels')) throw new Error('Forbidden')
         userId = requireUserCtx(ctx).user.id
         if (st.u !== userId) throw new Error('State does not match the signed-in user')
       }
@@ -398,8 +398,8 @@ export const routesHandlers: Record<string, Handler> = {
     const { requireUserCtx, requireWorkspaceAccessCtx } = await import('../guards')
     const workspaceId = String(req.query.workspaceId || '')
     try {
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) throw new Error('Forbidden')
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).x?.enabled) throw new Error('X is disabled by the platform owner')
@@ -422,8 +422,8 @@ export const routesHandlers: Record<string, Handler> = {
       const { xExchange } = await import('@/lib/publishing/x')
       const r = await xExchange(state, code)
       workspaceId = r.w
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) throw new Error('Forbidden')
       const userId = requireUserCtx(ctx).user.id
       if (r.u !== userId) throw new Error('State does not match the signed-in user')
       const { encryptToken } = await import('@/lib/crypto')
@@ -448,8 +448,8 @@ export const routesHandlers: Record<string, Handler> = {
       const { requireWorkspaceAccessCtx } = await import('../guards')
       const workspaceId = String((req.body?.workspaceId as string) || req.query.workspaceId || '')
       const chatRef = String((req.body?.chat as string) || '')
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') return { status: 403, json: { error: 'Forbidden' } }
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) return { status: 403, json: { error: 'Forbidden' } }
       if (!chatRef.trim()) return { status: 400, json: { error: 'Send the channel link or channel ID' } }
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).discord?.enabled) return { status: 400, json: { error: 'Discord is disabled by the platform owner' } }
@@ -484,8 +484,8 @@ export const routesHandlers: Record<string, Handler> = {
       const { requireWorkspaceAccessCtx } = await import('../guards')
       const workspaceId = String((req.body?.workspaceId as string) || req.query.workspaceId || '')
       const chatRef = String((req.body?.chat as string) || '')
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') return { status: 403, json: { error: 'Forbidden' } }
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) return { status: 403, json: { error: 'Forbidden' } }
       if (!chatRef.trim()) return { status: 400, json: { error: 'Send the channel @username or t.me link' } }
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).telegram?.enabled) return { status: 400, json: { error: 'Telegram is disabled by the platform owner' } }
@@ -518,8 +518,8 @@ export const routesHandlers: Record<string, Handler> = {
     const workspaceId = String(req.query.workspaceId || '')
     const back = (q: string) => ({ status: 307, redirect: `${SITE_URL()}/workspace/${encodeURIComponent(workspaceId)}/connect?${q}` })
     try {
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) throw new Error('Forbidden')
       const userId = requireUserCtx(ctx).user.id
       const { loadPlatformCfg } = await import('./social')
       if (!(await loadPlatformCfg()).mastodon.enabled) throw new Error('Mastodon is disabled by the platform owner')
@@ -552,8 +552,8 @@ export const routesHandlers: Record<string, Handler> = {
         userId = lf.userId
         workspaceId = lf.workspaceId
       } else {
-        const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-        if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+        const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+        if (!permissions.includes('channels')) throw new Error('Forbidden')
         userId = requireUserCtx(ctx).user.id
         if (r.u !== userId) throw new Error('State does not match the signed-in user')
       }
@@ -796,8 +796,8 @@ export const routesHandlers: Record<string, Handler> = {
       const user = ctx.user
       const { requireWorkspaceAccessCtx } = await import('../guards')
       const workspaceId = String((req.body?.workspaceId as string) || req.query.workspaceId || '')
-      const { role } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
-      if (role !== 'admin' && role !== 'manager') return { status: 403, json: { error: 'Forbidden' } }
+      const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+      if (!permissions.includes('channels')) return { status: 403, json: { error: 'Forbidden' } }
 
       const { listWorkspaceChannelBilling, CHANNEL_PASS_DAYS, priceForNetwork } = await import('@/lib/billing/channels')
       const billing = await listWorkspaceChannelBilling(workspaceId)

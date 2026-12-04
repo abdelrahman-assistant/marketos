@@ -193,8 +193,8 @@ export async function improveText(
   const { user } = requireUserCtx(ctx)
   const content = await prisma.content.findUnique({ where: { id: contentId }, select: { workspaceId: true, assignedTo: true } })
   if (!content) throw new Error('Content not found')
-  const { role } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
-  const isManager = role === 'manager' || role === 'admin'
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
+  const isManager = permissions.includes('content_edit')
   if (!isManager && content.assignedTo !== user.id) throw new Error('Forbidden')
   if (input?.field !== 'title' && input?.field !== 'caption') throw new Error('Invalid field')
   const text = typeof input.text === 'string' ? input.text.trim() : ''
@@ -223,8 +223,8 @@ async function contentForEditor(ctx: ApiCtx | null, contentId: string) {
   const { user } = requireUserCtx(ctx)
   const content = await prisma.content.findUnique({ where: { id: contentId }, select: { workspaceId: true, assignedTo: true } })
   if (!content) throw new Error('Content not found')
-  const { role } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
-  const isManager = role === 'manager' || role === 'admin'
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
+  const isManager = permissions.includes('content_edit')
   if (!isManager && content.assignedTo !== user.id) throw new Error('Forbidden')
 }
 
@@ -293,14 +293,14 @@ export async function getAnalyticsFacts(workspaceId: string, onlyUserId: string 
 const MAX_QUESTION = 300
 
 export async function askAboutContent(ctx: ApiCtx | null, workspaceId: string, question: string) {
-  const { user, role } = await requireWorkspaceAccessCtx(ctx, workspaceId)
+  const { user, permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId)
   const q = typeof question === 'string' ? question.trim() : ''
   if (!q) throw new Error('Ask a question first')
   if (q.length > MAX_QUESTION) throw new Error('Question is too long')
   if (!aiAllowed(user.id)) throw new Error('Too many AI requests, try again in a few minutes')
   const m = await defaultModel()
   if (!m) throw new Error('AI is not set up for this workspace')
-  const manager = role === 'manager' || role === 'admin'
+  const manager = permissions.includes('analytics')
   const facts = await getAnalyticsFacts(workspaceId, manager ? null : user.id)
   const now = new Date()
   const iso = (d: Date | null) => (d ? new Date(d.getTime() + CAIRO_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ') : null)

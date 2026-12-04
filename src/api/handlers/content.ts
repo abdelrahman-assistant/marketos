@@ -115,7 +115,7 @@ export async function createContent(ctx: ApiCtx | null, workspaceId: string, dat
 export async function duplicateContent(ctx: ApiCtx | null, id: string) {
   const original = await prisma.content.findUnique({ where: { id } })
   if (!original) throw new Error('Content not found')
-  await requireWorkspaceAccessCtx(ctx, original.workspaceId, 'manager')
+  await requireWorkspaceAccessCtx(ctx, original.workspaceId, 'content_edit')
   await assertWorkspaceWritable(ctx, original.workspaceId)
 
   const limitCheck = await checkMonthlyPostLimit(ctx, original.workspaceId)
@@ -216,10 +216,10 @@ export async function updateContent(ctx: ApiCtx | null, id: string, updates: Par
   })
   if (!content) throw new Error('Content not found')
 
-  const { role } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
   await assertWorkspaceWritable(ctx, content.workspaceId)
 
-  const isManager = role === 'manager' || role === 'admin'
+  const isManager = permissions.includes('content_edit')
   const isAssigned = content.assignedTo === user.id
 
   if (!isManager) {

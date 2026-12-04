@@ -161,6 +161,8 @@ model WorkspaceMember {
   inviteToken String?   @unique @map("invite_token")
   invitedAt   DateTime  @default(now()) @map("invited_at")
   acceptedAt  DateTime? @map("accepted_at")
+  jobTitle    String?   @map("job_title")
+  permissions Json?     @map("permissions")
 
   @@unique([workspaceId, userId])
   @@unique([workspaceId, email])

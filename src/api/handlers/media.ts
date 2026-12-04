@@ -54,7 +54,7 @@ export async function createMedia(ctx: ApiCtx | null,
 }
 
 export async function deleteMedia(ctx: ApiCtx | null, id: string, workspaceId: string): Promise<void> {
-  await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'media')
   requireUserCtx(ctx)
 
   await assertWorkspaceWritable(ctx, workspaceId)
@@ -84,7 +84,7 @@ export async function getMediaById(ctx: ApiCtx | null, id: string): Promise<Medi
 }
 
 export async function deleteMediaBatch(ctx: ApiCtx | null, ids: string[], workspaceId: string): Promise<void> {
-  await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'media')
   requireUserCtx(ctx)
 
   await assertWorkspaceWritable(ctx, workspaceId)
@@ -134,7 +134,7 @@ export interface DeleteMediaOutcome {
  *   posts / portfolios are never broken.
  */
 export async function deleteMediaSafe(ctx: ApiCtx | null, id: string, workspaceId: string): Promise<DeleteMediaOutcome> {
-  await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'media')
   requireUserCtx(ctx)
 
   await assertWorkspaceWritable(ctx, workspaceId)

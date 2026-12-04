@@ -41,8 +41,8 @@ async function loadManaged(ctx: ApiCtx | null, contentId: string) {
   requireUserCtx(ctx)
   const content = await prisma.content.findUnique({ where: { id: contentId }, select: { id: true, workspaceId: true, status: true, title: true, caption: true } })
   if (!content) throw new Error('Content not found')
-  const { role } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
-  if (role !== 'admin' && role !== 'manager') throw new Error('Forbidden')
+  const { permissions } = await requireWorkspaceAccessCtx(ctx, content.workspaceId)
+  if (!permissions.includes('content_approve')) throw new Error('Forbidden')
   return content
 }
 

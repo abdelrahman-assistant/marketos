@@ -172,7 +172,7 @@ export async function createLead(ctx: ApiCtx | null, email: string, planName: st
 }
 
 export async function cancelWorkspaceSubscription(ctx: ApiCtx | null, workspaceId: string): Promise<void> {
-  const { user } = await requireWorkspaceOwnerCtx(ctx, workspaceId)
+  const { user } = await requireWorkspaceOwnerCtx(ctx, workspaceId, 'team')
 
   const setting = await prisma.systemSetting.findUnique({
     where: { key: 'billing.grace_period_days' },

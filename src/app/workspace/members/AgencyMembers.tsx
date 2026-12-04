@@ -79,6 +79,9 @@ export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspa
                       </span>
                     )}
                   </p>
+                  {m.job_title && (
+                    <p className="truncate text-xs font-medium text-[var(--color-text-secondary)]">{m.job_title}</p>
+                  )}
                   <p className="truncate text-xs text-[var(--color-text-muted)]" dir="ltr" style={{ textAlign: 'start' }}>{m.email || t('No email')}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {m.assignments.map((a) => (

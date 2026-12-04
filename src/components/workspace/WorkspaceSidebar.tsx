@@ -6,6 +6,7 @@ import { Menu, X, LayoutDashboard, Building2 } from 'lucide-react'
 import { useStoredState } from '@/lib/hooks/useStoredState'
 import { canSeeWorkspacesDirectory, getWorkspaceNavGroups } from '@/lib/navigation'
 import type { WorkspaceRole } from '@/types/roles'
+import type { MemberPermission } from '@/lib/member-permissions'
 import { useI18n } from '@/components/I18nProvider'
 
 
@@ -44,11 +45,13 @@ function WorkspaceLogo({ workspace }: { workspace: ShellWorkspace }) {
 export function WorkspaceSidebar({
   workspace,
   role,
+  permissions = [],
   mobileOpen,
   onClose,
 }: {
   workspace: ShellWorkspace
   role?: WorkspaceRole | null
+  permissions?: MemberPermission[]
   mobileOpen: boolean
   onClose: () => void
 }) {
@@ -60,7 +63,7 @@ export function WorkspaceSidebar({
     (value) => (typeof value === 'boolean' ? value : false),
   )
 
-  const navGroups = getWorkspaceNavGroups(role)
+  const navGroups = getWorkspaceNavGroups(role, permissions)
   const showWorkspacesDirectory = canSeeWorkspacesDirectory(role)
 
   const isActive = (href: string) => {

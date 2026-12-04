@@ -16,7 +16,7 @@ export default async function ConnectAccountsPage({ params }: PageProps) {
   if (!access) redirect(`/workspace/${id}/dashboard`)
   // Provider choice and keys are platform-owner only (server enforces it too).
   const owner = await isAdminUser(access.user.id)
-  const canPublish = (access.role === 'admin' || access.role === 'manager') && owner.ok && owner.data === true
+  const canPublish = access.permissions.includes('channels') && owner.ok && owner.data === true
   return (
     <div className="space-y-10">
       <div>

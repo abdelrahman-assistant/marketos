@@ -9,6 +9,7 @@ import { useI18n } from '@/components/I18nProvider'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 import { formatDateUTC } from '@/lib/format-date'
 import type { WorkspaceRole } from '@/types/roles'
+import { useWorkspaceCaps } from '@/components/workspace/WorkspaceCaps'
 
 interface ChannelBillingRow {
   accountId: string
@@ -31,7 +32,8 @@ interface ChannelBillingStatus {
  * manually through a single itemized checkout. Renders nothing unless the
  * owner has switched per-channel billing on in Admin > Settings.
  */
-export function ChannelPassesCard({ workspaceId, role }: { workspaceId: string; role: WorkspaceRole | null }) {
+export function ChannelPassesCard({ workspaceId }: { workspaceId: string; role?: WorkspaceRole | null }) {
+  const { can } = useWorkspaceCaps()
   const { t, lang } = useI18n()
   const { toast } = useToast()
   const [data, setData] = useState<ChannelBillingStatus | null>(null)
@@ -55,7 +57,7 @@ export function ChannelPassesCard({ workspaceId, role }: { workspaceId: string; 
 
   if (!data || !data.enabled) return null
 
-  const canManage = role === 'admin' || role === 'manager'
+  const canManage = can('channels')
   const billable = data.channels.filter((c) => c.status === 'active' && c.priceEgp > 0)
   const total = billable.reduce((sum, c) => sum + c.priceEgp, 0)
 

@@ -89,7 +89,7 @@ export interface CreateContentItemData {
 }
 
 export async function createContentItem(ctx: ApiCtx | null, workspaceId: string, data: CreateContentItemData) {
-  const { user } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'manager')
+  const { user } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'content_edit')
 
   if (!isContentItemType(data.type)) throw new Error('نوع المحتوى غير صالح')
   const title = data.title?.trim()
@@ -121,7 +121,7 @@ export interface UpdateContentItemData {
 export async function updateContentItem(ctx: ApiCtx | null, id: string, updates: UpdateContentItemData) {
   const item = await prisma.contentItem.findFirst({ where: { id, deletedAt: null } })
   if (!item) throw new Error('محتوى غير موجود')
-  await requireWorkspaceAccessCtx(ctx, item.workspaceId, 'manager')
+  await requireWorkspaceAccessCtx(ctx, item.workspaceId, 'content_edit')
 
   const data: Record<string, unknown> = { updatedAt: new Date() }
 
@@ -152,7 +152,7 @@ export async function deleteContentItem(ctx: ApiCtx | null, id: string) {
     select: { id: true, workspaceId: true },
   })
   if (!item) throw new Error('محتوى غير موجود')
-  await requireWorkspaceAccessCtx(ctx, item.workspaceId, 'manager')
+  await requireWorkspaceAccessCtx(ctx, item.workspaceId, 'content_edit')
 
   await prisma.contentItem.update({
     where: { id },
