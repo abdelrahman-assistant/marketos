@@ -918,6 +918,7 @@ export const phrases: Record<string, string> = {
   "Save key": "حفظ المفتاح",
   "Clear key": "مسح المفتاح",
   "Saving": "جارٍ الحفظ",
+  "Enable result webhooks": "تفعيل إشعارات نتائج النشر",
   'Saving...': 'جارٍ الحفظ...',
   'Saving…': 'جارٍ الحفظ…',
   'Save failed': 'فشل الحفظ',

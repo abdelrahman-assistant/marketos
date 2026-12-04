@@ -1263,6 +1263,29 @@ export async function setUploadPostKey(key: string, adminId: string): Promise<{ 
   return { configured: true, profiles, verified, error }
 }
 
+/** Point Upload-Post result webhooks at this deployment and store the signing secret. */
+export async function enableUploadPostWebhooks(): Promise<{ ok: boolean; url?: string; error?: string }> {
+  const row = await prisma.systemSetting.findUnique({ where: { key: 'social.uploadpost' } })
+  const value = (row?.value ?? {}) as { apiKey?: string; webhookSecret?: string; webhookUrl?: string }
+  const apiKey = String(value.apiKey || '').trim()
+  if (!apiKey) return { ok: false, error: 'Save the Upload-Post API key first' }
+  const site = (process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online').replace(/\/$/, '')
+  const url = `${site}/api/webhooks/uploadpost`
+  try {
+    const { setResultWebhook } = await import('@/lib/publishing/uploadpost')
+    const secret = await setResultWebhook({ apiKey }, url, [
+      'upload_completed',
+      'social_account_connected',
+      'social_account_disconnected',
+      'social_account_reauth_required',
+    ])
+    await prisma.systemSetting.update({ where: { key: 'social.uploadpost' }, data: { value: { ...value, webhookSecret: secret, webhookUrl: url } } })
+    return { ok: true, url }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Failed' }
+  }
+}
+
 export async function getGlobalAuditLog(
   page = 1,
   limit = 50,
@@ -1616,6 +1639,7 @@ export const adminHandlers: Record<string, Handler> = {
   getGlobalAuditLog: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getGlobalAuditLog) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   postizOverview: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((postizOverview) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   uploadPostOverview: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((uploadPostOverview) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  enableUploadPostWebhooks: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((enableUploadPostWebhooks) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   setUploadPostKey: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
     setUploadPostKey(a[0] as string, ctx?.user?.id as string)) as Handler,
   adminGrantManualSubscription: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((adminGrantManualSubscription) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,

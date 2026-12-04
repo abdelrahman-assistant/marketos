@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { getPlatformPublishing, setPlatformPublishing, type PlatformPublishingRow } from '@/lib/actions/social'
-import { getPostizOverview, getUploadPostOverview, setUploadPostKey, type PostizOverview, type UploadPostOverview } from '@/lib/actions/admin'
+import { getPostizOverview, getUploadPostOverview, setUploadPostKey, enableUploadPostWebhooks, type PostizOverview, type UploadPostOverview } from '@/lib/actions/admin'
 
 export function PublishingAdminClient({ initial }: { initial: PlatformPublishingRow[] }) {
   const { t } = useI18n()
@@ -15,6 +15,18 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
   const [up, setUp] = useState<UploadPostOverview | null>(null)
   const [upKey, setUpKey] = useState('')
   const [upBusy, setUpBusy] = useState(false)
+  const [hooksBusy, setHooksBusy] = useState(false)
+
+  const enableWebhooks = async () => {
+    setHooksBusy(true)
+    const r = await enableUploadPostWebhooks()
+    setHooksBusy(false)
+    if (!r.ok || !r.data.ok) {
+      toast('error', (!r.ok ? r.error : r.data.error) || t('Error'))
+      return
+    }
+    toast('success', t('Saved'))
+  }
 
   useEffect(() => {
     getPostizOverview().then((r) => {
@@ -154,14 +166,25 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
             {upBusy ? t('Saving') : t('Save key')}
           </button>
           {up?.configured && (
-            <button
-              type="button"
-              disabled={upBusy}
-              onClick={() => saveUploadPostKey('')}
-              className="cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50"
-            >
-              {t('Clear key')}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={upBusy || hooksBusy}
+                onClick={enableWebhooks}
+                className="cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                data-qa="uploadpost-webhooks"
+              >
+                {hooksBusy ? t('Saving') : t('Enable result webhooks')}
+              </button>
+              <button
+                type="button"
+                disabled={upBusy}
+                onClick={() => saveUploadPostKey('')}
+                className="cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {t('Clear key')}
+              </button>
+            </>
           )}
         </div>
       </div>

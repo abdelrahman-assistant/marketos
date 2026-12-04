@@ -289,6 +289,10 @@ export async function getPostizOverview(): Promise<ActionResult<PostizOverview>>
   })
 }
 
+export async function enableUploadPostWebhooks(): Promise<ActionResult<{ ok: boolean; url?: string; error?: string }>> {
+  return safe(async () => rpc<{ ok: boolean; url?: string; error?: string }>('admin', 'enableUploadPostWebhooks'))
+}
+
 export type UploadPostOverview = {
   configured: boolean
   profiles: number | null

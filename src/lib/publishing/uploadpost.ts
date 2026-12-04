@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import fs from 'fs/promises'
 import path from 'path'
 import { UPLOAD_DIR } from '../upload'
@@ -375,4 +376,53 @@ export const uploadPostPublisher: Publisher = {
       externalUrl: perPlatform?.url,
     }
   },
+}
+
+export type NotificationSettings = {
+  webhook_url?: string | null
+  webhook_events?: string[] | null
+  webhook_secret?: string | null
+}
+
+/** Current account-level notification settings (includes the signing secret). */
+export async function notificationSettings(cfg: ProviderConfig): Promise<NotificationSettings> {
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/users/notifications`, { headers: authHeaders(cfg), timeoutMs: 20000 })
+  throwFor(res, 'the notification settings')
+  return ((body as { notifications?: NotificationSettings }).notifications ?? {}) as NotificationSettings
+}
+
+/**
+ * Point result webhooks at MarketOS. The signing secret is created with the first
+ * webhook URL and returned by the settings call, so callers can store it.
+ */
+export async function setResultWebhook(cfg: ProviderConfig, url: string, events: string[]): Promise<string> {
+  const { res } = await fetchJson(`${BASE}/uploadposts/users/notifications`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify({ webhook_url: url, webhook_events: events }),
+    timeoutMs: 20000,
+  })
+  throwFor(res, 'the webhook registration')
+  const current = await notificationSettings(cfg)
+  if (!current.webhook_secret) {
+    const rotated = await fetchJson(`${BASE}/uploadposts/users/webhook-secret`, {
+      method: 'POST',
+      headers: authHeaders(cfg),
+      timeoutMs: 20000,
+    })
+    throwFor(rotated.res, 'the webhook secret')
+    const secret = String((rotated.body as { webhook_secret?: unknown }).webhook_secret || '')
+    if (!secret) throw new PublishError('Upload-Post returned no webhook secret')
+    return secret
+  }
+  return String(current.webhook_secret)
+}
+
+/** Verify `X-Upload-Post-Signature` (HMAC-SHA256 over the raw body, hex). */
+export function verifyWebhookSignature(rawBody: string, signature: string, secret: string): boolean {
+  if (!signature || !secret) return false
+  const expected = crypto.createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex')
+  const a = Buffer.from(expected, 'utf8')
+  const b = Buffer.from(signature.replace(/^sha256=/, ''), 'utf8')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
