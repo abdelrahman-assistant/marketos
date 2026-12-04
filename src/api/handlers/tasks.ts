@@ -81,7 +81,7 @@ import type { Handler } from '../rpc'
 export async function listTasks(ctx: ApiCtx | null, workspaceId: string): Promise<TaskWithAssignee[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
 
-  const tasks = await prisma.task.findMany({
+  const tasks = await prisma.task.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }],
     select: TASK_SELECT,

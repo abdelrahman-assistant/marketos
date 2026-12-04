@@ -67,7 +67,7 @@ async function assertMember(workspaceId: string, userId: string | null | undefin
 
 export async function listIdeas(ctx: ApiCtx | null, workspaceId: string): Promise<IdeaRow[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
-  const rows = await prisma.idea.findMany({
+  const rows = await prisma.idea.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
   })

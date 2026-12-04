@@ -10,7 +10,7 @@ import type { Handler } from '../rpc'
 export async function getCampaigns(ctx: ApiCtx | null, workspaceId: string): Promise<Campaign[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
 
-  const campaigns = await prisma.campaign.findMany({
+  const campaigns = await prisma.campaign.findMany({ take: 1000,
     where: { workspaceId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
   })

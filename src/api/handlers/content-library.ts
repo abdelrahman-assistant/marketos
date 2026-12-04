@@ -37,7 +37,7 @@ export async function listContentItems(ctx: ApiCtx | null, workspaceId: string, 
 
   const { type = 'all', includeLegacyPosts = true } = options
 
-  const items = await prisma.contentItem.findMany({
+  const items = await prisma.contentItem.findMany({ take: 2000,
     where: {
       workspaceId,
       deletedAt: null,
@@ -50,7 +50,7 @@ export async function listContentItems(ctx: ApiCtx | null, workspaceId: string, 
 
   let legacy: ContentItem[] = []
   if (includeLegacyPosts && (type === 'all' || type === 'post')) {
-    const posts = await prisma.content.findMany({
+    const posts = await prisma.content.findMany({ take: 2000,
       where: { workspaceId, deletedAt: null },
       orderBy: { updatedAt: 'desc' },
       select: { id: true, title: true, caption: true, status: true, createdAt: true, updatedAt: true },

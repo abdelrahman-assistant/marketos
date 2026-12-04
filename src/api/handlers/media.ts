@@ -12,7 +12,7 @@ export async function getMedia(ctx: ApiCtx | null, workspaceId: string): Promise
   await requireWorkspaceAccessCtx(ctx, workspaceId)
   requireUserCtx(ctx)
 
-  const rows = await prisma.media.findMany({
+  const rows = await prisma.media.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: { createdAt: 'desc' },
   })

@@ -59,7 +59,7 @@ import type { Handler } from '../rpc'
 export async function listSwotCards(ctx: ApiCtx | null, workspaceId: string): Promise<SwotCard[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'viewer')
 
-  const cards = await prisma.swotCard.findMany({
+  const cards = await prisma.swotCard.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
   })
@@ -74,7 +74,7 @@ export async function getPublicSwotCards(slug: string): Promise<SwotCard[]> {
   })
   if (!link) return []
   const workspaceId = link.workspaceId
-  const cards = await prisma.swotCard.findMany({
+  const cards = await prisma.swotCard.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
   })
@@ -193,7 +193,7 @@ export async function moveSwotCard(ctx: ApiCtx | null, cardId: string, category:
 export async function exportSwotCards(ctx: ApiCtx | null, workspaceId: string): Promise<string> {
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'viewer')
 
-  const cards = await prisma.swotCard.findMany({
+  const cards = await prisma.swotCard.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
   })
@@ -280,7 +280,7 @@ export interface GenerateStrategyResult {
 export async function generateStrategyFromSwot(ctx: ApiCtx | null, workspaceId: string): Promise<GenerateStrategyResult> {
   const { user } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'content_edit')
 
-  const cardsData = await prisma.swotCard.findMany({
+  const cardsData = await prisma.swotCard.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],
   })

@@ -191,7 +191,7 @@ export async function getReviewQueue(ctx: ApiCtx | null, workspaceId: string): P
     where.reviewerId = user.id
   }
 
-  const rows = await prisma.content.findMany({
+  const rows = await prisma.content.findMany({ take: 2000,
     where,
     select: { id: true, workspaceId: true, title: true, status: true, assignedTo: true, reviewerId: true },
   })

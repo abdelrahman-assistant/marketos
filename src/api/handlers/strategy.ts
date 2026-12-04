@@ -64,7 +64,7 @@ export async function listStrategies(ctx: ApiCtx | null, workspaceId: string): P
   await requireWorkspaceAccessCtx(ctx, workspaceId)
   requireUserCtx(ctx)
 
-  const rows = await prisma.strategy.findMany({
+  const rows = await prisma.strategy.findMany({ take: 500,
     where: { workspaceId },
     orderBy: { updatedAt: 'desc' },
   })

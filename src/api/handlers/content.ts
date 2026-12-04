@@ -42,7 +42,7 @@ export async function getPlannedContent(ctx: ApiCtx | null, workspaceId: string,
 export async function getContents(ctx: ApiCtx | null, workspaceId: string) {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
 
-  const contents = await prisma.content.findMany({
+  const contents = await prisma.content.findMany({ take: 2000,
     where: { workspaceId, deletedAt: null },
     orderBy: { updatedAt: 'desc' },
   })

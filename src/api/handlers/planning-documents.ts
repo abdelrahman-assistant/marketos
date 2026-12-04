@@ -30,7 +30,7 @@ export interface PlanningDocumentWithCount extends PlanningDocument {
 export async function listPlanningDocuments(ctx: ApiCtx | null, workspaceId: string): Promise<PlanningDocumentWithCount[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
 
-  const docs = await prisma.planningDocument.findMany({
+  const docs = await prisma.planningDocument.findMany({ take: 1000,
     where: { workspaceId, deletedAt: null },
     orderBy: { updatedAt: 'desc' },
     include: { _count: { select: { items: true } } },

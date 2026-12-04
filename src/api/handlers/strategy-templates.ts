@@ -12,7 +12,7 @@ import type { Handler } from '../rpc'
 export async function listTemplates(ctx: ApiCtx | null, workspaceId: string): Promise<StrategyTemplate[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
 
-  const templates = await prisma.strategyTemplate.findMany({
+  const templates = await prisma.strategyTemplate.findMany({ take: 500,
     where: { OR: [{ isSystem: true }, { workspaceId }] },
     orderBy: [{ isSystem: 'desc' }, { updatedAt: 'desc' }],
   })
@@ -23,7 +23,7 @@ export async function listTemplates(ctx: ApiCtx | null, workspaceId: string): Pr
 export async function listTemplatesSummary(ctx: ApiCtx | null, workspaceId: string): Promise<StrategyTemplate[]> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
 
-  const templates = await prisma.strategyTemplate.findMany({
+  const templates = await prisma.strategyTemplate.findMany({ take: 500,
     where: { OR: [{ isSystem: true }, { workspaceId }] },
     select: {
       id: true,
