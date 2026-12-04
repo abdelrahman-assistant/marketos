@@ -23,7 +23,19 @@ export async function POST(request: Request) {
   } catch {
     return new Response('invalid json', { status: 400 })
   }
-  if (payload.event !== 'upload_completed') return Response.json({ ok: true, ignored: payload.event })
+  const evName = String(payload.event || '').replace('.', '_')
+  if (evName === 'social_account_reauth_required') {
+    const u = String(payload.profile_username || '')
+    const pl = String(payload.platform || '')
+    const acc = u && pl ? await prisma.socialAccount.findFirst({ where: { externalId: `${u}:${pl}` }, select: { id: true, workspaceId: true, network: true, handle: true, status: true } }) : null
+    if (!acc) return Response.json({ ok: true, unmatched: true })
+    if (acc.status === 'reconnect') return Response.json({ ok: true, duplicate: true })
+    await prisma.socialAccount.update({ where: { id: acc.id }, data: { status: 'reconnect' } })
+    const { alertReconnectNeeded } = await import('@/lib/publishing/worker')
+    await alertReconnectNeeded(acc.workspaceId, acc.network, acc.handle)
+    return Response.json({ ok: true, reconnect: true })
+  }
+  if (evName !== 'upload_completed') return Response.json({ ok: true, ignored: payload.event })
 
   const user = String(payload.profile_username || '')
   const platform = String(payload.platform || '')
@@ -41,7 +53,7 @@ export async function POST(request: Request) {
     where: { workspaceId: account.workspaceId, accountId: account.id, createdAt: { gte: new Date(Date.now() - 48 * 3600_000) } },
     orderBy: { createdAt: 'desc' },
     take: 5,
-    select: { id: true, text: true },
+    select: { id: true, text: true, status: true, createdBy: true },
   })
   const sameText = text ? candidates.filter((c) => c.text.trim().slice(0, 120) === text.slice(0, 120)) : []
   const target = sameText.length === 1 ? sameText[0] : candidates.length === 1 ? candidates[0] : null
@@ -59,10 +71,13 @@ export async function POST(request: Request) {
       },
     })
   } else {
-    await prisma.publishJob.update({
-      where: { id: target.id },
-      data: { status: 'failed', error: String(result.error || 'Upload-Post reported a failure').slice(0, 500) },
-    })
+    const error = String(result.error || 'Upload-Post reported a failure').slice(0, 500)
+    await prisma.publishJob.update({ where: { id: target.id }, data: { status: 'failed', error } })
+    // Tell people once: a repeated delivery of the same failure stays quiet.
+    if (target.status !== 'failed') {
+      const { alertFailure } = await import('@/lib/publishing/worker')
+      await alertFailure({ id: target.id, workspaceId: account.workspaceId, createdBy: target.createdBy, text: target.text, provider: platform }, error, /reauth|reconnect|expired|token|unauthor|permission/i.test(error))
+    }
   }
   return Response.json({ ok: true })
 }

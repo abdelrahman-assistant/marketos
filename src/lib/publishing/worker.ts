@@ -5,7 +5,7 @@ import { blueskyPublisher } from './bluesky'
 import { createNotification } from '@/lib/notifications/create'
 
 /** Tell the people who can act (poster + workspace owner) that a post failed for good. */
-async function alertFailure(job: { id: string; workspaceId: string; createdBy: string | null; text: string; provider: string }, error: string, reconnect: boolean) {
+export async function alertFailure(job: { id: string; workspaceId: string; createdBy: string | null; text: string; provider: string }, error: string, reconnect: boolean) {
   try {
     const ws = await prisma.workspace.findUnique({ where: { id: job.workspaceId }, select: { ownerId: true, name: true } })
     const recipients = new Set<string>([ws?.ownerId, job.createdBy].filter((x): x is string => !!x))
@@ -27,6 +27,31 @@ async function alertFailure(job: { id: string; workspaceId: string; createdBy: s
     for (const u of users) if (u.email) await sendPublishFailedEmail(u.email, { workspaceName: ws?.name ?? '', snippet, error, reconnect, url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online'}/workspace/${job.workspaceId}/connect` }).catch(() => {})
   } catch (e) {
     console.error('[publishing] alert failed', e)
+  }
+}
+
+/** A connected channel needs the owner to sign in again. In-app, push and email, once per event. */
+export async function alertReconnectNeeded(workspaceId: string, network: string, handle: string) {
+  try {
+    const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { ownerId: true, name: true } })
+    const members = await prisma.workspaceMember.findMany({ where: { workspaceId, acceptedAt: { not: null }, role: { in: ['admin', 'manager', 'owner'] } }, select: { userId: true } }).catch(() => [])
+    const recipients = new Set<string>([ws?.ownerId, ...members.map((m) => m.userId)].filter((x): x is string => !!x))
+    const label = `${network} ${handle ? '@' + handle : ''}`.trim()
+    for (const userId of recipients) {
+      await createNotification({
+        userId,
+        type: 'ACCOUNT_RECONNECT',
+        title: 'Reconnect your account',
+        body: `${ws?.name || 'Workspace'}: ${label} needs to be reconnected. Posts to it will fail until then.`,
+        link: `/workspace/${workspaceId}/connect`,
+        ar: { title: 'أعد ربط حسابك', body: `${ws?.name || 'مساحة العمل'}: ${label} محتاج إعادة ربط. البوستات عليه هتفشل لحد ما تربطه تاني.` },
+      })
+    }
+    const { sendPublishFailedEmail } = await import('@/lib/resend/send')
+    const users = await prisma.user.findMany({ where: { id: { in: [...recipients] } }, select: { email: true } })
+    for (const u of users) if (u.email) await sendPublishFailedEmail(u.email, { workspaceName: ws?.name ?? '', snippet: label, error: 'The connection expired', reconnect: true, url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online'}/workspace/${workspaceId}/connect` }).catch(() => {})
+  } catch (e) {
+    console.error('[publishing] reconnect alert failed', e)
   }
 }
 
