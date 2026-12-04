@@ -3,9 +3,7 @@
 import { useViewportClamp } from '@/lib/use-viewport-clamp'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useEditor } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { Markdown } from '@tiptap/markdown'
+import dynamic from 'next/dynamic'
 import {
   Search, Plus, Target, MoreHorizontal, CalendarDays, ArrowUpDown,
   ArrowUp, ArrowDown, CheckCircle, X, FilePlus2, LayoutTemplate,
@@ -23,6 +21,10 @@ import { wsPath, wsStrategyPath } from '@/lib/workspace-paths'
 import { TEMPLATE_CATEGORY_LABELS } from '@/lib/strategy-templates'
 import { BrandLogoUploader } from './StrategyMetaSidebar'
 import type { Strategy, StrategyTemplate } from '@/types'
+
+// TipTap/ProseMirror is only needed to convert pasted Markdown or HTML during import,
+// so keep it out of the strategy list's initial bundle and fetch it on demand.
+const DocConverter = dynamic(() => import('./StrategyDocConverter').then((m) => m.DocConverter), { ssr: false })
 import { useI18n } from '@/components/I18nProvider'
 import { fmtDate } from '@/lib/format-localized'
 
@@ -678,32 +680,6 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
       />
     </div>
   )
-}
-
-function DocConverter({
-  text, format, onDoc,
-}: {
-  text: string
-  format: 'markdown' | 'html'
-  onDoc: (doc: Record<string, unknown>) => void
-}) {
-  const editor = useEditor({
-    immediatelyRender: false,
-    extensions: [StarterKit.configure({ codeBlock: false }), Markdown],
-    content: '',
-  })
-
-  useEffect(() => {
-    if (!editor || !text.trim()) return
-    if (format === 'markdown') {
-      editor.commands.setContent(text, { contentType: 'markdown' })
-    } else {
-      editor.commands.setContent(text)
-    }
-    onDoc(editor.getJSON())
-  }, [text, format, editor, onDoc])
-
-  return null
 }
 
 function FilterDropdown({
