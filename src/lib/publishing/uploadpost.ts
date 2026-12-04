@@ -816,6 +816,128 @@ export async function deleteComment(cfg: ProviderConfig, platform: string, comme
 }
 
 // ---------------------------------------------------------------------------
+// Automatic replies (Instagram AutoDM rules, per-post comment monitors)
+// ---------------------------------------------------------------------------
+
+export type AutoRule = {
+  id: string
+  triggers: string[]
+  keywords: string[]
+  message: string
+  buttons: Array<{ title: string; url: string }>
+  cooldownHours: number
+  status: string
+  paused: boolean
+  lastSentAt: string | null
+  stats: Record<string, number>
+}
+export type AutoMonitor = {
+  id: string
+  platform: string
+  postUrl: string | null
+  message: string
+  status: string
+  paused: boolean
+  active: boolean
+  sent: number
+  failed: number
+  lastCheck: string | null
+}
+
+function strArr(v: unknown): string[] {
+  return Array.isArray(v) ? v.map(String) : []
+}
+
+async function autoFetch(cfg: ProviderConfig, path: string, method: 'GET' | 'POST', payload?: Record<string, unknown>, what = 'the automation request') {
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/${path}`, {
+    method,
+    headers: method === 'POST' ? { ...authHeaders(cfg), 'content-type': 'application/json' } : authHeaders(cfg),
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+    timeoutMs: 25000,
+  })
+  const code = String((body as { error_code?: unknown } | undefined)?.error_code || '')
+  if (code === 'rule_limit_reached') throw new PublishError('Instagram allows up to 10 automatic replies per account. Delete one first.')
+  if (code === 'duplicate_rule') throw new PublishError('You already have an automatic reply with these settings.')
+  if (code === 'reconnect_required' || code === 'webhook_subscription_failed') throw new PublishError('Reconnect Instagram, then try again.')
+  if (code === 'account_rules_disabled') throw new PublishError('Automatic replies are switched off by the provider right now.')
+  if (res.status === 429) throw new PublishError('Daily limit of new post monitors reached. Try again tomorrow.')
+  throwFor(res, what, body)
+  return body as Record<string, unknown>
+}
+
+export async function listAutoRules(cfg: ProviderConfig): Promise<{ enabled: boolean; rules: AutoRule[] }> {
+  const b = await autoFetch(cfg, `autodms/rules?${new URLSearchParams({ profile_username: profileName(cfg) })}`, 'GET', undefined, 'the automatic replies')
+  const rules = (Array.isArray(b.rules) ? b.rules : []) as Array<Record<string, unknown>>
+  return {
+    enabled: b.enabled !== false,
+    rules: rules.map((r) => ({
+      id: String(r.rule_id),
+      triggers: strArr(r.triggers),
+      keywords: strArr(r.trigger_keywords),
+      message: String(r.reply_message || ''),
+      buttons: (Array.isArray(r.buttons) ? r.buttons : []).map((x) => ({ title: String((x as { title?: unknown }).title || ''), url: String((x as { url?: unknown }).url || '') })),
+      cooldownHours: Number(r.per_user_cooldown_hours ?? 24),
+      status: String(r.status || ''),
+      paused: r.is_paused === true,
+      lastSentAt: typeof r.last_sent_at === 'string' ? r.last_sent_at : null,
+      stats: (r.stats && typeof r.stats === 'object' ? r.stats : {}) as Record<string, number>,
+    })),
+  }
+}
+
+export async function createAutoRule(cfg: ProviderConfig, input: { message: string; triggers: string[]; keywords: string[]; buttons: Array<{ title: string; url: string }>; cooldownHours: number }): Promise<void> {
+  await autoFetch(cfg, 'autodms/rules', 'POST', {
+    profile_username: profileName(cfg),
+    reply_message: input.message,
+    triggers: input.triggers,
+    trigger_keywords: input.keywords,
+    ...(input.buttons.length ? { buttons: input.buttons } : {}),
+    per_user_cooldown_hours: input.cooldownHours,
+  }, 'creating the automatic reply')
+}
+
+export async function setAutoRuleState(cfg: ProviderConfig, ruleId: string, action: 'pause' | 'resume' | 'delete'): Promise<void> {
+  await autoFetch(cfg, `autodms/rules/${action}`, 'POST', { rule_id: ruleId }, 'the automatic reply')
+}
+
+export async function listAutoMonitors(cfg: ProviderConfig): Promise<AutoMonitor[]> {
+  const b = await autoFetch(cfg, 'autodms/status', 'GET', undefined, 'the post monitors')
+  const user = profileName(cfg)
+  return ((Array.isArray(b.monitors) ? b.monitors : []) as Array<Record<string, unknown>>)
+    .filter((m) => !m.profile_username || m.profile_username === user)
+    .map((m) => {
+      const st = (m.stats && typeof m.stats === 'object' ? m.stats : {}) as Record<string, number>
+      return {
+        id: String(m.monitor_id),
+        platform: String(m.platform || ''),
+        postUrl: typeof m.post_url === 'string' ? m.post_url : typeof m.post_id === 'string' ? m.post_id : null,
+        message: String(m.reply_message || ''),
+        status: String(m.status || ''),
+        paused: m.is_paused === true,
+        active: m.is_active === true,
+        sent: Number(st.successful_replies || 0),
+        failed: Number(st.failed_replies || 0),
+        lastCheck: typeof m.last_check === 'string' ? m.last_check : null,
+      }
+    })
+}
+
+export async function startAutoMonitor(cfg: ProviderConfig, input: { platform: string; postUrl: string; message: string; keywords: string[]; buttons: Array<{ title: string; url: string }> }): Promise<void> {
+  await autoFetch(cfg, 'autodms/start', 'POST', {
+    platform: input.platform,
+    profile_username: profileName(cfg),
+    post_url: input.postUrl,
+    reply_message: input.message,
+    ...(input.keywords.length ? { trigger_keywords: input.keywords } : {}),
+    ...(input.platform === 'instagram' && input.buttons.length ? { buttons: input.buttons } : {}),
+  }, 'starting the post monitor')
+}
+
+export async function setAutoMonitorState(cfg: ProviderConfig, id: string, action: 'pause' | 'resume' | 'stop' | 'delete'): Promise<void> {
+  await autoFetch(cfg, `autodms/${action}`, 'POST', { monitor_id: id }, 'the post monitor')
+}
+
+// ---------------------------------------------------------------------------
 // Take a live post down
 // ---------------------------------------------------------------------------
 

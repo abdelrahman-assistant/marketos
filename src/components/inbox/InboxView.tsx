@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Check, EyeOff, Heart, Inbox, Pin, Trash2, Loader2, MessageCircle, RefreshCw, Send, Undo2 } from 'lucide-react'
+import { AutomationPanel } from './AutomationPanel'
 import { DmPanel } from './DmPanel'
 import { PlatformTile } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
@@ -14,7 +15,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   const { t, lang } = useI18n()
   const [state, setState] = useState<InboxState | null>(initial)
   const [filter, setFilter] = useState<Filter>('open')
-  const [tab, setTab] = useState<'comments' | 'messages'>('comments')
+  const [tab, setTab] = useState<'comments' | 'messages' | 'automation'>('comments')
   const [busy, setBusy] = useState<string | null>(null)
   const [replyOpen, setReplyOpen] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -162,11 +163,11 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
     <div className="mx-auto w-full max-w-4xl">
       {header}
       <div role="tablist" aria-label={t('Inbox')} className="mb-4 inline-flex rounded-full border border-[var(--color-border)] p-1">
-        {([['comments', t('Comments')], ['messages', t('Messages')]] as const).map(([k, label]) => (
+        {([['comments', t('Comments')], ['messages', t('Messages')], ['automation', t('Automatic replies')]] as const).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} data-qa={`inbox-tab-${k}`} className={`h-8 cursor-pointer rounded-full px-4 text-sm font-medium transition-colors ${tab === k ? 'bg-[var(--color-primary)] text-white' : 'text-[var(--color-text-secondary)]'}`}>{label}</button>
         ))}
       </div>
-      {tab === 'messages' ? <DmPanel workspaceId={workspaceId} /> : <>
+      {tab === 'automation' ? <AutomationPanel workspaceId={workspaceId} canEdit={state.canReply} /> : tab === 'messages' ? <DmPanel workspaceId={workspaceId} /> : <>
       <p className="mb-3 text-xs text-[var(--color-text-muted)]" data-qa="inbox-covered">
         {state.syncedAt ? `${t('Last updated')} ${new Date(state.syncedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. ` : ''}
         {t('Shows comments on the latest Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts of the connected accounts, in the last 30 days.')}

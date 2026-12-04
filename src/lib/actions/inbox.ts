@@ -37,3 +37,20 @@ export async function pinInboxItem(workspaceId: string, id: string, on: boolean)
 export async function deleteInboxItem(workspaceId: string, id: string) {
   return rpc<R<typeof H.deleteInboxItem>>('inbox', 'deleteInboxItem', workspaceId, id)
 }
+
+type Btn = { title: string; url: string }
+export async function getAutomation(workspaceId: string) {
+  return rpc<R<typeof H.getAutomation>>('inbox', 'getAutomation', workspaceId)
+}
+export async function createAutoRule(workspaceId: string, input: { message: string; triggers: string[]; keywords: string[]; buttons: Btn[]; cooldownHours?: number }) {
+  return rpc<R<typeof H.createAutoRule>>('inbox', 'createAutoRule', workspaceId, input)
+}
+export async function setAutoRule(workspaceId: string, ruleId: string, action: 'pause' | 'resume' | 'delete') {
+  return rpc<R<typeof H.setAutoRule>>('inbox', 'setAutoRule', workspaceId, ruleId, action)
+}
+export async function startAutoMonitor(workspaceId: string, input: { platform: string; postUrl: string; message: string; keywords: string[]; buttons: Btn[] }) {
+  return rpc<R<typeof H.startAutoMonitor>>('inbox', 'startAutoMonitor', workspaceId, input)
+}
+export async function setAutoMonitor(workspaceId: string, id: string, action: 'pause' | 'resume' | 'stop' | 'delete') {
+  return rpc<R<typeof H.setAutoMonitor>>('inbox', 'setAutoMonitor', workspaceId, id, action)
+}

@@ -317,6 +317,106 @@ export async function deleteInboxItem(ctx: ApiCtx | null, workspaceId: string, i
   return { ok: true }
 }
 
+// ---- Automatic replies ----------------------------------------------------
+
+async function autoCfg(workspaceId: string) {
+  const c = await cfgFor(String(workspaceId))
+  if (!c) throw new Error('Automatic replies are not switched on for this platform yet')
+  return c
+}
+const AUTO_TRIGGERS = ['comment', 'story_reply', 'story_mention', 'dm_keyword']
+const AUTO_MONITOR_PLATFORMS = ['instagram', 'tiktok', 'youtube', 'facebook', 'threads', 'bluesky']
+
+function cleanKeywords(v: unknown): string[] {
+  return (Array.isArray(v) ? v : []).map((k) => String(k).trim()).filter(Boolean).slice(0, 20)
+}
+function cleanButtons(v: unknown): Array<{ title: string; url: string }> {
+  const out: Array<{ title: string; url: string }> = []
+  for (const b of (Array.isArray(v) ? v : []).slice(0, 3)) {
+    const title = String((b as { title?: unknown })?.title ?? '').trim().slice(0, 20)
+    const url = String((b as { url?: unknown })?.url ?? '').trim()
+    if (!title && !url) continue
+    if (!title || !/^https:\/\/[^\s]+$/i.test(url)) throw new Error('Each button needs a title and a link that starts with https://')
+    out.push({ title, url })
+  }
+  return out
+}
+
+export async function getAutomation(ctx: ApiCtx | null, workspaceId: string) {
+  requireUserCtx(ctx)
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  const ig = await prisma.socialAccount.count({ where: { workspaceId: String(workspaceId), status: 'active', network: 'instagram', externalId: { startsWith: 'ws_' } } })
+  const nets = (await prisma.socialAccount.findMany({ where: { workspaceId: String(workspaceId), status: 'active', externalId: { startsWith: 'ws_' } }, select: { network: true } })).map((a) => a.network)
+  const c = await cfgFor(String(workspaceId))
+  if (!c) return { available: false, instagram: false, rules: [], rulesEnabled: false, monitors: [], monitorPlatforms: [] as string[], error: '' }
+  let rules: Awaited<ReturnType<typeof c.up.listAutoRules>>['rules'] = []
+  let rulesEnabled = true
+  let monitors: Awaited<ReturnType<typeof c.up.listAutoMonitors>> = []
+  let error = ''
+  if (ig) {
+    try { const r = await c.up.listAutoRules(c.cfg); rules = r.rules; rulesEnabled = r.enabled } catch (e) { error = e instanceof Error ? e.message.slice(0, 200) : 'failed' }
+  }
+  if (nets.length) {
+    try { monitors = await c.up.listAutoMonitors(c.cfg) } catch (e) { error = error || (e instanceof Error ? e.message.slice(0, 200) : 'failed') }
+  }
+  return { available: true, instagram: ig > 0, rules, rulesEnabled, monitors, monitorPlatforms: AUTO_MONITOR_PLATFORMS.filter((p) => nets.includes(p)), error }
+}
+
+export async function createAutoRule(ctx: ApiCtx | null, workspaceId: string, input: { message: string; triggers: string[]; keywords: string[]; buttons: Array<{ title: string; url: string }>; cooldownHours?: number }) {
+  await writer(ctx, workspaceId)
+  const message = String(input?.message ?? '').trim()
+  const buttons = cleanButtons(input?.buttons)
+  if (!message) throw new Error('Write the message to send first')
+  if (message.length > (buttons.length ? 640 : 1000)) throw new Error(buttons.length ? 'With buttons the message can be 640 characters at most' : 'The message can be 1000 characters at most')
+  const triggers = (Array.isArray(input?.triggers) ? input.triggers : []).map(String).filter((t) => AUTO_TRIGGERS.includes(t))
+  if (!triggers.length) throw new Error('Choose when it should reply')
+  const keywords = cleanKeywords(input?.keywords)
+  if (triggers.includes('dm_keyword') && !keywords.length) throw new Error('Add at least one keyword for message keywords')
+  const cooldownHours = Math.min(720, Math.max(0, Math.floor(Number(input?.cooldownHours ?? 24)) || 0))
+  const ig = await prisma.socialAccount.count({ where: { workspaceId: String(workspaceId), status: 'active', network: 'instagram', externalId: { startsWith: 'ws_' } } })
+  if (!ig) throw new Error('Connect Instagram first')
+  const c = await autoCfg(workspaceId)
+  await c.up.createAutoRule(c.cfg, { message, triggers, keywords, buttons, cooldownHours })
+  return { ok: true }
+}
+
+export async function setAutoRule(ctx: ApiCtx | null, workspaceId: string, ruleId: string, action: 'pause' | 'resume' | 'delete') {
+  await writer(ctx, workspaceId)
+  if (!['pause', 'resume', 'delete'].includes(action)) throw new Error('Unknown action')
+  const c = await autoCfg(workspaceId)
+  // Only touch rules that belong to this workspace's profile.
+  const { rules } = await c.up.listAutoRules(c.cfg)
+  if (!rules.some((r) => r.id === String(ruleId))) throw new Error('Rule not found')
+  await c.up.setAutoRuleState(c.cfg, String(ruleId), action)
+  return { ok: true }
+}
+
+export async function startAutoMonitor(ctx: ApiCtx | null, workspaceId: string, input: { platform: string; postUrl: string; message: string; keywords: string[]; buttons: Array<{ title: string; url: string }> }) {
+  await writer(ctx, workspaceId)
+  const platform = String(input?.platform ?? '')
+  if (!AUTO_MONITOR_PLATFORMS.includes(platform)) throw new Error('This channel does not support automatic replies')
+  const have = await prisma.socialAccount.count({ where: { workspaceId: String(workspaceId), status: 'active', network: platform, externalId: { startsWith: 'ws_' } } })
+  if (!have) throw new Error('Connect this channel first')
+  const message = String(input?.message ?? '').trim()
+  if (!message) throw new Error('Write the reply first')
+  if (message.length > 1000) throw new Error('The reply can be 1000 characters at most')
+  const postUrl = String(input?.postUrl ?? '').trim()
+  if (!/^https:\/\/[^\s]+$/i.test(postUrl)) throw new Error('Paste the full link of the post (starts with https://)')
+  const c = await autoCfg(workspaceId)
+  await c.up.startAutoMonitor(c.cfg, { platform, postUrl, message, keywords: cleanKeywords(input?.keywords), buttons: platform === 'instagram' ? cleanButtons(input?.buttons) : [] })
+  return { ok: true }
+}
+
+export async function setAutoMonitor(ctx: ApiCtx | null, workspaceId: string, id: string, action: 'pause' | 'resume' | 'stop' | 'delete') {
+  await writer(ctx, workspaceId)
+  if (!['pause', 'resume', 'stop', 'delete'].includes(action)) throw new Error('Unknown action')
+  const c = await autoCfg(workspaceId)
+  const list = await c.up.listAutoMonitors(c.cfg)
+  if (!list.some((m) => m.id === String(id))) throw new Error('Monitor not found')
+  await c.up.setAutoMonitorState(c.cfg, String(id), action)
+  return { ok: true }
+}
+
 export const inboxHandlers: Record<string, Handler> = {
   getInbox: getInbox as unknown as Handler,
   assignInboxItem: assignInboxItem as unknown as Handler,
@@ -326,6 +426,11 @@ export const inboxHandlers: Record<string, Handler> = {
   likeInboxItem: likeInboxItem as unknown as Handler,
   pinInboxItem: pinInboxItem as unknown as Handler,
   deleteInboxItem: deleteInboxItem as unknown as Handler,
+  getAutomation: getAutomation as unknown as Handler,
+  createAutoRule: createAutoRule as unknown as Handler,
+  setAutoRule: setAutoRule as unknown as Handler,
+  startAutoMonitor: startAutoMonitor as unknown as Handler,
+  setAutoMonitor: setAutoMonitor as unknown as Handler,
 }
 
 // ---------------------------------------------------------------------------
