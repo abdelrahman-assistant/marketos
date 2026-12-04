@@ -8,7 +8,7 @@ import { ConnectShell } from '../ConnectShell'
 
 export type LinkInfo =
   | { valid: false; limited?: boolean }
-  | { valid: true; network: string; networkName: string; workspaceName: string; expiresAt: string }
+  | { valid: true; via?: 'uploadpost' | 'native'; network: string; networkName: string; workspaceName: string; expiresAt: string }
 
 const TILE: Record<string, string> = { linkedin: 'linkedin', linkedin_page: 'linkedin', mastodon: 'mastodon', slack: 'slack', discord: 'discord', telegram: 'telegram', bluesky: 'bluesky' }
 const PASTE = new Set(['telegram', 'discord', 'bluesky'])
@@ -42,7 +42,8 @@ export function ConnectClient({ token, info }: { token: string; info: LinkInfo }
   }
 
   const { network, networkName, workspaceName } = info
-  const paste = PASTE.has(network)
+  const viaUp = info.valid && info.via === 'uploadpost'
+  const paste = PASTE.has(network) && !viaUp
   const expires = new Date(info.expiresAt)
   const expiresText = expires.toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -50,6 +51,7 @@ export function ConnectClient({ token, info }: { token: string; info: LinkInfo }
     if (code === 'limited') setErr(ar ? 'محاولات كتير. استنى شوية وجرّب تاني.' : 'Too many attempts. Wait a few minutes and try again.')
     else if (code === 'instance') setErr(ar ? 'اكتب عنوان السيرفر صح، زي mastodon.social' : 'Enter your server address, for example mastodon.social')
     else if (code === 'verify') setErr(message || (ar ? 'ماقدرناش نتأكد من البيانات. راجعها وجرّب تاني.' : 'We could not verify these details. Check them and try again.'))
+    else if (code === 'capacity') setErr(ar ? 'الربط مش متاح دلوقتي. بلّغنا صاحب المساحة وهيبعتلك لينك جديد قريب.' : 'Connecting is not available right now. We told the workspace owner and they will send you a new link soon.')
     else if (code === 'invalid') setErr(ar ? 'اللينك مبقاش صالح. اطلب لينك جديد.' : 'This link is no longer valid. Ask for a new one.')
     else setErr(ar ? 'حصلت مشكلة. جرّب تاني بعد شوية.' : 'Something went wrong. Please try again shortly.')
     setBusy(false)
@@ -113,7 +115,7 @@ export function ConnectClient({ token, info }: { token: string; info: LinkInfo }
           ))}
         </ul>
 
-        {network === 'bluesky' && (
+        {network === 'bluesky' && !viaUp && (
           <div role="alert" className="mt-5 rounded-2xl border border-[var(--color-warning,#d97706)]/50 bg-[var(--color-warning,#d97706)]/10 p-4 text-[13px] leading-relaxed" data-qa="bluesky-warning">
             <p className="flex items-center gap-2 font-semibold text-[var(--color-warning,#d97706)]"><AlertTriangle className="h-4 w-4" />{ar ? 'تنبيه مهم عن بلو سكاي' : 'Important about Bluesky'}</p>
             <p className="mt-1.5 text-[var(--color-text-secondary)]">
@@ -125,13 +127,13 @@ export function ConnectClient({ token, info }: { token: string; info: LinkInfo }
         )}
 
         <div className="mt-6 space-y-4">
-          {network === 'mastodon' && (
+          {network === 'mastodon' && !viaUp && (
             <label className="block text-[13px] font-medium">
               {ar ? 'سيرفر ماستودون بتاعك' : 'Your Mastodon server'}
               <input value={instance} onChange={(e) => setInstance(e.target.value)} placeholder="mastodon.social" dir="ltr" autoComplete="off" className={field} />
             </label>
           )}
-          {(network === 'telegram' || network === 'discord') && (
+          {(network === 'telegram' || network === 'discord') && !viaUp && (
             <>
               <p className="text-[13px] leading-relaxed text-[var(--color-text-muted)]">
                 {network === 'telegram'
@@ -144,7 +146,7 @@ export function ConnectClient({ token, info }: { token: string; info: LinkInfo }
               </label>
             </>
           )}
-          {network === 'bluesky' && (
+          {network === 'bluesky' && !viaUp && (
             <>
               <label className="block text-[13px] font-medium">
                 {ar ? 'اسم الحساب (Handle)' : 'Handle'}
@@ -163,7 +165,7 @@ export function ConnectClient({ token, info }: { token: string; info: LinkInfo }
         <button
           type="button"
           onClick={() => void (paste ? submit() : start())}
-          disabled={busy || (network === 'mastodon' && !instance.trim()) || (network === 'bluesky' && (!handle.trim() || !appPassword.trim())) || ((network === 'telegram' || network === 'discord') && !chat.trim())}
+          disabled={busy || (!viaUp && network === 'mastodon' && !instance.trim()) || (!viaUp && network === 'bluesky' && (!handle.trim() || !appPassword.trim())) || (!viaUp && (network === 'telegram' || network === 'discord') && !chat.trim())}
           className="mt-6 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--color-primary)] text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           data-qa="connect-go"
         >

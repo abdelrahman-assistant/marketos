@@ -10,6 +10,8 @@ import type { Handler } from '../rpc'
 
 
 const MAX_ACTIVE_PER_WORKSPACE = 20
+/** Networks with no native connector: they only work through Upload-Post. */
+const UPLOAD_POST_ONLY = new Set(['facebook', 'instagram', 'tiktok', 'threads', 'youtube', 'pinterest', 'reddit', 'twitch', 'wordpress', 'hashnode', 'devto', 'lemmy'])
 
 export type ConnectLinkStatus = 'active' | 'used' | 'expired' | 'revoked'
 export interface ConnectLinkRow {
@@ -43,6 +45,10 @@ export async function createConnectLink(ctx: ApiCtx | null, workspaceId: string,
   const net = String(network || '')
   if (!isLinkNetwork(net)) throw new Error('This channel cannot be requested yet')
   if (!(await networkAvailable(net))) throw new Error('This channel is not available right now')
+  if (UPLOAD_POST_ONLY.has(net)) {
+    const { uploadPostServes } = await import('@/lib/publishing/uploadpost-connect')
+    if (!(await uploadPostServes(net))) throw new Error('This channel is not available right now')
+  }
   // Pay first: the request button only exists for channels whose pass is already paid.
   if (!(await hasPaidPass(workspaceId, net))) throw new Error('Pay for this channel first, then request access')
   if (net === 'linkedin_page') {
@@ -101,7 +107,8 @@ export async function connectLinkInfo(_ctx: ApiCtx | null, token: string, ip: st
     const avail = await networkAvailable(req.network)
     if (!paid || !avail) return INVALID
     await prisma.channelAccessRequest.update({ where: { id: req.id }, data: { lastViewedAt: new Date() } }).catch(() => {})
-    return { valid: true as const, network: req.network, networkName: NETWORK_LABEL[req.network] || req.network, workspaceName: ws.name, expiresAt: req.expiresAt.toISOString() }
+    const viaUploadPost = await (await import('@/lib/publishing/uploadpost-connect')).uploadPostServes(req.network)
+    return { valid: true as const, via: viaUploadPost ? ('uploadpost' as const) : ('native' as const), network: req.network, networkName: NETWORK_LABEL[req.network] || req.network, workspaceName: ws.name, expiresAt: req.expiresAt.toISOString() }
   } catch (e) {
     if (e instanceof RateLimited) return { valid: false as const, limited: true }
     throw e
@@ -164,6 +171,24 @@ export async function connectLinkStart(_ctx: ApiCtx | null, token: string, ip: s
   } catch (e) {
     if (e instanceof RateLimited) return { ok: false as const, error: 'limited' }
     console.error('[connect-link] start failed', e instanceof Error ? e.message : e)
+    if (e instanceof Error && /allows 2 profiles|plan limit/i.test(e.message)) {
+      // The platform's Upload-Post plan is full. Tell the manager; the client just sees "try later".
+      try {
+        const rq = await findUsable(String(token || ''), String(ip || ''))
+        if (rq) {
+          const { createNotification } = await import('@/lib/notifications/create')
+          await createNotification({
+            userId: rq.createdBy,
+            type: 'CHANNEL_CLIENT_CONNECTED',
+            title: 'A client could not connect: channel limit reached',
+            body: 'The platform connection limit is full. Contact support so it can be raised, then send the link again.',
+            link: `/workspace/${rq.workspaceId}/connect`,
+            ar: { title: 'عميلك مقدرش يربط: وصلنا للحد الأقصى للقنوات', body: 'حد الربط على المنصة ممتلئ. كلّم الدعم لرفعه وبعدين ابعت اللينك تاني.' },
+          })
+        }
+      } catch { /* best effort */ }
+      return { ok: false as const, error: 'capacity' }
+    }
     return { ok: false as const, error: 'failed' }
   }
 }

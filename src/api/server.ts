@@ -12,6 +12,7 @@ import { connectLinksHandlers } from './handlers/connect-links'
 import { contentLibraryHandlers } from './handlers/content-library'
 import { contentSharesHandlers } from './handlers/content-shares'
 import { reportsHandlers } from './handlers/reports'
+import { analyticsHandlers } from './handlers/analytics'
 import { plannerHandlers } from './handlers/planner'
 import { clientApprovalHandlers, startApprovalWorker } from './handlers/client-approval'
 import { contentWorkflowHandlers } from './handlers/content-workflow'
@@ -64,6 +65,7 @@ registerHandlers('content-shares', contentSharesHandlers)
 registerHandlers('client-approval', clientApprovalHandlers)
 registerHandlers('planner', plannerHandlers)
 registerHandlers('reports', reportsHandlers)
+registerHandlers('analytics', analyticsHandlers)
 registerHandlers('content-workflow', contentWorkflowHandlers)
 registerHandlers('content', contentHandlers)
 registerHandlers('dashboard', dashboardHandlers)

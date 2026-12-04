@@ -508,3 +508,121 @@ export function verifyWebhookSignature(rawBody: string, signature: string, secre
   const b = Buffer.from(signature.replace(/^sha256=/, ''), 'utf8')
   return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
+
+// ---------------------------------------------------------------------------
+// Analytics (read only)
+// ---------------------------------------------------------------------------
+
+export type AccountMetrics = {
+  followers?: number
+  reach?: number
+  views?: number
+  impressions?: number
+  profileViews?: number
+  likes?: number
+  comments?: number
+  shares?: number
+  saves?: number
+  video_count?: number
+  following?: number
+  reach_timeseries?: Array<{ date: string; value: number }>
+  error?: string
+}
+
+function num(v: unknown): number | undefined {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? n : undefined
+}
+
+/** Account level numbers for one or more platforms of the profile. Platforms that fail come back with an `error`. */
+export async function accountAnalytics(
+  cfg: ProviderConfig,
+  platforms: string[],
+  opts: { facebookPageId?: string } = {},
+): Promise<Record<string, AccountMetrics>> {
+  const list = platforms.filter(Boolean)
+  if (!list.length) return {}
+  const q = new URLSearchParams({ platforms: list.join(',') })
+  if (opts.facebookPageId) q.set('page_id', opts.facebookPageId)
+  const { res, body } = await fetchJson(`${BASE}/analytics/${encodeURIComponent(profileName(cfg))}?${q}`, {
+    headers: authHeaders(cfg),
+    timeoutMs: 30000,
+  })
+  throwFor(res, 'the analytics request', body)
+  const raw = (body && typeof body === 'object' ? body : {}) as Record<string, Record<string, unknown>>
+  const out: Record<string, AccountMetrics> = {}
+  for (const p of list) {
+    const r = raw[p]
+    if (!r || typeof r !== 'object') continue
+    if (typeof r.error === 'string' || typeof r.message === 'string' && r.followers === undefined && r.views === undefined) {
+      out[p] = { error: String(r.error || r.message).slice(0, 200) }
+      continue
+    }
+    const series = Array.isArray(r.reach_timeseries)
+      ? (r.reach_timeseries as Array<{ date?: unknown; value?: unknown }>)
+          .map((x) => ({ date: String(x.date || ''), value: num(x.value) ?? 0 }))
+          .filter((x) => x.date)
+      : undefined
+    out[p] = {
+      followers: num(r.followers),
+      reach: num(r.reach),
+      views: num(r.views ?? r.impressions),
+      impressions: num(r.impressions ?? r.views),
+      profileViews: num(r.profileViews),
+      likes: num(r.likes),
+      comments: num(r.comments),
+      shares: num(r.shares),
+      saves: num(r.saves),
+      video_count: num(r.video_count),
+      following: num(r.following),
+      reach_timeseries: series,
+    }
+  }
+  return out
+}
+
+export type PostMetrics = { metrics: Record<string, number>; url: string | null; platformPostId: string | null }
+
+/** Metrics of one upload by the id Upload-Post gave us (request_id). Null when it has no numbers yet. */
+export async function postAnalyticsByRequest(cfg: ProviderConfig, requestId: string, platform: string): Promise<PostMetrics | null> {
+  const q = new URLSearchParams({ platform })
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/post-analytics/${encodeURIComponent(requestId)}?${q}`, {
+    headers: authHeaders(cfg),
+    timeoutMs: 25000,
+  })
+  if (res.status === 404 || res.status === 400) return null
+  throwFor(res, 'the post analytics request', body)
+  return parsePostAnalytics(body, platform)
+}
+
+/** Metrics of one live post by the platform's own post id. */
+export async function postAnalyticsByPostId(cfg: ProviderConfig, platformPostId: string, platform: string): Promise<PostMetrics | null> {
+  const q = new URLSearchParams({ platform_post_id: platformPostId, platform, user: profileName(cfg) })
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/post-analytics?${q}`, { headers: authHeaders(cfg), timeoutMs: 25000 })
+  if (res.status === 404 || res.status === 400) return null
+  throwFor(res, 'the post analytics request', body)
+  return parsePostAnalytics(body, platform)
+}
+
+function parsePostAnalytics(body: unknown, platform: string): PostMetrics | null {
+  const b = (body && typeof body === 'object' ? body : {}) as { platforms?: Record<string, Record<string, unknown>> }
+  const p = b.platforms?.[platform] ?? Object.values(b.platforms ?? {})[0]
+  if (!p) return null
+  const m = (p.post_metrics && typeof p.post_metrics === 'object' ? p.post_metrics : {}) as Record<string, unknown>
+  const metrics: Record<string, number> = {}
+  for (const [k, v] of Object.entries(m)) {
+    const n = typeof v === 'number' ? v : undefined
+    if (n !== undefined && Number.isFinite(n)) metrics[k] = n
+  }
+  if (!Object.keys(metrics).length) return null
+  return { metrics, url: typeof p.post_url === 'string' ? p.post_url : null, platformPostId: typeof p.platform_post_id === 'string' ? p.platform_post_id : null }
+}
+
+/** MarketOS network id -> Upload-Post platform id, or null when Upload-Post has no such platform. */
+export function platformFromNetwork(network: string): string | null {
+  const n = String(network || '').toLowerCase()
+  const map: Record<string, string> = { linkedin_page: 'linkedin', twitter: 'x' }
+  const p = map[n] ?? n
+  const known = ['instagram', 'facebook', 'tiktok', 'linkedin', 'x', 'threads', 'youtube', 'pinterest', 'bluesky', 'telegram', 'mastodon']
+  return known.includes(p) ? p : null
+}

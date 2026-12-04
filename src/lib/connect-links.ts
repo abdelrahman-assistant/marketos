@@ -25,13 +25,14 @@ import { prisma } from '@/lib/prisma'
  *  - Provider tokens are encrypted with the app key and never returned to anyone.
  */
 
-export const LINK_NETWORKS = ['linkedin', 'linkedin_page', 'mastodon', 'slack', 'discord', 'telegram', 'bluesky'] as const
+export const LINK_NETWORKS = ['linkedin', 'linkedin_page', 'mastodon', 'slack', 'discord', 'telegram', 'bluesky', 'facebook', 'instagram', 'tiktok', 'threads', 'youtube', 'pinterest', 'reddit', 'twitch', 'wordpress', 'hashnode', 'devto', 'lemmy'] as const
 export type LinkNetwork = (typeof LINK_NETWORKS)[number]
 export const LINK_TTL_MS = 24 * 60 * 60 * 1000
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/
 
 export const NETWORK_LABEL: Record<string, string> = {
   linkedin: 'LinkedIn', linkedin_page: 'LinkedIn Page', mastodon: 'Mastodon', slack: 'Slack', discord: 'Discord', telegram: 'Telegram', bluesky: 'Bluesky',
+  facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', threads: 'Threads', youtube: 'YouTube', pinterest: 'Pinterest', reddit: 'Reddit', twitch: 'Twitch', wordpress: 'WordPress', hashnode: 'Hashnode', devto: 'DEV Community', lemmy: 'Lemmy',
 }
 
 export function newToken(): string {

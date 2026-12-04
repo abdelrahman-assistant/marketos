@@ -11,7 +11,7 @@ import { getSocialState, disconnectSocialAccount, getFacebookPage, setFacebookPa
 import { createConnectLink, listConnectLinks, revokeConnectLink, type ConnectLinkRow } from '@/lib/actions/connect-links'
 
 // Networks a client can connect through a Request Access link.
-const LINKABLE = new Set(['linkedin', 'linkedin_page', 'mastodon', 'slack', 'discord', 'telegram', 'bluesky'])
+const LINKABLE = new Set(['linkedin', 'linkedin_page', 'mastodon', 'slack', 'discord', 'telegram', 'bluesky', 'facebook', 'instagram', 'tiktok', 'threads', 'youtube', 'pinterest', 'reddit', 'twitch', 'wordpress', 'hashnode', 'devto', 'lemmy'])
 
 function MastodonIcon({ className = 'h-6 w-6' }: { className?: string }) {
   return (
