@@ -5,6 +5,7 @@ import { ToastProvider, Toaster } from '@/components/ui/Toast'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { PlatformProvider } from '@/components/PlatformProvider'
 import { I18nProvider } from '@/components/I18nProvider'
+import { ConfirmProvider } from '@/components/ui/ConfirmProvider'
 import { getPlatformName } from '@/lib/platform'
 import { getServerLang } from '@/lib/i18n/server'
 import { getAppUrl } from '@/lib/urls'
@@ -117,7 +118,9 @@ export default async function RootLayout({
             <Toaster position="top-center" visibleToasts={1} duration={3000} />
             <ErrorBoundary>
               <I18nProvider initialLang={initialLang}>
-                <PlatformProvider name={platformName}>{children}</PlatformProvider>
+                <ConfirmProvider>
+                  <PlatformProvider name={platformName}>{children}</PlatformProvider>
+                </ConfirmProvider>
                 <StaleVersionGuard />
               </I18nProvider>
             </ErrorBoundary>

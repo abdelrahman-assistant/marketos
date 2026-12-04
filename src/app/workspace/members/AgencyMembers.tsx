@@ -5,6 +5,7 @@ import { KeyRound, Trash2, User, UserPlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/ConfirmProvider'
 import { useI18n } from '@/components/I18nProvider'
 import { CreateMemberModal } from '@/components/members/CreateMemberModal'
 import { RoleBadge } from '@/components/members/RoleBadge'
@@ -24,6 +25,7 @@ type Draft = Record<string, WorkspaceRole | null>
 export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspaceId?: string }) {
   const { t } = useI18n()
   const { toast } = useToast()
+  const { confirm, askText } = useConfirm()
   const [data, setData] = useState<Data>(initial)
   const [showCreate, setShowCreate] = useState(false)
   const [editing, setEditing] = useState<AgencyMember | null>(null)
@@ -35,7 +37,7 @@ export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspa
 
   const resetPassword = async (m: AgencyMember) => {
     if (!m.user_id) return
-    const pw = window.prompt(t('Enter a new password (at least 6 characters)'))
+    const pw = await askText({ title: t('Reset password'), message: t('Set a new password for this member.'), label: t('New password'), placeholder: t('At least 6 characters'), type: 'password', minLength: 6, confirmLabel: t('Reset password'), tone: 'primary' })
     if (pw === null) return
     const r = await resetAgencyMemberPassword(m.user_id, pw)
     toast(r.ok ? 'success' : 'error', r.ok ? t('Password reset — share the new password with the member') : r.error)
@@ -45,7 +47,7 @@ export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspa
     const wsId = workspaceId ?? m.assignments[0]?.workspace_id
     const assignment = m.assignments.find((a) => a.workspace_id === wsId)
     if (!wsId || !assignment) return
-    if (!window.confirm(t('Remove this member from the workspace?'))) return
+    if (!(await confirm({ title: t('Remove this member from the workspace?'), confirmLabel: t('Remove'), tone: 'danger' }))) return
     const key = m.user_id ?? m.email ?? assignment.member_id
     setRemovingKey(key)
     const r = await removeMember(wsId, assignment.member_id)

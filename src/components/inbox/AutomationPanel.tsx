@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Pause, Play, Trash2, Plus } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
+import { useConfirm } from '@/components/ui/ConfirmProvider'
 import { createAutoRule, getAutomation, setAutoMonitor, setAutoRule, startAutoMonitor } from '@/lib/actions/inbox'
 
 type State = Awaited<ReturnType<typeof getAutomation>>
@@ -39,6 +40,7 @@ const kw = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean)
 
 export function AutomationPanel({ workspaceId, canEdit }: { workspaceId: string; canEdit: boolean }) {
   const { t } = useI18n()
+  const { confirm } = useConfirm()
   const [st, setSt] = useState<State | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState('')
@@ -115,7 +117,7 @@ export function AutomationPanel({ workspaceId, canEdit }: { workspaceId: string;
                 {canEdit && (
                   <>
                     <button type="button" disabled={busy === `r${r.id}`} onClick={() => void run(`r${r.id}`, () => setAutoRule(workspaceId, r.id, r.paused ? 'resume' : 'pause'))} className={pill}>{r.paused ? <><Play className="h-3.5 w-3.5" />{t('Resume')}</> : <><Pause className="h-3.5 w-3.5" />{t('Pause')}</>}</button>
-                    <button type="button" disabled={busy === `r${r.id}`} onClick={() => { if (window.confirm(t('Delete this automatic reply?'))) void run(`r${r.id}`, () => setAutoRule(workspaceId, r.id, 'delete')) }} className={pill}><Trash2 className="h-3.5 w-3.5" />{t('Delete')}</button>
+                    <button type="button" disabled={busy === `r${r.id}`} onClick={() => { void (async () => { const ok = await confirm({ title: t('Delete this automatic reply?'), confirmLabel: t('Delete'), tone: 'danger' }); if (ok) void run(`r${r.id}`, () => setAutoRule(workspaceId, r.id, 'delete')) })() }} className={pill}><Trash2 className="h-3.5 w-3.5" />{t('Delete')}</button>
                   </>
                 )}
               </div>
@@ -170,7 +172,7 @@ export function AutomationPanel({ workspaceId, canEdit }: { workspaceId: string;
                 {canEdit && (m.status === 'running' || m.status === 'paused') && (
                   <>
                     <button type="button" disabled={busy === `m${m.id}`} onClick={() => void run(`m${m.id}`, () => setAutoMonitor(workspaceId, m.id, m.paused ? 'resume' : 'pause'))} className={pill}>{m.paused ? <><Play className="h-3.5 w-3.5" />{t('Resume')}</> : <><Pause className="h-3.5 w-3.5" />{t('Pause')}</>}</button>
-                    <button type="button" disabled={busy === `m${m.id}`} onClick={() => { if (window.confirm(t('Stop this monitor?'))) void run(`m${m.id}`, () => setAutoMonitor(workspaceId, m.id, 'stop')) }} className={pill}>{t('Stop')}</button>
+                    <button type="button" disabled={busy === `m${m.id}`} onClick={() => { void (async () => { const ok = await confirm({ title: t('Stop this monitor?'), confirmLabel: t('Stop'), tone: 'danger' }); if (ok) void run(`m${m.id}`, () => setAutoMonitor(workspaceId, m.id, 'stop')) })() }} className={pill}>{t('Stop')}</button>
                   </>
                 )}
               </div>

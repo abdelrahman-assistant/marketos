@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react'
 import { Trash2, User, Crown, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
+import { useConfirm } from '@/components/ui/ConfirmProvider'
 import { removeMember, changeMemberRole, resetMemberPassword, type MemberWithProfile } from '@/lib/actions/members'
 import { hasPermission } from '@/lib/permissions'
 import type { WorkspaceRole } from '@/types/roles'
@@ -25,6 +26,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
   const [changing, setChanging] = useState(false)
   const [resetting, setResetting] = useState(false)
   const { toast } = useToast()
+  const { askText } = useConfirm()
 
   const isOrgAdmin = member.role === 'admin'
   const isPending = !member.accepted_at
@@ -48,7 +50,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
       toast('error', r.error)
       setRemoving(false)
     }
-  }, [workspaceId, member.id, toast, onUpdate, t])
+  }, [workspaceId, member.id, toast, onUpdate, t, askText])
 
   const handleRoleChange = useCallback(async (newRole: WorkspaceRole) => {
     setChanging(true)
@@ -60,10 +62,10 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
       toast('error', r.error)
       setChanging(false)
     }
-  }, [workspaceId, member.id, toast, onUpdate, t])
+  }, [workspaceId, member.id, toast, onUpdate, t, askText])
 
   const handleResetPassword = useCallback(async () => {
-    const newPassword = window.prompt(t('Enter a new password (at least 6 characters)'))
+    const newPassword = await askText({ title: t('Reset password'), message: t('Set a new password for this member.'), label: t('New password'), placeholder: t('At least 6 characters'), type: 'password', minLength: 6, confirmLabel: t('Reset password'), tone: 'primary' })
     if (newPassword === null) return
     setResetting(true)
     const r = await resetMemberPassword(workspaceId, member.id, newPassword)
@@ -74,7 +76,7 @@ export function MemberRow({ member, currentRole, workspaceId, onUpdate }: Member
       toast('error', r.error)
       setResetting(false)
     }
-  }, [workspaceId, member.id, toast, onUpdate, t])
+  }, [workspaceId, member.id, toast, onUpdate, t, askText])
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4">

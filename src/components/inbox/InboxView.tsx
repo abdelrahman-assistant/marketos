@@ -6,6 +6,7 @@ import { ArrowLeft, Check, CheckCheck, EyeOff, Filter, Heart, Inbox, Loader2, Me
 import { AutomationPanel } from './AutomationPanel'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
+import { useConfirm } from '@/components/ui/ConfirmProvider'
 import {
   assignInboxItem, deleteInboxItem, getDmInbox, getInbox, hideInboxItem, likeInboxItem, markInboxRead, pinInboxItem, privateReplyInboxItem,
   replyInboxItem, sendDmReply, setInboxStatus, type DmInbox, type InboxEntry, type InboxState,
@@ -50,6 +51,7 @@ function Avatar({ name, platform, size = 44 }: { name: string; platform: string;
 
 export function InboxView({ workspaceId, initial }: { workspaceId: string; initial: InboxState | null }) {
   const { t, lang } = useI18n()
+  const { confirm } = useConfirm()
   const loc = lang === 'ar' ? 'ar-EG' : 'en'
   const [state, setState] = useState<InboxState | null>(initial)
   const [dm, setDm] = useState<DmInbox | null>(null)
@@ -232,7 +234,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
             {['instagram', 'facebook', 'youtube', 'tiktok'].includes(c.platform) && <IconBtn label={c.hidden ? t('Unhide') : t('Hide')} onClick={() => void run(`h${c.id}`, () => hideInboxItem(workspaceId, c.id, !c.hidden))}><EyeOff className="h-4 w-4" /></IconBtn>}
             {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x'].includes(c.platform) && <IconBtn label={c.liked ? t('Unlike') : t('Like')} qa="inbox-like" on={c.liked} onClick={() => void run(`l${c.id}`, async () => { const r = await likeInboxItem(workspaceId, c.id, !c.liked); if ('error' in r) return r})}><Heart className="h-4 w-4" /></IconBtn>}
             {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky'].includes(c.platform) && c.platformPostId && <IconBtn label={c.pinned ? t('Unpin') : t('Pin')} qa="inbox-pin" on={c.pinned} onClick={() => void run(`p${c.id}`, async () => { const r = await pinInboxItem(workspaceId, c.id, !c.pinned); if ('error' in r) return r})}><Pin className="h-4 w-4" /></IconBtn>}
-            {['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok'].includes(c.platform) && <IconBtn label={t('Delete')} qa="inbox-delete" onClick={() => { if (window.confirm(t('Delete this comment from the platform? This cannot be undone.'))) void run(`d${c.id}`, async () => { const r = await deleteInboxItem(workspaceId, c.id); if ('error' in r) return r; setSel(null) }) }}><Trash2 className="h-4 w-4" /></IconBtn>}
+            {['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok'].includes(c.platform) && <IconBtn label={t('Delete')} qa="inbox-delete" onClick={() => { void (async () => { const ok = await confirm({ title: t('Delete this comment?'), message: t('Delete this comment from the platform? This cannot be undone.'), confirmLabel: t('Delete'), tone: 'danger' }); if (!ok) return; void run(`d${c.id}`, async () => { const r = await deleteInboxItem(workspaceId, c.id); if ('error' in r) return r; setSel(null) }) })() }}><Trash2 className="h-4 w-4" /></IconBtn>}
           </div>
         )}
       </div>
