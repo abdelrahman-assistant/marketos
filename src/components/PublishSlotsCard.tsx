@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarClock, Loader2, Plus, X } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
-import { getPublishSlots, setPublishSlots, type PublishSlot } from '@/lib/actions/slots'
+import { getBestTimes, getPublishSlots, setPublishSlots, type PublishSlot } from '@/lib/actions/slots'
 
 const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
@@ -16,6 +16,8 @@ export function PublishSlotsCard({ workspaceId, canEdit }: { workspaceId: string
   const [time, setTime] = useState('10:00')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [best, setBest] = useState<Awaited<ReturnType<typeof getBestTimes>> | null>(null)
+  const [bestBusy, setBestBusy] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -33,6 +35,23 @@ export function PublishSlotsCard({ workspaceId, canEdit }: { workspaceId: string
       setErr(e instanceof Error && e.message && !/^An error occurred/i.test(e.message) ? e.message : t('That did not work. Try again.'))
     }
     setBusy(false)
+  }
+
+  const loadBest = async () => {
+    setBestBusy(true)
+    setErr('')
+    try {
+      setBest(await getBestTimes(workspaceId, Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'))
+    } catch {
+      setErr(t('That did not work. Try again.'))
+    }
+    setBestBusy(false)
+  }
+  const addHour = (hour: number) => {
+    if (!slots) return
+    const tm = `${String(hour).padStart(2, '0')}:00`
+    if (slots.some((s) => s.day === day && s.time === tm)) return
+    void save([...slots, { day, time: tm }])
   }
 
   const add = () => {
@@ -86,6 +105,27 @@ export function PublishSlotsCard({ workspaceId, canEdit }: { workspaceId: string
             </div>
           )}
         </>
+      )}
+      {canEdit && slots !== null && (
+        <div className="mt-5 border-t border-[var(--color-border)] pt-4" data-qa="best-times">
+          <button type="button" onClick={() => void loadBest()} disabled={bestBusy} className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--color-border)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-60" data-qa="best-times-load">
+            {bestBusy && <Loader2 className="h-4 w-4 animate-spin" />}{t('Suggest the best times')}
+          </button>
+          {best && best.channels.length === 0 && <p className="mt-3 text-xs text-[var(--color-text-secondary)]">{t('No suggestions yet. Connect a channel and post a few times, then try again.')}</p>}
+          {best && best.channels.map((c) => (
+            <div key={c.platform} className="mt-3">
+              <p className="text-xs font-medium text-[var(--color-text-secondary)]">{c.platform.charAt(0).toUpperCase() + c.platform.slice(1)}{c.source === 'none' ? '' : c.source === 'audience_activity' ? ` · ${t('based on when your followers are online')}` : ` · ${t('based on how your past posts did')}`}</p>
+              {c.hours.length === 0 ? <p className="text-xs text-[var(--color-text-muted)]">{t('Not enough data for this channel yet.')}</p> : (
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {c.hours.map((h) => (
+                    <button key={h} type="button" disabled={busy} onClick={() => addHour(h)} className="h-8 cursor-pointer rounded-full border border-[var(--color-primary)]/40 bg-[var(--color-primary)]/10 px-3 text-xs font-semibold text-[var(--color-primary)] disabled:opacity-50" dir="ltr" data-qa="best-time-chip">+ {days[day]} {String(h).padStart(2, '0')}:00</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+          {best && best.channels.length > 0 && <p className="mt-2 text-xs text-[var(--color-text-muted)]">{t('Tap an hour to add it as a slot on the day chosen above.')}</p>}
+        </div>
       )}
       {err && <p role="alert" className="mt-3 text-sm text-[var(--color-danger)]">{err}</p>}
     </section>

@@ -815,6 +815,23 @@ export async function deleteComment(cfg: ProviderConfig, platform: string, comme
   throwFor(res, 'deleting the comment', body)
 }
 
+export type BestTimes = { source: string; confidence: string | null; hours: Array<{ hour: number; score: number | null }> }
+
+/** The best hours to publish on one network for this profile, in the given IANA time zone. */
+export async function bestTimes(cfg: ProviderConfig, platform: string, timezone: string, top = 5): Promise<BestTimes> {
+  const q = new URLSearchParams({ platform, profile_username: profileName(cfg), timezone, top: String(top) })
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/best-times?${q}`, { headers: authHeaders(cfg), timeoutMs: 30000 })
+  throwFor(res, 'the best times', body)
+  const b = body as { source?: unknown; confidence?: unknown; best_times?: Array<{ hour?: unknown; score?: unknown }> }
+  return {
+    source: String(b.source || 'none'),
+    confidence: typeof b.confidence === 'string' ? b.confidence : null,
+    hours: (Array.isArray(b.best_times) ? b.best_times : [])
+      .map((h) => ({ hour: Number(h.hour), score: typeof h.score === 'number' ? h.score : null }))
+      .filter((h) => Number.isInteger(h.hour) && h.hour >= 0 && h.hour <= 23),
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Automatic replies (Instagram AutoDM rules, per-post comment monitors)
 // ---------------------------------------------------------------------------

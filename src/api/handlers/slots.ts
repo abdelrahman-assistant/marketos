@@ -71,6 +71,46 @@ export async function setPublishSlots(ctx: ApiCtx | null, workspaceId: string, s
 }
 
 export const slotsHandlers: Record<string, Handler> = {
+  getBestTimes: getBestTimes as unknown as Handler,
   getPublishSlots: getPublishSlots as unknown as Handler,
   setPublishSlots: setPublishSlots as unknown as Handler,
+}
+
+const btCache = new Map<string, { exp: number; value: unknown }>()
+
+/** Best hours to post for each connected channel (from the provider), in the viewer's time zone. */
+export async function getBestTimes(ctx: ApiCtx | null, workspaceId: string, timezone: string) {
+  requireUserCtx(ctx)
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  const ws = String(workspaceId)
+  let tz = 'UTC'
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: String(timezone) })
+    tz = String(timezone)
+  } catch {
+    tz = 'UTC'
+  }
+  const key = `${ws}:${tz}`
+  const hit = btCache.get(key)
+  if (hit && hit.exp > Date.now()) return hit.value as { channels: Array<{ platform: string; source: string; confidence: string | null; hours: number[] }> }
+  const up = await import('@/lib/publishing/uploadpost')
+  const conn = await import('@/lib/publishing/uploadpost-connect')
+  const creds = await up.uploadPostCreds()
+  if (!creds) return { channels: [] }
+  const cfg = { apiKey: creds.apiKey, user: conn.profileNameForWorkspace(ws), platform: 'instagram' }
+  const accs = await prisma.socialAccount.findMany({ where: { workspaceId: ws, status: 'active', externalId: { startsWith: 'ws_' } }, select: { network: true } })
+  const platforms = [...new Set(accs.map((a) => up.platformFromNetwork(a.network)).filter((p): p is string => !!p))]
+  const channels: Array<{ platform: string; source: string; confidence: string | null; hours: number[] }> = []
+  for (const platform of platforms) {
+    try {
+      const r = await up.bestTimes(cfg, platform, tz, 4)
+      channels.push({ platform, source: r.source, confidence: r.confidence, hours: r.hours.map((h) => h.hour) })
+    } catch {
+      /* a channel without data is simply left out */
+    }
+  }
+  const value = { channels }
+  if (btCache.size > 200) btCache.clear()
+  btCache.set(key, { exp: Date.now() + 60 * 60 * 1000, value })
+  return value
 }

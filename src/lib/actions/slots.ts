@@ -11,3 +11,6 @@ export async function getPublishSlots(workspaceId: string): Promise<R<typeof H.g
 export async function setPublishSlots(workspaceId: string, slots: H.PublishSlot[]) {
   return rpc<R<typeof H.setPublishSlots>>('slots', 'setPublishSlots', workspaceId, slots)
 }
+export async function getBestTimes(workspaceId: string, timezone: string) {
+  return rpc<R<typeof H.getBestTimes>>('slots', 'getBestTimes', workspaceId, timezone)
+}
