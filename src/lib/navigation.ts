@@ -10,6 +10,7 @@ import {
   Settings,
   Users,
   Target,
+  BarChart3,
   type LucideIcon,
 } from 'lucide-react'
 import { ROLE_LEVEL, hasPermission, type Capability, type WorkspaceRole } from './permissions'
@@ -74,9 +75,7 @@ export const WORKSPACE_NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Insights',
-    // Analytics and Reports are temporarily hidden from the sidebar (their
-    // pages, routes, and functionality remain intact for future use).
-    items: [],
+    items: [{ href: 'analytics', label: 'Analytics', icon: BarChart3, requiredPermission: 'analytics' }],
   },
   {
     label: 'Settings',
@@ -99,6 +98,7 @@ export const WORKSPACE_MODULE_MIN_ROLE: Record<string, WorkspaceRole | null> = {
 export const WORKSPACE_MODULE_MIN_PERMISSION: Record<string, MemberPermission> = {
   settings: 'team',
   members: 'team',
+  analytics: 'analytics',
 }
 
 export function getWorkspaceNavGroups(
