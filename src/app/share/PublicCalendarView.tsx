@@ -17,7 +17,7 @@ export async function publicCalendarMetadata(slug: string, basePath: string): Pr
   }
 
   const workspaceName = link.workspaces?.name || t('Content Calendar')
-  const brand = await getPublicWorkspaceBrand(link.workspace_id)
+  const brand = await getPublicWorkspaceBrand(slug)
   const platformName = await getPlatformName()
   const displayName = brand?.brand_name || workspaceName
   const title = `${displayName} ${t('Content Calendar')}`
@@ -66,8 +66,8 @@ export async function PublicCalendarView({ slug, basePath }: { slug: string; bas
   const initialStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString()
   const initialEnd = new Date(now.getTime() + 400 * 24 * 60 * 60 * 1000).toISOString()
   const [brand, initialContent] = await Promise.all([
-    getPublicWorkspaceBrand(link.workspace_id),
-    getPublicContent(link.workspace_id, initialStart, initialEnd),
+    getPublicWorkspaceBrand(slug),
+    getPublicContent(slug, initialStart, initialEnd),
   ])
 
   const workspaceName = link.workspaces?.name || t('Content Calendar')

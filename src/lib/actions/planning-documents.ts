@@ -88,16 +88,16 @@ export async function getPublicPlanning(publicId: string): Promise<ActionResult<
   })
 }
 
-export async function getPublicPlanningItems(documentId: string): Promise<ActionResult<R<typeof H.getPublicPlanningItems>>> {
+export async function getPublicPlanningItems(publicId: string): Promise<ActionResult<R<typeof H.getPublicPlanningItems>>> {
   return safe(async () => {
-    const result = await rpc<R<typeof H.getPublicPlanningItems>>('planning-documents', 'getPublicPlanningItems', documentId)
+    const result = await rpc<R<typeof H.getPublicPlanningItems>>('planning-documents', 'getPublicPlanningItems', publicId)
     return result
   })
 }
 
-export async function getPublicWorkspaceBrand(workspaceId: string): Promise<ActionResult<R<typeof H.getPublicWorkspaceBrand>>> {
+export async function getPublicWorkspaceBrand(slug: string): Promise<ActionResult<R<typeof H.getPublicWorkspaceBrand>>> {
   return safe(async () => {
-    const result = await rpc<R<typeof H.getPublicWorkspaceBrand>>('planning-documents', 'getPublicWorkspaceBrand', workspaceId)
+    const result = await rpc<R<typeof H.getPublicWorkspaceBrand>>('planning-documents', 'getPublicWorkspaceBrand', slug)
     return result
   })
 }

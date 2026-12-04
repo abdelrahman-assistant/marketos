@@ -76,7 +76,7 @@ export default async function ShareStrategyPage({ params }: Props) {
 
   if (!data) notFound()
 
-  const versionsData = (await getPublicStrategyVersions(data.strategy.id)).data ?? null
+  const versionsData = (await getPublicStrategyVersions(slug)).data ?? null
   const refParam = `?ref=${data.strategy.workspace_id}`
   const canonicalUrl = `${getAppUrl()}/share/strategy/${slug}`
   const jsonLd = {

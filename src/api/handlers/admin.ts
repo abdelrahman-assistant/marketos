@@ -1578,7 +1578,26 @@ export async function extendManualSubscription(ctx: ApiCtx | null,
   return { success: true }
 }
 
-export const adminHandlers: Record<string, Handler> = {
+/**
+ * Every admin RPC requires a verified admin session, enforced here rather than
+ * in each handler. Server actions pass client-supplied ids straight through, so
+ * the check has to live at the RPC boundary.
+ */
+async function requireAdminRpc(ctx: ApiCtx | null): Promise<void> {
+  const user = ctx?.user ?? null
+  if (!user) throw new Error('Unauthorized')
+  if (!(await isAdminUser(user.id))) throw new Error('Forbidden')
+}
+
+function adminGated(fn: Handler, allowSelf = false): Handler {
+  return (async (ctx: ApiCtx | null, ...a: unknown[]) => {
+    if (allowSelf && ctx?.user && a[0] === ctx.user.id) return fn(ctx, ...a)
+    await requireAdminRpc(ctx)
+    return fn(ctx, ...a)
+  }) as Handler
+}
+
+const rawAdminHandlers: Record<string, Handler> = {
   getAdminStats: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminStats) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminUsers: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminUsers) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getUserDetails: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getUserDetails) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
@@ -1621,6 +1640,12 @@ export const adminHandlers: Record<string, Handler> = {
   cancelManualSubscription: cancelManualSubscription as unknown as Handler,
   extendManualSubscription: extendManualSubscription as unknown as Handler,
 }
+
+const SELF_OK = new Set(['isAdminUser'])
+
+export const adminHandlers: Record<string, Handler> = Object.fromEntries(
+  Object.entries(rawAdminHandlers).map(([name, h]) => [name, adminGated(h, SELF_OK.has(name))]),
+)
 
 function escapeCsv(value: unknown): string {
   const str = value === null || value === undefined ? '' : String(value)

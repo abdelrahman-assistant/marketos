@@ -52,7 +52,20 @@ export async function getShareLinkBySlug(slug: string) {
   }
 }
 
-export async function getPublicWorkspaceBrand(workspaceId: string) {
+/** Resolve a workspace from an active share-link slug. The only public key. */
+async function workspaceForActiveSlug(slug: string): Promise<string | null> {
+  const clean = String(slug ?? '').trim()
+  if (!clean) return null
+  const link = await prisma.sharedLink.findFirst({
+    where: { slug: clean, isActive: true },
+    select: { workspaceId: true },
+  })
+  return link?.workspaceId ?? null
+}
+
+export async function getPublicWorkspaceBrand(slug: string) {
+  const workspaceId = await workspaceForActiveSlug(slug)
+  if (!workspaceId) return null
   const strategy = await prisma.strategy.findFirst({
     where: { workspaceId },
     select: { brandName: true, logoUrl: true, industry: true },
@@ -65,7 +78,9 @@ export async function getPublicWorkspaceBrand(workspaceId: string) {
   }
 }
 
-export async function getPublicContent(workspaceId: string, start: string, end: string): Promise<Content[]> {
+export async function getPublicContent(slug: string, start: string, end: string): Promise<Content[]> {
+  const workspaceId = await workspaceForActiveSlug(slug)
+  if (!workspaceId) return []
   const items = await prisma.content.findMany({
     where: {
       workspaceId,

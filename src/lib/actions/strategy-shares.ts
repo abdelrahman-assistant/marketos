@@ -39,9 +39,9 @@ export async function getPublicStrategy(publicId: string): Promise<ActionResult<
   })
 }
 
-export async function getPublicStrategyVersions(strategyId: string): Promise<ActionResult<R<typeof H.getPublicStrategyVersions>>> {
+export async function getPublicStrategyVersions(publicId: string): Promise<ActionResult<R<typeof H.getPublicStrategyVersions>>> {
   return safe(async () => {
-    const result = await rpc<R<typeof H.getPublicStrategyVersions>>('strategy-shares', 'getPublicStrategyVersions', strategyId)
+    const result = await rpc<R<typeof H.getPublicStrategyVersions>>('strategy-shares', 'getPublicStrategyVersions', publicId)
     return result
   })
 }

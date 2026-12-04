@@ -61,7 +61,7 @@ export default async function SharePlanningPage({ params }: Props) {
 
   let allItems: PlanningItem[] = []
   try {
-    allItems = (await getPublicPlanningItems(data.document.id)).data ?? []
+    allItems = (await getPublicPlanningItems(slug)).data ?? []
   } catch {
     allItems = []
   }

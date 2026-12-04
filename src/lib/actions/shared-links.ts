@@ -35,13 +35,13 @@ export async function getShareLinkBySlug(slug: string) {
   return result
 }
 
-export async function getPublicWorkspaceBrand(workspaceId: string) {
-  const result = await rpcPublic<R<typeof H.getPublicWorkspaceBrand>>('shared-links', 'getPublicWorkspaceBrand', workspaceId)
+export async function getPublicWorkspaceBrand(slug: string) {
+  const result = await rpcPublic<R<typeof H.getPublicWorkspaceBrand>>('shared-links', 'getPublicWorkspaceBrand', slug)
   return result
 }
 
-export async function getPublicContent(workspaceId: string, start: string, end: string): Promise<Content[]> {
-  const result = await rpcPublic<R<typeof H.getPublicContent>>('shared-links', 'getPublicContent', workspaceId, start, end)
+export async function getPublicContent(slug: string, start: string, end: string): Promise<Content[]> {
+  const result = await rpcPublic<R<typeof H.getPublicContent>>('shared-links', 'getPublicContent', slug, start, end)
   return result
 }
 

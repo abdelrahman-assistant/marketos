@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const workspaceName = link.workspaces?.name || t('Workspace')
-  const brand = await getPublicWorkspaceBrand(link.workspace_id)
+  const brand = await getPublicWorkspaceBrand(slug)
   const platformName = await getPlatformName()
   const displayName = brand?.brand_name || workspaceName
   const url = `${getAppUrl()}/share/swot/${slug}`
@@ -63,8 +63,8 @@ export default async function PublicSwotPage({ params }: Props) {
   }
 
   const [cards, brand, platformName] = await Promise.all([
-    getPublicSwotCards(link.workspace_id).then((r) => r.data ?? []),
-    getPublicWorkspaceBrand(link.workspace_id),
+    getPublicSwotCards(slug).then((r) => r.data ?? []),
+    getPublicWorkspaceBrand(slug),
     getPlatformName(),
   ])
 

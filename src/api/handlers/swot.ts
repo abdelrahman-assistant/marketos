@@ -67,7 +67,13 @@ export async function listSwotCards(ctx: ApiCtx | null, workspaceId: string): Pr
   return cards.map(toSwotCard)
 }
 
-export async function getPublicSwotCards(workspaceId: string): Promise<SwotCard[]> {
+export async function getPublicSwotCards(slug: string): Promise<SwotCard[]> {
+  const link = await prisma.sharedLink.findFirst({
+    where: { slug: String(slug ?? ''), isActive: true },
+    select: { workspaceId: true },
+  })
+  if (!link) return []
+  const workspaceId = link.workspaceId
   const cards = await prisma.swotCard.findMany({
     where: { workspaceId, deletedAt: null },
     orderBy: [{ category: 'asc' }, { orderNum: 'asc' }],

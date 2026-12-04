@@ -17,9 +17,9 @@ export async function listSwotCards(workspaceId: string): Promise<ActionResult<R
   })
 }
 
-export async function getPublicSwotCards(workspaceId: string): Promise<ActionResult<R<typeof H.getPublicSwotCards>>> {
+export async function getPublicSwotCards(slug: string): Promise<ActionResult<R<typeof H.getPublicSwotCards>>> {
   return safe(async () => {
-    const result = await rpc<R<typeof H.getPublicSwotCards>>('swot', 'getPublicSwotCards', workspaceId)
+    const result = await rpc<R<typeof H.getPublicSwotCards>>('swot', 'getPublicSwotCards', slug)
     return result
   })
 }

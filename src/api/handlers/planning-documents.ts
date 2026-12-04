@@ -261,7 +261,10 @@ export async function getPublicPlanning(publicId: string): Promise<PublicPlannin
   }
 }
 
-export async function getPublicPlanningItems(documentId: string): Promise<PlanningItem[]> {
+export async function getPublicPlanningItems(publicId: string): Promise<PlanningItem[]> {
+  const share = await prisma.planningShare.findFirst({ where: { publicId: String(publicId ?? '') } })
+  if (!share || share.revokedAt) return []
+  const documentId = share.documentId
   const items = await prisma.planningItem.findMany({
     where: { documentId, deletedAt: null },
     orderBy: [{ plannedDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
@@ -269,7 +272,13 @@ export async function getPublicPlanningItems(documentId: string): Promise<Planni
   return items.map(toPlanningItem)
 }
 
-export async function getPublicWorkspaceBrand(workspaceId: string) {
+export async function getPublicWorkspaceBrand(slug: string) {
+  const link = await prisma.sharedLink.findFirst({
+    where: { slug: String(slug ?? ''), isActive: true },
+    select: { workspaceId: true },
+  })
+  if (!link) return { brand_name: 'Workspace', logo_url: null }
+  const workspaceId = link.workspaceId
   const strategy = await prisma.strategy.findFirst({
     where: { workspaceId },
     select: { brandName: true, logoUrl: true },

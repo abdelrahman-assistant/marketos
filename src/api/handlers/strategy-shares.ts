@@ -116,7 +116,10 @@ export async function getPublicStrategy(publicId: string): Promise<PublicStrateg
   }
 }
 
-export async function getPublicStrategyVersions(strategyId: string): Promise<StrategyVersion[]> {
+export async function getPublicStrategyVersions(publicId: string): Promise<StrategyVersion[]> {
+  const share = await prisma.strategyShare.findFirst({ where: { publicId: String(publicId ?? '') } })
+  if (!share || share.revokedAt) return []
+  const strategyId = share.strategyId
   const versions = await prisma.strategyVersion.findMany({
     where: { strategyId },
     orderBy: { version: 'desc' },
