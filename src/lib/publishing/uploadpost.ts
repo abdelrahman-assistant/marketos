@@ -238,6 +238,35 @@ export async function setFacebookPage(cfg: ProviderConfig, pageId: string): Prom
   throwFor(res, 'the Facebook page selection')
 }
 
+export type LinkedinPage = { id: string; name: string }
+
+/** LinkedIn has no page chooser in OAuth. The profile posts as the member unless one Page is pinned. */
+export async function listLinkedinPages(cfg: ProviderConfig): Promise<{ pages: LinkedinPage[]; selectedPageId: string | null; selectedPageName: string | null }> {
+  const { res, body } = await fetchJson(
+    `${BASE}/uploadposts/users/linkedin-page?profile_username=${encodeURIComponent(profileName(cfg))}`,
+    { headers: authHeaders(cfg), timeoutMs: 25000 },
+  )
+  throwFor(res, 'the LinkedIn pages request', body)
+  const b = (body && typeof body === 'object' ? body : {}) as { pages?: { id?: unknown; name?: unknown }[]; selected_page_id?: unknown; selected_page_name?: unknown }
+  return {
+    pages: (b.pages || []).map((p) => ({ id: String(p.id || ''), name: String(p.name || '') })).filter((p) => p.id),
+    selectedPageId: b.selected_page_id ? String(b.selected_page_id) : null,
+    selectedPageName: b.selected_page_name ? String(b.selected_page_name) : null,
+  }
+}
+
+/** Pin a Page to the profile, or pass null to go back to posting as the member. */
+export async function setLinkedinPage(cfg: ProviderConfig, pageId: string | null): Promise<void> {
+  const payload = pageId ? { profile_username: profileName(cfg), linkedin_page_id: String(pageId) } : { profile_username: profileName(cfg) }
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/users/linkedin-page`, {
+    method: pageId ? 'POST' : 'DELETE',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    timeoutMs: 25000,
+  })
+  throwFor(res, 'the LinkedIn page selection', body)
+}
+
 export async function deleteProfile(cfg: ProviderConfig): Promise<void> {
   const { res } = await fetchJson(`${BASE}/uploadposts/users/${encodeURIComponent(profileName(cfg))}`, {
     method: 'DELETE',

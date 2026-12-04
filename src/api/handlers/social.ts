@@ -301,6 +301,42 @@ export async function setFacebookPage(ctx: ApiCtx | null, workspaceId: string, p
   return { selectedPageId: r.selectedPageId, selectedPageName: r.selectedPageName }
 }
 
+/** LinkedIn through Upload-Post posts as the member unless one Page is pinned. */
+async function linkedinCfg(workspaceId: string) {
+  const { uploadPostConfig, uploadPostServes } = await import('@/lib/publishing/uploadpost-connect')
+  if (!(await uploadPostServes('linkedin'))) return null
+  // Only accounts connected through Upload-Post have a provider side page to pin.
+  const acc = await prisma.socialAccount.findFirst({ where: { workspaceId, network: 'linkedin', status: 'active', externalId: { startsWith: 'ws_' } }, select: { id: true } })
+  if (!acc) return null
+  return uploadPostConfig(workspaceId, 'linkedin')
+}
+
+export async function getLinkedinPage(ctx: ApiCtx | null, workspaceId: string) {
+  const { canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
+  const none = { served: false, pages: [] as { id: string; name: string }[], selectedPageId: null as string | null, selectedPageName: null as string | null }
+  const cfg = await linkedinCfg(String(workspaceId))
+  if (!cfg) return none
+  const { listLinkedinPages } = await import('@/lib/publishing/uploadpost')
+  try {
+    return { served: true, ...(await listLinkedinPages(cfg)) }
+  } catch {
+    return none
+  }
+}
+
+export async function setLinkedinPage(ctx: ApiCtx | null, workspaceId: string, pageId: string | null) {
+  const { canManage } = await meAndRole(ctx, workspaceId)
+  if (!canManage) throw new Error('Forbidden')
+  await assertWorkspaceWritable(ctx, workspaceId)
+  const cfg = await linkedinCfg(String(workspaceId))
+  if (!cfg) throw new Error('LinkedIn is not connected through Upload-Post for this workspace')
+  const { setLinkedinPage: setPage, listLinkedinPages } = await import('@/lib/publishing/uploadpost')
+  await setPage(cfg, pageId ? String(pageId) : null)
+  const r = await listLinkedinPages(cfg)
+  return { selectedPageId: r.selectedPageId, selectedPageName: r.selectedPageName }
+}
+
 export const socialHandlers: Record<string, Handler> = {
   getSocialState: getSocialState as unknown as Handler,
   getPlatformPublishing: getPlatformPublishing as unknown as Handler,
@@ -312,4 +348,6 @@ export const socialHandlers: Record<string, Handler> = {
   retrySocialJob: retrySocialJob as unknown as Handler,
   getFacebookPage: getFacebookPage as unknown as Handler,
   setFacebookPage: setFacebookPage as unknown as Handler,
+  getLinkedinPage: getLinkedinPage as unknown as Handler,
+  setLinkedinPage: setLinkedinPage as unknown as Handler,
 }

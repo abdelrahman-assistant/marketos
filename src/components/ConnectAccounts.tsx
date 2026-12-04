@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
-import { getSocialState, disconnectSocialAccount, getFacebookPage, setFacebookPage, type SocialState, type FacebookPageState } from '@/lib/actions/social'
+import { getSocialState, disconnectSocialAccount, getFacebookPage, setFacebookPage, getLinkedinPage, setLinkedinPage, type SocialState, type FacebookPageState, type LinkedinPageState } from '@/lib/actions/social'
 import { createConnectLink, listConnectLinks, revokeConnectLink, type ConnectLinkRow } from '@/lib/actions/connect-links'
 
 // Networks a client can connect through a Request Access link.
@@ -129,6 +129,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
   const [fb, setFb] = useState<FacebookPageState | null>(null)
   const [fbPage, setFbPage] = useState('')
   const [fbBusy, setFbBusy] = useState(false)
+  const [li, setLi] = useState<LinkedinPageState | null>(null)
+  const [liPage, setLiPage] = useState('')
+  const [liBusy, setLiBusy] = useState(false)
   const resumeTries = useRef(0)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
@@ -257,6 +260,32 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
       }
     })
   }, [hasFacebook, workspaceId])
+
+  // LinkedIn through Upload-Post posts as the member unless a company Page is pinned.
+  const hasLinkedin = !!state?.accounts.some((a) => a.network === 'linkedin')
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => {
+    if (!hasLinkedin) return
+    getLinkedinPage(workspaceId).then((r) => {
+      if (r.ok && r.data.served) {
+        setLi(r.data)
+        setLiPage(r.data.selectedPageId || '')
+      }
+    })
+  }, [hasLinkedin, workspaceId])
+
+  const saveLiPage = async () => {
+    if (liBusy) return
+    setLiBusy(true)
+    const r = await setLinkedinPage(workspaceId, liPage || null)
+    setLiBusy(false)
+    if (!r.ok) {
+      toast('error', r.error)
+      return
+    }
+    setLi((prev) => (prev ? { ...prev, selectedPageId: r.data.selectedPageId, selectedPageName: r.data.selectedPageName } : prev))
+    toast('success', t('Saved'))
+  }
 
   const openRequest = async (id: string, name: string) => {
     setReqNet({ id, name })
@@ -400,6 +429,38 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
               <span className="text-xs text-[var(--color-text-secondary)]">{t('Current Page')}: {fb.selectedPageName}</span>
             )}
           </div>
+        </div>
+      )}
+      {li?.served && (
+        <div className="rounded-[14px] border border-[var(--color-border)] p-4" data-qa="linkedin-page-card">
+          <p className="text-sm font-semibold text-[var(--color-text-primary)]">{t('LinkedIn: profile or company Page')}</p>
+          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+            {t('Choose where LinkedIn posts go: your own profile, or one company Page you manage.')}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              value={liPage}
+              onChange={(e) => setLiPage(e.target.value)}
+              className="min-w-[200px] rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1.5 text-sm"
+              data-qa="linkedin-page-select"
+            >
+              <option value="">{t('Personal profile')}</option>
+              {(li.pages || []).map((pg) => (
+                <option key={pg.id} value={pg.id}>{pg.name}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={liBusy || liPage === (li.selectedPageId || '')}
+              onClick={saveLiPage}
+              className="cursor-pointer rounded-[var(--radius-md)] bg-[var(--color-primary)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              data-qa="linkedin-page-save"
+            >
+              {liBusy ? t('Saving') : t('Save')}
+            </button>
+            <span className="text-xs text-[var(--color-text-secondary)]">{t('Posting as')}: {li.selectedPageName || t('Personal profile')}</span>
+          </div>
+          {li.pages.length === 0 && <p className="mt-2 text-xs text-[var(--color-text-muted)]">{t('No company Pages found. You need an admin role on the Page in LinkedIn.')}</p>}
         </div>
       )}
       {paidFlash && (

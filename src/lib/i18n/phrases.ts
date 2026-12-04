@@ -8,6 +8,10 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  'LinkedIn: profile or company Page': 'لينكدإن: الحساب الشخصي أو صفحة الشركة',
+  'Choose where LinkedIn posts go: your own profile, or one company Page you manage.': 'اختار منشورات لينكدإن تروح فين: حسابك الشخصي أو صفحة شركة بتديرها.',
+  'Posting as': 'النشر باسم',
+  'No company Pages found. You need an admin role on the Page in LinkedIn.': 'مفيش صفحات شركات ظاهرة. لازم تكون أدمن على الصفحة في لينكدإن.',
   'Shows comments on Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts sent through MarketOS or Upload-Post in the last 30 days (latest 20 posts).': 'بيعرض تعليقات منشورات إنستجرام وفيسبوك ويوتيوب وصفحات لينكدإن وتيك توك اللي اتنشرت من ماركت أو إس أو Upload-Post في آخر 30 يوم (آخر 20 منشور).',
   'Checked now': 'اتفحص دلوقتي',
   'Posts made directly inside the app are not visible here.': 'المنشورات اللي اتنشرت من التطبيق نفسه مش بتظهر هنا.',
