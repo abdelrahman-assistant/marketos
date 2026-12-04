@@ -25,7 +25,11 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
   // the server (UTC) and hydrating on the client (local time) caused React
   // hydration error #418.
   const [now, setNow] = useState<Date | null>(null)
-  useEffect(() => setNow(new Date()), [])
+  useEffect(() => {
+    // Deferred to a callback so state is not set synchronously in the effect.
+    const id = requestAnimationFrame(() => setNow(new Date()))
+    return () => cancelAnimationFrame(id)
+  }, [])
 
   const todayFormatted = now
     ? now.toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
