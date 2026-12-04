@@ -366,6 +366,8 @@ export const phrases: Record<string, string> = {
   'Inactive': 'غير نشط',
   'Paused': 'متوقف مؤقتًا',
   'Archived': 'مؤرشف',
+  'One tap posts the emoji as a public reply': 'ضغطة واحدة تنشر الإيموجي كرد عام على التعليق',
+  'Reply with': 'رد بـ',
   'Draft': 'مسودة',
   'Scheduled': 'مجدول',
   'Published': 'منشور',

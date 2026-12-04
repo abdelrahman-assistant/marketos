@@ -45,6 +45,8 @@ const LIMITS: Record<string, string> = {
   linkedin: 'LinkedIn: you can read, reply to and delete comments. Hide, like and pin are not available.',
 }
 const HUES = [215, 265, 330, 25, 150, 190]
+/** One tap sends the emoji as a public reply under the comment. */
+const QUICK_EMOJI = ['👍', '❤️', '🙏', '😂', '🎉', '👏']
 const hueOf = (s: string) => HUES[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]
 
 function Avatar({ name, platform, size = 44 }: { name: string; platform: string; size?: number }) {
@@ -284,6 +286,33 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
             <div className="mb-2 flex gap-1" role="tablist">
               <button type="button" role="tab" aria-selected={mode === 'public'} onClick={() => setMode('public')} data-qa="inbox-mode-public" className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium ${mode === 'public' ? 'bg-[var(--color-primary)]/12 text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)]'}`}><MessageCircle className="h-4 w-4" />{t('Reply')}</button>
               {c.canPrivateReply && <button type="button" role="tab" aria-selected={mode === 'private'} onClick={() => setMode('private')} data-qa="inbox-mode-private" className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium ${mode === 'private' ? 'bg-[var(--color-primary)]/12 text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)]'}`}><Send className="h-4 w-4 rtl:-scale-x-100" />{t('Private message')}</button>}
+            </div>
+          )}
+          {c && mode === 'public' && !c.repliedAt && (
+            <div className="mb-2" data-qa="inbox-emoji-strip">
+              <p className="mb-1 text-[11px] text-[var(--color-text-muted)]">{t('One tap posts the emoji as a public reply')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_EMOJI.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    data-qa="inbox-emoji"
+                    disabled={!!busy}
+                    aria-label={`${t('Reply with')} ${emoji}`}
+                    title={`${t('Reply with')} ${emoji}`}
+                    onClick={() => {
+                      if (!c || busy) return
+                      void run('send', async () => {
+                        const res = await replyInboxItem(workspaceId, c.id, emoji)
+                        if (res && typeof res === 'object' && 'error' in res) return res
+                      })
+                    }}
+                    className="flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-page)] px-2 text-lg leading-none transition-transform duration-150 hover:scale-105 hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-surface-secondary)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <textarea value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={c ? (mode === 'private' ? 1000 : 1500) : shown.platform === 'bluesky' ? 1000 : 2000} rows={3} dir="auto" placeholder={c ? (mode === 'private' ? t('Write a private message to this person') : t('Write your reply. It is posted publicly from the connected account.')) : t('Write a message')} className="w-full resize-none rounded-xl border border-[var(--color-border)] bg-[var(--color-page)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-primary)]" data-qa="inbox-reply-text" />
