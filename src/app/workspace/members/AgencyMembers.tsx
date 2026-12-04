@@ -12,6 +12,7 @@ import {
   getAgencyMembers,
   setAgencyMemberAccess,
   resetAgencyMemberPassword,
+  removeMember,
   type AgencyMember,
   type OwnedWorkspace,
 } from '@/lib/actions/members'
@@ -26,6 +27,7 @@ export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspa
   const [data, setData] = useState<Data>(initial)
   const [showCreate, setShowCreate] = useState(false)
   const [editing, setEditing] = useState<AgencyMember | null>(null)
+  const [removingKey, setRemovingKey] = useState<string | null>(null)
 
   const refresh = useCallback(async () => setData(await getAgencyMembers()), [])
   const visibleMembers = workspaceId ? data.members.filter((m) => m.assignments.some((a) => a.workspace_id === workspaceId)) : data.members
@@ -37,6 +39,19 @@ export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspa
     if (pw === null) return
     const r = await resetAgencyMemberPassword(m.user_id, pw)
     toast(r.ok ? 'success' : 'error', r.ok ? t('Password reset — share the new password with the member') : r.error)
+  }
+
+  const removeMemberFromWorkspace = async (m: AgencyMember) => {
+    const wsId = workspaceId ?? m.assignments[0]?.workspace_id
+    const assignment = m.assignments.find((a) => a.workspace_id === wsId)
+    if (!wsId || !assignment) return
+    if (!window.confirm(t('Remove this member from the workspace?'))) return
+    const key = m.user_id ?? m.email ?? assignment.member_id
+    setRemovingKey(key)
+    const r = await removeMember(wsId, assignment.member_id)
+    setRemovingKey(null)
+    toast(r.ok ? 'success' : 'error', r.ok ? t('Member removed') : r.error)
+    if (r.ok) await refresh()
   }
 
   return (
@@ -102,6 +117,15 @@ export function AgencyMembers({ initial, workspaceId }: { initial: Data; workspa
                       <KeyRound className="h-4 w-4 text-[var(--color-text-muted)]" />
                     </Button>
                   )}
+                  <Button
+                    variant="ghost"
+                    loading={removingKey === (m.user_id ?? m.email)}
+                    onClick={() => removeMemberFromWorkspace(m)}
+                    aria-label={t('Remove')}
+                    title={t('Remove')}
+                  >
+                    <Trash2 className="h-4 w-4 text-[var(--color-danger)]" />
+                  </Button>
                 </div>
               </div>
             ))}

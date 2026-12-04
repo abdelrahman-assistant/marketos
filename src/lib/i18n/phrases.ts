@@ -1606,6 +1606,7 @@ export const phrases: Record<string, string> = {
   "Media deleted": "تم حذف الوسائط",
   "Member": "عضو",
   "Member removed": "تمت إزالة العضو",
+  "Remove this member from the workspace?": "إزالة العضو من مساحة العمل؟",
   "Mixed": "مختلط",
   "Move to…": "انقل إلى…",
   "Name is required": "الاسم مطلوب",
