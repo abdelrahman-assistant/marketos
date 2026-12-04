@@ -78,125 +78,130 @@ interface TaskCountRow {
 async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string): Promise<DashboardData> {
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'viewer')
 
-  const [workspace, contentRows, memberCount, taskRows, ideasOpen] = await Promise.all([
+  const base = { workspaceId, deletedAt: null }
+  const since = new Date(Date.now() - 180 * 24 * 3600 * 1000)
+  const nowDate = new Date()
+
+  // Counts come from grouped queries; only the handful of rows the page actually
+  // renders (next up, latest activity) are fetched in full. Loading every content
+  // and task row to count them did not scale with a busy workspace.
+  const [workspace, contentByStatus, campaignRows, tasksByStatus, ideasOpen, memberCount] = await Promise.all([
     prisma.workspace.findUnique({
       where: { id: workspaceId },
       select: { name: true, logoUrl: true, themeColor: true, suspendedAt: true, suspendedByAdmin: true, archivedAt: true },
     }),
-    prisma.content.findMany({
-      where: { workspaceId, deletedAt: null },
-      select: { id: true, title: true, status: true, campaignId: true, scheduledAt: true, updatedAt: true, createdAt: true },
-    }),
-    prisma.workspaceMember.count({ where: { workspaceId, acceptedAt: { not: null } } }),
-    prisma.task.findMany({
-      where: { workspaceId, deletedAt: null },
-      select: { id: true, title: true, status: true, dueDate: true },
-    }),
+    prisma.content.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
+    prisma.content.findMany({ where: { ...base, campaignId: { not: null } }, select: { campaignId: true }, distinct: ['campaignId'], take: 500 }),
+    prisma.task.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
     prisma.idea.count({ where: { workspaceId, deletedAt: null, status: { not: 'done' } } }),
+    prisma.workspaceMember.count({ where: { workspaceId, acceptedAt: { not: null } } }),
   ])
 
-  const since = new Date(Date.now() - 180 * 24 * 3600 * 1000)
-  const [jobsPub, ideaRows, memberRows] = await Promise.all([
+  const [overdueTasks, upcomingTaskRows, upcomingContentRows, activityRows] = await Promise.all([
+    prisma.task.count({ where: { ...base, status: { not: 'done' }, dueDate: { lt: nowDate } } }),
+    prisma.task.findMany({
+      where: { ...base, status: { not: 'done' }, dueDate: { gte: nowDate } },
+      orderBy: { dueDate: 'asc' },
+      take: 3,
+      select: { id: true, title: true, dueDate: true },
+    }),
+    prisma.content.findMany({
+      where: { ...base, status: 'approved', scheduledAt: { gte: nowDate } },
+      orderBy: { scheduledAt: 'asc' },
+      take: 5,
+      select: { id: true, title: true, scheduledAt: true },
+    }),
+    prisma.content.findMany({
+      where: base,
+      orderBy: { updatedAt: 'desc' },
+      take: 8,
+      select: { id: true, title: true, status: true, updatedAt: true },
+    }),
+  ])
+
+  const [jobsPub, ideaRows, memberRows, createdRows] = await Promise.all([
     prisma.publishJob.findMany({ where: { workspaceId, status: 'published', publishedAt: { gte: since } }, select: { publishedAt: true }, take: 3000 }),
     prisma.idea.findMany({ where: { workspaceId, deletedAt: null, createdAt: { gte: since } }, select: { createdAt: true }, take: 3000 }),
     prisma.workspaceMember.findMany({ where: { workspaceId, acceptedAt: { gte: since } }, select: { acceptedAt: true }, take: 500 }),
+    prisma.content.findMany({ where: { ...base, createdAt: { gte: since } }, select: { createdAt: true }, take: 3000 }),
   ])
+
   const iso = (d: Date | null) => (d ? d.toISOString() : null)
   const events: DashboardEvents = {
-    posts: contentRows.filter((c) => c.createdAt >= since).map((c) => c.createdAt.toISOString()),
+    posts: createdRows.map((c) => c.createdAt.toISOString()),
     published: jobsPub.map((j) => iso(j.publishedAt)).filter((x): x is string => !!x),
     ideas: ideaRows.map((i) => i.createdAt.toISOString()),
     members: memberRows.map((m) => iso(m.acceptedAt)).filter((x): x is string => !!x),
   }
 
-  const content: ContentRow[] = contentRows.map((c) => ({
+  const statusCount = (rows: { status: string; _count: { _all: number } }[], status: string) =>
+    rows.find((r) => r.status === status)?._count._all ?? 0
+  const totalOf = (rows: { _count: { _all: number } }[]) => rows.reduce((n, r) => n + r._count._all, 0)
+
+  const contentTotal = totalOf(contentByStatus)
+  const drafts = statusCount(contentByStatus, 'draft')
+  const inReview = statusCount(contentByStatus, 'in_review')
+  const ready = statusCount(contentByStatus, 'ready')
+  const campaignCount = campaignRows.length
+
+  const taskTotal = totalOf(tasksByStatus)
+  const completedTasks = statusCount(tasksByStatus, 'done')
+  const openTasks = taskTotal - completedTasks
+
+  const upcoming: DashboardUpcomingItem[] = upcomingContentRows.map((c) => ({
     id: c.id,
     title: c.title,
-    status: c.status,
-    campaign_id: c.campaignId,
-    scheduled_at: c.scheduledAt ? c.scheduledAt.toISOString() : null,
-    updated_at: c.updatedAt.toISOString(),
-    created_at: c.createdAt.toISOString(),
+    type: 'content',
+    due_date: c.scheduledAt ? c.scheduledAt.toISOString() : '',
   }))
-
-  const tasks: TaskCountRow[] = taskRows.map((t) => ({
+  const upcomingTasks: DashboardUpcomingItem[] = upcomingTaskRows.map((t) => ({
     id: t.id,
     title: t.title,
-    status: t.status,
-    due_date: t.dueDate ? t.dueDate.toISOString() : null,
+    type: 'task',
+    due_date: t.dueDate ? t.dueDate.toISOString() : '',
   }))
-
-  const members = memberCount
-  const now = new Date().toISOString()
-  const overdueTasks = tasks.filter((t) => t.status !== 'done' && t.due_date && t.due_date < now).length
-  const openTasks = tasks.filter((t) => t.status !== 'done').length
-  const completedTasks = tasks.filter((t) => t.status === 'done').length
-
-  const drafts = content.filter((c) => c.status === 'draft').length
-  const inReview = content.filter((c) => c.status === 'in_review').length
-  const ready = content.filter((c) => c.status === 'ready').length
-  const campaignIds = new Set(content.map((c) => c.campaign_id).filter(Boolean))
-  const contentTotal = content.length
-
-  const upcoming = content
-    .filter((c) => c.status === 'approved' && c.scheduled_at && c.scheduled_at >= now)
-    .sort((a, b) => (a.scheduled_at || now).localeCompare(b.scheduled_at || now))
-    .slice(0, 5)
-    .map((c) => ({
-      id: c.id,
-      title: c.title,
-      type: 'content',
-      due_date: c.scheduled_at as string,
-    }))
-
-  const upcomingTasks = tasks
-    .filter((t) => t.status !== 'done' && t.due_date && t.due_date >= now)
-    .sort((a, b) => (a.due_date || now).localeCompare(b.due_date || now))
-    .slice(0, 3)
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      type: 'task',
-      due_date: t.due_date as string,
-    }))
-
-  const activity = content
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-    .slice(0, 8)
-    .map((c) => ({
-      id: c.id,
-      type: c.status,
-      title: c.title,
-      timestamp: c.updated_at,
-    }))
+  const activity: DashboardActivityItem[] = activityRows.map((c) => ({
+    id: c.id,
+    type: c.status,
+    title: c.title,
+    timestamp: c.updatedAt.toISOString(),
+  }))
 
   const metrics: DashboardMetricsData = {
     open_tasks: openTasks,
     overdue_tasks: overdueTasks,
     completed_tasks: completedTasks,
-    members,
+    members: memberCount,
     content_drafts: drafts,
     content_in_review: inReview,
     content_ready: ready,
-    campaigns: campaignIds.size,
-    posts_total: content.length,
-    posts_scheduled: content.filter((c) => c.status === 'scheduled').length,
-    posts_published: content.filter((c) => c.status === 'published').length,
+    campaigns: campaignCount,
+    posts_total: contentTotal,
+    posts_scheduled: statusCount(contentByStatus, 'scheduled'),
+    posts_published: statusCount(contentByStatus, 'published'),
     ideas_open: ideasOpen,
   }
 
-  const contentPercentage =
-    contentTotal > 0 ? Math.round((ready / contentTotal) * 100) : 0
-
-  const taskPercentage = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0
+  const contentPercentage = contentTotal > 0 ? Math.round((ready / contentTotal) * 100) : 0
+  const taskPercentage = taskTotal > 0 ? Math.round((completedTasks / taskTotal) * 100) : 0
 
   const progress: DashboardProgressData = {
-    tasks: { total: tasks.length, completed: completedTasks, percentage: taskPercentage },
+    tasks: { total: taskTotal, completed: completedTasks, percentage: taskPercentage },
     content: { total: contentTotal, completed: ready, percentage: contentPercentage },
-    campaigns: { total: campaignIds.size, completed: 0, percentage: 0 },
+    campaigns: { total: campaignCount, completed: 0, percentage: 0 },
   }
 
-  return { events, workspaceName: workspace?.name, workspaceLogoUrl: workspace?.logoUrl ?? null, workspaceColor: workspace?.themeColor ?? null, workspaceStatus: workspace?.suspendedByAdmin ? 'suspended' : workspace?.archivedAt ? 'archived' : workspace?.suspendedAt ? 'paused' : 'active', metrics, progress, upcoming: [...upcomingTasks, ...upcoming], activity }
+  return {
+    events,
+    workspaceName: workspace?.name,
+    workspaceLogoUrl: workspace?.logoUrl ?? null,
+    workspaceColor: workspace?.themeColor ?? null,
+    workspaceStatus: workspace?.suspendedByAdmin ? 'suspended' : workspace?.archivedAt ? 'archived' : workspace?.suspendedAt ? 'paused' : 'active',
+    metrics,
+    progress,
+    upcoming: [...upcomingTasks, ...upcoming],
+    activity,
+  }
 }
 
 export const dashboardHandlers: Record<string, Handler> = {
