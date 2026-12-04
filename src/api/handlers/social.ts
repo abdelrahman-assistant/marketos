@@ -28,7 +28,8 @@ const PROVIDERS: Record<string, { id: string; name: string; implemented: boolean
   hashnode: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   devto: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   lemmy: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
-  google_business: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
+  // Owner keeps Google closed until he says otherwise; the card stays visible but inactive.
+  google_business: [{ id: 'uploadpost', name: 'Upload-Post', implemented: false }],
   threads: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   youtube: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
   pinterest: [{ id: 'uploadpost', name: 'Upload-Post', implemented: true }],
