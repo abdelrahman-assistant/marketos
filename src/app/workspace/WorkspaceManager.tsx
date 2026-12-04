@@ -634,6 +634,7 @@ export function WorkspaceTopBar({
                 )}
               </div>
               {[
+                { href: '/settings', label: 'Settings', icon: Settings },
                 { href: '/workspace/planner', label: 'Planner', icon: CalendarRange },
               ].map((item) => (
                 <Link
