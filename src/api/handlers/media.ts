@@ -111,11 +111,11 @@ export async function deleteMediaBatch(ctx: ApiCtx | null, ids: string[], worksp
 export async function countMediaReferences(ctx: ApiCtx | null, workspaceId: string, url: string): Promise<number> {
   await requireWorkspaceAccessCtx(ctx, workspaceId)
   requireUserCtx(ctx)
-  const rows = await prisma.content.findMany({
-    where: { workspaceId, deletedAt: null },
-    select: { mediaUrls: true },
-  })
-  return rows.filter((row) => row.mediaUrls.includes(url)).length
+  const rows = await prisma.$queryRaw<{ n: bigint }[]>`
+    SELECT count(*)::bigint AS n
+    FROM content
+    WHERE workspace_id = ${workspaceId} AND deleted_at IS NULL AND ${url} = ANY(media_urls)`
+  return Number(rows[0]?.n ?? 0)
 }
 
 export interface DeleteMediaOutcome {

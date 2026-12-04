@@ -58,23 +58,6 @@ export interface DashboardData {
   activity: DashboardActivityItem[]
 }
 
-interface ContentRow {
-  id: string
-  title: string
-  status: string
-  campaign_id: string | null
-  scheduled_at: string | null
-  updated_at: string
-  created_at: string
-}
-
-interface TaskCountRow {
-  id: string
-  title: string
-  status: string
-  due_date: string | null
-}
-
 async function getWorkspaceDashboardData(ctx: ApiCtx | null, workspaceId: string): Promise<DashboardData> {
   await requireWorkspaceAccessCtx(ctx, workspaceId, 'viewer')
 

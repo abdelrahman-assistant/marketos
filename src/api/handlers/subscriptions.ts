@@ -112,26 +112,24 @@ async function buildPlanInfo(sub: SubWithPlan, workspaceId: string): Promise<Wor
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-  const monthStartIso = monthStart.toISOString()
-  const monthEndIso = monthEnd.toISOString()
 
   const workspaces = await prisma.workspace.count({
     where: { id: workspaceId, deletedAt: null },
   })
 
-  let monthPosts = 0
-  let storageMb = 0
-
-  const contentList = await prisma.content.findMany({
-    where: { workspaceId, deletedAt: null },
-    select: { mediaUrls: true, createdAt: true },
-  })
-
-  for (const c of contentList) {
-    const createdAtIso = c.createdAt.toISOString()
-    if (createdAtIso >= monthStartIso && createdAtIso < monthEndIso) monthPosts += 1
-    storageMb += (c.mediaUrls?.length || 0) * 2
-  }
+  // Counts only: two scalar queries instead of pulling every content row (and
+  // every media array) into memory just to add them up.
+  const [monthPosts, mediaAgg] = await Promise.all([
+    prisma.content.count({
+      where: { workspaceId, deletedAt: null, createdAt: { gte: monthStart, lt: monthEnd } },
+    }),
+    prisma.$queryRaw<{ n: bigint | null }[]>`
+      SELECT COALESCE(SUM(cardinality(media_urls)), 0)::bigint AS n
+      FROM content
+      WHERE workspace_id = ${workspaceId} AND deleted_at IS NULL`,
+  ])
+  const mediaCount = Number(mediaAgg[0]?.n ?? 0)
+  const storageMb = mediaCount * 2
 
     return {
     plan: mapPlan({
