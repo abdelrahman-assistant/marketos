@@ -472,13 +472,26 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     }
   }, [])
 
+  // The first fetch is deliberately wider than the grid (it pads a week each side) so a
+  // month switch usually needs no round trip. Everything the sidebar counts and the grid
+  // draws is therefore clipped to the range the grid is actually showing.
+  const gridEvents = (() => {
+    const from = new Date(currentRange.start).getTime()
+    const to = new Date(currentRange.end).getTime()
+    if (!Number.isFinite(from) || !Number.isFinite(to)) return events
+    return events.filter((e) => {
+      const at = new Date(e.startDate).getTime()
+      return at >= from && at < to
+    })
+  })()
+
   const platformsOf = (e: CalendarEvent): string[] => {
     if (e.type === 'holiday') return [HOLIDAY_FILTER_KEY]
     const list = (e.platforms ?? []).filter(Boolean)
     return list.length > 0 ? list : [NO_PLATFORM_FILTER_KEY]
   }
 
-  const visibleEvents = events.filter((e) => platformsOf(e).some((p) => !hiddenPlatforms.includes(p)))
+  const visibleEvents = gridEvents.filter((e) => platformsOf(e).some((p) => !hiddenPlatforms.includes(p)))
 
   const query = debouncedQuery.trim().toLowerCase()
   const fcEvents = visibleEvents.map((e) =>
@@ -488,7 +501,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     }),
   )
 
-  const platformCounts = events.reduce<Record<string, number>>((acc, e) => {
+  const platformCounts = gridEvents.reduce<Record<string, number>>((acc, e) => {
     for (const key of platformsOf(e)) acc[key] = (acc[key] || 0) + 1
     return acc
   }, {})
@@ -586,11 +599,11 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
                   handleMiniMonthSelect(date)
                   setMobileLeftPanelOpen(false)
                 }}
-                events={events}
+                events={gridEvents}
               />
             </div>
 
-            {/* 2. Event Type Filter Checkboxes */}
+            {/* 2. Platform Filter */}
             <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)]/60 dark:border-[rgba(255,255,255,0.1)] bg-[var(--color-surface-secondary)]/30 p-2.5">
               <PlatformFilter
                 options={platformOptions}
