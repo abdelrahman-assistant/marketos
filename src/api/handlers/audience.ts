@@ -2,6 +2,7 @@ import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 import { loadWorkspaceAnalytics } from './analytics'
+import { prisma } from '@/lib/prisma'
 
 type Dist = Array<{ label: string; pct: number }>
 
@@ -29,11 +30,21 @@ export interface WorkspaceAudience {
 
 const TTL_MS = 6 * 60 * 60 * 1000
 const CACHE_MAX = 300
-const cache = new Map<string, { exp: number; value: WorkspaceAudience }>()
+const cache = new Map<string, { exp: number; sig: string; value: WorkspaceAudience }>()
+
+/** Same channel fingerprint as analytics: a new connection must show up at once. */
+async function accountsSignature(workspaceId: string): Promise<string> {
+  const agg = await prisma.socialAccount.aggregate({
+    where: { workspaceId },
+    _count: { _all: true },
+    _max: { updatedAt: true },
+  })
+  return `${agg._count._all}:${agg._max.updatedAt ? agg._max.updatedAt.getTime() : 0}`
+}
 
 export async function loadWorkspaceAudience(workspaceId: string, force = false): Promise<WorkspaceAudience> {
   const hit = cache.get(workspaceId)
-  if (!force && hit && hit.exp > Date.now()) return hit.value
+  if (!force && hit && hit.exp > Date.now() && (await accountsSignature(workspaceId)) === hit.sig) return hit.value
 
   const base = await loadWorkspaceAnalytics(workspaceId, false)
   if (!base.available) return { available: false, fetchedAt: new Date().toISOString(), channels: [] }
@@ -106,7 +117,7 @@ export async function loadWorkspaceAudience(workspaceId: string, force = false):
     const first = cache.keys().next().value
     if (first !== undefined) cache.delete(first)
   }
-  cache.set(workspaceId, { exp: Date.now() + TTL_MS, value })
+  cache.set(workspaceId, { exp: Date.now() + TTL_MS, sig: await accountsSignature(workspaceId), value })
   return value
 }
 

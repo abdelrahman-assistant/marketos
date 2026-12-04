@@ -32,7 +32,22 @@ export interface WorkspaceAnalytics {
 
 const TTL_MS = 15 * 60 * 1000
 const CACHE_MAX = 500
-const cache = new Map<string, { exp: number; value: WorkspaceAnalytics }>()
+const cache = new Map<string, { exp: number; sig: string; value: WorkspaceAnalytics }>()
+
+/**
+ * Cheap fingerprint of a workspace's connected channels. A new connection or a
+ * disconnect changes it, so cached numbers are never served for a channel set
+ * that no longer matches (that used to leave a freshly connected channel
+ * invisible until the 15-minute TTL ran out).
+ */
+async function accountsSignature(workspaceId: string): Promise<string> {
+  const agg = await prisma.socialAccount.aggregate({
+    where: { workspaceId },
+    _count: { _all: true },
+    _max: { updatedAt: true },
+  })
+  return `${agg._count._all}:${agg._max.updatedAt ? agg._max.updatedAt.getTime() : 0}`
+}
 const postCache = new Map<string, { exp: number; value: { metrics: Record<string, number>; url: string | null } | null }>()
 
 function setCapped<V>(m: Map<string, V>, k: string, v: V) {
@@ -89,16 +104,23 @@ const refreshing = new Set<string>()
 
 export async function loadWorkspaceAnalytics(workspaceId: string, force = false): Promise<WorkspaceAnalytics> {
   const hit = cache.get(workspaceId)
+  let channelsJustChanged = false
   if (!force && hit) {
-    if (hit.exp > Date.now()) return hit.value
-    // Stale is better than slow: show what we have and refresh behind the page.
-    if (!refreshing.has(workspaceId)) {
-      refreshing.add(workspaceId)
-      void loadWorkspaceAnalytics(workspaceId, true)
-        .catch(() => undefined)
-        .finally(() => refreshing.delete(workspaceId))
+    const sig = await accountsSignature(workspaceId)
+    // Channel set changed (connected, disconnected, reconnected): refetch now so
+    // the new channel is on the page instead of waiting for the TTL.
+    if (sig === hit.sig) {
+      if (hit.exp > Date.now()) return hit.value
+      // Stale is better than slow: show what we have and refresh behind the page.
+      if (!refreshing.has(workspaceId)) {
+        refreshing.add(workspaceId)
+        void loadWorkspaceAnalytics(workspaceId, true)
+          .catch(() => undefined)
+          .finally(() => refreshing.delete(workspaceId))
+      }
+      return hit.value
     }
-    return hit.value
+    channelsJustChanged = true
   }
 
   const up = await import('@/lib/publishing/uploadpost')
@@ -221,7 +243,10 @@ export async function loadWorkspaceAnalytics(workspaceId: string, force = false)
     totals.saves += m.saves ?? 0
   }
   const value: WorkspaceAnalytics = { available: true, reason: null, message: null, fetchedAt: new Date().toISOString(), accounts, posts, totals }
-  setCapped(cache, workspaceId, { exp: Date.now() + TTL_MS, value })
+  // A provider can take a moment to list a channel that was just connected, so a
+  // result computed right after a change is cached briefly instead of for 15 minutes.
+  const ttl = channelsJustChanged ? 60_000 : TTL_MS
+  setCapped(cache, workspaceId, { exp: Date.now() + ttl, sig: await accountsSignature(workspaceId), value })
   return value
 }
 
