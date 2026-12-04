@@ -135,7 +135,7 @@ export function ShareStrategyClient({
           )}
           <span className="flex items-center gap-1.5">
             <Clock className="h-4 w-4" />
-            {t('Updated')} {formatRelativeTime(updatedAt)}
+            {t('Updated')} {formatRelativeTime(updatedAt, t)}
           </span>
           <span className="flex items-center gap-1.5">
             <BookOpen className="h-4 w-4" />
@@ -256,7 +256,7 @@ export function ShareStrategyClient({
                 <div className="mb-6 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--color-primary)]/30 bg-[var(--color-primary)]/10 px-4 py-2.5">
                   <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-primary)]">
                     <History className="h-4 w-4" />
-                    {t('Viewing version')} {viewVersion.version} — {formatRelativeTime(viewVersion.created_at)}
+                    {t('Viewing version')} {viewVersion.version} — {formatRelativeTime(viewVersion.created_at, t)}
                   </p>
                   <button
                     onClick={() => setViewVersion(null)}
@@ -300,7 +300,7 @@ export function ShareStrategyClient({
                     </p>
                     <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]">
                       <CalendarDays className="me-1 inline h-3 w-3" />
-                      {formatRelativeTime(v.created_at)}
+                      {formatRelativeTime(v.created_at, t)}
                     </p>
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />

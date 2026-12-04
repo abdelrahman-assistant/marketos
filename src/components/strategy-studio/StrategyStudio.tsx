@@ -514,7 +514,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                 {strategy?.status === 'published' ? 'published' : (strategy?.status || 'draft')}
               </span>
               <span className="hidden shrink-0 sm:inline">
-                {t('Last edited')} {formatRelativeTime(lastEdited)}
+                {t('Last edited')} {formatRelativeTime(lastEdited, t)}
               </span>
             </div>
           </div>
@@ -621,7 +621,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
             <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[var(--color-primary)]/30 bg-[var(--color-surface)] px-4 py-2.5 sm:px-6">
               <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-primary)]">
                 <Eye className="h-4 w-4" />
-                {t('You are viewing version')} {versionView.version} — {formatRelativeTime(versionView.created_at)}
+                {t('You are viewing version')} {versionView.version} — {formatRelativeTime(versionView.created_at, t)}
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -742,7 +742,7 @@ export function StrategyStudio({ workspaceId, strategyId, initialStrategy }: Str
                 <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--color-text-secondary)]">{extractText(compare.current) || 'No content'}</p>
               </div>
               <div className="min-h-0 overflow-y-auto p-5 scrollbar-thin">
-                <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">{t('Version')} {compare.other.version} — {formatRelativeTime(compare.other.created_at)}</p>
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">{t('Version')} {compare.other.version} — {formatRelativeTime(compare.other.created_at, t)}</p>
                 <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--color-text-secondary)]">{extractText(compare.other.content) || 'No content'}</p>
               </div>
             </div>

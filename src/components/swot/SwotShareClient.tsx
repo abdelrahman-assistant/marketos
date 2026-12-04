@@ -54,15 +54,15 @@ const CATEGORY_ACCENTS: Record<
   },
 }
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, t: (s: string, vars?: Record<string, string | number>) => string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return t('just now')
+  if (mins < 60) return t('{mins}m ago', { mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return t('{hours}h ago', { hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
+  if (days < 30) return t('{days}d ago', { days })
   return fmtDate(new Date(iso), { month: 'short', day: 'numeric' })
 }
 
@@ -187,7 +187,7 @@ export function SwotShareClient({
                         )}
                         <p className="flex items-center gap-1.5 text-[11px] text-[var(--color-text-muted)]">
                           <Clock className="h-3 w-3" />
-                          <span>{t('Updated')} {t(timeAgo(card.updated_at))}</span>
+                          <span>{t('Updated')} {timeAgo(card.updated_at, t)}</span>
                         </p>
                       </div>
                     ))

@@ -84,16 +84,16 @@ const statusPill: Record<string, string> = {
   archived: 'bg-[var(--color-text-muted)]/10 text-[var(--color-text-muted)]',
 }
 
-export function formatRelativeTime(iso: string | null): string {
+export function formatRelativeTime(iso: string | null, t: (s: string, vars?: Record<string, string | number>) => string): string {
   if (!iso) return '—'
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return t('just now')
+  if (mins < 60) return t('{mins}m ago', { mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return t('{hours}h ago', { hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
+  if (days < 30) return t('{days}d ago', { days })
   return fmtDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
@@ -414,7 +414,7 @@ export function StrategyMetaSidebar({
           <span className="text-[13px] text-[var(--color-text-secondary)]">{formatDateTime(createdAt)}</span>
         </Row>
         <Row icon={Clock} label={t('Last edited')}>
-          <span className="text-[13px] text-[var(--color-text-secondary)]">{formatRelativeTime(updatedAt)}</span>
+          <span className="text-[13px] text-[var(--color-text-secondary)]">{formatRelativeTime(updatedAt, t)}</span>
         </Row>
         <Row icon={History} label={t('Version')}>
           <span className="text-[13px] font-semibold text-[var(--color-primary)]">v{versionNumber}</span>
@@ -514,7 +514,7 @@ export function StrategyMetaSidebar({
                   </p>
                 )}
                 <div className="mt-1.5 flex items-center gap-2">
-                  <span className="text-[10px] text-[var(--color-text-muted)]">{formatRelativeTime(c.created_at)}</span>
+                  <span className="text-[10px] text-[var(--color-text-muted)]">{formatRelativeTime(c.created_at, t)}</span>
                   <button
                     onClick={() => {
                       setReplyTo(replyTo === c.id ? null : c.id)
@@ -530,7 +530,7 @@ export function StrategyMetaSidebar({
                   <div key={r.id} className="mt-2 rounded-[var(--radius-sm)] bg-[var(--color-surface-secondary)] p-2.5">
                     <p className="text-[12px] leading-relaxed text-[var(--color-text-secondary)]">{r.text}</p>
                     <div className="mt-1 flex items-center justify-between">
-                      <span className="text-[10px] text-[var(--color-text-muted)]">{formatRelativeTime(r.created_at)}</span>
+                      <span className="text-[10px] text-[var(--color-text-muted)]">{formatRelativeTime(r.created_at, t)}</span>
                       <IconButton title={t('Delete')} onClick={() => onDeleteComment(r.id)}>
                         <Trash2 className="h-3 w-3" />
                       </IconButton>

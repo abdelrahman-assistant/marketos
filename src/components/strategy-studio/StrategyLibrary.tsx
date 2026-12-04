@@ -66,15 +66,15 @@ function extractPreview(content: Record<string, unknown> | null): string {
   return out.length > 140 ? out.slice(0, 137) + '…' : out
 }
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, t: (s: string, vars?: Record<string, string | number>) => string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return t('just now')
+  if (mins < 60) return t('{mins}m ago', { mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return t('{hours}h ago', { hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days}d ago`
+  if (days < 30) return t('{days}d ago', { days })
   return fmtDate(new Date(iso), { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
@@ -442,7 +442,7 @@ export function StrategyLibrary({ workspaceId, initialStrategies, initialError =
 
               <div className="mt-auto flex items-center gap-1.5 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-text-muted)]">
                 <CalendarDays className="h-3.5 w-3.5" />
-                {t('Last edited')} {timeAgo(s.updated_at)}
+                {t('Last edited')} {timeAgo(s.updated_at, t)}
               </div>
 
               {menuFor === s.id && (
