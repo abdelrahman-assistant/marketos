@@ -17,18 +17,20 @@ function RelativeTime({ date }: { date: string }) {
     const update = () => {
       const diff = Date.now() - new Date(date).getTime()
       const mins = Math.floor(diff / 60000)
-      if (mins < 1) setLabel('just now')
-      else if (mins < 60) setLabel(`${mins}m ago`)
-      else if (mins < 1440) setLabel(`${Math.floor(mins / 60)}h ago`)
-      else if (mins < 10080) setLabel(`${Math.floor(mins / 1440)}d ago`)
+      // Translate the label itself: building "51m ago" and passing it through t() left the
+      // English text untouched because no phrase map entry matches a number.
+      if (mins < 1) setLabel(t('just now'))
+      else if (mins < 60) setLabel(t('{mins}m ago', { mins }))
+      else if (mins < 1440) setLabel(t('{hours}h ago', { hours: Math.floor(mins / 60) }))
+      else if (mins < 10080) setLabel(t('{days}d ago', { days: Math.floor(mins / 1440) }))
       else setLabel(fmtDate(date, { month: 'short', day: 'numeric', year: 'numeric' }))
     }
     update()
     const interval = setInterval(update, 60000)
     return () => clearInterval(interval)
-  }, [date])
+  }, [date, t])
 
-  return <span>{t(label)}</span>
+  return <span>{label}</span>
 }
 
 interface PostCardProps {
