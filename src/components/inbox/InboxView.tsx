@@ -66,7 +66,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
 
   if (!state) {
     return (
-      <div className="mx-auto w-full max-w-4xl">
+      <div className="w-full">
         {header}
         <p role="alert" className="rounded-[16px] border border-dashed border-[var(--color-border)] p-8 text-center text-sm text-[var(--color-text-secondary)]">{t('Could not load the inbox. Try again in a minute.')}</p>
       </div>
@@ -160,7 +160,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   )
 
   return (
-    <div className="mx-auto w-full max-w-4xl">
+    <div className="w-full">
       {header}
       <div role="tablist" aria-label={t('Inbox')} className="mb-4 inline-flex rounded-full border border-[var(--color-border)] p-1">
         {([['comments', t('Comments')], ['messages', t('Messages')], ['automation', t('Automatic replies')]] as const).map(([k, label]) => (

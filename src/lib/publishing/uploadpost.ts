@@ -686,22 +686,34 @@ export async function recentUploads(cfg: ProviderConfig, limit = 40): Promise<Hi
     }))
 }
 
-export type MediaItem = { id: string; caption: string; at: string | null; url: string | null }
+export type MediaItem = { id: string; caption: string; at: string | null; url: string | null; thumb?: string | null; kind?: string | null }
 
-/** Recent posts of the connected account as the platform lists them, including posts made outside any tool. */
-export async function listMedia(cfg: ProviderConfig, platform: string, limit = 12): Promise<MediaItem[]> {
+/** One page of the account's own posts. `next` is the platform cursor (null on the last page or where the platform has none). */
+export async function listMediaPage(cfg: ProviderConfig, platform: string, limit = 20, cursor?: string | null, captionMax = 90): Promise<{ items: MediaItem[]; next: string | null }> {
   const q = new URLSearchParams({ platform, user: profileName(cfg), limit: String(limit) })
+  if (cursor) q.set('cursor', cursor)
   const { res, body } = await fetchJson(`${BASE}/uploadposts/media?${q}`, { headers: authHeaders(cfg), timeoutMs: 30000 })
   throwFor(res, 'the media list', body)
-  const list = (body && typeof body === 'object' && Array.isArray((body as { media?: unknown }).media) ? (body as { media: Array<Record<string, unknown>> }).media : [])
-  return list
+  const b = (body && typeof body === 'object' ? body : {}) as { media?: unknown; pagination?: { next_cursor?: unknown; has_more?: unknown } }
+  const list = Array.isArray(b.media) ? (b.media as Array<Record<string, unknown>>) : []
+  const str = (v: unknown) => (typeof v === 'string' && v.startsWith('http') ? v : null)
+  const items = list
     .filter((m) => m.id)
     .map((m) => ({
       id: String(m.id),
-      caption: String(m.caption || '').replace(/\s+/g, ' ').trim().slice(0, 90),
+      caption: String(m.caption || '').replace(/\s+/g, ' ').trim().slice(0, captionMax),
       at: typeof m.timestamp === 'string' ? m.timestamp : null,
       url: typeof m.permalink === 'string' ? m.permalink : null,
+      thumb: str(m.thumbnail_url) ?? (m.media_type === 'VIDEO' ? null : str(m.media_url)),
+      kind: typeof m.media_type === 'string' ? m.media_type : null,
     }))
+  const next = typeof b.pagination?.next_cursor === 'string' && b.pagination.next_cursor && b.pagination.has_more !== false ? b.pagination.next_cursor : null
+  return { items, next }
+}
+
+/** Recent posts of the connected account as the platform lists them, including posts made outside any tool. */
+export async function listMedia(cfg: ProviderConfig, platform: string, limit = 12): Promise<MediaItem[]> {
+  return (await listMediaPage(cfg, platform, limit)).items
 }
 
 export type PostMetrics = { metrics: Record<string, number>; url: string | null; platformPostId: string | null }
