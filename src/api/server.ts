@@ -14,6 +14,7 @@ import { contentSharesHandlers } from './handlers/content-shares'
 import { reportsHandlers } from './handlers/reports'
 import { analyticsHandlers } from './handlers/analytics'
 import { audienceHandlers } from './handlers/audience'
+import { mypostsHandlers } from './handlers/myposts'
 import { inboxHandlers } from './handlers/inbox'
 import { postopsHandlers } from './handlers/postops'
 import { slotsHandlers } from './handlers/slots'
@@ -71,6 +72,7 @@ registerHandlers('planner', plannerHandlers)
 registerHandlers('reports', reportsHandlers)
 registerHandlers('analytics', analyticsHandlers)
 registerHandlers('audience', audienceHandlers)
+registerHandlers('myposts', mypostsHandlers)
 registerHandlers('inbox', inboxHandlers)
 registerHandlers('postops', postopsHandlers)
 registerHandlers('slots', slotsHandlers)
