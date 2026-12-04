@@ -11,7 +11,7 @@ export async function getInbox(workspaceId: string, opts?: { refresh?: boolean }
 export async function assignInboxItem(workspaceId: string, id: string, userId: string | null) {
   return rpc<R<typeof H.assignInboxItem>>('inbox', 'assignInboxItem', workspaceId, id, userId)
 }
-export async function setInboxStatus(workspaceId: string, id: string, status: 'open' | 'done') {
+export async function setInboxStatus(workspaceId: string, id: string, status: 'open' | 'progress' | 'done') {
   return rpc<R<typeof H.setInboxStatus>>('inbox', 'setInboxStatus', workspaceId, id, status)
 }
 export async function replyInboxItem(workspaceId: string, id: string, text: string) {
@@ -53,4 +53,11 @@ export async function startAutoMonitor(workspaceId: string, input: { platform: s
 }
 export async function setAutoMonitor(workspaceId: string, id: string, action: 'pause' | 'resume' | 'stop' | 'delete') {
   return rpc<R<typeof H.setAutoMonitor>>('inbox', 'setAutoMonitor', workspaceId, id, action)
+}
+
+export async function markInboxRead(workspaceId: string, ids: string[] | 'all') {
+  return rpc<R<typeof H.markInboxRead>>('inbox', 'markInboxRead', workspaceId, ids)
+}
+export async function privateReplyInboxItem(workspaceId: string, id: string, text: string) {
+  return rpc<R<typeof H.privateReplyInboxItem>>('inbox', 'privateReplyInboxItem', workspaceId, id, text)
 }

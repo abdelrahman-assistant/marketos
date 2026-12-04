@@ -11,7 +11,9 @@ export interface InboxEntry {
   author: string | null
   text: string
   postedAt: string | null
-  status: 'open' | 'done'
+  status: 'open' | 'progress' | 'done'
+  unread: boolean
+  canPrivateReply: boolean
   assignedTo: string | null
   replyText: string | null
   repliedAt: string | null
@@ -23,7 +25,7 @@ export interface InboxState {
   assignees: Array<{ userId: string; name: string }>
   meId: string
   canReply: boolean
-  counts: { open: number; done: number; mine: number }
+  counts: { open: number; progress: number; done: number; mine: number; unread: number }
   notice: string | null
   syncedAt: string | null
   coverage: SyncCoverage | null
@@ -153,6 +155,23 @@ export async function syncComments(workspaceId: string): Promise<{ notice: strin
   return { notice, syncedAt: new Date().toISOString(), coverage: { posts: list.length, platforms: [...new Set(list.map((t) => t.platform))] } }
 }
 
+const READ_KIND = 'inbox-read'
+type ReadState = { wm: string | null; ids: string[] }
+async function readState(ws: string, me: string): Promise<ReadState> {
+  const row = await prisma.oauthKv.findUnique({ where: { kind_key: { kind: READ_KIND, key: `${ws}:${me}` } } })
+  try {
+    const v = JSON.parse(row?.value || '{}') as Partial<ReadState>
+    return { wm: typeof v.wm === 'string' ? v.wm : null, ids: Array.isArray(v.ids) ? v.ids.filter((x): x is string => typeof x === 'string') : [] }
+  } catch {
+    return { wm: null, ids: [] }
+  }
+}
+async function saveRead(ws: string, me: string, st: ReadState) {
+  const value = JSON.stringify({ wm: st.wm, ids: st.ids.slice(-500) })
+  await prisma.oauthKv.upsert({ where: { kind_key: { kind: READ_KIND, key: `${ws}:${me}` } }, create: { kind: READ_KIND, key: `${ws}:${me}`, value }, update: { value } })
+}
+const UNREAD_WINDOW_MS = 7 * 24 * 3600 * 1000
+
 async function assigneesOf(workspaceId: string) {
   const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { ownerId: true } })
   const members = await prisma.workspaceMember.findMany({ where: { workspaceId, acceptedAt: { not: null }, userId: { not: null } }, select: { userId: true } })
@@ -185,6 +204,9 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
     }
   }
   const rows = await prisma.inboxItem.findMany({ where: { workspaceId: ws }, orderBy: [{ postedAt: 'desc' }, { createdAt: 'desc' }], take: 300 })
+  const rs = await readState(ws, me)
+  const wm = rs.wm ? Date.parse(rs.wm) : 0
+  const readIds = new Set(rs.ids)
   const items: InboxEntry[] = rows.map((r) => ({
     id: r.id,
     platform: r.platform,
@@ -193,7 +215,9 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
     author: r.authorName,
     text: r.text,
     postedAt: r.postedAt ? r.postedAt.toISOString() : null,
-    status: r.status === 'done' ? 'done' : 'open',
+    status: r.status === 'done' ? 'done' : r.status === 'progress' ? 'progress' : 'open',
+    unread: r.status !== 'done' && !r.repliedAt && !readIds.has(r.id) && (r.postedAt ?? r.createdAt).getTime() > Math.max(wm, Date.now() - UNREAD_WINDOW_MS),
+    canPrivateReply: r.platform === 'instagram' && !r.repliedAt && !!r.postedAt && Date.now() - r.postedAt.getTime() < 6.9 * 24 * 3600 * 1000,
     assignedTo: r.assignedTo,
     replyText: r.replyText,
     repliedAt: r.repliedAt ? r.repliedAt.toISOString() : null,
@@ -204,7 +228,7 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
     assignees: await assigneesOf(ws),
     meId: me,
     canReply: permissions.includes('content_edit') || permissions.includes('publish') || permissions.includes('channels'),
-    counts: { open: items.filter((i) => i.status === 'open').length, done: items.filter((i) => i.status === 'done').length, mine: items.filter((i) => i.assignedTo === me && i.status === 'open').length },
+    counts: { open: items.filter((i) => i.status === 'open').length, progress: items.filter((i) => i.status === 'progress').length, done: items.filter((i) => i.status === 'done').length, mine: items.filter((i) => i.assignedTo === me && i.status !== 'done').length, unread: items.filter((i) => i.unread).length },
     notice,
     syncedAt: syncedAt ?? (lastSync.get(ws) ? new Date(lastSync.get(ws)!).toISOString() : null),
     coverage: lastCoverage.get(ws) ?? null,
@@ -250,10 +274,10 @@ export async function assignInboxItem(ctx: ApiCtx | null, workspaceId: string, i
   return { ok: true }
 }
 
-export async function setInboxStatus(ctx: ApiCtx | null, workspaceId: string, id: string, status: 'open' | 'done') {
+export async function setInboxStatus(ctx: ApiCtx | null, workspaceId: string, id: string, status: 'open' | 'progress' | 'done') {
   await writer(ctx, workspaceId)
   const row = await itemOf(workspaceId, id)
-  await prisma.inboxItem.update({ where: { id: row.id }, data: { status: status === 'done' ? 'done' : 'open' } })
+  await prisma.inboxItem.update({ where: { id: row.id }, data: { status: status === 'done' ? 'done' : status === 'progress' ? 'progress' : 'open' } })
   return { ok: true }
 }
 
@@ -489,3 +513,39 @@ export async function sendDmReply(ctx: ApiCtx | null, workspaceId: string, platf
 
 inboxHandlers.getDmInbox = getDmInbox as unknown as Handler
 inboxHandlers.sendDmReply = sendDmReply as unknown as Handler
+
+/** Mark one or more comments (or all) as read for the signed-in member. Stored per member; nothing is sent anywhere. */
+export async function markInboxRead(ctx: ApiCtx | null, workspaceId: string, ids: string[] | 'all') {
+  const me = requireUserCtx(ctx).user.id
+  await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
+  const ws = String(workspaceId)
+  const st = await readState(ws, me)
+  if (ids === 'all') {
+    st.wm = new Date().toISOString()
+    st.ids = []
+  } else {
+    const have = new Set(st.ids)
+    for (const id of (Array.isArray(ids) ? ids : []).slice(0, 200)) have.add(String(id))
+    st.ids = [...have]
+  }
+  await saveRead(ws, me, st)
+  return { ok: true }
+}
+
+/** Private reply (DM) to the author of an Instagram comment, only within Instagram's 7 day window. */
+export async function privateReplyInboxItem(ctx: ApiCtx | null, workspaceId: string, id: string, text: string) {
+  const me = await writer(ctx, workspaceId)
+  const row = await itemOf(workspaceId, id)
+  if (row.platform !== 'instagram') throw new Error('Private replies are only available on Instagram')
+  if (!row.postedAt || Date.now() - row.postedAt.getTime() > 6.9 * 24 * 3600 * 1000) throw new Error('Instagram only allows a private reply within 7 days of the comment')
+  const message = String(text ?? '').trim().slice(0, 1000)
+  if (!message) throw new Error('Write a message first')
+  const c = await cfgFor(String(workspaceId))
+  if (!c) throw new Error('Replies are not switched on for this platform yet')
+  await c.up.privateReplyToComment(c.cfg, row.externalId, message)
+  await markInboxRead(ctx, workspaceId, [row.id])
+  void me
+  return { ok: true }
+}
+inboxHandlers.markInboxRead = markInboxRead as unknown as Handler
+inboxHandlers.privateReplyInboxItem = privateReplyInboxItem as unknown as Handler

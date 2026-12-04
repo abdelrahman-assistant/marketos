@@ -802,6 +802,17 @@ export async function replyToComment(cfg: ProviderConfig, platform: string, comm
   throwFor(res, 'the reply', body)
 }
 
+/** Private reply (DM) to the author of an Instagram comment younger than 7 days. */
+export async function privateReplyToComment(cfg: ProviderConfig, commentId: string, message: string): Promise<void> {
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/comments/reply`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify({ platform: 'instagram', user: profileName(cfg), comment_id: commentId, message }),
+    timeoutMs: 25000,
+  })
+  throwFor(res, 'the private reply', body)
+}
+
 export async function commentAction(cfg: ProviderConfig, platform: string, commentId: string, action: 'hide' | 'unhide' | 'like' | 'unlike' | 'pin' | 'unpin', postId?: string): Promise<void> {
   const payload: Record<string, string> = { platform, user: profileName(cfg), comment_id: commentId, action }
   if (postId && !action.endsWith('like')) payload.post_id = postId
