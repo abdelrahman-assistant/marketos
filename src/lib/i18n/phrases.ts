@@ -2218,6 +2218,7 @@ export const phrases: Record<string, string> = {
   "Nobody": "لا أحد",
   "me": "أنا",
   "Unhide": "إظهار",
+  "Updating now": "جارٍ التحديث",
   "Delete this comment?": "تحذف التعليق ده؟",
   "Set a new password for this member.": "حدد كلمة سر جديدة للعضو ده.",
   "At least {n} characters": "{n} حروف على الأقل",

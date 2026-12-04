@@ -85,9 +85,21 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (x: T) => Promise<R
   return out
 }
 
+const refreshing = new Set<string>()
+
 export async function loadWorkspaceAnalytics(workspaceId: string, force = false): Promise<WorkspaceAnalytics> {
   const hit = cache.get(workspaceId)
-  if (!force && hit && hit.exp > Date.now()) return hit.value
+  if (!force && hit) {
+    if (hit.exp > Date.now()) return hit.value
+    // Stale is better than slow: show what we have and refresh behind the page.
+    if (!refreshing.has(workspaceId)) {
+      refreshing.add(workspaceId)
+      void loadWorkspaceAnalytics(workspaceId, true)
+        .catch(() => undefined)
+        .finally(() => refreshing.delete(workspaceId))
+    }
+    return hit.value
+  }
 
   const up = await import('@/lib/publishing/uploadpost')
   const conn = await import('@/lib/publishing/uploadpost-connect')

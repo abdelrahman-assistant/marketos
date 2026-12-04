@@ -31,6 +31,8 @@ export interface InboxState {
   notice: string | null
   syncedAt: string | null
   coverage: SyncCoverage | null
+  /** True while a background sync is running, so the client can ask again. */
+  syncing?: boolean
 }
 
 const SYNC_GAP_MS = 20 * 1000
@@ -126,34 +128,35 @@ export async function syncComments(workspaceId: string): Promise<{ notice: strin
     /* media listing is best effort */
   }
   // 2. Jobs MarketOS knows about.
-  for (const j of jobs) {
+  await mapLimit(jobs, 6, async (j) => {
     const content = j.contentId ? byContent.get(j.contentId) : undefined
     const platform = c.up.platformFromNetwork(content?.platform || '')
-    if (!platform || !cp.includes(platform)) continue
+    if (!platform || !cp.includes(platform)) return
     const pid = await platformPostId(c, j.id, String(j.externalId), platform).catch(() => null)
-    if (!pid) continue
+    if (!pid) return
     const title = (content?.title || j.text || '').replace(/\s+/g, ' ').trim().slice(0, 90) || null
     const key = `${platform}:${pid}`
     const prev = targets.get(key)
     targets.set(key, { platform, pid, jobId: j.id, title: title || prev?.title || null })
-  }
+  })
   let notice: string | null = null
   const list = [...targets.values()].slice(0, 30)
-  for (const t of list) {
+  const notices = await mapLimit(list, 6, async (t) => {
     try {
       const comments = await c.up.listPostComments(c.cfg, t.platform, t.pid, 50)
-      for (const cm of comments) {
-        await prisma.inboxItem.upsert({
-          where: { workspaceId_platform_externalId: { workspaceId, platform: t.platform, externalId: cm.id } },
-          create: { workspaceId, kind: 'comment', platform: t.platform, jobId: t.jobId, platformPostId: t.pid, postTitle: t.title, externalId: cm.id, authorName: cm.author, text: cm.text, postedAt: cm.at ? new Date(cm.at) : null },
-          update: { ...(cm.author ? { authorName: cm.author } : {}), ...(cm.at ? { postedAt: new Date(cm.at) } : {}) },
-        })
-      }
+      await Promise.all(comments.map((cm) => prisma.inboxItem.upsert({
+        where: { workspaceId_platform_externalId: { workspaceId, platform: t.platform, externalId: cm.id } },
+        create: { workspaceId, kind: 'comment', platform: t.platform, jobId: t.jobId, platformPostId: t.pid, postTitle: t.title, externalId: cm.id, authorName: cm.author, text: cm.text, postedAt: cm.at ? new Date(cm.at) : null },
+        update: { ...(cm.author ? { authorName: cm.author } : {}), ...(cm.at ? { postedAt: new Date(cm.at) } : {}) },
+      })))
+      return null
     } catch (e) {
       const msg = e instanceof Error ? e.message : ''
-      if (/reconnect|scope|permission/i.test(msg)) notice = msg.slice(0, 200)
+      return /reconnect|scope|permission/i.test(msg) ? msg.slice(0, 200) : null
     }
-  }
+  })
+  const firstNotice = notices.find((n): n is string => Boolean(n))
+  if (firstNotice) notice = firstNotice
   return { notice, syncedAt: new Date().toISOString(), coverage: { posts: list.length, platforms: [...new Set(list.map((t) => t.platform))] } }
 }
 
@@ -183,25 +186,53 @@ async function assigneesOf(workspaceId: string) {
   return ids.map((id) => ({ userId: id, name: profiles.find((p) => p.userId === id)?.displayName || users.find((u) => u.id === id)?.email?.split('@')[0] || 'Member' }))
 }
 
+/** Run async work with a fixed number of parallel lanes (keeps provider calls from serializing). */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length)
+  let next = 0
+  const lanes = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++
+      out[i] = await fn(items[i], i)
+    }
+  })
+  await Promise.all(lanes)
+  return out
+}
+
 export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: { refresh?: boolean }): Promise<InboxState> {
   const me = requireUserCtx(ctx).user.id
   const { permissions } = await requireWorkspaceAccessCtx(ctx, workspaceId, 'any')
   const ws = String(workspaceId)
   let notice: string | null = null
   let syncedAt: string | null = null
+  let syncing = false
   const last = lastSync.get(ws) ?? 0
   if (opts?.refresh || Date.now() - last > SYNC_GAP_MS * 6) {
     if (opts?.refresh && Date.now() - last < SYNC_GAP_MS) {
       syncedAt = new Date(last).toISOString()
     } else {
+      // Once there is something to show, provider calls never block the page: the
+      // sync runs in the background and the client asks again when it finishes.
+      const existing = await prisma.inboxItem.count({ where: { workspaceId: ws } })
       lastSync.set(ws, Date.now())
-      try {
-        const r = await syncComments(ws)
-        notice = r.notice
-        syncedAt = r.syncedAt
-        lastCoverage.set(ws, r.coverage)
-      } catch (e) {
-        console.error('[inbox] sync failed', e instanceof Error ? e.message : e)
+      if (existing > 0) {
+        syncing = true
+        void syncComments(ws)
+          .then((r) => {
+            lastCoverage.set(ws, r.coverage)
+            lastSync.set(ws, Date.now())
+          })
+          .catch((e) => console.error('[inbox] background sync failed', e instanceof Error ? e.message : e))
+      } else {
+        try {
+          const r = await syncComments(ws)
+          notice = r.notice
+          syncedAt = r.syncedAt
+          lastCoverage.set(ws, r.coverage)
+        } catch (e) {
+          console.error('[inbox] sync failed', e instanceof Error ? e.message : e)
+        }
       }
     }
   }
@@ -234,6 +265,7 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
     canReply: permissions.includes('content_edit') || permissions.includes('publish') || permissions.includes('channels'),
     counts: { open: items.filter((i) => i.status === 'open').length, progress: items.filter((i) => i.status === 'progress').length, done: items.filter((i) => i.status === 'done').length, mine: items.filter((i) => i.assignedTo === me && i.status !== 'done').length, unread: items.filter((i) => i.unread).length },
     notice,
+    syncing,
     syncedAt: syncedAt ?? (lastSync.get(ws) ? new Date(lastSync.get(ws)!).toISOString() : null),
     coverage: lastCoverage.get(ws) ?? null,
   }
