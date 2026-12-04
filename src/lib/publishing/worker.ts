@@ -323,6 +323,35 @@ async function runJob(id: string) {
       await markContent({ status: 'published', publishedAt: new Date(), platform: job.provider })
       return
     }
+    // Upload-Post channels carry their own profile and platform on the account row,
+    // so a workspace with several channels publishes each through its own profile.
+    if (job.accountId) {
+      const acc = await prisma.socialAccount.findUnique({ where: { id: job.accountId }, select: { secretEnc: true } })
+      const raw = acc?.secretEnc ? decryptToken(acc.secretEnc) : null
+      if (raw) {
+        let channelCfg: Record<string, unknown> | null = null
+        try {
+          channelCfg = JSON.parse(raw) as Record<string, unknown>
+        } catch {
+          channelCfg = null
+        }
+        if (channelCfg && channelCfg.uploadpost === true) {
+          const { uploadPostPublisher } = await import('./uploadpost')
+          const result = await uploadPostPublisher.publish(
+            { user: String(channelCfg.user || ''), platform: String(channelCfg.platform || '') },
+            { text: job.text, mediaUrls: job.mediaUrls, scheduledFor: job.scheduledFor },
+          )
+          await prisma.publishJob.update({
+            where: { id },
+            data: { status: 'published', provider: job.provider, externalId: result.externalId, externalUrl: result.externalUrl ?? null, error: null, publishedAt: new Date() },
+          })
+          if (job.contentId) {
+            await prisma.content.updateMany({ where: { id: job.contentId, workspaceId: job.workspaceId }, data: { publishedAt: new Date(), status: 'published' } })
+          }
+          return
+        }
+      }
+    }
     const conn = await prisma.publishingConnection.findFirst({ where: { workspaceId: job.workspaceId, isActive: true } })
     if (!conn) return void (await fail('No active publishing provider is configured'))
     const publisher = getPublisher(conn.provider)
