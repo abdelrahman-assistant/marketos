@@ -1234,6 +1234,27 @@ export async function uploadPostOverview(): Promise<{
   }
 }
 
+/**
+ * Channel passes switch (billing.per_channel_enabled). Off means connecting and
+ * publishing on a channel are free; on means each channel needs a paid pass.
+ * Read straight from system_settings so flipping it takes effect immediately.
+ */
+export async function channelBillingOverview(): Promise<{ enabled: boolean; prices: { default: number; networks: Record<string, number> } }> {
+  const { isPerChannelBillingEnabled, getChannelPrices } = await import('@/lib/billing/channels')
+  return { enabled: await isPerChannelBillingEnabled(), prices: await getChannelPrices() }
+}
+
+export async function setChannelBillingEnabled(enabled: boolean, adminId: string): Promise<{ enabled: boolean }> {
+  const on = Boolean(enabled)
+  await prisma.systemSetting.upsert({
+    where: { key: 'billing.per_channel_enabled' },
+    update: { value: on as Prisma.InputJsonValue },
+    create: { key: 'billing.per_channel_enabled', value: on as Prisma.InputJsonValue, type: 'json' },
+  })
+  await logAudit({ adminId, action: 'setting_updated', targetType: 'setting', targetId: 'billing.per_channel_enabled', reason: '', metadata: { key: 'billing.per_channel_enabled', value: on } })
+  return { enabled: on }
+}
+
 /** Save (or clear) the Upload-Post key, after checking it against the API. */
 export async function setUploadPostKey(key: string, adminId: string): Promise<{ configured: boolean; profiles: number | null; verified: boolean; error?: string }> {
   const apiKey = String(key || '').trim()
@@ -1642,6 +1663,9 @@ export const adminHandlers: Record<string, Handler> = {
   enableUploadPostWebhooks: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((enableUploadPostWebhooks) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   setUploadPostKey: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
     setUploadPostKey(a[0] as string, ctx?.user?.id as string)) as Handler,
+  channelBillingOverview: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((channelBillingOverview) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  setChannelBillingEnabled: (async (ctx: ApiCtx | null, ...a: unknown[]) =>
+    setChannelBillingEnabled(Boolean(a[0]), ctx?.user?.id as string)) as Handler,
   adminGrantManualSubscription: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((adminGrantManualSubscription) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   activateManualSubscription: activateManualSubscription as unknown as Handler,
   cancelManualSubscription: cancelManualSubscription as unknown as Handler,

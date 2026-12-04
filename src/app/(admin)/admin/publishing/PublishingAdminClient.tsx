@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { getPlatformPublishing, setPlatformPublishing, type PlatformPublishingRow } from '@/lib/actions/social'
-import { getPostizOverview, getUploadPostOverview, setUploadPostKey, enableUploadPostWebhooks, type PostizOverview, type UploadPostOverview } from '@/lib/actions/admin'
+import { getPostizOverview, getUploadPostOverview, setUploadPostKey, enableUploadPostWebhooks, getChannelBilling, setChannelBillingEnabled, type PostizOverview, type UploadPostOverview, type ChannelBillingOverview } from '@/lib/actions/admin'
 
 export function PublishingAdminClient({ initial }: { initial: PlatformPublishingRow[] }) {
   const { t } = useI18n()
@@ -16,6 +16,8 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
   const [upKey, setUpKey] = useState('')
   const [upBusy, setUpBusy] = useState(false)
   const [hooksBusy, setHooksBusy] = useState(false)
+  const [billing, setBilling] = useState<ChannelBillingOverview | null>(null)
+  const [billingBusy, setBillingBusy] = useState(false)
 
   const enableWebhooks = async () => {
     setHooksBusy(true)
@@ -35,7 +37,22 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
     getUploadPostOverview().then((r) => {
       if (r.ok) setUp(r.data)
     })
+    getChannelBilling().then((r) => {
+      if (r.ok) setBilling(r.data)
+    })
   }, [])
+
+  const toggleBilling = async (next: boolean) => {
+    setBillingBusy(true)
+    const r = await setChannelBillingEnabled(next)
+    setBillingBusy(false)
+    if (!r.ok) {
+      toast('error', r.error)
+      return
+    }
+    setBilling((b) => ({ enabled: r.data.enabled, prices: b?.prices ?? { default: 0, networks: {} } }))
+    toast('success', t('Saved'))
+  }
 
   const saveUploadPostKey = async (value: string) => {
     setUpBusy(true)
@@ -118,6 +135,34 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
         </table>
       </div>
 
+
+      {/* Channel passes: the switch that turns the per-channel payment requirement on and off */}
+      <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4" data-qa="channel-billing-card">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-[var(--color-text-primary)]">{t('Channel passes')}</h2>
+          {billing && (
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                billing.enabled ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'
+              }`}
+            >
+              {billing.enabled ? t('Payments required') : t('Free for now')}
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+          {t('When this is off, connecting a channel and publishing are free for every workspace. Turn it on to require a paid pass per channel.')}
+        </p>
+        <button
+          type="button"
+          disabled={billingBusy || !billing}
+          onClick={() => toggleBilling(!billing?.enabled)}
+          className="mt-3 cursor-pointer rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-50"
+          data-qa="channel-billing-toggle"
+        >
+          {billingBusy ? t('Saving') : billing?.enabled ? t('Turn off payments') : t('Turn on payments')}
+        </button>
+      </div>
 
       {/* Upload-Post platform key: one key for every workspace profile */}
       <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4" data-qa="uploadpost-card">

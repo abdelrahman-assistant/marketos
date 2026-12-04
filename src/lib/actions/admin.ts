@@ -310,6 +310,16 @@ export async function setUploadPostKey(
   return safe(async () => rpc<{ configured: boolean; profiles: number | null; verified: boolean; error?: string }>('admin', 'setUploadPostKey', key))
 }
 
+export type ChannelBillingOverview = { enabled: boolean; prices: { default: number; networks: Record<string, number> } }
+
+export async function getChannelBilling(): Promise<ActionResult<ChannelBillingOverview>> {
+  return safe(async () => rpc<ChannelBillingOverview>('admin', 'channelBillingOverview'))
+}
+
+export async function setChannelBillingEnabled(enabled: boolean): Promise<ActionResult<{ enabled: boolean }>> {
+  return safe(async () => rpc<{ enabled: boolean }>('admin', 'setChannelBillingEnabled', enabled))
+}
+
 export async function getGlobalAuditLog(
   page = 1,
   limit = 50,
