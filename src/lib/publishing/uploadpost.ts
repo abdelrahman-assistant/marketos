@@ -70,13 +70,32 @@ function platformName(cfg: ProviderConfig): string {
   return platform
 }
 
+/** The provider's own explanation, so a failure says what to fix instead of just a status code. */
+function providerMessage(body: unknown): string {
+  if (!body || typeof body !== 'object') return ''
+  const b = body as Record<string, unknown>
+  const pick = (v: unknown): string => {
+    if (typeof v === 'string') return v
+    if (Array.isArray(v)) return v.map(pick).filter(Boolean).join('; ')
+    if (v && typeof v === 'object') return Object.values(v as Record<string, unknown>).map(pick).filter(Boolean).join('; ')
+    return ''
+  }
+  for (const key of ['error', 'message', 'detail', 'error_description', 'errors', 'reason']) {
+    const text = pick(b[key]).trim()
+    if (text) return text.slice(0, 300)
+  }
+  return ''
+}
+
 /** Map HTTP failures onto PublishError, so the worker knows what to retry. */
-function throwFor(res: Response, what: string) {
-  if (res.status === 401 || res.status === 403) throw new PublishError('Upload-Post rejected the API key')
-  if (res.status === 402) throw new PublishError('Upload-Post plan limit reached (profiles or quota)')
-  if (res.status === 404) throw new PublishError(`${what}: not found in Upload-Post`)
-  if (res.status === 429 || res.status >= 500) throw new PublishError('Upload-Post is busy, will retry', true)
-  if (!res.ok) throw new PublishError(`Upload-Post refused ${what} (${res.status})`)
+function throwFor(res: Response, what: string, body?: unknown) {
+  const detail = providerMessage(body)
+  const withDetail = detail ? `: ${detail}` : ''
+  if (res.status === 401 || res.status === 403) throw new PublishError(`Upload-Post rejected the API key${withDetail}`)
+  if (res.status === 402) throw new PublishError(`Upload-Post plan limit reached (profiles or quota)${withDetail}`)
+  if (res.status === 404) throw new PublishError(`${what}: not found in Upload-Post${withDetail}`)
+  if (res.status === 429 || res.status >= 500) throw new PublishError(`Upload-Post is busy, will retry${withDetail}`, true)
+  if (!res.ok) throw new PublishError(`Upload-Post refused ${what} (${res.status})${withDetail}`)
 }
 
 /**
@@ -288,7 +307,7 @@ async function postForm(endpoint: string, cfg: ProviderConfig, form: FormData) {
     clearTimeout(timer)
   }
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
-  throwFor(res, 'the upload')
+  throwFor(res, 'the upload', body)
   return body
 }
 
@@ -375,7 +394,24 @@ export const uploadPostPublisher: Publisher = {
     form.append('user', profileName(cfg))
     form.append('platform[]', platform)
     if (text) form.append('title', text)
-    if (platform === 'facebook' && (cfg.facebookPageId || '').trim()) form.append('facebook_page_id', String(cfg.facebookPageId).trim())
+    if (platform === 'facebook') {
+      // Facebook only publishes to a Page. Prefer a configured id, else the page the
+      // profile has chosen, else the single page the connection can see.
+      let pageId = (cfg.facebookPageId || '').trim()
+      if (!pageId) {
+        const pages = await listFacebookPages(cfg)
+        pageId = (pages.selectedPageId || '').trim()
+        if (!pageId && pages.pages.length === 1) pageId = pages.pages[0].id
+        if (!pageId) {
+          throw new PublishError(
+            pages.pages.length
+              ? 'Choose the Facebook Page in Connect > Facebook Page before posting'
+              : 'No Facebook Page is available for this connection. Reconnect Facebook and pick a Page.',
+          )
+        }
+      }
+      form.append('facebook_page_id', pageId)
+    }
     if (scheduled) {
       form.append('scheduled_date', (post.scheduledFor as Date).toISOString())
       form.append('async_upload', 'true')
