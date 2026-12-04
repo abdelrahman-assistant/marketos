@@ -6,6 +6,7 @@ import { ArrowLeft, Check, CheckCheck, EyeOff, Filter, Heart, Inbox, Loader2, Me
 import { AutomationPanel } from './AutomationPanel'
 import { PlatformTile, PLATFORM_BRANDS } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
+import { LocalTime } from '@/components/ui/LocalTime'
 import { useConfirm } from '@/components/ui/ConfirmProvider'
 import {
   assignInboxItem, deleteInboxItem, getDmInbox, getInbox, hideInboxItem, likeInboxItem, markInboxRead, pinInboxItem, privateReplyInboxItem,
@@ -462,7 +463,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         ))}
       </div>
       <p className="mb-3 text-xs text-[var(--color-text-muted)]" data-qa="inbox-covered">
-        {state.syncedAt ? `${t('Last updated')} ${new Date(state.syncedAt).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. ` : ''}
+        {state.syncedAt ? `${t('Last updated')} ` : ''}{state.syncedAt ? <LocalTime iso={state.syncedAt} lang={lang} /> : null}{state.syncedAt ? ' · ' : ''}
         {t('Shows comments on the latest Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts of the connected accounts, in the last 30 days.')}
         {state.coverage ? ` ${t('Checked now')}: ${state.coverage.posts} ${t('posts')}.` : ''}
         {' '}{t('Direct messages: Instagram, Bluesky and Telegram.')}
