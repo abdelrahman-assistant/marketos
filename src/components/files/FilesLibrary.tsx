@@ -195,6 +195,19 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
           toast('error', t('Failed to delete file'))
         } else {
           setCloudinaryItems((prev) => prev.filter((m) => m.id !== item.id))
+          // The upload flow stores a local-file twin with the same URL; it is hidden
+          // behind the library row. Remove it too, otherwise it appears once the
+          // library row is gone and the user has to delete a second time.
+          const twins = localItems.filter((f) => f.publicUrl === item.url)
+          if (twins.length > 0) {
+            const twinIds = new Set(twins.map((f) => f.id))
+            if (!outcome.preserved) {
+              await Promise.all(
+                twins.map((f) => fetch(`/api/upload?id=${f.id}`, { method: 'DELETE' }).catch(() => null)),
+              )
+            }
+            setLocalItems((prev) => prev.filter((f) => !twinIds.has(f.id)))
+          }
           setPreview((cur) => (cur?.id === item.id ? null : cur))
           if (outcome.preserved) {
             toast('info', t('File removed from library. It stays in storage because posts still reference it.'))
@@ -209,7 +222,7 @@ export function FilesLibrary({ workspaceId, canManage, userId, initialCloudinary
         setConfirmDelete(null)
       }
     },
-    [workspaceId, toast, t],
+    [workspaceId, localItems, toast, t],
   )
 
   const visible = items.filter((item) => {
