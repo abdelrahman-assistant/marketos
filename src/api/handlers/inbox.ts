@@ -144,7 +144,7 @@ export async function syncComments(workspaceId: string): Promise<{ notice: strin
         await prisma.inboxItem.upsert({
           where: { workspaceId_platform_externalId: { workspaceId, platform: t.platform, externalId: cm.id } },
           create: { workspaceId, kind: 'comment', platform: t.platform, jobId: t.jobId, platformPostId: t.pid, postTitle: t.title, externalId: cm.id, authorName: cm.author, text: cm.text, postedAt: cm.at ? new Date(cm.at) : null },
-          update: {},
+          update: { ...(cm.author ? { authorName: cm.author } : {}), ...(cm.at ? { postedAt: new Date(cm.at) } : {}) },
         })
       }
     } catch (e) {
