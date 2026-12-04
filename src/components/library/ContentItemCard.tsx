@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { MoreHorizontal, ExternalLink, Pencil, Trash2, Eye } from 'lucide-react'
-import { contentItemTypeMeta, CONTENT_ITEM_STATUS_META, timeAgo } from '@/lib/content-library'
+import { contentItemTypeMeta, CONTENT_ITEM_STATUS_META } from '@/lib/content-library'
+import { RelativeTime } from '@/components/ui/RelativeTime'
 import type { ContentItem } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 
@@ -104,7 +105,7 @@ export function ContentItemCard({ item, canManage, onOpen, onEdit, onDelete }: C
           <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusMeta.badge}`}>
             {t(statusMeta.label)}
           </span>
-          <span className="text-xs text-[var(--color-text-muted)]">{timeAgo(item.updated_at)}</span>
+          <RelativeTime iso={item.updated_at} className="text-xs text-[var(--color-text-muted)]" />
         </div>
         <button
           type="button"
