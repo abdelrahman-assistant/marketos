@@ -12,6 +12,7 @@ import { PlatformIcon } from './PlatformIcon'
 import { useToast } from '@/components/ui/Toast'
 import { getPlatformLabel } from './PlatformSelector'
 import { updateContent } from '@/lib/actions/content'
+import { getUnpublishInfo, unpublishContent } from '@/lib/actions/postops'
 import type { Content } from '@/types'
 import { useI18n } from '@/components/I18nProvider'
 import { fmtDate } from '@/lib/format-localized'
@@ -70,6 +71,9 @@ export function CalendarPostDrawer({
   const [moveTime, setMoveTime] = useState('09:00')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [takedown, setTakedown] = useState<{ available: boolean; reason: string | null; platform?: string } | null>(null)
+  const [confirmTakedown, setConfirmTakedown] = useState(false)
+  const [takingDown, setTakingDown] = useState(false)
 
   const platforms = content.platforms?.length ? content.platforms : content.platform ? [content.platform] : []
   const mediaUrls = content.media_urls || []
@@ -131,6 +135,31 @@ export function CalendarPostDrawer({
       setSavingMove(false)
     }
   }, [content, moveDate, moveTime, onMoved, toast])
+
+  useEffect(() => {
+    let live = true
+    if (readOnly || !actions || content.status !== 'published') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTakedown(null)
+      return
+    }
+    getUnpublishInfo(content.workspace_id, content.id).then((r) => { if (live) setTakedown(r) }).catch(() => { if (live) setTakedown(null) })
+    return () => { live = false }
+  }, [content.id, content.status, content.workspace_id, readOnly, actions])
+
+  const handleTakedown = useCallback(async () => {
+    setTakingDown(true)
+    try {
+      await unpublishContent(content.workspace_id, content.id)
+      toast('success', t('The post was removed from the platform and is a draft again.'))
+      setConfirmTakedown(false)
+      onClose()
+    } catch (err) {
+      toast('error', err instanceof Error && err.message ? err.message : t('Could not remove the post.'))
+    } finally {
+      setTakingDown(false)
+    }
+  }, [content.id, content.workspace_id, onClose, t, toast])
 
   const handleConfirmDelete = useCallback(async () => {
     if (!actions) return
@@ -358,6 +387,26 @@ export function CalendarPostDrawer({
                   {t('Delete')}
                 </Button>
               </div>
+
+              {takedown && (
+                takedown.available ? (
+                  <Button variant="ghost" className="mt-2.5 w-full h-10 border border-[var(--color-border)]" onClick={() => setConfirmTakedown(true)} data-qa="unpublish-open">
+                    <Trash2 className="h-4 w-4" />
+                    {t('Remove from the platform')}
+                  </Button>
+                ) : takedown.reason === 'unsupported' ? (
+                  <p className="mt-2.5 text-[11px] text-[var(--color-text-muted)]" data-qa="unpublish-unsupported">{t('This platform does not let apps delete a published post. Delete it in the app itself.')}</p>
+                ) : null
+              )}
+              <ConfirmDialog
+                open={confirmTakedown}
+                onClose={() => setConfirmTakedown(false)}
+                onConfirm={handleTakedown}
+                title={t('Remove from the platform?')}
+                message={t('The post is deleted on the channel and turns back into a draft here. Likes and comments on it are lost.')}
+                confirmLabel={t('Remove')}
+                loading={takingDown}
+              />
 
               {moving && (
                 <div className="mt-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-sm)] p-4 space-y-3">

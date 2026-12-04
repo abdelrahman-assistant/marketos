@@ -678,3 +678,20 @@ export async function commentAction(cfg: ProviderConfig, platform: string, comme
   })
   throwFor(res, 'the comment action', body)
 }
+
+// ---------------------------------------------------------------------------
+// Take a live post down
+// ---------------------------------------------------------------------------
+
+/** Platforms where Upload-Post can delete an already published post. Instagram, Threads and TikTok cannot. */
+export const UNPUBLISH_PLATFORMS = ['facebook', 'youtube', 'x', 'linkedin', 'pinterest', 'bluesky', 'telegram', 'google_business'] as const
+
+export async function unpublishPost(cfg: ProviderConfig, platform: string, postId: string): Promise<void> {
+  const { res, body } = await fetchJson(`${BASE}/uploadposts/posts/unpublish`, {
+    method: 'POST',
+    headers: { ...authHeaders(cfg), 'content-type': 'application/json' },
+    body: JSON.stringify({ platform, user: profileName(cfg), post_id: postId }),
+    timeoutMs: 30000,
+  })
+  throwFor(res, 'removing the post', body)
+}

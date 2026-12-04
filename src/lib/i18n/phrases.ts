@@ -2200,6 +2200,12 @@ export const phrases: Record<string, string> = {
   "When people comment on posts you published from MarketOS, they show up here so your team can answer.": "عندما يعلّق الناس على منشورات نشرتها من ماركت أو إس تظهر هنا ليردّ فريقك.",
   "Manage channels": "إدارة القنوات",
   "Inbox": "صندوق الوارد",
+  "The post was removed from the platform and is a draft again.": "تم حذف المنشور من المنصة وعاد مسودة.",
+  "Could not remove the post.": "تعذر حذف المنشور.",
+  "Remove from the platform": "حذف من المنصة",
+  "This platform does not let apps delete a published post. Delete it in the app itself.": "هذه المنصة لا تسمح للتطبيقات بحذف منشور منشور. احذفه من التطبيق نفسه.",
+  "Remove from the platform?": "حذف من المنصة؟",
+  "The post is deleted on the channel and turns back into a draft here. Likes and comments on it are lost.": "يُحذف المنشور من القناة ويعود مسودة هنا. تضيع الإعجابات والتعليقات عليه.",
 }
 
 /**

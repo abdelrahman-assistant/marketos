@@ -32,7 +32,7 @@ const lastSync = new Map<string, number>()
 const MAX_REPLY = 1500
 const POSTID_KIND = 'uploadpost-postid'
 
-async function cfgFor(workspaceId: string) {
+export async function cfgFor(workspaceId: string) {
   const up = await import('@/lib/publishing/uploadpost')
   const conn = await import('@/lib/publishing/uploadpost-connect')
   const creds = await up.uploadPostCreds()
@@ -41,7 +41,7 @@ async function cfgFor(workspaceId: string) {
 }
 
 /** The platform's own post id for a job we published through Upload-Post. Cached in oauth_kv. */
-async function platformPostId(
+export async function platformPostId(
   c: NonNullable<Awaited<ReturnType<typeof cfgFor>>>,
   jobId: string,
   externalId: string,
