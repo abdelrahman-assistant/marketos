@@ -1911,6 +1911,8 @@ export const phrases: Record<string, string> = {
   "New Password": "كلمة المرور الجديدة",
   "Next Monday": "الاثنين القادم",
   "No posts planned for this date. Check neighboring days or switch to the monthly overview.": "مفيش منشورات مخططة في اليوم ده. شوف الأيام القريبة أو انتقل للعرض الشهري.",
+  "Write an idea first": "اكتب الفكرة الأول",
+  "Write your first idea": "اكتب أول فكرة",
   "No recent activity recorded yet.": "لسه مفيش نشاط مسجّل.",
   "No upcoming deadlines scheduled.": "مفيش مواعيد نهائية قادمة.",
   "Now": "الآن",

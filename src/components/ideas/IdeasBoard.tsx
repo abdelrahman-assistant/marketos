@@ -1,6 +1,6 @@
 'use client'
 
-import { type DragEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ClipboardList, FilePlus2, Lightbulb, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -38,6 +38,7 @@ export function IdeasBoard({ workspaceId, initialIdeas }: Props) {
   const router = useRouter()
   const [ideas, setIdeas] = useState<IdeaRow[] | null>(initialIdeas ?? null)
   const [title, setTitle] = useState('')
+  const titleRef = useRef<HTMLInputElement>(null)
   const [adding, setAdding] = useState(false)
   const [picked, setPicked] = useState<IdeaStatus | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -79,7 +80,12 @@ export function IdeasBoard({ workspaceId, initialIdeas }: Props) {
 
   async function handleAdd() {
     const value = title.trim()
-    if (!value || adding) return
+    if (adding) return
+    if (!value) {
+      toast('info', t('Write an idea first'))
+      titleRef.current?.focus()
+      return
+    }
     setAdding(true)
     // New ideas always land in Unassigned (inbox semantics). On mobile, where
     // a single status tab is visible, switch to it so the new card is seen.
@@ -164,9 +170,10 @@ export function IdeasBoard({ workspaceId, initialIdeas }: Props) {
         onSubmit={(e) => { e.preventDefault(); void handleAdd() }}
         className="flex flex-col gap-2 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 sm:flex-row sm:items-center"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-page)] px-3 focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/30">
           <Lightbulb className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
           <input
+            ref={titleRef}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
@@ -175,7 +182,7 @@ export function IdeasBoard({ workspaceId, initialIdeas }: Props) {
             className="h-10 min-w-0 flex-1 bg-transparent text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
           />
         </div>
-        <Button type="submit" size="sm" loading={adding} disabled={!title.trim()}>
+        <Button type="submit" size="sm" loading={adding}>
           <Plus className="h-4 w-4" />
           {t('New idea')}
         </Button>
@@ -219,7 +226,17 @@ export function IdeasBoard({ workspaceId, initialIdeas }: Props) {
                 </h2>
                 <div className="space-y-2">
                   {items.length === 0 && (
-                    <p className="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">{t('Nothing here yet')}</p>
+                    col.key === 'unassigned' ? (
+                      <div className="flex flex-col items-center gap-3 px-2 py-6 text-center">
+                        <p className="text-xs text-[var(--color-text-muted)]">{t('Nothing here yet')}</p>
+                        <Button type="button" size="sm" variant="secondary" onClick={() => titleRef.current?.focus()}>
+                          <Plus className="h-4 w-4" />
+                          {t('Write your first idea')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="px-2 py-6 text-center text-xs text-[var(--color-text-muted)]">{t('Nothing here yet')}</p>
+                    )
                   )}
                   {items.map((card) => (
                     <article
