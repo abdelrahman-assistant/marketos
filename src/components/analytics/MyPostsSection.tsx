@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, ExternalLink, ImageOff, Loader2, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, Loader2, Play, RefreshCw } from 'lucide-react'
 import { PlatformTile } from '@/components/platform-icons'
 import { useI18n } from '@/components/I18nProvider'
 import { getMyPostMetrics, getMyPosts, type MyPost, type MyPosts } from '@/lib/actions/myposts'
@@ -21,24 +21,26 @@ function PostCard({ workspaceId, p, i }: { workspaceId: string; p: MyPost; i: nu
     setBusy(true)
     try { setM((await getMyPostMetrics(workspaceId, p.platform, p.id)).metrics) } catch { setM(null) } finally { setBusy(false) }
   }
+  const cover = !!p.thumb && imgOk
   const shown = m ? Object.entries(LABELS).filter(([k]) => typeof m[k] === 'number') : []
   return (
     <li className="mos-card flex flex-col overflow-hidden rounded-[18px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-shadow hover:shadow-md" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }} data-qa="my-post">
-      <div className="relative aspect-[16/9] w-full bg-[var(--color-surface-secondary)]">
-        {p.thumb && imgOk ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-[var(--color-text-muted)]"><ImageOff className="h-6 w-6 opacity-50" /></div>
-        )}
-        <div className="absolute start-3 top-3 h-8 w-8 overflow-hidden rounded-lg shadow"><PlatformTile platform={p.platform} className="h-8 w-8 rounded-lg" /></div>
-      </div>
+      {cover ? (
+        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--color-surface-secondary)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.thumb as string} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute start-3 top-3 h-8 w-8 overflow-hidden rounded-lg shadow"><PlatformTile platform={p.platform} className="h-8 w-8 rounded-lg" /></div>
+          {p.kind === 'VIDEO' && <span className="absolute bottom-3 end-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white"><Play className="h-3.5 w-3.5 fill-current" /></span>}
+        </div>
+      ) : null}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
-          <span className="font-medium text-[var(--color-text-secondary)]">{NAMES[p.platform] ?? p.platform}</span>
+          <span className="flex items-center gap-2 font-medium text-[var(--color-text-secondary)]">
+            {!cover && <PlatformTile platform={p.platform} className="h-7 w-7 rounded-lg" />}{NAMES[p.platform] ?? p.platform}
+          </span>
           <span dir="ltr">{p.at ? new Date(p.at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>
         </div>
-        <p className="line-clamp-2 min-h-[2.75rem] text-start text-sm leading-[1.4rem] text-[var(--color-text-primary)]" dir="auto">{p.caption || t('(no caption)')}</p>
+        <p className={`${cover ? 'line-clamp-2 min-h-[2.75rem]' : 'line-clamp-4 min-h-[5.5rem]'} text-start text-sm leading-[1.4rem] text-[var(--color-text-primary)]`} dir="auto">{p.caption || t('(no caption)')}</p>
         {m === null && <p className="text-xs text-[var(--color-text-secondary)]">{t('No numbers yet for this post.')}</p>}
         {shown.length > 0 && (
           <dl className="grid grid-cols-[repeat(auto-fit,minmax(4.2rem,1fr))] gap-2" data-qa="my-post-metrics">
@@ -129,7 +131,7 @@ export function MyPostsSection({ workspaceId }: { workspaceId: string }) {
       {!data && busy && <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-[var(--color-text-muted)]" /></div>}
       {data && data.posts.length === 0 && <p className="rounded-[16px] border border-dashed border-[var(--color-border)] p-6 text-center text-sm text-[var(--color-text-secondary)]">{t('No posts found on your connected channels yet.')}</p>}
       {data && data.posts.length > 0 && (
-        <ul className={`grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 ${busy ? 'opacity-60' : ''}`}>
+        <ul className={`grid items-start gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 ${busy ? 'opacity-60' : ''}`}>
           {data.posts.map((p, i) => <PostCard key={`${p.platform}:${p.id}`} workspaceId={workspaceId} p={p} i={i} />)}
         </ul>
       )}
