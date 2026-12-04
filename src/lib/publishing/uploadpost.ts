@@ -307,6 +307,10 @@ async function postForm(endpoint: string, cfg: ProviderConfig, form: FormData) {
     clearTimeout(timer)
   }
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  if (!res.ok) {
+    // Keep the provider's answer in the container log: the job row only stores the message.
+    console.error('[uploadpost] upload refused', endpoint, res.status, JSON.stringify(body).slice(0, 600))
+  }
   throwFor(res, 'the upload', body)
   return body
 }
@@ -389,7 +393,12 @@ export const uploadPostPublisher: Publisher = {
     if (videos.length > 1) throw new PublishError('One video per post is supported')
     if (!text && post.mediaUrls.length === 0) throw new PublishError('Post text is empty')
 
-    const scheduled = post.scheduledFor instanceof Date && !Number.isNaN(post.scheduledFor.getTime())
+    // A time that has already passed means "post now"; sending it as a scheduled_date
+    // would be refused by the provider as a past date.
+    const scheduled =
+      post.scheduledFor instanceof Date &&
+      !Number.isNaN(post.scheduledFor.getTime()) &&
+      post.scheduledFor.getTime() > Date.now() + 60_000
     const form = new FormData()
     form.append('user', profileName(cfg))
     form.append('platform[]', platform)
