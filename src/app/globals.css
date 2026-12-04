@@ -24,16 +24,20 @@
 @theme inline {
   --color-page: var(--ph-gray-light);
   --color-surface: #FFFFFF;
-  --color-surface-secondary: var(--ph-gray-light);
-  --color-surface-hover: var(--ph-gray-mid);
-  --color-border: var(--ph-gray-mid);
+  /* Light mode used the same #f5f5f7 for the page and for panels, so cards,
+     chips and Quick Actions read as grey on grey. The page stays light; every
+     raised surface is now clearly darker or white against it. */
+  --color-surface-secondary: #ededf1;
+  --color-surface-hover: #e4e4ea;
+  --color-border: #dedee4;
   --color-primary: var(--ph-gold);
   --color-primary-hover: var(--ph-gold-light);
   --color-primary-light: var(--ph-gold-overlay-15);
   --color-accent: var(--ph-navy-deep);
-  --color-text-primary: var(--ph-navy-deep);
-  --color-text-secondary: var(--ph-gray-text);
-  --color-text-muted: #7a7a7a;
+  --color-text-primary: #1c1c1f;
+  /* 4.3:1 at #7a7a7a was under AA for 12-13px labels; these clear it on white. */
+  --color-text-secondary: #55555d;
+  --color-text-muted: #6a6a73;
   --color-success: #16A34A;
   --color-warning: var(--ph-gold);
   --color-danger: #DC2626;
