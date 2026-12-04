@@ -193,13 +193,13 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
   )
 
   const fetchSeq = useRef(0)
-  const lastFetched = useRef<{ ws: string; start: string; end: string; country: string | null } | null>(null)
+  const lastFetched = useRef<{ ws: string; start: string; end: string; country: string | null; lang: string } | null>(null)
 
   const fetchEvents = useCallback(async (start: string, end: string, holidayCountry: string | null) => {
     const seq = ++fetchSeq.current
-    lastFetched.current = { ws: workspaceId, start, end, country: holidayCountry }
+    lastFetched.current = { ws: workspaceId, start, end, country: holidayCountry, lang }
     try {
-      const data = must(await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry }))
+      const data = must(await getCalendarEvents(workspaceId, { start, end }, { country: holidayCountry, lang: lang === 'ar' ? 'ar' : 'en' }))
       if (seq !== fetchSeq.current) return
       setEvents(data)
       setError(null)
@@ -209,7 +209,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     } finally {
       if (seq === fetchSeq.current) setLoading(false)
     }
-  }, [workspaceId])
+  }, [workspaceId, lang])
 
    
   const lastEffectKey = useRef<string | null>(null)
@@ -217,11 +217,11 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     // Data-fetch effect: load events when the visible range changes.
     // Skip a repeat of the exact same range (server actions are serialized, so
     // a duplicate costs a full extra round trip).
-    const key = `${workspaceId}|${currentRange.start}|${currentRange.end}|${country ?? ''}`
+    const key = `${workspaceId}|${currentRange.start}|${currentRange.end}|${country ?? ''}|${lang}`
     if (lastEffectKey.current === key) return
     const prev = lastFetched.current
     if (
-      prev && prev.ws === workspaceId && prev.country === country &&
+      prev && prev.ws === workspaceId && prev.country === country && prev.lang === lang &&
       currentRange.start >= prev.start && currentRange.end <= prev.end
     ) {
       lastEffectKey.current = key
@@ -230,7 +230,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
     lastEffectKey.current = key
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchEvents(currentRange.start, currentRange.end, country)
-  }, [currentRange, country, fetchEvents, workspaceId])
+  }, [currentRange, country, fetchEvents, workspaceId, lang])
 
   // ResizeObserver: keep FullCalendar layout in sync with container width changes
   // (e.g., right panel open/close, responsive collapse, browser resize)

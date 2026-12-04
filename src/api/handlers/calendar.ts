@@ -71,6 +71,8 @@ export interface CalendarRange {
 export interface CalendarEventOptions {
   /** Holiday country code (ISO alpha-2). Holidays are omitted when null. */
   country?: string | null
+  /** UI language, so holiday names match what the user is reading right now. */
+  lang?: 'ar' | 'en' | null
 }
 
 export interface ProfileRef {
@@ -210,7 +212,7 @@ export async function getCalendarEvents(ctx: ApiCtx | null,
   if (options.country) {
     const startYear = new Date(range.start).getFullYear()
     const endYear = new Date(range.end).getFullYear()
-    const hLang = ctx?.user?.id ? await getUserLang(ctx.user.id) : 'ar'
+    const hLang = options.lang ?? (ctx?.user?.id ? await getUserLang(ctx.user.id) : 'ar')
     for (let year = startYear; year <= endYear; year++) {
       // The holiday library returns a whole year; keep only the visible range so
       // the filter counts and the mini month describe this period, not the year.
