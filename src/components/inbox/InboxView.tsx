@@ -27,6 +27,13 @@ type Row = {
 
 const NAMES: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn', x: 'X', threads: 'Threads', youtube: 'YouTube', bluesky: 'Bluesky', telegram: 'Telegram' }
 const STYLE = `@keyframes mos-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.mos-in{animation:mos-in .35s ease both}@media (prefers-reduced-motion:reduce){.mos-in{animation:none}}`
+const LIMITS: Record<string, string> = {
+  instagram: 'Instagram: you can reply, like, pin, hide and delete comments. A private message is possible within 7 days of the comment.',
+  facebook: 'Facebook: you can reply, like, pin, hide and delete comments. Facebook does not always share the commenter name.',
+  tiktok: 'TikTok: you can reply, like, pin and hide. Delete works only for comments written by your own account. The channel must be reconnected once to allow comments.',
+  youtube: 'YouTube: you can reply, like, pin, hide and delete comments.',
+  linkedin: 'LinkedIn: you can read, reply to and delete comments. Hide, like and pin are not available.',
+}
 const HUES = [215, 265, 330, 25, 150, 190]
 const hueOf = (s: string) => HUES[[...s].reduce((n, c) => n + c.charCodeAt(0), 0) % HUES.length]
 
@@ -56,7 +63,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   const [err, setErr] = useState('')
   const [draft, setDraft] = useState('')
   const [mode, setMode] = useState<'public' | 'private'>('public')
-  const [marks, setMarks] = useState<{ liked: Set<string>; pinned: Set<string> }>({ liked: new Set(), pinned: new Set() })
+  const [limit, setLimit] = useState(30)
   const [now] = useState(() => Date.now())
 
   useEffect(() => {
@@ -104,6 +111,8 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
     setBusy(null)
   }
 
+  const nf = new Intl.NumberFormat(loc)
+  const nf0 = nf
   const rows: Row[] = useMemo(() => {
     const out: Row[] = (state?.items ?? []).map((i) => ({ key: `c:${i.id}`, kind: 'comment', platform: i.platform, author: i.author || t('Someone'), text: i.replyText && i.repliedAt ? i.replyText : i.text, at: i.repliedAt && i.replyText ? i.repliedAt : i.postedAt, unread: i.unread, comment: i }))
     for (const ch of dm?.channels ?? []) {
@@ -147,7 +156,6 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   }
   const markAll = () => run('markall', () => markInboxRead(workspaceId, 'all'))
 
-  const toggleMark = (k: 'liked' | 'pinned', id: string) => setMarks((m) => { const n = new Set(m[k]); if (n.has(id)) n.delete(id); else n.add(id); return { ...m, [k]: n } })
 
   const statusLabel = (s: Status) => (s === 'open' ? t('New') : s === 'progress' ? t('In progress') : t('Resolved'))
   const dot = (c: string) => <span className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />
@@ -195,7 +203,6 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   }
   if (view === 'automation') return <div className="w-full">{header}<AutomationPanel workspaceId={workspaceId} canEdit={canReply} /></div>
 
-  const nf = new Intl.NumberFormat(loc)
   const stats = [
     { label: t('Total'), value: nf.format(rows.length), icon: MessageSquare, c: '59,130,246' },
     { label: t('Comments'), value: nf.format(comments.length), icon: MessageCircle, c: '16,185,129' },
@@ -223,8 +230,8 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
               {state.assignees.map((a) => <option key={a.userId} value={a.userId}>{a.userId === state.meId ? `${a.name} (${t('me')})` : a.name}</option>)}
             </select>
             {['instagram', 'facebook', 'youtube', 'tiktok'].includes(c.platform) && <IconBtn label={c.hidden ? t('Unhide') : t('Hide')} onClick={() => void run(`h${c.id}`, () => hideInboxItem(workspaceId, c.id, !c.hidden))}><EyeOff className="h-4 w-4" /></IconBtn>}
-            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x'].includes(c.platform) && <IconBtn label={marks.liked.has(c.id) ? t('Unlike') : t('Like')} qa="inbox-like" on={marks.liked.has(c.id)} onClick={() => void run(`l${c.id}`, async () => { const r = await likeInboxItem(workspaceId, c.id, !marks.liked.has(c.id)); if ('error' in r) return r; toggleMark('liked', c.id) })}><Heart className="h-4 w-4" /></IconBtn>}
-            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky'].includes(c.platform) && c.platformPostId && <IconBtn label={marks.pinned.has(c.id) ? t('Unpin') : t('Pin')} qa="inbox-pin" on={marks.pinned.has(c.id)} onClick={() => void run(`p${c.id}`, async () => { const r = await pinInboxItem(workspaceId, c.id, !marks.pinned.has(c.id)); if ('error' in r) return r; toggleMark('pinned', c.id) })}><Pin className="h-4 w-4" /></IconBtn>}
+            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x'].includes(c.platform) && <IconBtn label={c.liked ? t('Unlike') : t('Like')} qa="inbox-like" on={c.liked} onClick={() => void run(`l${c.id}`, async () => { const r = await likeInboxItem(workspaceId, c.id, !c.liked); if ('error' in r) return r})}><Heart className="h-4 w-4" /></IconBtn>}
+            {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky'].includes(c.platform) && c.platformPostId && <IconBtn label={c.pinned ? t('Unpin') : t('Pin')} qa="inbox-pin" on={c.pinned} onClick={() => void run(`p${c.id}`, async () => { const r = await pinInboxItem(workspaceId, c.id, !c.pinned); if ('error' in r) return r})}><Pin className="h-4 w-4" /></IconBtn>}
             {['instagram', 'facebook', 'youtube', 'linkedin', 'tiktok'].includes(c.platform) && <IconBtn label={t('Delete')} qa="inbox-delete" onClick={() => { if (window.confirm(t('Delete this comment from the platform? This cannot be undone.'))) void run(`d${c.id}`, async () => { const r = await deleteInboxItem(workspaceId, c.id); if ('error' in r) return r; setSel(null) }) }}><Trash2 className="h-4 w-4" /></IconBtn>}
           </div>
         )}
@@ -259,6 +266,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
           </div>
         ))}
       </div>
+      {c && LIMITS[c.platform] && <p className="border-t border-[var(--color-border)] px-4 py-2.5 text-[11px] leading-relaxed text-[var(--color-text-muted)]" data-qa="inbox-limits">{t(LIMITS[c.platform])}</p>}
       {canReply && ((c && !c.repliedAt) || shown.dm) && (
         <div className="border-t border-[var(--color-border)] p-3">
           {c && (
@@ -316,7 +324,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         </div>
       ) : (
         <ul className="max-h-[42rem] divide-y divide-[var(--color-border)] overflow-y-auto">
-          {list.map((r, i) => (
+          {list.slice(0, limit).map((r, i) => (
             <li key={r.key} className="mos-in" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
               <button type="button" onClick={() => pick(r)} data-qa="inbox-item" aria-current={shown?.key === r.key} className={`flex w-full cursor-pointer items-center gap-3 border-s-4 px-4 py-3 text-start transition-colors ${shown?.key === r.key ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/8' : 'border-transparent hover:bg-[var(--color-surface-secondary)]'}`}>
                 <Avatar name={r.author} platform={r.platform} />
@@ -333,6 +341,11 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
               </button>
             </li>
           ))}
+          {list.length > limit && (
+            <li className="p-3 text-center">
+              <button type="button" onClick={() => setLimit((n) => n + 30)} data-qa="inbox-more" className="h-10 cursor-pointer rounded-full border border-[var(--color-border)] px-5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)]">{t('Show more')} ({nf0.format(list.length - limit)})</button>
+            </li>
+          )}
         </ul>
       )}
     </section>

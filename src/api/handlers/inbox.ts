@@ -18,6 +18,8 @@ export interface InboxEntry {
   replyText: string | null
   repliedAt: string | null
   hidden: boolean
+  liked: boolean
+  pinned: boolean
 }
 
 export interface InboxState {
@@ -222,6 +224,8 @@ export async function getInbox(ctx: ApiCtx | null, workspaceId: string, opts?: {
     replyText: r.replyText,
     repliedAt: r.repliedAt ? r.repliedAt.toISOString() : null,
     hidden: r.hidden,
+    liked: r.liked,
+    pinned: r.pinned,
   }))
   return {
     items,
@@ -298,6 +302,7 @@ export async function hideInboxItem(ctx: ApiCtx | null, workspaceId: string, id:
   await writer(ctx, workspaceId)
   const row = await itemOf(workspaceId, id)
   if (!['instagram', 'facebook', 'youtube', 'tiktok'].includes(row.platform)) throw new Error('Hiding is not available on this channel')
+  if (!row.platformPostId) throw new Error('This comment has no post to hide it on. Press Refresh and try again')
   const c = await cfgFor(String(workspaceId))
   if (!c) throw new Error('Not available right now')
   await c.up.commentAction(c.cfg, row.platform, row.externalId, hidden ? 'hide' : 'unhide', row.platformPostId ?? undefined)
@@ -316,6 +321,7 @@ export async function likeInboxItem(ctx: ApiCtx | null, workspaceId: string, id:
   const c = await cfgFor(String(workspaceId))
   if (!c) throw new Error('Not available right now')
   await c.up.commentAction(c.cfg, row.platform, row.externalId, on ? 'like' : 'unlike', row.platformPostId ?? undefined)
+  await prisma.inboxItem.update({ where: { id: row.id }, data: { liked: !!on } })
   return { ok: true }
 }
 
@@ -327,6 +333,7 @@ export async function pinInboxItem(ctx: ApiCtx | null, workspaceId: string, id: 
   const c = await cfgFor(String(workspaceId))
   if (!c) throw new Error('Not available right now')
   await c.up.commentAction(c.cfg, row.platform, row.externalId, on ? 'pin' : 'unpin', row.platformPostId)
+  await prisma.inboxItem.update({ where: { id: row.id }, data: { pinned: !!on } })
   return { ok: true }
 }
 

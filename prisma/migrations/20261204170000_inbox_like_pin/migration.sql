@@ -1,0 +1,2 @@
+ALTER TABLE "inbox_items" ADD COLUMN "liked" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "inbox_items" ADD COLUMN "pinned" BOOLEAN NOT NULL DEFAULT false;
