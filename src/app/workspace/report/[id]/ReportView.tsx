@@ -76,6 +76,30 @@ export function ReportView({ report }: { report: MonthlyReport }) {
           <div className="rounded-xl bg-[#f6f7f9] p-3 text-sm"><p className="text-xs text-[#555]">{t('محاولات نشر')}</p><p className="mt-1 font-semibold">{report.publishing.succeeded} {t('نجحت')} · {report.publishing.failed} {t('فشلت')}</p></div>
         </section>
 
+        {report.results && (
+          <section className="avoid mt-6" data-testid="report-results">
+            <h2 className="mb-2 text-sm font-semibold">{t('نتائج القنوات')} <span className="text-xs font-normal text-[#777]">({t('أرقام لحظة فتح التقرير')})</span></h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {([[t('المتابعون'), report.results.totals.followers], [t('المشاهدات'), report.results.totals.views], [t('الوصول'), report.results.totals.reach], [t('التفاعل'), report.results.totals.likes + report.results.totals.comments + report.results.totals.shares]] as const).map(([l, v]) => (
+                <div key={l} className="rounded-xl border border-[#e5e7eb] p-3">
+                  <p className="text-[11px] text-[#555]">{l}</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums" style={{ color: c }}>{v.toLocaleString('en-US')}</p>
+                </div>
+              ))}
+            </div>
+            {report.results.topPosts.length > 0 && (
+              <ul className="mt-3 divide-y divide-[#eef0f3] rounded-xl border border-[#e5e7eb] text-sm">
+                {report.results.topPosts.map((p, i) => (
+                  <li key={i} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="min-w-0 truncate">{p.title}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-[#555]">{p.views.toLocaleString('en-US')} {t('مشاهدة')} · {p.likes.toLocaleString('en-US')} {t('إعجاب')} · {p.comments.toLocaleString('en-US')} {t('تعليق')}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
         {report.baseline.months_with_data > 0 && (
           <section className="avoid mt-6 rounded-xl border border-[#e5e7eb] p-3" data-testid="report-baseline">
             <h2 className="mb-2 text-sm font-semibold">{t('مقارنة بالمتوسط')} <span className="text-xs font-normal text-[#777]">({t('آخر')} {report.baseline.months_with_data} {t('شهور')})</span></h2>

@@ -549,4 +549,12 @@ export const arToEn: Record<string, string> = {
   'وضع انتحال الهوية: أنت تتصفح كمستخدم آخر': 'Impersonation mode: you are browsing as another user',
   'إنهاء وضع الانتحال': 'Exit impersonation',
   'جاري الإنهاء...': 'Exiting...',
+  'نتائج القنوات': 'Channel results',
+  'أرقام لحظة فتح التقرير': 'numbers as of opening this report',
+  'المتابعون': 'Followers',
+  'المشاهدات': 'Views',
+  'الوصول': 'Reach',
+  'التفاعل': 'Engagement',
+  'مشاهدة': 'views',
+  'إعجاب': 'likes',
 }
