@@ -27,7 +27,16 @@ type Row = {
 }
 
 const NAMES: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', linkedin: 'LinkedIn', x: 'X', threads: 'Threads', youtube: 'YouTube', bluesky: 'Bluesky', telegram: 'Telegram' }
-const STYLE = `@keyframes mos-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.mos-in{animation:mos-in .35s ease both}@media (prefers-reduced-motion:reduce){.mos-in{animation:none}}`
+const STYLE = `
+@keyframes mos-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mos-in{animation:mos-in .35s ease both}
+@keyframes mos-fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.mos-fade{animation:mos-fade .22s ease both}
+.mos-row{transition:background-color .16s ease,border-color .16s ease}
+.mos-row-actions{opacity:0;transition:opacity .16s ease,transform .16s ease;transform:translateY(-50%) scale(.96)}
+.group:hover .mos-row-actions,.group:focus-within .mos-row-actions{opacity:1;transform:translateY(-50%) scale(1)}
+@media (prefers-reduced-motion:reduce){.mos-in,.mos-fade{animation:none}.mos-row-actions{transition:none}}
+`
 const LIMITS: Record<string, string> = {
   instagram: 'Instagram: you can reply, like, pin, hide and delete comments. A private message is possible within 7 days of the comment.',
   facebook: 'Facebook: you can reply, like, pin, hide and delete comments. Facebook does not always share the commenter name.',
@@ -214,7 +223,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
 
   const c = shown?.comment
   const thread = shown && (
-    <section className="flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]" data-qa="inbox-thread">
+    <section key={shown.key} className="mos-fade flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]" data-qa="inbox-thread">
       <div className="flex flex-wrap items-center gap-3 border-b border-[var(--color-border)] p-4">
         <button type="button" onClick={() => setSel(null)} aria-label={t('Back')} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border)] lg:hidden"><ArrowLeft className="h-4 w-4 rtl:rotate-180" /></button>
         <Avatar name={shown.author} platform={shown.platform} />
@@ -326,23 +335,78 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         </div>
       ) : (
         <ul className="max-h-[42rem] divide-y divide-[var(--color-border)] overflow-y-auto">
-          {list.slice(0, limit).map((r, i) => (
-            <li key={r.key} className="mos-in" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
-              <button type="button" onClick={() => pick(r)} data-qa="inbox-item" aria-current={shown?.key === r.key} className={`flex w-full cursor-pointer items-center gap-3 border-s-4 px-4 py-3 text-start transition-colors ${shown?.key === r.key ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/8' : 'border-transparent hover:bg-[var(--color-surface-secondary)]'}`}>
-                <Avatar name={r.author} platform={r.platform} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className={`truncate text-sm text-[var(--color-text-primary)] ${r.unread ? 'font-bold' : 'font-semibold'}`} dir="auto">{r.author}</span>
-                    <span className="shrink-0 text-[11px] text-[var(--color-text-muted)]">{ago(r.at)}</span>
-                  </span>
-                  <span className="mt-0.5 flex items-center gap-2">
-                    <span className={`line-clamp-1 flex-1 text-sm ${r.unread ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]'}`} dir="auto">{r.text}</span>
-                    {r.unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--color-primary)]" aria-label={t('Unread')} data-qa="inbox-unread" />}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
+          {list.slice(0, limit).map((r, i) => {
+            const c0 = r.comment
+            const resolved = c0?.status === 'done'
+            const mine = !!c0 && c0.assignedTo === meId && c0.status !== 'done'
+            return (
+              <li key={r.key} className="mos-in" style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}>
+                <div
+                  className={`group mos-row relative flex items-stretch border-s-4 ${
+                    shown?.key === r.key
+                      ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/8'
+                      : `border-transparent hover:bg-[var(--color-surface-secondary)] ${r.unread ? 'bg-[var(--color-primary)]/[0.04]' : ''}`
+                  }`}
+                  data-state={r.unread ? 'unread' : resolved ? 'resolved' : 'read'}
+                >
+                  <button
+                    type="button"
+                    onClick={() => pick(r)}
+                    data-qa="inbox-item"
+                    aria-current={shown?.key === r.key}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 ps-4 pe-28 py-3 text-start"
+                  >
+                    <Avatar name={r.author} platform={r.platform} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className={`truncate text-sm ${resolved ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-text-primary)]'} ${r.unread ? 'font-bold' : 'font-semibold'}`} dir="auto">{r.author}</span>
+                        <span className="flex shrink-0 items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
+                          {resolved && <Check className="h-3 w-3 text-[#16a34a]" aria-label={t('Resolved')} data-qa="inbox-resolved" />}
+                          {c0?.repliedAt && !resolved && <CheckCheck className="h-3 w-3 text-[var(--color-primary)]" aria-label={t('Replied')} />}
+                          {c0?.hidden && <EyeOff className="h-3 w-3" aria-label={t('Hidden')} />}
+                          {ago(r.at)}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-2">
+                        <span className={`line-clamp-1 flex-1 text-sm ${r.unread ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]'}`} dir="auto">{r.text}</span>
+                        {mine && <span className="shrink-0 rounded-full bg-[#a855f7]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#a855f7]" data-qa="inbox-mine">{t('Mine')}</span>}
+                        {r.unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--color-primary)]" aria-label={t('Unread')} data-qa="inbox-unread" />}
+                      </span>
+                    </span>
+                  </button>
+                  <div className="mos-row-actions pointer-events-none absolute end-2 top-1/2 flex -translate-y-1/2 items-center gap-1 group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+                    {c0 && canReply && (
+                      <>
+                        {['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'bluesky', 'x'].includes(c0.platform) && (
+                          <RowAction
+                            label={c0.liked ? t('Unlike') : t('Like')}
+                            qa="inbox-row-like"
+                            active={c0.liked}
+                            disabled={busy === `rl${c0.id}`}
+                            onClick={() => void run(`rl${c0.id}`, async () => { const res = await likeInboxItem(workspaceId, c0.id, !c0.liked); if (res && typeof res === 'object' && 'error' in res) return res })}
+                          >
+                            <Heart className={`h-3.5 w-3.5 ${c0.liked ? 'fill-current' : ''}`} />
+                          </RowAction>
+                        )}
+                        <RowAction
+                          label={resolved ? t('Reopen') : t('Resolve')}
+                          qa="inbox-row-resolve"
+                          active={resolved}
+                          disabled={busy === `rs${c0.id}`}
+                          onClick={() => void run(`rs${c0.id}`, () => setInboxStatus(workspaceId, c0.id, resolved ? 'open' : 'done'))}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </RowAction>
+                      </>
+                    )}
+                    <RowAction label={t('Open')} qa="inbox-row-open" onClick={() => pick(r)}>
+                      <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </RowAction>
+                  </div>
+                </div>
+              </li>
+            )
+          })}
           {list.length > limit && (
             <li className="p-3 text-center">
               <button type="button" onClick={() => setLimit((n) => n + 30)} data-qa="inbox-more" className="h-10 cursor-pointer rounded-full border border-[var(--color-border)] px-5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)]">{t('Show more')} ({nf0.format(list.length - limit)})</button>
@@ -385,6 +449,23 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         {!thread && <div className="hidden min-h-[28rem] flex-1 items-center justify-center rounded-2xl border border-dashed border-[var(--color-border)] text-sm text-[var(--color-text-muted)] lg:flex">{t('Select a conversation')}</div>}
       </div>
     </div>
+  )
+}
+
+function RowAction({ label, onClick, children, active, disabled, qa }: { label: string; onClick: () => void; children: React.ReactNode; active?: boolean; disabled?: boolean; qa?: string }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={active}
+      disabled={disabled}
+      data-qa={qa}
+      onClick={(e) => { e.stopPropagation(); onClick() }}
+      className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border bg-[var(--color-surface)] shadow-xs transition-colors disabled:opacity-50 ${active ? 'border-[var(--color-primary)] text-[var(--color-primary)]' : 'border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'}`}
+    >
+      {children}
+    </button>
   )
 }
 
