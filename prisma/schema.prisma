@@ -129,6 +129,9 @@ model Workspace {
   // set when a free trial ends without payment: the workspace stays, but every
   // write is refused until the owner subscribes. Never set on a paid workspace.
   trialReadOnlyAt DateTime? @map("trial_read_only_at")
+  // set when a paid renewal is still unpaid after the 7-day grace period: the
+  // workspace stays, reading keeps working, but nothing can be scheduled or published.
+  paymentFrozenAt DateTime? @map("payment_frozen_at")
 
   members           WorkspaceMember[]
   content           Content[]
