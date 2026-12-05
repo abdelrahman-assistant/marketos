@@ -78,7 +78,7 @@ const SECTIONS = [
     id: 'subscriptions',
     title: 'Subscriptions & Billing',
     paragraphs: [
-      'MarketOS offers free and paid plans. Paid plans are billed in advance on the recurring interval you select, and payment is processed securely by our payment provider. All fees are non-refundable except where required by law.',
+      'MarketOS offers free and paid plans. Paid plans are billed in advance on the recurring interval you select, and payment is processed securely by our payment provider. Refunds follow the Refund Policy below.',
       'You may upgrade, downgrade, or cancel your subscription at any time. Cancellation takes effect at the end of the current billing period, and you retain access to paid features until then. Unpaid invoices may result in suspension of your account.',
       'We may change prices for future billing periods, with notice before the change takes effect.',
     ],
@@ -87,8 +87,10 @@ const SECTIONS = [
     id: 'refund-policy',
     title: 'Refund Policy',
     paragraphs: [
-      'Subscription fees are generally non-refundable, including unused portions of a billing period, except where required by applicable law. If a service outage materially prevents you from using the platform for an extended period, we may, at our discretion, offer a prorated refund or credit.',
-      'To request a refund where permitted by law, contact us at the details below within thirty (30) days of the relevant charge.',
+      'You can ask for a refund within 7 days of any payment, for any reason. The refund covers the unused part of the paid period, counted by days: if you paid for 30 days and used 5, we refund the remaining 25 days.',
+      'After 7 days from the payment, that payment cannot be refunded.',
+      'When a refund is issued, the subscription ends right away and the account returns to the free plan. The account, the workspaces and the content are kept.',
+      'To request a refund, contact us at the details below from the email on your account.',
     ],
   },
   {

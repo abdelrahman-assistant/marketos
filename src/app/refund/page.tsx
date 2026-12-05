@@ -4,9 +4,11 @@ import { Footer } from '@/components/marketing/Footer'
 import { getServerLang, makeServerT } from '@/lib/i18n/server'
 
 const BULLETS = [
-  'You can request a full refund of your first payment within 7 days of your first subscription, for any reason.',
-  'After this period, or upon subscription renewal, payments are non-refundable.',
-  'You can cancel your subscription at any time; your account stays active until the end of the paid period.',
+  'You can ask for a refund within 7 days of any payment, for any reason.',
+  'The refund covers the unused part of the paid period, counted by days. If you paid for 30 days and used 5, we refund the remaining 25 days.',
+  'After 7 days from the payment, that payment cannot be refunded.',
+  'When a refund is issued, the subscription ends right away and the account goes back to the free plan. Your account and your workspaces stay, and your content is kept.',
+  'You can cancel your subscription at any time; until the end of the paid period your account stays active.',
 ] as const
 
 const CONTACT_EMAIL = 'abdulrhmanhassanisc@gmail.com'
@@ -34,7 +36,7 @@ export default async function RefundPage() {
               {t('Refund Policy')}
             </h1>
             <p className="mt-5 text-base leading-relaxed text-[var(--color-text-secondary)]">
-              {t('Last updated:')} {t('December 3, 2026')}
+              {t('Last updated:')} {t('December 5, 2026')}
             </p>
           </div>
         </section>

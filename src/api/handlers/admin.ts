@@ -1962,6 +1962,36 @@ export async function adminRefundPayment(
       },
     })
 
+    // Owner policy: a refund ends access immediately - the month was refunded, so
+    // it is not kept. The platform account and the workspaces themselves stay.
+    let endedSubscription: string | null = null
+    if (payment.subscriptionId) {
+      const sub = await prisma.subscription.findUnique({
+        where: { id: payment.subscriptionId },
+        select: { id: true, planId: true, status: true },
+      })
+      if (sub && sub.status !== 'canceled') {
+        const now = new Date()
+        await prisma.subscription.update({
+          where: { id: sub.id },
+          data: { status: 'canceled', canceledAt: now, expiresAt: now },
+        })
+        await prisma.subscriptionEvent.create({
+          data: {
+            subscriptionId: sub.id,
+            eventType: 'canceled',
+            fromStatus: sub.status,
+            toStatus: 'canceled',
+            fromPlanId: sub.planId,
+            toPlanId: sub.planId,
+            createdBy: adminId,
+            metadata: { reason: 'payment_refunded', paymentId: payment.id, refundId: refund.refundId, amountEgp: refund.amountEgp, adminId },
+          },
+        })
+        endedSubscription = sub.id
+      }
+    }
+
     await logAudit({
       adminId,
       action: 'PAYMENT_REFUNDED',
@@ -1973,7 +2003,8 @@ export async function adminRefundPayment(
         refundId: refund.refundId,
         amountEgp: refund.amountEgp,
         subscriptionId: payment.subscriptionId,
-        subscriptionUntouched: true,
+        subscriptionEnded: endedSubscription,
+        accessEndedImmediately: !!endedSubscription,
       },
     })
 
