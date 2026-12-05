@@ -283,7 +283,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
           {c && (
             <div className="mb-2 flex gap-1" role="tablist">
               <button type="button" role="tab" aria-selected={mode === 'public'} onClick={() => setMode('public')} data-qa="inbox-mode-public" className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium ${mode === 'public' ? 'bg-[var(--color-primary)]/12 text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)]'}`}><MessageCircle className="h-4 w-4" />{t('Reply')}</button>
-              {c.canPrivateReply && <button type="button" role="tab" aria-selected={mode === 'private'} onClick={() => setMode('private')} data-qa="inbox-mode-private" className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium ${mode === 'private' ? 'bg-[var(--color-primary)]/12 text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)]'}`}><Send className="h-4 w-4 rtl:-scale-x-100" />{t('Private message')}</button>}
+              
             </div>
           )}
           {c && mode === 'public' && !c.repliedAt && (
