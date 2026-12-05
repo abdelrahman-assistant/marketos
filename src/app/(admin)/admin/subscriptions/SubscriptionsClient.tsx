@@ -308,10 +308,10 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                         {row.expiresAt ? fmtDate(row.expiresAt, { day: 'numeric', month: 'short', year: 'numeric' }) : t('مفتوح')}
                       </td>
                       <td className="px-4 py-4">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Button
                             variant="secondary"
-                            className="h-8 px-2.5 text-xs"
+                            className="h-8 px-2.5 text-xs shrink-0 whitespace-nowrap"
                             loading={busyId === row.id}
                             onClick={() => setActiveModal({ row, action: 'extend' })}
                           >
@@ -331,7 +331,7 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                           {row.plan && row.plan.name !== 'free' && (
                             <Button
                               variant="secondary"
-                              className="h-8 px-2.5 text-xs"
+                              className="h-8 px-2.5 text-xs shrink-0 whitespace-nowrap"
                               onClick={() => openInvoice(row)}
                             >
                               <FileText className="ml-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -411,7 +411,7 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                   </a>
                   <Button
                     variant="ghost"
-                    className="h-8 px-2.5 text-xs"
+                    className="h-8 px-2.5 text-xs shrink-0 whitespace-nowrap"
                     onClick={() => {
                       navigator.clipboard.writeText(invoiceResult.url)
                       toast('success', t('تم نسخ رابط الفاتورة'))
