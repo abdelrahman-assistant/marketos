@@ -3,6 +3,7 @@ import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
 import { loadWorkspaceAnalytics } from './analytics'
 import { prisma } from '@/lib/prisma'
+import { cacheGetJson, cacheSetJson } from '@/lib/cache-json'
 
 type Dist = Array<{ label: string; pct: number }>
 
@@ -42,9 +43,35 @@ async function accountsSignature(workspaceId: string): Promise<string> {
   return `${agg._count._all}:${agg._max.updatedAt ? agg._max.updatedAt.getTime() : 0}`
 }
 
+const refreshingAudience = new Set<string>()
+
+function refreshAudienceBehind(workspaceId: string) {
+  if (refreshingAudience.has(workspaceId)) return
+  refreshingAudience.add(workspaceId)
+  void loadWorkspaceAudience(workspaceId, true)
+    .catch(() => undefined)
+    .finally(() => refreshingAudience.delete(workspaceId))
+}
+
 export async function loadWorkspaceAudience(workspaceId: string, force = false): Promise<WorkspaceAudience> {
   const hit = cache.get(workspaceId)
   if (!force && hit && hit.exp > Date.now() && (await accountsSignature(workspaceId)) === hit.sig) return hit.value
+  if (!force && hit && (await accountsSignature(workspaceId)) === hit.sig) {
+    // Stale is better than slow: the audience card shows the last numbers now and
+    // the provider is asked again behind the page.
+    refreshAudienceBehind(workspaceId)
+    return hit.value
+  }
+  if (!force && !hit) {
+    const shared = await cacheGetJson<{ sig: string; value: WorkspaceAudience }>(`aud:${workspaceId}`)
+    if (shared && shared.value) {
+      const sig = await accountsSignature(workspaceId)
+      if (sig === shared.sig) {
+        cache.set(workspaceId, { exp: Date.now() + TTL_MS, sig, value: shared.value })
+        return shared.value
+      }
+    }
+  }
 
   const base = await loadWorkspaceAnalytics(workspaceId, false)
   if (!base.available) return { available: false, fetchedAt: new Date().toISOString(), channels: [] }
@@ -117,7 +144,9 @@ export async function loadWorkspaceAudience(workspaceId: string, force = false):
     const first = cache.keys().next().value
     if (first !== undefined) cache.delete(first)
   }
-  cache.set(workspaceId, { exp: Date.now() + TTL_MS, sig: await accountsSignature(workspaceId), value })
+  const sig = await accountsSignature(workspaceId)
+  cache.set(workspaceId, { exp: Date.now() + TTL_MS, sig, value })
+  void cacheSetJson(`aud:${workspaceId}`, { sig, value }, TTL_MS / 1000)
   return value
 }
 

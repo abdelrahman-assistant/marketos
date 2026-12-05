@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { cacheGetJson, cacheSetJson } from '@/lib/cache-json'
 import type { ApiCtx } from '../context'
 import { requireUserCtx, requireWorkspaceAccessCtx } from '../guards'
 import type { Handler } from '../rpc'
@@ -105,6 +106,17 @@ const refreshing = new Set<string>()
 export async function loadWorkspaceAnalytics(workspaceId: string, force = false): Promise<WorkspaceAnalytics> {
   const hit = cache.get(workspaceId)
   let channelsJustChanged = false
+  if (!force && !hit) {
+    // Another worker may already have paid the provider cost for this workspace.
+    const shared = await cacheGetJson<{ sig: string; value: WorkspaceAnalytics }>(`ana:${workspaceId}`)
+    if (shared && shared.value) {
+      const sig = await accountsSignature(workspaceId)
+      if (sig === shared.sig) {
+        setCapped(cache, workspaceId, { exp: Date.now() + TTL_MS, sig, value: shared.value })
+        return shared.value
+      }
+    }
+  }
   if (!force && hit) {
     const sig = await accountsSignature(workspaceId)
     // Channel set changed (connected, disconnected, reconnected): refetch now so
@@ -174,7 +186,7 @@ export async function loadWorkspaceAnalytics(workspaceId: string, force = false)
   const jobs = await prisma.publishJob.findMany({
     where: { workspaceId, accountId: { in: await (await import('@/lib/publishing/up-jobs')).uploadPostAccountIds(workspaceId) }, status: 'published', externalId: { not: null }, publishedAt: { gte: since } },
     orderBy: { publishedAt: 'desc' },
-    take: 20,
+    take: 8,
     select: { id: true, text: true, externalId: true, externalUrl: true, publishedAt: true, contentId: true },
   })
   const contentIds = jobs.map((j) => j.contentId).filter((x): x is string => !!x)
@@ -184,7 +196,7 @@ export async function loadWorkspaceAnalytics(workspaceId: string, force = false)
   const byContent = new Map(contents.map((c) => [c.id, c]))
   const connectedSet = new Set(connected.map((c) => c.platform))
 
-  const posts: PostAnalytics[] = await mapLimit(jobs, 4, async (j) => {
+  const posts: PostAnalytics[] = await mapLimit(jobs, 5, async (j) => {
     const content = j.contentId ? byContent.get(j.contentId) : undefined
     const platform = up.platformFromNetwork(content?.platform || '') || ''
     const title = (content?.title || j.text || '').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Post'
@@ -246,7 +258,9 @@ export async function loadWorkspaceAnalytics(workspaceId: string, force = false)
   // A provider can take a moment to list a channel that was just connected, so a
   // result computed right after a change is cached briefly instead of for 15 minutes.
   const ttl = channelsJustChanged ? 60_000 : TTL_MS
-  setCapped(cache, workspaceId, { exp: Date.now() + ttl, sig: await accountsSignature(workspaceId), value })
+  const sig = await accountsSignature(workspaceId)
+  setCapped(cache, workspaceId, { exp: Date.now() + ttl, sig, value })
+  void cacheSetJson(`ana:${workspaceId}`, { sig, value }, ttl / 1000)
   return value
 }
 
