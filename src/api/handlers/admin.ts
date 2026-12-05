@@ -1092,7 +1092,7 @@ export async function getAdminSubscriptions(
       where,
       include: {
         user: { select: { id: true, email: true, displayName: true } },
-        plan: { select: { id: true, name: true, priceEgp: true } }
+        plan: { select: { id: true, name: true, priceEgp: true, priceEgpAnnual: true } }
       },
       orderBy: { startedAt: 'desc' },
       skip: (page - 1) * limit,
@@ -1639,6 +1639,117 @@ export async function extendManualSubscription(ctx: ApiCtx | null,
   return { success: true }
 }
 
+/**
+ * Issue an XPay invoice for a subscription renewal and send it to the customer.
+ * Payment lands through the `invoice.paid` webhook, which extends the period.
+ */
+export async function adminCreateRenewalInvoice(
+  ctx: ApiCtx | null,
+  subscriptionId: string,
+  billingCycle: 'monthly' | 'annual',
+): Promise<{ success?: boolean; error?: string; invoiceUrl?: string; invoiceNumber?: string | null; amountEgp?: number }> {
+  const { error, adminId } = await requireAdminSession(ctx)
+  if (error || !adminId) return { error }
+
+  const sub = await prisma.subscription.findUnique({
+    where: { id: subscriptionId },
+    select: {
+      id: true,
+      userId: true,
+      status: true,
+      planId: true,
+      plan: { select: { name: true, priceEgp: true, priceEgpAnnual: true } },
+      user: { select: { email: true, displayName: true } },
+    },
+  })
+  if (!sub) return { error: 'الاشتراك غير موجود' }
+  if (!sub.plan) return { error: 'الخطة غير موجودة' }
+  if (sub.plan.name === 'free') return { error: 'الخطة المجانية لا تحتاج فاتورة' }
+
+  const amountEgp =
+    billingCycle === 'annual' ? sub.plan.priceEgpAnnual ?? sub.plan.priceEgp : sub.plan.priceEgp
+  if (!amountEgp || amountEgp <= 0) return { error: 'سعر الخطة غير محدد' }
+
+  // One open invoice per subscription: re-issue only after the last one closed.
+  const pending = await prisma.payment.findFirst({
+    where: { subscriptionId: sub.id, provider: 'xpay', status: 'pending' },
+    orderBy: { createdAt: 'desc' },
+    select: { metadata: true },
+  })
+  const pendingUrl = pending
+    ? (pending.metadata as { hosted_invoice_url?: string }).hosted_invoice_url
+    : undefined
+  if (pendingUrl) return { success: true, invoiceUrl: pendingUrl, amountEgp }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://marktos.online'
+  try {
+    const { createXpayInvoice } = await import('@/lib/payments/xpay')
+    const cycleLabel = billingCycle === 'annual' ? 'سنوي' : 'شهري'
+    const inv = await createXpayInvoice({
+      userId: sub.userId,
+      userEmail: sub.user?.email,
+      userName: sub.user?.displayName,
+      description: `MarketOS ${sub.plan.name} — تجديد ${cycleLabel}`,
+      amountEgp,
+      subscriptionId: sub.id,
+      billingCycle,
+      daysUntilDue: 7,
+      webhookUrl: `${appUrl}/api/payments/webhook/xpay`,
+    })
+
+    await prisma.payment.create({
+      data: {
+        subscriptionId: sub.id,
+        userId: sub.userId,
+        provider: 'xpay',
+        orderId: inv.invoiceId,
+        amountEgp,
+        currency: 'EGP',
+        status: 'pending',
+        metadata: {
+          kind: 'subscription_renewal',
+          invoice_id: inv.invoiceId,
+          invoice_number: inv.number,
+          hosted_invoice_url: inv.hostedInvoiceUrl,
+          billing_cycle: billingCycle,
+        },
+      },
+    })
+
+    await prisma.subscriptionEvent.create({
+      data: {
+        subscriptionId: sub.id,
+        eventType: 'invoice_sent',
+        fromStatus: sub.status,
+        toStatus: sub.status,
+        fromPlanId: sub.planId,
+        toPlanId: sub.planId,
+        createdBy: adminId,
+        metadata: {
+          invoice_id: inv.invoiceId,
+          invoice_number: inv.number,
+          amount_egp: amountEgp,
+          billing_cycle: billingCycle,
+          hosted_invoice_url: inv.hostedInvoiceUrl,
+        },
+      },
+    })
+
+    await logAudit({
+      adminId,
+      action: 'SUBSCRIPTION_INVOICE_SENT',
+      targetType: 'user',
+      targetUserId: sub.userId,
+      reason: null,
+      metadata: { subscriptionId: sub.id, invoiceId: inv.invoiceId, amountEgp, billingCycle },
+    })
+
+    return { success: true, invoiceUrl: inv.hostedInvoiceUrl, invoiceNumber: inv.number, amountEgp }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'تعذر إصدار الفاتورة' }
+  }
+}
+
 export const adminHandlers: Record<string, Handler> = {
   getAdminStats: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminStats) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminPublishingStats: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminPublishingStats) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
@@ -1682,6 +1793,7 @@ export const adminHandlers: Record<string, Handler> = {
   activateManualSubscription: activateManualSubscription as unknown as Handler,
   cancelManualSubscription: cancelManualSubscription as unknown as Handler,
   extendManualSubscription: extendManualSubscription as unknown as Handler,
+  adminCreateRenewalInvoice: adminCreateRenewalInvoice as unknown as Handler,
 }
 
 function escapeCsv(value: unknown): string {

@@ -145,18 +145,16 @@ async function xpayFetch(path: string, init: RequestInit): Promise<{ ok: boolean
  */
 async function ensureXpayWebhook(endpointUrl: string): Promise<void> {
   const cfg = await getXpayConfig()
-  if (cfg.webhookSecret && cfg.webhookEndpointId) return
+  if (cfg.webhookSecret && cfg.webhookEndpointId) {
+    await ensureInvoiceWebhookEvents(cfg.webhookEndpointId)
+    return
+  }
   const { ok, status, data } = await xpayFetch('/webhook-endpoints', {
     method: 'POST',
     body: JSON.stringify({
       url: endpointUrl,
       description: 'MarketOS payments',
-      enabledEvents: [
-        'checkout.session.completed',
-        'checkout.session.async_payment_succeeded',
-        'checkout.session.async_payment_failed',
-        'checkout.session.expired',
-      ],
+      enabledEvents: ['*'],
     }),
   })
   const id = typeof data?.id === 'string' ? data.id : ''
@@ -300,6 +298,120 @@ export async function createXpayChannelCheckout(opts: {
     throw new Error(`XPay channel checkout failed (${status}): ${JSON.stringify(data).slice(0, 300)}`)
   }
   return { checkoutUrl: url, sessionId: id, totalEgp }
+}
+
+/**
+ * Invoice-based renewal (XPay Invoices).
+ * Docs: https://docs.xpay.app/en/integrate/invoices
+ *
+ * A subscription renewal is a real invoice, not a checkout session: the server
+ * creates a draft for a saved customer, finalizes and sends it, the customer
+ * pays on hostedInvoiceUrl, and the `invoice.paid` webhook extends the period.
+ * Invoices are what make refunds, credit notes and a payment record possible.
+ */
+let invoiceWebhookEventsEnsured = false
+
+async function ensureInvoiceWebhookEvents(endpointId: string): Promise<void> {
+  if (invoiceWebhookEventsEnsured) return
+  const { ok, status, data } = await xpayFetch(`/webhook-endpoints/${endpointId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ enabledEvents: ['*'] }),
+  })
+  if (!ok) {
+    console.warn(`[xpay] could not widen webhook events (${status}): ${JSON.stringify(data).slice(0, 200)}`)
+    return
+  }
+  invoiceWebhookEventsEnsured = true
+}
+
+export async function ensureXpayCustomer(opts: {
+  userId: string
+  email?: string | null
+  name?: string | null
+}): Promise<string> {
+  const search = async (): Promise<string> => {
+    const res = await xpayFetch(`/customers?limit=10&search=${encodeURIComponent(opts.userId)}`, { method: 'GET' })
+    const list = Array.isArray(res.data?.data) ? (res.data?.data as Record<string, unknown>[]) : []
+    const hit = list.find((c) => c.externalId === opts.userId)
+    return hit && typeof hit.id === 'string' ? hit.id : ''
+  }
+
+  const existing = await search()
+  if (existing) return existing
+
+  const created = await xpayFetch('/customers', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: opts.name || null,
+      email: opts.email || null,
+      externalId: opts.userId,
+      locale: 'ar',
+      currency: 'EGP',
+    }),
+  })
+  const id = typeof created.data?.id === 'string' ? created.data.id : ''
+  if (id) return id
+
+  // A duplicate externalId comes back as a 4xx; search once more before giving up.
+  const retry = await search()
+  if (retry) return retry
+  throw new Error(`XPay customer failed (${created.status}): ${JSON.stringify(created.data).slice(0, 300)}`)
+}
+
+export async function createXpayInvoice(opts: {
+  userId: string
+  userEmail?: string | null
+  userName?: string | null
+  description: string
+  amountEgp: number
+  subscriptionId: string
+  billingCycle: 'monthly' | 'annual'
+  daysUntilDue?: number
+  webhookUrl: string
+}): Promise<{ invoiceId: string; hostedInvoiceUrl: string; number: string | null; status: string }> {
+  await ensureXpayWebhook(opts.webhookUrl)
+  const cfg = await getXpayConfig()
+  if (cfg.webhookEndpointId) await ensureInvoiceWebhookEvents(cfg.webhookEndpointId)
+
+  const customerId = await ensureXpayCustomer({
+    userId: opts.userId,
+    email: opts.userEmail,
+    name: opts.userName,
+  })
+
+  const body: Record<string, unknown> = {
+    customerId,
+    daysUntilDue: opts.daysUntilDue ?? 7,
+    lines: [
+      {
+        description: opts.description,
+        quantity: 1,
+        unitAmount: Math.round(opts.amountEgp * 100),
+      },
+    ],
+    metadata: {
+      kind: 'subscription_renewal',
+      subscription_id: opts.subscriptionId,
+      user_id: opts.userId,
+      billing_cycle: opts.billingCycle,
+    },
+  }
+  if (opts.userEmail) body.delivery = { channels: ['email'] }
+
+  const draft = await xpayFetch('/invoices', { method: 'POST', body: JSON.stringify(body) })
+  const invoiceId = typeof draft.data?.id === 'string' ? draft.data.id : ''
+  if (!invoiceId) throw new Error(`XPay invoice failed (${draft.status}): ${JSON.stringify(draft.data).slice(0, 300)}`)
+
+  // Sending finalizes first, so one call issues the number and the pay link.
+  const sent = await xpayFetch(`/invoices/${invoiceId}/send`, { method: 'POST', body: JSON.stringify({}) })
+  const invoice = (sent.ok ? sent.data : draft.data) || {}
+  const hostedInvoiceUrl = typeof invoice.hostedInvoiceUrl === 'string' ? invoice.hostedInvoiceUrl : ''
+  const number = typeof invoice.number === 'string' ? invoice.number : null
+  const status = typeof invoice.status === 'string' ? invoice.status : 'open'
+  if (!hostedInvoiceUrl) {
+    throw new Error(`XPay invoice ${invoiceId} has no pay link (send ${sent.status}): ${JSON.stringify(sent.data).slice(0, 200)}`)
+  }
+  return { invoiceId, hostedInvoiceUrl, number, status }
 }
 
 /**

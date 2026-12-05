@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser, isAdminUser } from '@/lib/auth'
-import { getAdminSubscriptions, cancelManualSubscription, extendManualSubscription } from '@/lib/actions/admin'
+import { getAdminSubscriptions, cancelManualSubscription, extendManualSubscription, adminCreateRenewalInvoice } from '@/lib/actions/admin'
 import { mustAsync } from '@/lib/action-result'
 
 export async function GET(req: Request) {
@@ -29,14 +29,31 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json()
-    const { userId, action, days, note } = body as {
+    const { userId, action, days, note, subscriptionId, billingCycle } = body as {
       userId?: string
       action?: string
       days?: number
       note?: string
+      subscriptionId?: string
+      billingCycle?: string
     }
 
-    if (!userId || !action) {
+    if (!action) {
+      return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 })
+    }
+
+    // Invoice renewal works on the subscription, not the user: it needs the
+    // exact row the admin clicked, including a canceled or past-due one.
+    if (action === 'invoice') {
+      if (!subscriptionId) {
+        return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 })
+      }
+      const cycle: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly'
+      const result = await mustAsync(adminCreateRenewalInvoice(subscriptionId, cycle))
+      return NextResponse.json(result)
+    }
+
+    if (!userId) {
       return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 })
     }
 

@@ -5,6 +5,152 @@ import { getPolarWebhookSecret, verifyPolarWebhook } from '@/lib/payments/polar'
 import { getXpayConfig, verifyXpayWebhook } from '@/lib/payments/xpay'
 import type { Handler } from '../rpc'
 
+/**
+ * XPay invoice events (invoice-based renewal).
+ * Fulfil on `invoice.paid`, once per invoice: the pending Payment row created
+ * when the invoice was issued is the lock, so a retried webhook is a no-op.
+ */
+async function handleXpayInvoiceEvent(
+  eventType: string,
+  invoice: Record<string, unknown>,
+): Promise<{ status: number; json: Record<string, unknown> }> {
+  const invoiceId = typeof invoice.id === 'string' ? invoice.id : ''
+  if (!invoiceId) return { status: 200, json: { received: true } }
+
+  const metadata = (invoice.metadata || {}) as Record<string, unknown>
+  if (metadata.kind !== 'subscription_renewal') return { status: 200, json: { received: true } }
+
+  const payment = await prisma.payment.findFirst({
+    where: { orderId: invoiceId, provider: 'xpay' },
+    select: { id: true, subscriptionId: true, userId: true, amountEgp: true, status: true, metadata: true },
+  })
+  if (!payment) {
+    console.warn('[xpay invoice] no payment row for invoice', invoiceId)
+    return { status: 200, json: { received: true } }
+  }
+
+  const now = new Date()
+
+  if (eventType === 'invoice.payment_failed') {
+    if (payment.status === 'failed' || payment.status === 'completed') return { status: 200, json: { received: true } }
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: 'failed',
+        metadata: { ...(payment.metadata as Record<string, unknown>), last_failed_at: now.toISOString(), xpay_event: eventType },
+      },
+    })
+    if (payment.subscriptionId) {
+      const sub = await prisma.subscription.findUnique({
+        where: { id: payment.subscriptionId },
+        select: { id: true, status: true, userId: true },
+      })
+      if (sub && (sub.status === 'active' || sub.status === 'past_due')) {
+        await prisma.subscription.update({ where: { id: sub.id }, data: { status: 'past_due' } })
+        await prisma.subscriptionEvent.create({
+          data: {
+            subscriptionId: sub.id,
+            eventType: 'payment_failed',
+            fromStatus: sub.status,
+            toStatus: 'past_due',
+            createdBy: sub.userId,
+            metadata: { payment_provider: 'xpay', invoice_id: invoiceId },
+          },
+        })
+      }
+    }
+    return { status: 200, json: { received: true } }
+  }
+
+  if (eventType !== 'invoice.paid') return { status: 200, json: { received: true } }
+  if (payment.status === 'completed') return { status: 200, json: { received: true } }
+
+  const sub = payment.subscriptionId
+    ? await prisma.subscription.findUnique({
+        where: { id: payment.subscriptionId },
+        select: {
+          id: true,
+          status: true,
+          userId: true,
+          expiresAt: true,
+          planId: true,
+          plan: { select: { name: true } },
+          user: { select: { email: true, displayName: true } },
+        },
+      })
+    : null
+  if (!sub) {
+    console.warn('[xpay invoice] paid invoice without a subscription', invoiceId)
+    return { status: 200, json: { received: true } }
+  }
+
+  const cycle = metadata.billing_cycle === 'annual' ? 'annual' : 'monthly'
+  const days = cycle === 'annual' ? 365 : 30
+  const base = sub.expiresAt && sub.expiresAt > now ? sub.expiresAt : now
+  const expiresAt = new Date(base.getTime() + days * 24 * 60 * 60 * 1000)
+  const amountMinor = typeof invoice.amountPaid === 'number' ? invoice.amountPaid : null
+  const amountEgp = amountMinor != null ? Math.round(amountMinor / 100) : payment.amountEgp
+
+  await prisma.subscription.update({
+    where: { id: sub.id },
+    data: { status: 'active', expiresAt, amountEgp, canceledAt: null },
+  })
+
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: {
+      status: 'completed',
+      completedAt: now,
+      amountEgp,
+      metadata: { ...(payment.metadata as Record<string, unknown>), xpay_amount_minor: amountMinor, paid_at: now.toISOString() },
+    },
+  })
+
+  await prisma.subscriptionEvent.create({
+    data: {
+      subscriptionId: sub.id,
+      eventType: 'payment_received',
+      fromStatus: sub.status,
+      toStatus: 'active',
+      fromPlanId: sub.planId,
+      toPlanId: sub.planId,
+      createdBy: sub.userId,
+      metadata: {
+        payment_provider: 'xpay',
+        invoice_id: invoiceId,
+        billing_cycle: cycle,
+        xpay_amount_minor: amountMinor,
+        new_expires_at: expiresAt.toISOString(),
+      },
+    },
+  })
+
+  void import('@/lib/fcm/send')
+    .then((m) => m.notifySubscriptionActivated(sub.userId, sub.plan?.name || 'Pro', expiresAt))
+    .catch(() => {})
+
+  try {
+    const { sendSubscriptionConfirmed, sendOwnerPayment } = await import('@/lib/resend/send')
+    const payerEmail = sub.user?.email
+    if (payerEmail) {
+      const payerName = sub.user?.displayName || payerEmail.split('@')[0]
+      const planName = sub.plan?.name || 'Pro'
+      const amount = `${amountEgp} EGP`
+      await sendSubscriptionConfirmed(payerEmail, {
+        name: payerName,
+        plan: planName,
+        amount,
+        nextBillingDate: expiresAt.toISOString().slice(0, 10),
+      })
+      await sendOwnerPayment({ userName: payerName, userEmail: payerEmail, amount, plan: planName, paidAt: now.toISOString() })
+    }
+  } catch (err) {
+    console.error('[email] invoice renewal confirmation failed:', err)
+  }
+
+  return { status: 200, json: { received: true } }
+}
+
 export const webhookHandlers: Record<string, Handler> = {
   stripe: (async (_ctx: unknown, req: { rawBody?: string; headers?: Record<string, string> }) => {
     try {
@@ -473,6 +619,10 @@ export const webhookHandlers: Record<string, Handler> = {
 
       const payload = JSON.parse(rawBody) as { type?: string; data?: { object?: Record<string, unknown> } }
       const eventType = payload.type || ''
+      const eventObject = (payload.data?.object || {}) as Record<string, unknown>
+      if (eventType.startsWith('invoice.')) {
+        return await handleXpayInvoiceEvent(eventType, eventObject)
+      }
       if (eventType !== 'checkout.session.completed' && eventType !== 'checkout.session.async_payment_succeeded') {
         return { status: 200, json: { received: true } }
       }

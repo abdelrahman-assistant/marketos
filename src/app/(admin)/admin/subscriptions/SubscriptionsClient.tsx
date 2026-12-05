@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Loader2, CalendarPlus, XCircle, Receipt } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, CalendarPlus, XCircle, Receipt, FileText, ExternalLink, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -14,7 +14,7 @@ interface SubscriptionRow {
   userId: string | null
   user: { id: string; email: string; displayName: string | null } | null
   planId: string
-  plan: { id: string; name: string; priceEgp: number } | null
+  plan: { id: string; name: string; priceEgp: number; priceEgpAnnual: number | null } | null
   status: string
   paymentProvider: string | null
   paymentId: string | null
@@ -51,6 +51,44 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
   } | null>(null)
   const [days, setDays] = useState('30')
   const [note, setNote] = useState('')
+
+  // Invoice renewal: one XPay invoice per subscription, sent to the customer.
+  const [invoiceRow, setInvoiceRow] = useState<SubscriptionRow | null>(null)
+  const [invoiceCycle, setInvoiceCycle] = useState<'monthly' | 'annual'>('monthly')
+  const [invoiceBusy, setInvoiceBusy] = useState(false)
+  const [invoiceResult, setInvoiceResult] = useState<{ url: string; amount: number } | null>(null)
+
+  const invoiceAmount = (row: SubscriptionRow, cycle: 'monthly' | 'annual') => {
+    if (!row.plan) return 0
+    return cycle === 'annual' ? row.plan.priceEgpAnnual ?? row.plan.priceEgp : row.plan.priceEgp
+  }
+
+  const openInvoice = (row: SubscriptionRow) => {
+    setInvoiceRow(row)
+    setInvoiceCycle('monthly')
+    setInvoiceResult(null)
+  }
+
+  const issueInvoice = async () => {
+    if (!invoiceRow) return
+    setInvoiceBusy(true)
+    try {
+      const res = await fetch('/admin/api/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'invoice', subscriptionId: invoiceRow.id, billingCycle: invoiceCycle }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { invoiceUrl?: string; amountEgp?: number; error?: string }
+      if (!res.ok || !data.invoiceUrl) throw new Error(data.error || t('تعذر إصدار الفاتورة'))
+      setInvoiceResult({ url: data.invoiceUrl, amount: data.amountEgp ?? invoiceAmount(invoiceRow, invoiceCycle) })
+      toast('success', t('تم إصدار الفاتورة وإرسالها للعميل'))
+      loadData(page, statusFilter)
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setInvoiceBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (!activeModal) return
@@ -251,6 +289,16 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                               {t('إلغاء')}
                             </Button>
                           )}
+                          {row.plan && row.plan.name !== 'free' && (
+                            <Button
+                              variant="secondary"
+                              className="h-8 px-2.5 text-xs"
+                              onClick={() => openInvoice(row)}
+                            >
+                              <FileText className="ml-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              {t('فاتورة')}
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -279,10 +327,100 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
 
           <p className="flex items-center gap-2 border-t border-[var(--color-border)] pt-4 text-xs text-[var(--color-text-muted)]">
             <Receipt className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {t('التجديد بالفواتير عبر XPay قيد التجهيز؛ حتى ذلك الحين التمديد والإلغاء يدويان من هنا.')}
+            {t('التجديد بالفواتير عبر XPay: من زر «فاتورة» بتصدر فاتورة على إيميل العميل، والاشتراك يتمدد تلقائيًا أول ما يدفع.')}
           </p>
         </div>
       </Card>
+
+      {invoiceRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="invoice-modal-title">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl">
+            <h3 id="invoice-modal-title" className="text-lg font-bold text-[var(--color-text-primary)] text-balance">
+              {t('إصدار فاتورة تجديد')}
+            </h3>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {invoiceRow.user?.email || t('بدون مستخدم')} · {planLabel(invoiceRow.plan?.name)}
+            </p>
+
+            {invoiceResult ? (
+              <div className="space-y-3">
+                <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-600">
+                  {t('الفاتورة جاهزة واتبعت للعميل على الإيميل.')}
+                </p>
+                <p className="text-sm tabular-nums text-[var(--color-text-secondary)]">
+                  {t('المبلغ:')} {invoiceResult.amount} {t('ج.م')}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={invoiceResult.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {t('فتح صفحة الفاتورة')}
+                  </a>
+                  <Button
+                    variant="ghost"
+                    className="h-8 px-2.5 text-xs"
+                    onClick={() => {
+                      navigator.clipboard.writeText(invoiceResult.url)
+                      toast('success', t('تم نسخ رابط الفاتورة'))
+                    }}
+                  >
+                    <Copy className="ml-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {t('نسخ الرابط')}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <span className="text-xs font-semibold text-[var(--color-text-secondary)]">{t('دورة الفاتورة')}</span>
+                  <div className="flex gap-2">
+                    {(['monthly', 'annual'] as const).map((cycle) => (
+                      <button
+                        key={cycle}
+                        type="button"
+                        onClick={() => setInvoiceCycle(cycle)}
+                        className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-sm)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+                          invoiceCycle === cycle ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
+                        }`}
+                      >
+                        {cycle === 'monthly' ? t('شهري') : t('سنوي')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-sm tabular-nums text-[var(--color-text-secondary)]">
+                  {t('المبلغ:')} {invoiceAmount(invoiceRow, invoiceCycle)} {t('ج.م')}
+                </p>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  {t('بتتبعت على إيميل العميل، والاشتراك يتمدد تلقائيًا بعد الدفع.')}
+                </p>
+              </>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                disabled={invoiceBusy}
+                onClick={() => {
+                  setInvoiceRow(null)
+                  setInvoiceResult(null)
+                }}
+              >
+                {invoiceResult ? t('إغلاق') : t('إلغاء')}
+              </Button>
+              {!invoiceResult && (
+                <Button variant="primary" loading={invoiceBusy} onClick={issueInvoice}>
+                  {t('إصدار وإرسال')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {activeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="subscription-modal-title">
