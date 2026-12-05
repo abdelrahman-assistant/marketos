@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 interface WorkspaceDetails {
   id: string
@@ -88,8 +89,8 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
               </dd>
             </div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.planName}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ الإنشاء')}</dt><dd className="text-[var(--color-text-primary)]">{new Date(workspace.createdAt).toLocaleDateString()}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر نشاط')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.lastActivityAt ? new Date(workspace.lastActivityAt).toLocaleString() : t('لا يوجد نشاط')}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ الإنشاء')}</dt><dd className="text-[var(--color-text-primary)]">{fmtDate(workspace.createdAt, { year: 'numeric', month: 'short', day: 'numeric' })}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر نشاط')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.lastActivityAt ? fmtDate(workspace.lastActivityAt, { year: 'numeric', month: 'short', day: 'numeric', time: true }) : t('لا يوجد نشاط')}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('المحتوى')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.contentCount}</dd></div>
           </dl>
 

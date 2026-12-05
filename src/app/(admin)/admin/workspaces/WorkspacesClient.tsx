@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 interface WorkspaceItem {
   id: string
@@ -27,7 +28,7 @@ interface WorkspacesClientProps {
 }
 
 export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
-  const { t, dir, lang } = useI18n()
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [workspaces, setWorkspaces] = useState<WorkspaceItem[]>(initialData.workspaces)
   const [total, setTotal] = useState(initialData.total)
@@ -121,11 +122,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
   }
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'), {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
+    return fmtDate(dateStr, { year: 'numeric', month: 'short', day: 'numeric' })
   }
 
   const getStatusBadge = (status: WorkspaceItem['status']) => {

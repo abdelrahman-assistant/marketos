@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 
 interface AuditLogItem {
   id: string
@@ -30,7 +31,7 @@ interface AuditClientProps {
 }
 
 export function AuditClient({ initialData }: AuditClientProps) {
-  const { t, dir, lang } = useI18n()
+  const { t, dir } = useI18n()
   const { toast } = useToast()
   const [logs, setLogs] = useState<AuditLogItem[]>(initialData.logs)
   const [total, setTotal] = useState(initialData.total)
@@ -64,13 +65,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
   }
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleString((lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'), {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    return fmtDate(dateStr, { year: 'numeric', month: 'short', day: 'numeric', time: true })
   }
 
   const getActionBadge = (action: string) => {

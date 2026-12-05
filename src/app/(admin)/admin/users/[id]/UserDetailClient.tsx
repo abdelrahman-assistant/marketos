@@ -143,8 +143,8 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('البريد الإلكتروني')}</dt><dd className="text-[var(--color-text-primary)]" dir="ltr">{user.email}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة الحالية')}</dt><dd className="text-[var(--color-text-primary)]">{user.current_plan}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('مساحات العمل')}</dt><dd className="text-[var(--color-text-primary)]">{user.workspaces_count}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ التسجيل')}</dt><dd className="text-[var(--color-text-primary)]">{new Date(user.created_at).toLocaleDateString()}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر دخول')}</dt><dd className="text-[var(--color-text-primary)]">{user.last_login ? new Date(user.last_login).toLocaleString() : t('لم يسجل دخول بعد')}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ التسجيل')}</dt><dd className="text-[var(--color-text-primary)]">{fmtDate(user.created_at, { year: 'numeric', month: 'short', day: 'numeric' })}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر دخول')}</dt><dd className="text-[var(--color-text-primary)]">{user.last_login ? fmtDate(user.last_login, { year: 'numeric', month: 'short', day: 'numeric', time: true }) : t('لم يسجل دخول بعد')}</dd></div>
           </dl>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -224,7 +224,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
                   <Link href={`/admin/workspaces/${ws.id}`} className="text-sm text-[var(--color-primary)] hover:underline">
                     {ws.name}
                   </Link>
-                  <span className="text-xs text-[var(--color-text-muted)]"> · {new Date(ws.created_at).toLocaleDateString()}</span>
+                  <span className="text-xs text-[var(--color-text-muted)]"> · {fmtDate(ws.created_at, { year: 'numeric', month: 'short', day: 'numeric' })}</span>
                 </li>
               ))}
             </ul>

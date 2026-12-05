@@ -19,6 +19,7 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 import { LineChart } from '@/components/admin/AdminCharts'
 import { PaymentEnvBadge } from '@/components/PaymentEnvBadge'
 
@@ -118,12 +119,13 @@ export function FinanceClient({ initialReport, paymentEnv }: { initialReport: Fi
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '—'
-    return new Date(dateStr).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+    return fmtDate(dateStr, { year: 'numeric', month: 'short', day: 'numeric' })
   }
 
   const formatMonth = (monthKey: string) => {
     const [y, m] = monthKey.split('-').map(Number)
-    return new Date(y, (m || 1) - 1, 1).toLocaleDateString(locale, { year: 'numeric', month: 'long' })
+    // Noon UTC keeps the month label stable in the platform time zone.
+    return fmtDate(new Date(Date.UTC(y, (m || 1) - 1, 1, 12)), { year: 'numeric', month: 'long' })
   }
 
   const loadReport = useCallback(

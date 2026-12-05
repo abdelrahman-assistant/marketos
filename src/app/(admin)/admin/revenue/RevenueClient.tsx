@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { fmtDate } from '@/lib/format-localized'
 import { PaymentEnvBadge } from '@/components/PaymentEnvBadge'
 
 interface PaymentItem {
@@ -187,11 +188,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '—'
-    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'), {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
+    return fmtDate(dateStr, { year: 'numeric', month: 'short', day: 'numeric' })
   }
 
   const getPaymentStatusBadge = (status: string) => {
