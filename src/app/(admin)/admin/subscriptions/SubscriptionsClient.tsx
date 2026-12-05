@@ -22,7 +22,7 @@ interface SubscriptionRow {
   startedAt: string
   expiresAt: string | null
   canceledAt: string | null
-  lastPayment: { id: string; amountEgp: number; paidAt: string | null; refundedEgp: number } | null
+  lastPayment: { id: string; amountEgp: number; paidAt: string | null; refundedEgp: number; refundableEgp?: number; refundEligible?: boolean; refundDaysLeft?: number } | null
 }
 
 interface SubscriptionsClientProps {
@@ -80,7 +80,15 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
 
   const openRefund = (row: SubscriptionRow) => {
     setRefundRow(row)
-    setRefundAmount(row.lastPayment ? String(row.lastPayment.amountEgp - row.lastPayment.refundedEgp) : '')
+    setRefundAmount(
+      row.lastPayment
+        ? String(
+            typeof row.lastPayment.refundableEgp === 'number'
+              ? row.lastPayment.refundableEgp
+              : row.lastPayment.amountEgp - row.lastPayment.refundedEgp,
+          )
+        : '',
+    )
     setRefundReason('')
   }
 
@@ -345,7 +353,7 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                               {t('فاتورة')}
                             </Button>
                           )}
-                          {row.lastPayment && row.lastPayment.refundedEgp < row.lastPayment.amountEgp && (
+                          {row.lastPayment && row.lastPayment.refundedEgp < row.lastPayment.amountEgp && row.lastPayment.refundEligible !== false && (
                             <Button
                               variant="ghost"
                               className="h-8 px-2.5 text-xs text-amber-600 hover:text-amber-500"
@@ -509,13 +517,27 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
               })}
             </p>
 
+            <p className="rounded-[10px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/50 px-3 py-2 text-xs text-[var(--color-text-secondary)]">
+              {t('سياسة الاسترداد: خلال 7 أيام من الدفع يترجع الباقي من الشهر محسوب بالأيام. بعد كده مفيش استرداد.')}
+              {typeof refundRow.lastPayment.refundableEgp === 'number' && (
+                <span className="mt-1 block font-semibold tabular-nums text-[var(--color-text-primary)]">
+                  {t('المتاح للاسترداد الآن: {amount} ج.م', { amount: refundRow.lastPayment.refundableEgp })}
+                  {typeof refundRow.lastPayment.refundDaysLeft === 'number' ? ` · ${t('باقي {days} يوم من الشهر', { days: refundRow.lastPayment.refundDaysLeft })}` : ''}
+                </span>
+              )}
+            </p>
+
             <div className="space-y-1.5">
               <label htmlFor="refund-amount" className="text-xs font-semibold text-[var(--color-text-secondary)]">{t('المبلغ المطلوب استرده')}</label>
               <input
                 id="refund-amount"
                 type="number"
                 min={1}
-                max={refundRow.lastPayment.amountEgp - refundRow.lastPayment.refundedEgp}
+                max={
+                  typeof refundRow.lastPayment.refundableEgp === 'number'
+                    ? refundRow.lastPayment.refundableEgp
+                    : refundRow.lastPayment.amountEgp - refundRow.lastPayment.refundedEgp
+                }
                 value={refundAmount}
                 onChange={(e) => setRefundAmount(e.target.value)}
                 className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm tabular-nums text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"

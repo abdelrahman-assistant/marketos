@@ -1,5 +1,6 @@
 
 import { prisma } from '@/lib/prisma'
+import { computeRefundPolicy, REFUND_WINDOW_DAYS } from '@/lib/payments/refund-policy'
 import { getProrationPreview, consumeCredit, planPrice } from '@/lib/payments/proration'
 import { logAudit, type AuditEntryInput } from '../audit'
 import { decryptToken } from '@/lib/crypto'
@@ -1188,20 +1189,31 @@ export async function getAdminSubscriptions(
     ? await prisma.payment.findMany({
         where: { subscriptionId: { in: ids }, provider: 'xpay', status: 'completed' },
         orderBy: { createdAt: 'desc' },
-        select: { id: true, subscriptionId: true, amountEgp: true, completedAt: true, metadata: true },
+        select: { id: true, subscriptionId: true, amountEgp: true, completedAt: true, createdAt: true, metadata: true },
       })
     : []
-  const lastPaymentBySub = new Map<string, { id: string; amountEgp: number; paidAt: string | null; refundedEgp: number }>()
+  const lastPaymentBySub = new Map<string, { id: string; amountEgp: number; paidAt: string | null; refundedEgp: number; refundableEgp: number; refundEligible: boolean; refundDaysLeft: number }>()
   for (const p of paid) {
     if (!p.subscriptionId || lastPaymentBySub.has(p.subscriptionId)) continue
     const meta = (p.metadata || {}) as Record<string, unknown>
     const refunds = Array.isArray(meta.refunds) ? (meta.refunds as { amount_egp?: number }[]) : []
     const refundedEgp = refunds.reduce((sum, r) => sum + (typeof r.amount_egp === 'number' ? r.amount_egp : 0), 0)
+    const rowSub = subs.find((x) => x.id === p.subscriptionId)
+    const policy = computeRefundPolicy({
+      paidAt: p.completedAt ?? p.createdAt,
+      amountEgp: p.amountEgp,
+      periodStart: rowSub?.startedAt ?? null,
+      periodEnd: rowSub?.expiresAt ?? null,
+      alreadyRefundedEgp: refundedEgp,
+    })
     lastPaymentBySub.set(p.subscriptionId, {
       id: p.id,
       amountEgp: p.amountEgp,
       paidAt: p.completedAt ? p.completedAt.toISOString() : null,
       refundedEgp,
+      refundableEgp: policy.maxRefundEgp,
+      refundEligible: policy.eligible,
+      refundDaysLeft: policy.daysLeft,
     })
   }
   return {
@@ -1882,7 +1894,7 @@ export async function adminRefundPayment(
 
   const payment = await prisma.payment.findUnique({
     where: { id: paymentId },
-    select: { id: true, provider: true, orderId: true, amountEgp: true, status: true, metadata: true, subscriptionId: true, userId: true },
+    select: { id: true, provider: true, orderId: true, amountEgp: true, status: true, metadata: true, subscriptionId: true, userId: true, completedAt: true, createdAt: true },
   })
   if (!payment) return { error: 'الدفعة غير موجودة' }
   if (payment.provider !== 'xpay') return { error: 'الاسترداد متاح لمدفوعات XPay فقط' }
@@ -1893,8 +1905,30 @@ export async function adminRefundPayment(
   const alreadyRefunded = refunded.reduce((sum, r) => sum + (typeof r.amount_egp === 'number' ? r.amount_egp : 0), 0)
   const remaining = payment.amountEgp - alreadyRefunded
   if (remaining <= 0) return { error: 'الدفعة مستردة بالكامل بالفعل' }
-  const amount =
-    typeof amountEgp === 'number' && amountEgp > 0 ? Math.min(Math.round(amountEgp), remaining) : remaining
+
+  // Owner policy: prorated remainder inside 7 days of payment, nothing after.
+  const policySub = payment.subscriptionId
+    ? await prisma.subscription.findUnique({ where: { id: payment.subscriptionId }, select: { startedAt: true, expiresAt: true } })
+    : null
+  const policy = computeRefundPolicy({
+    paidAt: payment.completedAt ?? payment.createdAt,
+    amountEgp: payment.amountEgp,
+    periodStart: policySub?.startedAt ?? null,
+    periodEnd: policySub?.expiresAt ?? null,
+    alreadyRefundedEgp: alreadyRefunded,
+  })
+  if (!policy.eligible) {
+    return {
+      error: policy.reason === 'window_closed'
+        ? `الاسترداد متاح خلال ${REFUND_WINDOW_DAYS} أيام من الدفع فقط، وعدّت المدة`
+        : 'مفيش مبلغ متبقي قابل للاسترداد على الدفعة دي',
+    }
+  }
+  const requested = typeof amountEgp === 'number' && amountEgp > 0 ? Math.round(amountEgp) : policy.maxRefundEgp
+  if (requested > policy.maxRefundEgp) {
+    return { error: `أقصى مبلغ قابل للاسترداد دلوقتي ${policy.maxRefundEgp} ج.م (الباقي من الشهر بعد خصم الأيام المستخدمة)` }
+  }
+  const amount = Math.min(requested, remaining)
 
   try {
     const { resolveXpayPaymentIntentId, createXpayRefund } = await import('@/lib/payments/xpay')
