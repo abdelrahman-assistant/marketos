@@ -1,41 +1,23 @@
-'use server'
+import { getAdminStats, getAdminSubscriptions, getAdminUsers, getAdminWorkspaces } from '@/lib/actions/admin'
+import { mustAsync } from '@/lib/action-result'
+import { OverviewClient } from './OverviewClient'
 
-import { getCurrentUser } from '@/lib/auth'
-import { redirect } from 'next/navigation'
-import { AdminPageClient } from './AdminPageClient'
-import { getAdminStats, getAdminUsers, getAllPlans } from '@/lib/actions/admin'
-import { must, mustAsync } from '@/lib/action-result'
+export const dynamic = 'force-dynamic'
 
-export default async function AdminPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string; search?: string; plan?: string }>
-}) {
-  const user = await getCurrentUser()
-
-  if (!user) {
-    redirect('/login')
-  }
-
-  const { page: pageParam, search, plan: planFilter } = await searchParams
-
-  const page = Math.max(1, parseInt(pageParam || '1') || 1)
-
-  const [stats, usersData, plans] = await Promise.all([
+export default async function AdminOverviewPage() {
+  const [stats, pastDue, recentUsers, suspendedWorkspaces] = await Promise.all([
     mustAsync(getAdminStats()),
-    mustAsync(getAdminUsers(page, 20, search, planFilter)),
-    mustAsync(getAllPlans()),
+    mustAsync(getAdminSubscriptions(1, 5, 'past_due')).catch(() => ({ subscriptions: [], total: 0, totalPages: 1 })),
+    mustAsync(getAdminUsers(1, 5)).catch(() => ({ users: [], total: 0, totalPages: 1 })),
+    mustAsync(getAdminWorkspaces(1, 5, undefined, 'suspended')).catch(() => ({ workspaces: [], total: 0, totalPages: 1 })),
   ])
 
   return (
-    <AdminPageClient
+    <OverviewClient
       stats={stats}
-      usersData={usersData}
-      plans={plans}
-      currentPage={page}
-      search={search}
-      planFilter={planFilter}
-      userId={user.id}
+      pastDue={pastDue}
+      recentUsers={recentUsers}
+      suspendedWorkspaces={suspendedWorkspaces}
     />
   )
 }
