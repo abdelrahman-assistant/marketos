@@ -133,14 +133,20 @@ async function getSubscriptionsForUsers(userIds: string[]): Promise<Subscription
 }
 
 export async function getAdminStats(): Promise<AdminStats> {
-  const [usersCount, payments, workspacesCount] = await Promise.all([
-    prisma.user.count({ where: { isTest: false } }),
-    prisma.payment.findMany({ where: { status: 'completed', user: { isTest: false } }, select: { amountEgp: true } }),
-    prisma.workspace.count({ where: { deletedAt: null, owner: { isTest: false } } }),
+  // These four numbers are the headline on the Overview page and each one links
+  // to a page that lists the same rows, so they count the same population the
+  // list pages show - test accounts included, nothing silently filtered out.
+  const [usersCount, payments, workspacesCount, paidSubs] = await Promise.all([
+    prisma.user.count(),
+    prisma.payment.findMany({ where: { status: 'completed' }, select: { amountEgp: true } }),
+    prisma.workspace.count({ where: { deletedAt: null } }),
+    prisma.subscription.findMany({
+      where: { status: 'active', deletedAt: null, plan: { priceEgp: { gt: 0 } } },
+      select: { userId: true },
+    }),
   ])
 
-  const currentPlans = await getCurrentPlansByUser()
-  const activeSubscriberCount = [...currentPlans.values()].filter((plan) => plan !== 'free').length
+  const activeSubscriberCount = new Set(paidSubs.map((s) => s.userId)).size
 
   const totalRevenue = (payments as { amountEgp: number | null }[]).reduce(
     (sum, p) => sum + (p.amountEgp || 0),

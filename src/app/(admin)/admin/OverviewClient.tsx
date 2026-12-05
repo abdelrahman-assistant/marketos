@@ -50,7 +50,7 @@ export function OverviewClient({ stats, pastDue, recentUsers, suspendedWorkspace
     { key: 'users', label: t('المستخدمون'), value: stats.total_users, icon: Users, href: '/admin/users', tone: 'text-[var(--color-primary)] bg-[var(--color-primary)]/10' },
     { key: 'subs', label: t('مشتركون نشطون'), value: stats.active_subscribers, icon: CreditCard, href: '/admin/subscriptions', tone: 'text-emerald-500 bg-emerald-500/10' },
     { key: 'workspaces', label: t('مساحات العمل'), value: stats.total_workspaces, icon: Building2, href: '/admin/workspaces', tone: 'text-blue-500 bg-blue-500/10' },
-    { key: 'revenue', label: t('إجمالي الإيرادات'), value: `${stats.total_revenue} ${t('ج.م')}`, icon: Wallet, href: '/admin/revenue', tone: 'text-amber-500 bg-amber-500/10' },
+    { key: 'revenue', label: t('إجمالي الإيرادات'), value: stats.total_revenue, unit: t('ج.م'), icon: Wallet, href: '/admin/revenue', tone: 'text-amber-500 bg-amber-500/10' },
   ]
 
   const attention: { label: string; value: number; href: string }[] = [
@@ -74,7 +74,9 @@ export function OverviewClient({ stats, pastDue, recentUsers, suspendedWorkspace
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">{card.label}</p>
-                    <p className="mt-3 text-3xl font-bold leading-8 tabular-nums text-[var(--color-text-primary)]">{card.value}</p>
+                    <p className="mt-3 text-3xl font-bold leading-8 tabular-nums text-[var(--color-text-primary)]">
+                      <span dir="ltr">{card.value}{card.unit ? ` ${card.unit}` : ''}</span>
+                    </p>
                   </div>
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
                     <Icon className="h-5 w-5" aria-hidden="true" />
