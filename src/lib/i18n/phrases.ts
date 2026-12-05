@@ -8,6 +8,16 @@
  * Placeholders use {name} syntax and are replaced via the `vars` argument.
  */
 export const phrases: Record<string, string> = {
+  "AI usage": "استخدام الذكاء الاصطناعي",
+  "Requests": "الطلبات",
+  "Requests (30 days)": "الطلبات (30 يومًا)",
+  "Input tokens": "توكنز الإدخال",
+  "Output tokens": "توكنز الإخراج",
+  "Requests and tokens across the platform, and the workspaces using them most.": "الطلبات والتوكنز على مستوى المنصة، وأكتر مساحات العمل استخدامًا.",
+  "Recent publishing jobs": "آخر عمليات النشر",
+  "Last 20": "آخر 20",
+  "Created at": "وقت الإنشاء",
+  "No publishing jobs yet": "مفيش عمليات نشر لسه",
   'LinkedIn: profile or company Page': 'لينكدإن: الحساب الشخصي أو صفحة الشركة',
   'Choose where LinkedIn posts go: your own profile, or one company Page you manage.': 'اختار منشورات لينكدإن تروح فين: حسابك الشخصي أو صفحة شركة بتديرها.',
   'Posting as': 'النشر باسم',
