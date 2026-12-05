@@ -414,6 +414,71 @@ export async function createXpayInvoice(opts: {
   return { invoiceId, hostedInvoiceUrl, number, status }
 }
 
+function pickString(obj: unknown, keys: string[]): string {
+  if (!obj || typeof obj !== 'object') return ''
+  const rec = obj as Record<string, unknown>
+  for (const k of keys) {
+    const v = rec[k]
+    if (typeof v === 'string' && v) return v
+  }
+  return ''
+}
+
+/**
+ * Find the payment intent a payment can be refunded against. Newer payments
+ * store it; older ones are resolved from the invoice or checkout session.
+ */
+export async function resolveXpayPaymentIntentId(opts: {
+  orderId?: string | null
+  metadata?: Record<string, unknown>
+}): Promise<string> {
+  const meta = opts.metadata || {}
+  const stored = pickString(meta, ['xpay_payment_intent_id', 'payment_intent_id'])
+  if (stored) return stored
+
+  const orderId = opts.orderId || ''
+  if (orderId.startsWith('pi_')) return orderId
+
+  if (orderId.startsWith('in_')) {
+    const inv = await xpayFetch(`/invoices/${orderId}`, { method: 'GET' })
+    const payments = Array.isArray(inv.data?.payments) ? (inv.data?.payments as Record<string, unknown>[]) : []
+    for (const p of [...payments].reverse()) {
+      const id = pickString(p, ['paymentIntentId', 'payment_intent_id']) || pickString(p.paymentIntent, ['id'])
+      if (id) return id
+    }
+  }
+
+  if (orderId.startsWith('cs_')) {
+    const session = await xpayFetch(`/checkout/sessions/${orderId}`, { method: 'GET' })
+    const id = pickString(session.data?.paymentIntent, ['id']) || pickString(session.data, ['paymentIntentId'])
+    if (id) return id
+  }
+
+  return ''
+}
+
+export async function createXpayRefund(opts: {
+  paymentIntentId: string
+  amountEgp?: number
+  reason?: string
+  metadata?: Record<string, unknown>
+}): Promise<{ refundId: string; amountEgp: number; status: string }> {
+  const body: Record<string, unknown> = { paymentIntentId: opts.paymentIntentId }
+  if (typeof opts.amountEgp === 'number' && opts.amountEgp > 0) body.amount = Math.round(opts.amountEgp * 100)
+  if (opts.reason) body.reason = opts.reason
+  if (opts.metadata) body.metadata = opts.metadata
+
+  const { ok, status, data } = await xpayFetch('/refunds', { method: 'POST', body: JSON.stringify(body) })
+  const refundId = pickString(data, ['id'])
+  if (!ok || !refundId) throw new Error(`XPay refund failed (${status}): ${JSON.stringify(data).slice(0, 300)}`)
+  const amountMinor = typeof data?.amount === 'number' ? data.amount : null
+  return {
+    refundId,
+    amountEgp: amountMinor != null ? Math.round(amountMinor / 100) : opts.amountEgp ?? 0,
+    status: pickString(data, ['status']) || 'pending',
+  }
+}
+
 /**
  * XPay-Signature: `t=<unix>,v1=<hex hmac-sha256 of "${t}.${rawBody}" with whsec_>`.
  */

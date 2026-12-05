@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Loader2, CalendarPlus, XCircle, Receipt, FileText, ExternalLink, Copy } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, CalendarPlus, XCircle, Receipt, FileText, ExternalLink, Copy, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
@@ -22,6 +22,7 @@ interface SubscriptionRow {
   startedAt: string
   expiresAt: string | null
   canceledAt: string | null
+  lastPayment: { id: string; amountEgp: number; paidAt: string | null; refundedEgp: number } | null
 }
 
 interface SubscriptionsClientProps {
@@ -67,6 +68,44 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
     setInvoiceRow(row)
     setInvoiceCycle('monthly')
     setInvoiceResult(null)
+  }
+
+  // Refunds: money back through XPay. The subscription is not touched here.
+  const [refundRow, setRefundRow] = useState<SubscriptionRow | null>(null)
+  const [refundAmount, setRefundAmount] = useState('')
+  const [refundReason, setRefundReason] = useState('')
+  const [refundBusy, setRefundBusy] = useState(false)
+
+  const openRefund = (row: SubscriptionRow) => {
+    setRefundRow(row)
+    setRefundAmount(row.lastPayment ? String(row.lastPayment.amountEgp - row.lastPayment.refundedEgp) : '')
+    setRefundReason('')
+  }
+
+  const issueRefund = async () => {
+    if (!refundRow?.lastPayment) return
+    setRefundBusy(true)
+    try {
+      const res = await fetch('/admin/api/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'refund',
+          paymentId: refundRow.lastPayment.id,
+          amountEgp: Number(refundAmount) || undefined,
+          reason: refundReason,
+        }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { refundId?: string; amountEgp?: number; error?: string }
+      if (!res.ok || !data.refundId) throw new Error(data.error || t('تعذر تنفيذ الاسترداد'))
+      toast('success', t('تم تنفيذ الاسترداد بمبلغ {amount} ج.م', { amount: data.amountEgp ?? 0 }))
+      setRefundRow(null)
+      loadData(page, statusFilter)
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setRefundBusy(false)
+    }
   }
 
   const issueInvoice = async () => {
@@ -299,6 +338,16 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                               {t('فاتورة')}
                             </Button>
                           )}
+                          {row.lastPayment && row.lastPayment.refundedEgp < row.lastPayment.amountEgp && (
+                            <Button
+                              variant="ghost"
+                              className="h-8 px-2.5 text-xs text-amber-600 hover:text-amber-500"
+                              onClick={() => openRefund(row)}
+                            >
+                              <Undo2 className="ml-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              {t('استرداد')}
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -417,6 +466,61 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                   {t('إصدار وإرسال')}
                 </Button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {refundRow && refundRow.lastPayment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="refund-modal-title">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl">
+            <h3 id="refund-modal-title" className="text-lg font-bold text-[var(--color-text-primary)] text-balance">
+              {t('استرداد دفعة')}
+            </h3>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {refundRow.user?.email || t('بدون مستخدم')} · {planLabel(refundRow.plan?.name)}
+            </p>
+            <p className="text-xs tabular-nums text-[var(--color-text-secondary)]">
+              {t('المدفوع: {amount} ج.م · المسترد سابقًا: {refunded} ج.م', {
+                amount: refundRow.lastPayment.amountEgp,
+                refunded: refundRow.lastPayment.refundedEgp,
+              })}
+            </p>
+
+            <div className="space-y-1.5">
+              <label htmlFor="refund-amount" className="text-xs font-semibold text-[var(--color-text-secondary)]">{t('المبلغ المطلوب استرده')}</label>
+              <input
+                id="refund-amount"
+                type="number"
+                min={1}
+                max={refundRow.lastPayment.amountEgp - refundRow.lastPayment.refundedEgp}
+                value={refundAmount}
+                onChange={(e) => setRefundAmount(e.target.value)}
+                className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm tabular-nums text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="refund-reason" className="text-xs font-semibold text-[var(--color-text-secondary)]">{t('السبب (يسجل في سجل التدقيق)')}</label>
+              <input
+                id="refund-reason"
+                value={refundReason}
+                onChange={(e) => setRefundReason(e.target.value)}
+                className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              />
+            </div>
+
+            <p className="text-xs text-[var(--color-text-muted)]">
+              {t('المبلغ بيرجع على وسيلة الدفع الأصلية عند XPay، والاشتراك مش بيتغير تلقائيًا.')}
+            </p>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setRefundRow(null)} disabled={refundBusy}>
+                {t('إلغاء')}
+              </Button>
+              <Button variant="primary" loading={refundBusy} onClick={issueRefund}>
+                {t('تنفيذ الاسترداد')}
+              </Button>
             </div>
           </div>
         </div>

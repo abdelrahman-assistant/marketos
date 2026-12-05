@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser, isAdminUser } from '@/lib/auth'
-import { getAdminSubscriptions, cancelManualSubscription, extendManualSubscription, adminCreateRenewalInvoice } from '@/lib/actions/admin'
+import { getAdminSubscriptions, cancelManualSubscription, extendManualSubscription, adminCreateRenewalInvoice, adminRefundPayment } from '@/lib/actions/admin'
 import { mustAsync } from '@/lib/action-result'
 
 export async function GET(req: Request) {
@@ -29,13 +29,16 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json()
-    const { userId, action, days, note, subscriptionId, billingCycle } = body as {
+    const { userId, action, days, note, subscriptionId, billingCycle, paymentId, amountEgp, reason } = body as {
       userId?: string
       action?: string
       days?: number
       note?: string
       subscriptionId?: string
       billingCycle?: string
+      paymentId?: string
+      amountEgp?: number
+      reason?: string
     }
 
     if (!action) {
@@ -50,6 +53,16 @@ export async function POST(req: Request) {
       }
       const cycle: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly'
       const result = await mustAsync(adminCreateRenewalInvoice(subscriptionId, cycle))
+      return NextResponse.json(result)
+    }
+
+    // Refund works on a payment, not a user or a subscription.
+    if (action === 'refund') {
+      if (!paymentId) {
+        return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 })
+      }
+      const amount = typeof amountEgp === 'number' && amountEgp > 0 ? amountEgp : undefined
+      const result = await mustAsync(adminRefundPayment(paymentId, amount, reason))
       return NextResponse.json(result)
     }
 

@@ -1100,6 +1100,27 @@ export async function getAdminSubscriptions(
     }),
     prisma.subscription.count({ where })
   ])
+  const ids = subs.map((s) => s.id)
+  const paid = ids.length
+    ? await prisma.payment.findMany({
+        where: { subscriptionId: { in: ids }, provider: 'xpay', status: 'completed' },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, subscriptionId: true, amountEgp: true, completedAt: true, metadata: true },
+      })
+    : []
+  const lastPaymentBySub = new Map<string, { id: string; amountEgp: number; paidAt: string | null; refundedEgp: number }>()
+  for (const p of paid) {
+    if (!p.subscriptionId || lastPaymentBySub.has(p.subscriptionId)) continue
+    const meta = (p.metadata || {}) as Record<string, unknown>
+    const refunds = Array.isArray(meta.refunds) ? (meta.refunds as { amount_egp?: number }[]) : []
+    const refundedEgp = refunds.reduce((sum, r) => sum + (typeof r.amount_egp === 'number' ? r.amount_egp : 0), 0)
+    lastPaymentBySub.set(p.subscriptionId, {
+      id: p.id,
+      amountEgp: p.amountEgp,
+      paidAt: p.completedAt ? p.completedAt.toISOString() : null,
+      refundedEgp,
+    })
+  }
   return {
     subscriptions: subs.map((s) => ({
       id: s.id,
@@ -1114,6 +1135,7 @@ export async function getAdminSubscriptions(
       startedAt: s.startedAt.toISOString(),
       expiresAt: s.expiresAt ? s.expiresAt.toISOString() : null,
       canceledAt: s.canceledAt ? s.canceledAt.toISOString() : null,
+      lastPayment: lastPaymentBySub.get(s.id) ?? null,
     })),
     total,
     totalPages: Math.max(1, Math.ceil(total / limit))
@@ -1750,6 +1772,89 @@ export async function adminCreateRenewalInvoice(
   }
 }
 
+/**
+ * Refund a completed XPay payment, in full or in part.
+ * The subscription is deliberately left alone: what a refund does to access is
+ * the owner's policy decision, not something this action assumes.
+ */
+export async function adminRefundPayment(
+  ctx: ApiCtx | null,
+  paymentId: string,
+  amountEgp?: number,
+  reason?: string,
+): Promise<{ success?: boolean; error?: string; refundId?: string; amountEgp?: number; status?: string }> {
+  const { error, adminId } = await requireAdminSession(ctx)
+  if (error || !adminId) return { error }
+
+  const payment = await prisma.payment.findUnique({
+    where: { id: paymentId },
+    select: { id: true, provider: true, orderId: true, amountEgp: true, status: true, metadata: true, subscriptionId: true, userId: true },
+  })
+  if (!payment) return { error: 'الدفعة غير موجودة' }
+  if (payment.provider !== 'xpay') return { error: 'الاسترداد متاح لمدفوعات XPay فقط' }
+  if (payment.status !== 'completed') return { error: 'لا يمكن استرداد دفعة غير مكتملة' }
+
+  const meta = (payment.metadata || {}) as Record<string, unknown>
+  const refunded = Array.isArray(meta.refunds) ? (meta.refunds as { amount_egp?: number }[]) : []
+  const alreadyRefunded = refunded.reduce((sum, r) => sum + (typeof r.amount_egp === 'number' ? r.amount_egp : 0), 0)
+  const remaining = payment.amountEgp - alreadyRefunded
+  if (remaining <= 0) return { error: 'الدفعة مستردة بالكامل بالفعل' }
+  const amount =
+    typeof amountEgp === 'number' && amountEgp > 0 ? Math.min(Math.round(amountEgp), remaining) : remaining
+
+  try {
+    const { resolveXpayPaymentIntentId, createXpayRefund } = await import('@/lib/payments/xpay')
+    const paymentIntentId = await resolveXpayPaymentIntentId({ orderId: payment.orderId, metadata: meta })
+    if (!paymentIntentId) return { error: 'مش قادرين نلاقي مرجع الدفع عند XPay للاسترداد' }
+
+    const refund = await createXpayRefund({
+      paymentIntentId,
+      amountEgp: amount,
+      reason: 'REQUESTED_BY_CUSTOMER',
+      metadata: { payment_id: payment.id, subscription_id: payment.subscriptionId },
+    })
+
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        metadata: {
+          ...meta,
+          refunds: [
+            ...refunded,
+            {
+              refund_id: refund.refundId,
+              amount_egp: refund.amountEgp,
+              status: refund.status,
+              at: new Date().toISOString(),
+              by_admin: adminId,
+              reason: reason ?? null,
+            },
+          ],
+        },
+      },
+    })
+
+    await logAudit({
+      adminId,
+      action: 'PAYMENT_REFUNDED',
+      targetType: 'user',
+      targetUserId: payment.userId,
+      reason: reason?.trim() ? reason.trim() : null,
+      metadata: {
+        paymentId: payment.id,
+        refundId: refund.refundId,
+        amountEgp: refund.amountEgp,
+        subscriptionId: payment.subscriptionId,
+        subscriptionUntouched: true,
+      },
+    })
+
+    return { success: true, refundId: refund.refundId, amountEgp: refund.amountEgp, status: refund.status }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'تعذر تنفيذ الاسترداد' }
+  }
+}
+
 export const adminHandlers: Record<string, Handler> = {
   getAdminStats: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminStats) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminPublishingStats: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminPublishingStats) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
@@ -1794,6 +1899,7 @@ export const adminHandlers: Record<string, Handler> = {
   cancelManualSubscription: cancelManualSubscription as unknown as Handler,
   extendManualSubscription: extendManualSubscription as unknown as Handler,
   adminCreateRenewalInvoice: adminCreateRenewalInvoice as unknown as Handler,
+  adminRefundPayment: adminRefundPayment as unknown as Handler,
 }
 
 function escapeCsv(value: unknown): string {

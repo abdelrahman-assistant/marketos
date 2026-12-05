@@ -393,3 +393,16 @@ export async function adminCreateRenewalInvoice(
   })
 }
 
+export async function adminRefundPayment(
+  paymentId: string,
+  amountEgp?: number,
+  reason?: string,
+): Promise<ActionResult<R<typeof H.adminRefundPayment>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.adminRefundPayment>>('admin', 'adminRefundPayment', paymentId, amountEgp, reason)
+    revalidatePath('/admin/subscriptions')
+    revalidatePath('/admin/revenue')
+    return result
+  })
+}
+
