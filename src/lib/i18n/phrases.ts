@@ -2364,6 +2364,7 @@ export const phrases: Record<string, string> = {
   "By status": "حسب الحالة",
   "Private message": "رسالة خاصة",
   "Select a conversation": "اختار محادثة",
+  "Select a comment": "اختار تعليق",
   "Nothing here with these filters": "مفيش حاجة بالفلاتر دي",
   "Unread": "غير مقروء",
   "You already replied to this comment.": "انت رديت على التعليق ده قبل كده.",

@@ -217,7 +217,6 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   const stats = [
     { label: t('Total'), value: nf.format(rows.length), icon: MessageSquare, c: '59,130,246' },
     { label: t('Comments'), value: nf.format(comments.length), icon: MessageCircle, c: '16,185,129' },
-    { label: t('Messages'), value: nf.format(rows.length - comments.length), icon: Send, c: '168,85,247' },
     { label: t('Last activity'), value: lastAt ? ago(lastAt) : '-', icon: Zap, c: '245,158,11' },
   ]
 
@@ -445,7 +444,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
     <div className="w-full">
       <style>{STYLE}</style>
       {header}
-      <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" data-qa="inbox-stats">
+      <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-3" data-qa="inbox-stats">
         {stats.map((s, i) => (
           <div key={s.label} className="mos-in flex items-center gap-3 rounded-2xl border border-[var(--color-border)] p-3 sm:gap-4 sm:p-4" style={{ background: `linear-gradient(135deg, rgba(${s.c},0.14), rgba(${s.c},0.03))`, animationDelay: `${i * 50}ms` }}>
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white" style={{ background: `rgb(${s.c})` }}><s.icon className="h-5 w-5" /></span>
@@ -460,7 +459,6 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         {state.syncedAt ? `${t('Last updated')} ` : ''}{state.syncedAt ? <LocalTime iso={state.syncedAt} lang={lang} /> : null}{state.syncedAt ? ' · ' : ''}
         {t('Shows comments on the latest Instagram, Facebook, YouTube, LinkedIn Page and TikTok posts of the connected accounts, in the last 30 days.')}
         {state.coverage ? ` ${t('Checked now')}: ${state.coverage.posts} ${t('posts')}.` : ''}
-        {' '}{t('Direct messages: Instagram, Bluesky and Telegram.')}
       </p>
       {state.notice && <p role="status" className="mb-4 rounded-xl border border-[var(--color-warning,#d97706)]/40 bg-[var(--color-warning,#d97706)]/10 px-4 py-3 text-sm text-[var(--color-text-primary)]">{state.notice}</p>}
       <button type="button" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} className="mb-3 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-sm font-medium text-[var(--color-text-primary)] lg:hidden" data-qa="inbox-filters-toggle">
@@ -470,7 +468,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         <div className={`${filtersOpen ? 'block' : 'hidden'} lg:block`}>{filters}</div>
         <div className={`${sel !== null && shown ? 'hidden lg:flex' : 'flex'} min-w-0 flex-col lg:w-[22rem] lg:shrink-0 xl:w-[26rem]`}>{listPane}</div>
         {thread && <div className={`${sel === null ? 'hidden lg:flex' : 'flex'} min-w-0 flex-1 flex-col`}>{thread}</div>}
-        {!thread && <div className="hidden min-h-[28rem] flex-1 items-center justify-center rounded-2xl border border-dashed border-[var(--color-border)] text-sm text-[var(--color-text-muted)] lg:flex">{t('Select a conversation')}</div>}
+        {!thread && <div className="hidden min-h-[28rem] flex-1 items-center justify-center rounded-2xl border border-dashed border-[var(--color-border)] text-sm text-[var(--color-text-muted)] lg:flex">{t('Select a comment')}</div>}
       </div>
     </div>
   )
