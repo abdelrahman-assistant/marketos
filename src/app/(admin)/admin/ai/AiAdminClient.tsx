@@ -11,6 +11,7 @@ import {
   getAiState, saveAiProvider, deleteAiProvider, addAiModel, removeAiModel, setDefaultAiModel, testAiProvider,
   type AiState,
 } from '@/lib/actions/ai'
+import { getAiUsageStats, type AiUsageStats } from '@/lib/actions/admin'
 
 type Prov = AiState['providers'][number]
 
@@ -25,6 +26,7 @@ export function AiAdminClient() {
   const [state, setState] = useState<AiState | null>(null)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
+  const [usage, setUsage] = useState<AiUsageStats | null>(null)
 
   const load = useCallback(async () => {
     const r = await getAiState()
@@ -38,6 +40,9 @@ export function AiAdminClient() {
       if (r.ok) setState(r.data)
       else setError(r.error)
     })
+    getAiUsageStats().then((r) => {
+      if (!off && r.ok) setUsage(r.data)
+    })
     return () => { off = true }
   }, [])
 
@@ -46,6 +51,51 @@ export function AiAdminClient() {
 
   return (
     <div className="space-y-6">
+      <Card className="p-6" data-qa="ai-usage">
+        <div className="mb-1 flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('AI usage')}</h2>
+        </div>
+        <p className="mb-4 text-sm text-[var(--color-text-muted)]">{t('Requests and tokens across the platform, and the workspaces using them most.')}</p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: t('Requests'), value: usage?.requests ?? 0 },
+            { label: t('Requests (30 days)'), value: usage?.last30Days ?? 0 },
+            { label: t('Input tokens'), value: usage?.inputTokens ?? 0 },
+            { label: t('Output tokens'), value: usage?.outputTokens ?? 0 },
+          ].map((card) => (
+            <div key={card.label} className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <p className="text-xs text-[var(--color-text-muted)]">{card.label}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-[var(--color-text-primary)]" dir="ltr">{card.value}</p>
+            </div>
+          ))}
+        </div>
+        {usage && usage.byWorkspace.length > 0 && (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-xs text-[var(--color-text-muted)]">
+                <tr>
+                  <th className="p-2 text-start">{t('Workspace')}</th>
+                  <th className="p-2 text-start">{t('Requests')}</th>
+                  <th className="p-2 text-start">{t('Input tokens')}</th>
+                  <th className="p-2 text-start">{t('Output tokens')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {usage.byWorkspace.map((row) => (
+                  <tr key={row.workspaceId || row.name} className="border-t border-[var(--color-border)]">
+                    <td className="p-2 font-medium text-[var(--color-text-primary)]">{row.name}</td>
+                    <td className="p-2 tabular-nums text-[var(--color-text-secondary)]" dir="ltr">{row.requests}</td>
+                    <td className="p-2 tabular-nums text-[var(--color-text-secondary)]" dir="ltr">{row.inputTokens}</td>
+                    <td className="p-2 tabular-nums text-[var(--color-text-secondary)]" dir="ltr">{row.outputTokens}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
       <Card className="p-6">
         <div className="mb-1 flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />

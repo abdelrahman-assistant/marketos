@@ -210,6 +210,18 @@ export async function getAdminPayments(
   })
 }
 
+export interface AiUsageStats {
+  requests: number
+  inputTokens: number
+  outputTokens: number
+  last30Days: number
+  byWorkspace: { workspaceId: string | null; name: string; requests: number; inputTokens: number; outputTokens: number }[]
+}
+
+export async function getAiUsageStats(): Promise<ActionResult<AiUsageStats>> {
+  return safe(async () => rpc<AiUsageStats>('ai', 'getAiUsageStats'))
+}
+
 export async function getAdminPublishingStats(): Promise<ActionResult<R<typeof H.getAdminPublishingStats>>> {
   return safe(async () => {
     const result = await rpc<R<typeof H.getAdminPublishingStats>>('admin', 'getAdminPublishingStats')

@@ -43,7 +43,10 @@ export interface ChatMsg { role: 'system' | 'user' | 'assistant'; content: strin
 export interface ProviderCfg { baseUrl: string; secretEnc: string }
 
 /** One OpenAI-compatible chat completion. The key is decrypted here and never leaves this function. */
-export async function chatComplete(p: ProviderCfg, model: string, messages: ChatMsg[], maxTokens = MAX_TOKENS): Promise<string> {
+export interface ChatResult { text: string; usage: { input: number; output: number } }
+
+/** One OpenAI-compatible chat completion. The key is decrypted here and never leaves this function. */
+export async function chatComplete(p: ProviderCfg, model: string, messages: ChatMsg[], maxTokens = MAX_TOKENS): Promise<ChatResult> {
   const baseUrl = await assertSafeBaseUrl(p.baseUrl)
   const key = decryptToken(p.secretEnc)
   if (!key) throw new Error('Provider key is missing')
@@ -68,12 +71,15 @@ export async function chatComplete(p: ProviderCfg, model: string, messages: Chat
       } catch { /* non-JSON body */ }
       throw new Error(msg.split(key).join('***'))
     }
-    const j = JSON.parse(raw) as { choices?: { message?: { content?: unknown }; finish_reason?: string }[] }
+    const j = JSON.parse(raw) as { choices?: { message?: { content?: unknown }; finish_reason?: string }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
     const c = j.choices?.[0]?.message?.content
     let text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : (x as { text?: string })?.text ?? '')).join('') : ''
     text = text.replace(/<think>[\s\S]*?<\/think>/gi, '')
     if (!text.trim()) throw new Error(`Provider returned an empty answer${j.choices?.[0]?.finish_reason ? ` (${j.choices[0].finish_reason}); try a non-reasoning model` : ''}`)
-    return text.trim()
+    return {
+      text: text.trim(),
+      usage: { input: j.usage?.prompt_tokens ?? 0, output: j.usage?.completion_tokens ?? 0 },
+    }
   } catch (e) {
     if (e instanceof Error && e.name === 'AbortError') throw new Error('Provider timed out')
     if (e instanceof TypeError) throw new Error('Could not reach the provider. Check the base URL.')

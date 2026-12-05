@@ -182,6 +182,68 @@ export async function getAiAvailable(ctx: ApiCtx | null, workspaceId: string) {
   return { available: !!(await defaultModel()) }
 }
 
+/** One row per AI call, so the platform owner can see requests, tokens and cost per workspace. */
+async function recordAiUsage(input: {
+  workspaceId: string | null
+  userId: string | null
+  modelId: string
+  kind: string
+  usage: { input: number; output: number }
+}) {
+  try {
+    await prisma.aiUsage.create({
+      data: {
+        workspaceId: input.workspaceId,
+        userId: input.userId,
+        modelId: input.modelId,
+        kind: input.kind,
+        inputTokens: input.usage.input,
+        outputTokens: input.usage.output,
+      },
+    })
+  } catch (e) {
+    // usage accounting must never break a user's AI request
+    console.error('[ai] usage record failed', e instanceof Error ? e.message : 'error')
+  }
+}
+
+/** Platform-owner view: totals plus the busiest workspaces. */
+export async function getAiUsageStats(ctx: ApiCtx | null) {
+  const { user } = requireUserCtx(ctx)
+  if (!(await isAdminUser(user.id))) throw new Error('Forbidden')
+  const [totals, byWorkspace, recent] = await Promise.all([
+    prisma.aiUsage.aggregate({ _count: { _all: true }, _sum: { inputTokens: true, outputTokens: true } }),
+    prisma.aiUsage.groupBy({
+      by: ['workspaceId'],
+      _count: { _all: true },
+      _sum: { inputTokens: true, outputTokens: true },
+      orderBy: { _count: { workspaceId: 'desc' } },
+      take: 10,
+    }),
+    prisma.aiUsage.count({ where: { createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } } }),
+  ])
+
+  const ids = byWorkspace.map((row) => row.workspaceId).filter((id): id is string => !!id)
+  const names = ids.length
+    ? await prisma.workspace.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+    : []
+  const nameById = new Map(names.map((w) => [w.id, w.name]))
+
+  return {
+    requests: totals._count._all,
+    inputTokens: totals._sum.inputTokens ?? 0,
+    outputTokens: totals._sum.outputTokens ?? 0,
+    last30Days: recent,
+    byWorkspace: byWorkspace.map((row) => ({
+      workspaceId: row.workspaceId,
+      name: row.workspaceId ? (nameById.get(row.workspaceId) || '-') : '-',
+      requests: row._count._all,
+      inputTokens: row._sum.inputTokens ?? 0,
+      outputTokens: row._sum.outputTokens ?? 0,
+    })),
+  }
+}
+
 const MAX_INPUT = 4000
 
 /** Suggest a better title or caption. Returns text only; the client previews it and the user accepts or discards. */
@@ -212,7 +274,8 @@ export async function improveText(
       { role: 'system', content: sys },
       { role: 'user', content: text },
     ], input.field === 'title' ? 60 : 700)
-    return { suggestion: out.replace(/^["'“”]+|["'“”]+$/g, '').trim() }
+    await recordAiUsage({ workspaceId: content.workspaceId, userId: user.id, modelId: m.modelId, kind: 'improve_text', usage: out.usage })
+    return { suggestion: out.text.replace(/^["'“”]+|["'“”]+$/g, '').trim() }
   } catch (e) {
     console.error('[ai] improveText failed', e instanceof Error ? e.message : 'error')
     throw new Error(e instanceof Error ? e.message : 'AI request failed')
@@ -331,11 +394,13 @@ export async function askAboutContent(ctx: ApiCtx | null, workspaceId: string, q
     },
     { role: 'user', content: `Now (Cairo): ${iso(now)}\nFacts:\n${JSON.stringify({ ...facts, posts })}\n\nUser message: ${q}\n\nReply language: ${/[\u0600-\u06FF]/.test(q) ? 'Arabic (Egyptian dialect is fine). Do not answer in English.' : 'English'}` },
   ], 700)
-  return { answer, scope: manager ? 'workspace' : 'mine' }
+  await recordAiUsage({ workspaceId, userId: user.id, modelId: m.modelId, kind: 'ask', usage: answer.usage })
+  return { answer: answer.text, scope: manager ? 'workspace' : 'mine' }
 }
 
 export const aiHandlers: Record<string, Handler> = {
   getAiState: getAiState as Handler,
+  getAiUsageStats: getAiUsageStats as unknown as Handler,
   saveAiProvider: saveAiProvider as Handler,
   deleteAiProvider: deleteAiProvider as Handler,
   addAiModel: addAiModel as Handler,

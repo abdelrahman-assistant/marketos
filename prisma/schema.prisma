@@ -147,6 +147,7 @@ model Workspace {
   publishingConnections PublishingConnection[]
   publishJobs       PublishJob[]
   aiProviders       AiProvider[]
+  aiUsage           AiUsage[]
 
   @@index([ownerId])
   @@map("workspaces")
@@ -946,6 +947,22 @@ model AiProvider {
 
   @@index([workspaceId])
   @@map("ai_providers")
+}
+
+model AiUsage {
+  id           String   @id @default(uuid())
+  workspaceId  String?  @map("workspace_id")
+  workspace    Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  providerId   String?  @map("provider_id")
+  modelId      String   @map("model_id")
+  userId       String?  @map("user_id")
+  kind         String   @default("chat")
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([workspaceId, createdAt])
+  @@map("ai_usage")
 }
 
 model AiModel {
