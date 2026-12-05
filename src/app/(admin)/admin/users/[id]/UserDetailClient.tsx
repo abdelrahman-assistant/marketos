@@ -141,7 +141,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
           <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('بيانات الحساب')}</h3>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('البريد الإلكتروني')}</dt><dd className="text-[var(--color-text-primary)]" dir="ltr">{user.email}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة الحالية')}</dt><dd className="text-[var(--color-text-primary)]">{user.current_plan}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة الحالية')}</dt><dd className="text-[var(--color-text-primary)]">{planLabel(t, user.current_plan)}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('مساحات العمل')}</dt><dd className="text-[var(--color-text-primary)]">{user.workspaces_count}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ التسجيل')}</dt><dd className="text-[var(--color-text-primary)]">{fmtDate(user.created_at, { year: 'numeric', month: 'short', day: 'numeric' })}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر دخول')}</dt><dd className="text-[var(--color-text-primary)]">{user.last_login ? fmtDate(user.last_login, { year: 'numeric', month: 'short', day: 'numeric', time: true }) : t('لم يسجل دخول بعد')}</dd></div>
@@ -178,7 +178,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
                 className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
                 {plans.map((p) => (
-                  <option key={p.id} value={p.name}>{p.name}</option>
+                  <option key={p.id} value={p.name}>{planLabel(t, p.name)}</option>
                 ))}
               </select>
             </div>

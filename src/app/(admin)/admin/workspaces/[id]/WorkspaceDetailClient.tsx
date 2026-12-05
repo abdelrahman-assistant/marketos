@@ -9,6 +9,16 @@ import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { fmtDate } from '@/lib/format-localized'
 
+type Translate = (s: string) => string
+
+const planLabel = (t: Translate, name?: string | null) => {
+  if (!name) return '—'
+  if (name === 'free') return t('Free')
+  if (name === 'pro') return t('Pro')
+  if (name === 'team') return t('Team')
+  return name
+}
+
 interface WorkspaceDetails {
   id: string
   name: string
@@ -88,7 +98,7 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
                 </Link>
               </dd>
             </div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.planName}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة')}</dt><dd className="text-[var(--color-text-primary)]">{planLabel(t, workspace.planName)}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ الإنشاء')}</dt><dd className="text-[var(--color-text-primary)]">{fmtDate(workspace.createdAt, { year: 'numeric', month: 'short', day: 'numeric' })}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر نشاط')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.lastActivityAt ? fmtDate(workspace.lastActivityAt, { year: 'numeric', month: 'short', day: 'numeric', time: true }) : t('لا يوجد نشاط')}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('المحتوى')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.contentCount}</dd></div>

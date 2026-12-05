@@ -9,6 +9,16 @@ import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { fmtDate } from '@/lib/format-localized'
 
+type Translate = (s: string) => string
+
+const planLabel = (t: Translate, name?: string | null) => {
+  if (!name) return '—'
+  if (name === 'free') return t('Free')
+  if (name === 'pro') return t('Pro')
+  if (name === 'team') return t('Team')
+  return name
+}
+
 interface SubscriptionItem {
   id: string
   plan_name: string
@@ -145,7 +155,7 @@ export function UsersClient({ initialData, plans }: UsersClientProps) {
           ? 'border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'
           : 'border-[var(--color-primary)]/25 bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
       }`}>
-        {isFree ? t('مجاني') : plan}
+        {isFree ? t('مجاني') : planLabel(t, plan)}
       </span>
     )
   }
@@ -205,7 +215,7 @@ export function UsersClient({ initialData, plans }: UsersClientProps) {
                     planFilter === name ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                   }`}
                 >
-                  {name}
+                  {planLabel(t, name)}
                 </button>
               ))}
             </div>

@@ -7,6 +7,16 @@ import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { fmtDate } from '@/lib/format-localized'
+
+type Translate = (s: string) => string
+
+const planLabel = (t: Translate, name?: string | null) => {
+  if (!name) return '—'
+  if (name === 'free') return t('Free')
+  if (name === 'pro') return t('Pro')
+  if (name === 'team') return t('Team')
+  return name
+}
 import { PaymentEnvBadge } from '@/components/PaymentEnvBadge'
 
 interface PaymentItem {
@@ -389,7 +399,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                             <p className="font-medium text-[var(--color-text-primary)]">{p.user.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{p.user.email}</p>
                           </td>
-                          <td className="px-4 py-4 text-sm font-semibold capitalize text-[var(--color-text-primary)]">{p.planName || '—'}</td>
+                          <td className="px-4 py-4 text-sm font-semibold text-[var(--color-text-primary)]">{planLabel(t, p.planName)}</td>
                           <td className="px-4 py-4 text-sm font-bold text-[var(--color-text-primary)] tabular-nums">{formatCurrency(p.amountEgp)}</td>
                           <td className="px-4 py-4">{getPaymentStatusBadge(p.status)}</td>
                           <td className="px-4 py-4 text-xs font-mono text-[var(--color-text-muted)] uppercase">{p.provider}</td>
@@ -480,7 +490,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                             <p className="font-medium text-[var(--color-text-primary)]">{s.user.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{s.user.email}</p>
                           </td>
-                          <td className="px-4 py-4 text-sm font-bold capitalize text-[var(--color-text-primary)]">{s.plan.name}</td>
+                          <td className="px-4 py-4 text-sm font-bold text-[var(--color-text-primary)]">{planLabel(t, s.plan.name)}</td>
                           <td className="px-4 py-4">
                             <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${
                               s.status === 'active' ? 'bg-emerald-500/10 text-emerald-500' : s.status === 'trial' ? 'bg-amber-500/10 text-amber-500' : 'bg-zinc-500/10 text-zinc-400'
