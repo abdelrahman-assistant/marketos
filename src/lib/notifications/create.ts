@@ -21,6 +21,7 @@ export type NotificationType =
   | 'PUBLISH_SUCCEEDED'
   | 'CHANNEL_PASS_ACTIVATED'
   | 'CHANNEL_CLIENT_CONNECTED'
+  | 'TRIAL_ENDING'
 
 export async function createNotification({
   userId,

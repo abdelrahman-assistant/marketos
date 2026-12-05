@@ -125,6 +125,9 @@ model Workspace {
   // true when a platform admin suspended it (frozen); false for an owner's own pause
   suspendedByAdmin Boolean @default(false) @map("suspended_by_admin")
   archivedAt   DateTime? @map("archived_at")
+  // set when a free trial ends without payment: the workspace stays, but every
+  // write is refused until the owner subscribes. Never set on a paid workspace.
+  trialReadOnlyAt DateTime? @map("trial_read_only_at")
 
   members           WorkspaceMember[]
   content           Content[]

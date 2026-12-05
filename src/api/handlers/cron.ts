@@ -205,6 +205,138 @@ export const cronHandlers: Record<string, Handler> = {
       }
     }
 
+    // ---- Free trial lifecycle -------------------------------------------------
+    // Day 6: warning. Day 7: the workspace goes read-only. Day 8: connected
+    // social accounts are disconnected and the Upload-Post profile is deleted,
+    // while the workspace itself stays in MarketOS so a late payment only means
+    // reconnecting. Nothing here ever touches a paid workspace: the query only
+    // picks subscriptions still in `trial`, and a payment flips that status.
+    const TRIAL_DAY_MS = 24 * 60 * 60 * 1000
+    const trialDeleteEnabled = process.env.TRIAL_DELETE_ENABLED === 'true'
+
+    const trialSubs = await prisma.subscription.findMany({
+      where: { status: 'trial', trialEndsAt: { not: null }, deletedAt: null },
+      select: {
+        id: true,
+        userId: true,
+        workspaceId: true,
+        planId: true,
+        trialEndsAt: true,
+        gracePeriodEndsAt: true,
+        plan: { select: { name: true, priceEgp: true } },
+        user: { select: { email: true, displayName: true } },
+        events: { select: { eventType: true } },
+      },
+    })
+
+    for (const sub of trialSubs) {
+      const trialEnds = sub.trialEndsAt as Date
+      const events = new Set(sub.events.map((e) => e.eventType))
+      const graceEnds = sub.gracePeriodEndsAt ?? new Date(trialEnds.getTime() + TRIAL_DAY_MS)
+
+      // Day 6 - one day before the trial ends.
+      const warnAt = new Date(trialEnds.getTime() - TRIAL_DAY_MS)
+      if (!events.has('trial_warning_sent') && now >= warnAt && now < trialEnds) {
+        const endsAt = trialEnds.toISOString().slice(0, 10)
+        if (sub.user?.email) {
+          try {
+            const { sendSubscriptionExpiring } = await import('@/lib/resend/send')
+            const name = sub.user.displayName || sub.user.email.split('@')[0]
+            await sendSubscriptionExpiring(sub.user.email, name, endsAt, `${process.env.NEXT_PUBLIC_APP_URL || ''}/plans`)
+          } catch (err) {
+            console.error('[email] trial warning failed:', err)
+          }
+        }
+        try {
+          const { sendFcmToUser } = await import('@/lib/fcm/send')
+          await sendFcmToUser(
+            sub.userId,
+            {
+              title: '⏳ تجربتك المجانية بتنتهي بكرة',
+              body: `آخر يوم في التجربة ${endsAt}. اشترك تكمل شغلك من غير ما تتوقف.`,
+            },
+            undefined,
+            'TRIAL_ENDING',
+            '/plans'
+          )
+        } catch (err) {
+          console.error('[FCM] trial warning failed:', err)
+        }
+        await prisma.subscriptionEvent.create({
+          data: {
+            subscriptionId: sub.id,
+            eventType: 'trial_warning_sent',
+            fromStatus: 'trial',
+            toStatus: 'trial',
+            createdBy: sub.userId,
+            metadata: { reason: 'trial_ends_in_one_day' },
+          },
+        })
+        results.push({ id: sub.id, action: 'trial_warning_sent' })
+      }
+
+      // Day 7 - trial over, workspace read-only.
+      if (!events.has('trial_read_only_set') && now >= trialEnds && now < graceEnds) {
+        if (sub.workspaceId) {
+          await prisma.workspace.updateMany({
+            where: { id: sub.workspaceId, trialReadOnlyAt: null },
+            data: { trialReadOnlyAt: now },
+          })
+        }
+        await prisma.subscriptionEvent.create({
+          data: {
+            subscriptionId: sub.id,
+            eventType: 'trial_read_only_set',
+            fromStatus: 'trial',
+            toStatus: 'trial',
+            createdBy: sub.userId,
+            metadata: { reason: 'trial_ended_read_only', workspaceId: sub.workspaceId },
+          },
+        })
+        results.push({ id: sub.id, action: 'trial_read_only_set' })
+      }
+
+      // Day 8 - grace over: disconnect the accounts, delete the Upload-Post profile.
+      if (!events.has('trial_accounts_disconnected') && now >= graceEnds) {
+        const summary: Record<string, unknown> = { workspaceId: sub.workspaceId }
+        if (!sub.workspaceId) {
+          summary.skipped = 'no_workspace'
+        } else if (!trialDeleteEnabled) {
+          summary.skipped = 'dry_run'
+        } else {
+          try {
+            const { uploadPostCreds, deleteProfile } = await import('@/lib/publishing/uploadpost')
+            const { profileNameForWorkspace } = await import('@/lib/publishing/uploadpost-connect')
+            const creds = await uploadPostCreds()
+            if (creds) {
+              // Deleting the profile removes every social connection tied to it,
+              // which is exactly the day-8 step.
+              await deleteProfile({ apiKey: creds.apiKey, user: profileNameForWorkspace(sub.workspaceId) })
+              summary.deletedProfile = true
+            } else {
+              summary.skipped = 'uploadpost_not_configured'
+            }
+            const removed = await prisma.publishingConnection.deleteMany({ where: { workspaceId: sub.workspaceId } })
+            summary.disconnected = removed.count
+          } catch (err) {
+            console.error('[trial] disconnect step failed:', err)
+            summary.error = (err as Error).message
+          }
+        }
+        await prisma.subscriptionEvent.create({
+          data: {
+            subscriptionId: sub.id,
+            eventType: 'trial_accounts_disconnected',
+            fromStatus: 'trial',
+            toStatus: 'trial',
+            createdBy: sub.userId,
+            metadata: summary as never,
+          },
+        })
+        results.push({ id: sub.id, action: 'trial_accounts_disconnected' })
+      }
+    }
+
     return { status: 200, json: { processed: results.length, results } }
   } catch (err) {
     console.error('Check-expired error:', err)
