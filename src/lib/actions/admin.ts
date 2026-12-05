@@ -54,13 +54,24 @@ export async function updateUserPlan(
   planId: string,
   reason?: string,
   adminId?: string,
-  billingCycle: 'monthly' | 'annual' = 'monthly'
+  billingCycle: 'monthly' | 'annual' = 'monthly',
+  prorate?: boolean
 ): Promise<ActionResult<R<typeof H.updateUserPlan>>> {
   return safe(async () => {
-    const result = await rpc<R<typeof H.updateUserPlan>>('admin', 'updateUserPlan', userId, planId, reason, adminId, billingCycle)
+    const result = await rpc<R<typeof H.updateUserPlan>>('admin', 'updateUserPlan', userId, planId, reason, adminId, billingCycle, { prorate: !!prorate })
   revalidatePath('/admin')
   revalidatePath('/admin/analytics')
     return result
+  })
+}
+
+export async function getProrationForUser(
+  userId: string,
+  planId: string,
+  billingCycle: 'monthly' | 'annual' = 'monthly'
+): Promise<ActionResult<R<typeof H.getProrationForUser>>> {
+  return safe(async () => {
+    return rpc<R<typeof H.getProrationForUser>>('admin', 'getProrationForUser', userId, planId, billingCycle)
   })
 }
 

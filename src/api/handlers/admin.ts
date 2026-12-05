@@ -1,5 +1,6 @@
 
 import { prisma } from '@/lib/prisma'
+import { getProrationPreview, consumeCredit, planPrice } from '@/lib/payments/proration'
 import { logAudit, type AuditEntryInput } from '../audit'
 import { decryptToken } from '@/lib/crypto'
 export { logAudit, type AuditEntryInput } from '../audit'
@@ -350,12 +351,24 @@ export async function updateUserPlan(
   planId: string,
   reason?: string,
   adminId?: string,
-  billingCycle: 'monthly' | 'annual' = 'monthly'
-): Promise<{ error?: string }> {
+  billingCycle: 'monthly' | 'annual' = 'monthly',
+  opts?: { prorate?: boolean }
+): Promise<{
+  error?: string
+  proration?: {
+    unusedCreditEgp: number
+    availableCreditEgp: number
+    creditAppliedEgp: number
+    newPriceEgp: number
+    netDueEgp: number
+    remainingDays: number
+    totalDays: number
+    creditNoteId?: string
+  }
+}> {
   const plan = await prisma.plan.findUnique({ where: { id: planId } })
   if (!plan) return { error: 'Plan not found' }
 
-  // 1. Find current active sub
   const currentSub = await prisma.subscription.findFirst({
     where: { userId, status: 'active', deletedAt: null },
     orderBy: { startedAt: 'desc' },
@@ -365,7 +378,19 @@ export async function updateUserPlan(
   const fromPlanName = currentSub?.plan?.name || 'free'
   const now = new Date()
 
-  // 2. If exists, mark it canceled & soft-deleted
+  // Proration: credit the unused part of the current paid period plus any open
+  // credit notes against the new plan's price.
+  let proration: NonNullable<Awaited<ReturnType<typeof getProrationPreview>>['breakdown']> | undefined
+  if (opts?.prorate) {
+    const preview = await getProrationPreview(userId, planId, billingCycle, now)
+    if (preview.error) return { error: preview.error }
+    proration = preview.breakdown
+  }
+
+  const newPriceEgp = planPrice(plan, billingCycle)
+  const creditAppliedEgp = proration ? proration.creditAppliedEgp : 0
+  const netDueEgp = Math.max(0, newPriceEgp - creditAppliedEgp)
+
   if (currentSub) {
     await prisma.subscription.update({
       where: { id: currentSub.id },
@@ -390,42 +415,74 @@ export async function updateUserPlan(
     })
   }
 
-  // 3. Create new active sub
-  const expiresAt = billingCycle === 'annual'
-    ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-    : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+  const expiresAt = new Date(Date.now() + (billingCycle === 'annual' ? 365 : 30) * 24 * 60 * 60 * 1000)
 
-  const amountEgp = billingCycle === 'annual'
-    ? (plan.priceEgpAnnual ?? 999)
-    : plan.priceEgp
-
-  const newSub = await prisma.subscription.create({
-    data: {
-      userId,
-      planId,
-      status: 'active',
-      startedAt: now,
-      expiresAt,
-      paymentProvider: 'manual',
-      amountEgp,
-    },
+  const newSub = await prisma.$transaction(async (tx) => {
+    let creditNoteId: string | undefined
+    if (proration && proration.unusedCreditEgp > 0 && currentSub) {
+      const note = await tx.creditNote.create({
+        data: {
+          userId,
+          subscriptionId: currentSub.id,
+          amountEgp: proration.unusedCreditEgp,
+          source: 'proration',
+          reason: reason ?? null,
+          metadata: {
+            fromPlan: currentSub.planId,
+            toPlan: planId,
+            remainingDays: proration.remainingDays,
+            totalDays: proration.totalDays,
+            adminId: adminId ?? null,
+          },
+          createdBy: adminId || userId,
+        },
+      })
+      creditNoteId = note.id
+    }
+    if (creditAppliedEgp > 0) {
+      await consumeCredit(tx as unknown as Parameters<typeof consumeCredit>[0], userId, creditAppliedEgp)
+    }
+    const created = await tx.subscription.create({
+      data: {
+        userId,
+        planId,
+        status: 'active',
+        startedAt: now,
+        expiresAt,
+        paymentProvider: 'manual',
+        amountEgp: netDueEgp,
+      },
+    })
+    await tx.subscriptionEvent.create({
+      data: {
+        subscriptionId: created.id,
+        eventType: 'created',
+        fromStatus: null,
+        toStatus: 'active',
+        fromPlanId: null,
+        toPlanId: planId,
+        createdBy: adminId || userId,
+        metadata: {
+          planId,
+          reason: reason ?? null,
+          adminId: adminId ?? null,
+          manual: true,
+          proration: proration
+            ? {
+                unusedCreditEgp: proration.unusedCreditEgp,
+                availableCreditEgp: proration.availableCreditEgp,
+                creditAppliedEgp,
+                newPriceEgp,
+                netDueEgp,
+                creditNoteId: creditNoteId ?? null,
+              }
+            : null,
+        },
+      },
+    })
+    return { id: created.id, creditNoteId }
   })
 
-  // 4. Write event on new sub
-  await prisma.subscriptionEvent.create({
-    data: {
-      subscriptionId: newSub.id,
-      eventType: 'created',
-      fromStatus: null,
-      toStatus: 'active',
-      fromPlanId: null,
-      toPlanId: planId,
-      createdBy: adminId || userId,
-      metadata: { planId, reason: reason ?? null, adminId: adminId ?? null, manual: true },
-    },
-  })
-
-  // 5. Write audit log
   await logAudit({
     adminId,
     action: 'plan_change',
@@ -437,9 +494,35 @@ export async function updateUserPlan(
       to: plan.name,
       to_plan_id: planId,
       billingCycle,
+      proration: proration
+        ? { creditAppliedEgp, netDueEgp, creditNoteId: newSub.creditNoteId ?? null }
+        : null,
     },
   })
-  return {}
+
+  if (!proration) return {}
+  return {
+    proration: {
+      unusedCreditEgp: proration.unusedCreditEgp,
+      availableCreditEgp: proration.availableCreditEgp,
+      creditAppliedEgp,
+      newPriceEgp,
+      netDueEgp,
+      remainingDays: proration.remainingDays,
+      totalDays: proration.totalDays,
+      creditNoteId: newSub.creditNoteId,
+    },
+  }
+}
+
+export async function getProrationForUser(
+  userId: string,
+  planId: string,
+  billingCycle: 'monthly' | 'annual' = 'monthly'
+) {
+  const { error, breakdown } = await getProrationPreview(userId, planId, billingCycle)
+  if (error) return { error }
+  return { proration: breakdown }
 }
 
 export interface AdminAuditEntry {
@@ -1863,6 +1946,7 @@ export const adminHandlers: Record<string, Handler> = {
   getAllPlans: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAllPlans) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getUserWorkspaces: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getUserWorkspaces) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   updateUserPlan: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((updateUserPlan) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  getProrationForUser: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getProrationForUser) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   logAudit: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((logAudit) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminAuditLog: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminAuditLog) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getUserNotes: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getUserNotes) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
@@ -33,6 +33,17 @@ const subStatusLabel = (t: Translate, status?: string | null) => {
   }
 }
 
+interface ProrationInfo {
+  hasPaidCurrentSub: boolean
+  unusedCreditEgp: number
+  availableCreditEgp: number
+  newPriceEgp: number
+  creditAppliedEgp: number
+  netDueEgp: number
+  remainingDays: number
+  totalDays: number
+}
+
 interface PlanOption {
   id: string
   name: string
@@ -54,6 +65,8 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
   const [noteText, setNoteText] = useState('')
   const [planName, setPlanName] = useState(user.current_plan)
   const [reason, setReason] = useState('')
+  const [proration, setProration] = useState<ProrationInfo | null>(null)
+  const [prorate, setProrate] = useState(true)
   const [confirmDelete, setConfirmDelete] = useState('')
   const [showDelete, setShowDelete] = useState(false)
 
@@ -80,9 +93,48 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
     }
   }
 
+  useEffect(() => {
+    let cancelled = false
+    if (!planName || planName === user.current_plan || planName === 'free') {
+      setProration(null)
+      return
+    }
+    fetch(`/admin/api/${user.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'proration_preview', planName, billingCycle: 'monthly' }),
+    })
+      .then((r) => r.json())
+      .then((d) => { if (!cancelled) setProration(d?.proration ?? null) })
+      .catch(() => { if (!cancelled) setProration(null) })
+    return () => { cancelled = true }
+  }, [planName, user.id, user.current_plan])
+
   const changePlan = async () => {
     if (!planName || planName === user.current_plan) return
-    await callApi('change_plan', 'PUT', { planName, reason })
+    setBusy('change_plan')
+    try {
+      const res = await fetch(`/admin/api/${user.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'change_plan', planName, reason, prorate }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Request failed')
+      const pr = data?.proration as ProrationInfo | null
+      if (pr && pr.netDueEgp > 0) {
+        toast('success', `${t('تم تغيير الخطة')} — ${t('متبقي للدفع')}: ${pr.netDueEgp} ${t('ج.م')}`)
+      } else if (pr) {
+        toast('success', `${t('تم تغيير الخطة')} — ${t('غطى الرصيد الدائن كامل المبلغ')}`)
+      } else {
+        toast('success', t('تم تنفيذ الإجراء'))
+      }
+      router.refresh()
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setBusy(null)
+    }
   }
 
   const saveNote = async () => {
@@ -182,6 +234,36 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
                 ))}
               </select>
             </div>
+            {proration && planName !== 'free' && (
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs space-y-1.5">
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--color-text-muted)]">{t('سعر الخطة الجديدة')}</span>
+                  <span className="tabular-nums text-[var(--color-text-primary)]">{proration.newPriceEgp} {t('ج.م')}</span>
+                </div>
+                {proration.hasPaidCurrentSub && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[var(--color-text-muted)]">
+                      {t('رصيد غير مستخدم من الخطة الحالية')} ({proration.remainingDays}/{proration.totalDays} {t('يوم')})
+                    </span>
+                    <span className="tabular-nums text-[var(--color-text-primary)]">{proration.unusedCreditEgp} {t('ج.م')}</span>
+                  </div>
+                )}
+                {proration.availableCreditEgp > 0 && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[var(--color-text-muted)]">{t('رصيد دائن متاح من إشعارات سابقة')}</span>
+                    <span className="tabular-nums text-[var(--color-text-primary)]">{proration.availableCreditEgp} {t('ج.م')}</span>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3 border-t border-[var(--color-border)] pt-1.5">
+                  <span className="font-bold text-[var(--color-text-primary)]">{t('المطلوب دفعه الآن')}</span>
+                  <span className="tabular-nums font-bold text-[var(--color-text-primary)]">{proration.netDueEgp} {t('ج.م')}</span>
+                </div>
+                <label className="flex items-center gap-2 pt-1 text-[var(--color-text-muted)]">
+                  <input type="checkbox" checked={prorate} onChange={(e) => setProrate(e.target.checked)} className="h-3.5 w-3.5" />
+                  {t('خصم الرصيد غير المستخدم والرصيد الدائن')}
+                </label>
+              </div>
+            )}
             <div>
               <label htmlFor="plan-reason" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('السبب (يسجل في سجل التدقيق)')}</label>
               <input

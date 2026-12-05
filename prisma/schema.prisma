@@ -40,6 +40,7 @@ model User {
   memberships               WorkspaceMember[]
   subscriptions             Subscription[]
   payments                  Payment[]
+  creditNotes               CreditNote[]
   fcmTokens                 FcmToken[]
   notifications             Notification[]
   adminAuditLogs            AdminAuditLog[]      @relation("AdminAuditAdmin")
@@ -717,6 +718,25 @@ model Subscription {
   @@index([userId])
   @@index([planId])
   @@map("subscriptions")
+}
+
+model CreditNote {
+  id             String       @id @default(uuid())
+  userId         String       @map("user_id")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId String?      @map("subscription_id")
+  amountEgp      Int          @map("amount_egp")
+  usedEgp        Int          @default(0) @map("used_egp")
+  source         String       @default("proration")
+  reason         String?
+  metadata       Json
+  createdBy      String       @map("created_by")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  deletedAt      DateTime?    @map("deleted_at")
+
+  @@index([userId])
+  @@index([subscriptionId])
+  @@map("credit_notes")
 }
 
 model SubscriptionEvent {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { updateUserInfo, updateUserPlan, getAllPlans, deleteUser, adminGrantManualSubscription, setUserSuspended, adminResendVerification } from '@/lib/actions/admin'
+import { updateUserInfo, updateUserPlan, getProrationForUser, getAllPlans, deleteUser, adminGrantManualSubscription, setUserSuspended, adminResendVerification } from '@/lib/actions/admin'
 import { getCurrentUser, isAdminUser } from '@/lib/auth'
 
 async function requireAdmin() {
@@ -31,6 +31,18 @@ export async function PUT(
   }
 
   const { displayName, email, planName, reason } = body
+  const billingCycle: 'monthly' | 'annual' = body.billingCycle === 'annual' ? 'annual' : 'monthly'
+  const prorate = body.prorate !== false
+
+  if (body.action === 'proration_preview') {
+    if (!planName) return NextResponse.json({ error: 'planName is required' }, { status: 400 })
+    const plans = await getAllPlans()
+    const plan = plans.data?.find((p: { name: string }) => p.name === planName)
+    if (!plan) return NextResponse.json({ error: `Unknown plan: ${planName}` }, { status: 400 })
+    const preview = await getProrationForUser(userId, plan.id, billingCycle)
+    if (preview.error) return NextResponse.json({ error: preview.error }, { status: 400 })
+    return NextResponse.json({ proration: preview.data?.proration ?? null })
+  }
 
   // Guard against an admin locking themselves out: changing your own email
   // triggers a confirmation email to the new address.
@@ -55,10 +67,11 @@ export async function PUT(
       if (!plan) {
         return NextResponse.json({ error: `Unknown plan: ${planName}` }, { status: 400 })
       }
-      const planResult = await updateUserPlan(userId, plan.id, reason, admin.id)
+      const planResult = await updateUserPlan(userId, plan.id, reason, admin.id, billingCycle, prorate)
       if (planResult.error) {
         return NextResponse.json({ error: planResult.error }, { status: 400 })
       }
+      return NextResponse.json({ success: true, proration: planResult.data?.proration ?? null })
     }
 
     return NextResponse.json({ success: true })
