@@ -590,9 +590,9 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
             </button>
           </div>
 
-          <div className="p-3 space-y-4">
+          <div className="space-y-3 p-3">
             {/* 1. Mini Month Navigator */}
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)]/60 dark:border-[rgba(255,255,255,0.1)] bg-[var(--color-surface-secondary)]/30 p-2.5">
+            <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
               <MiniMonthNavigator
                 currentDate={viewDate}
                 onSelectDate={(date) => {
@@ -604,7 +604,7 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
             </div>
 
             {/* 2. Platform Filter */}
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)]/60 dark:border-[rgba(255,255,255,0.1)] bg-[var(--color-surface-secondary)]/30 p-2.5">
+            <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
               <PlatformFilter
                 options={platformOptions}
                 hidden={hiddenPlatforms}
@@ -613,8 +613,8 @@ export function CalendarView({ workspaceId, headerActions }: CalendarViewProps) 
             </div>
 
             {/* 3. Holiday Country Selector */}
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)]/60 dark:border-[rgba(255,255,255,0.1)] bg-[var(--color-surface-secondary)]/30 p-2.5 space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block px-0.5">
+            <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 space-y-2">
+              <span className="block text-[13px] font-semibold text-[var(--color-text-primary)]">
                 {t('Public Holidays')}
               </span>
               <HolidaySelector country={country} onChange={setCountry} />
