@@ -13,7 +13,7 @@ interface PageProps {
 
 /** Brand marks for the header cluster: the networks this page connects. */
 function BrandChip({ id }: { id: string }) {
-  const common = 'h-9 w-9 rounded-[10px] shadow-sm'
+  const common = 'h-8 w-8 rounded-[9px] shadow-sm'
   if (id === 'facebook') {
     return (
       <svg viewBox="0 0 24 24" className={`${common} bg-[#1877F2] p-1.5`} aria-hidden="true">
@@ -68,7 +68,7 @@ export default async function ConnectAccountsPage({ params }: PageProps) {
           <span className="font-medium text-[var(--color-text-primary)]">{t('Channels')}</span>
         </nav>
 
-        <div className="mt-3 flex flex-col gap-4 rounded-[18px] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3 flex flex-col gap-4 overflow-hidden rounded-[18px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="flex items-center gap-3.5">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[var(--color-primary)] text-white">
               <Share2 className="h-6 w-6" aria-hidden="true" />
@@ -78,7 +78,7 @@ export default async function ConnectAccountsPage({ params }: PageProps) {
               <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{t('Link your social media accounts to manage them from one place.')}</p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto" aria-hidden="true">
+          <div className="flex shrink-0 items-center gap-1.5 opacity-95" aria-hidden="true">
             {['facebook', 'linkedin', 'instagram', 'tiktok', 'youtube'].map((n) => <BrandChip key={n} id={n} />)}
           </div>
         </div>

@@ -662,7 +662,9 @@ export function ConnectAccounts({ workspaceId }: { workspaceId: string }) {
                       )}
                       {mine.some((a) => a.status !== 'active') && <span className="rounded-md border border-[var(--color-warning)]/50 px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-warning)]">{t('Reconnect needed')}</span>}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]" dir="auto">{mine.map((a) => `@${a.handle}`).join(', ')}</p>
+                    <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]">
+                      <span dir="ltr" className="inline-block">{mine.map((a) => `@${a.handle}`).join(', ')}</span>
+                    </p>
                   </div>
                   <button
                     type="button"
