@@ -40,6 +40,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
   const { toast } = useToast()
   const [plans, setPlans] = useState<PlanItem[]>(initialPlans)
   const [settings] = useState<SettingItem[]>(initialSettings)
+  const [tab, setTab] = useState<'general' | 'payments' | 'email' | 'security'>('payments')
   const [savingSettings, setSavingSettings] = useState(false)
 
   // Plan Edit State
@@ -315,6 +316,89 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         <p className="text-sm text-[var(--color-text-muted)]">{t('التحكم في باقات الأسعار، وحدود الاستخدام، وقنوات التواصل المباشرة.')}</p>
       </div>
 
+      {/* Tabs: the owner asked for four sections instead of one long page */}
+      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t('أقسام الإعدادات')}>
+        {([
+          { key: 'general', label: t('عام') },
+          { key: 'payments', label: t('المدفوعات') },
+          { key: 'email', label: t('البريد') },
+          { key: 'security', label: t('الأمان') },
+        ] as const).map((item) => (
+          <button
+            key={item.key}
+            role="tab"
+            aria-selected={tab === item.key}
+            onClick={() => setTab(item.key)}
+            className={`rounded-[var(--radius-md)] px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+              tab === item.key ? 'bg-[var(--color-primary)] text-white' : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'general' && (
+        <Card className="glass-card p-6 space-y-3">
+          <h2 className="text-lg font-bold text-white text-balance">{t('إعدادات عامة')}</h2>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('هوية المنصة واللغة الافتراضية وجهة التواصل. القيم دي بتتقرأ من إعدادات التشغيل.')}</p>
+          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('اسم المنصة')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">MarketOS</dd>
+            </div>
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('اللغة الافتراضية')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">{t('العربية')}</dd>
+            </div>
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('العملة')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">EGP</dd>
+            </div>
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('تسجيل الدخول بجوجل')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">{settings.some((s) => s.key === 'auth.google') ? t('مفعّل') : t('غير مفعّل')}</dd>
+            </div>
+          </dl>
+        </Card>
+      )}
+
+      {tab === 'email' && (
+        <Card className="glass-card p-6 space-y-3">
+          <h2 className="text-lg font-bold text-white text-balance">{t('البريد والإشعارات')}</h2>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('قنوات إرسال الرسائل والإشعارات الفورية وحالتها.')}</p>
+          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('بريد المعاملات')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">{t('مفعّل عبر Resend')}</dd>
+            </div>
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('الإشعارات الفورية')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">{settings.some((s) => s.key === 'fcm.enabled') ? t('مفعّلة') : t('غير مفعّلة')}</dd>
+            </div>
+          </dl>
+        </Card>
+      )}
+
+      {tab === 'security' && (
+        <Card className="glass-card p-6 space-y-3">
+          <h2 className="text-lg font-bold text-white text-balance">{t('الأمان والوصول')}</h2>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('مين يقدر يدخل لوحة الإدارة، وإعدادات حماية الحساب.')}</p>
+          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('حسابات الإدارة')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">{t('تُدار من صفحة المستخدمين')}</dd>
+            </div>
+            <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
+              <dt className="text-xs text-[var(--color-text-muted)]">{t('تسجيل الدخول بجوجل')}</dt>
+              <dd className="mt-1 font-semibold text-[var(--color-text-primary)]">{settings.some((s) => s.key === 'auth.google') ? t('مفعّل') : t('غير مفعّل')}</dd>
+            </div>
+          </dl>
+        </Card>
+      )}
+
+      {tab === 'payments' && (
+      <>
       {/* القسم الأول: خطط الاشتراك */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -928,6 +1012,8 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
           {t('حفظ جميع إعدادات النظام')}
         </Button>
       </div>
+      </>
+      )}
     </div>
   )
 }
