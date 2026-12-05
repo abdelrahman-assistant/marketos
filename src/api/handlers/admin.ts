@@ -1021,6 +1021,61 @@ export async function getAdminPayments(
   }
 }
 
+export interface AdminPublishingStats {
+  published: number
+  scheduled: number
+  failed: number
+  queued: number
+  recent: {
+    id: string
+    workspace: string
+    provider: string
+    text: string
+    status: string
+    error: string | null
+    createdAt: string
+  }[]
+}
+
+/** Publishing health for the admin Publishing page: the numbers plus the last jobs. */
+export async function getAdminPublishingStats(): Promise<AdminPublishingStats> {
+  const [published, scheduled, failed, queued, recent] = await Promise.all([
+    prisma.publishJob.count({ where: { status: 'published' } }),
+    prisma.publishJob.count({ where: { status: { in: ['scheduled', 'queued'] } } }),
+    prisma.publishJob.count({ where: { status: 'failed' } }),
+    prisma.publishJob.count({ where: { status: 'queued' } }),
+    prisma.publishJob.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: {
+        id: true,
+        provider: true,
+        text: true,
+        status: true,
+        error: true,
+        createdAt: true,
+        workspace: { select: { name: true } },
+      },
+    }),
+  ])
+
+  return {
+    published,
+    scheduled,
+    failed,
+    queued,
+    recent: recent.map((job) => ({
+      id: job.id,
+      workspace: job.workspace?.name || '-',
+      provider: job.provider,
+      text: (job.text || '').slice(0, 120),
+      status: job.status,
+      error: job.error,
+      createdAt: job.createdAt.toISOString(),
+    })),
+  }
+}
+
 export async function getAdminSubscriptions(
   page = 1,
   limit = 20,
@@ -1586,6 +1641,7 @@ export async function extendManualSubscription(ctx: ApiCtx | null,
 
 export const adminHandlers: Record<string, Handler> = {
   getAdminStats: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminStats) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
+  getAdminPublishingStats: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminPublishingStats) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAdminUsers: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAdminUsers) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getUserDetails: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getUserDetails) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,
   getAllPlans: ((_ctx: ApiCtx | null, ...a: unknown[]) => ((getAllPlans) as unknown as (...x: unknown[]) => Promise<unknown>)(...a)) as Handler,

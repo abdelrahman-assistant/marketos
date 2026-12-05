@@ -210,6 +210,13 @@ export async function getAdminPayments(
   })
 }
 
+export async function getAdminPublishingStats(): Promise<ActionResult<R<typeof H.getAdminPublishingStats>>> {
+  return safe(async () => {
+    const result = await rpc<R<typeof H.getAdminPublishingStats>>('admin', 'getAdminPublishingStats')
+    return result
+  })
+}
+
 export async function getAdminSubscriptions(
   page = 1,
   limit = 20,

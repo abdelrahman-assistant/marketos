@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { getPlatformPublishing, setPlatformPublishing, type PlatformPublishingRow } from '@/lib/actions/social'
-import { getUploadPostOverview, setUploadPostKey, enableUploadPostWebhooks, getChannelBilling, setChannelBillingEnabled,  type UploadPostOverview, type ChannelBillingOverview } from '@/lib/actions/admin'
+import { getUploadPostOverview, setUploadPostKey, enableUploadPostWebhooks, getChannelBilling, setChannelBillingEnabled, getAdminPublishingStats,  type UploadPostOverview, type ChannelBillingOverview } from '@/lib/actions/admin'
+import { fmtDate } from '@/lib/format-localized'
 
 export function PublishingAdminClient({ initial }: { initial: PlatformPublishingRow[] }) {
   const { t } = useI18n()
@@ -17,6 +18,7 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
   const [hooksBusy, setHooksBusy] = useState(false)
   const [billing, setBilling] = useState<ChannelBillingOverview | null>(null)
   const [billingBusy, setBillingBusy] = useState(false)
+  const [stats, setStats] = useState<{ published: number; scheduled: number; failed: number; recent: { id: string; workspace: string; provider: string; text: string; status: string; error: string | null; createdAt: string }[] } | null>(null)
 
   const enableWebhooks = async () => {
     setHooksBusy(true)
@@ -35,6 +37,9 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
     })
     getChannelBilling().then((r) => {
       if (r.ok) setBilling(r.data)
+    })
+    getAdminPublishingStats().then((r) => {
+      if (r.ok) setStats({ published: r.data.published, scheduled: r.data.scheduled, failed: r.data.failed, recent: r.data.recent })
     })
   }, [])
 
@@ -87,6 +92,20 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
       <p className="mt-1 mb-6 text-sm text-[var(--color-text-muted)]">
         {t('Choose which provider serves each network. Users only see a Connect button and never see the provider.')}
       </p>
+      {/* Publishing numbers and the last jobs */}
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3" data-qa="publishing-stats">
+        {[
+          { key: 'published', label: t('Published'), value: stats?.published ?? 0, tone: 'text-emerald-500' },
+          { key: 'scheduled', label: t('Scheduled'), value: stats?.scheduled ?? 0, tone: 'text-blue-500' },
+          { key: 'failed', label: t('Failed'), value: stats?.failed ?? 0, tone: 'text-red-500' },
+        ].map((card) => (
+          <div key={card.key} className="rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4">
+            <p className="text-xs text-[var(--color-text-muted)]">{card.label}</p>
+            <p className={`mt-2 text-2xl font-bold tabular-nums ${card.tone}`}>{card.value}</p>
+          </div>
+        ))}
+      </div>
+
       <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)]">
         <table className="w-full text-sm" data-qa="platform-providers">
           <thead className="bg-[var(--color-surface)] text-start text-xs text-[var(--color-text-muted)]">
@@ -131,6 +150,52 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
         </table>
       </div>
 
+
+      {/* Recent publishing jobs */}
+      <div className="mt-6 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border)]" data-qa="publishing-logs">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] p-3">
+          <h2 className="text-sm font-bold text-[var(--color-text-primary)]">{t('Recent publishing jobs')}</h2>
+          <span className="text-xs text-[var(--color-text-muted)]">{t('Last 20')}</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-[var(--color-surface)] text-xs text-[var(--color-text-muted)]">
+              <tr>
+                <th className="p-3 text-start">{t('Workspace')}</th>
+                <th className="p-3 text-start">{t('Platform')}</th>
+                <th className="p-3 text-start">{t('Post')}</th>
+                <th className="p-3 text-start">{t('Status')}</th>
+                <th className="p-3 text-start">{t('Error')}</th>
+                <th className="p-3 text-start">{t('Created at')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!stats || stats.recent.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-xs text-[var(--color-text-muted)]">{t('No publishing jobs yet')}</td>
+                </tr>
+              ) : (
+                stats.recent.map((job) => (
+                  <tr key={job.id} className="border-t border-[var(--color-border)]">
+                    <td className="p-3 font-medium text-[var(--color-text-primary)]">{job.workspace}</td>
+                    <td className="p-3 capitalize text-[var(--color-text-secondary)]">{job.provider}</td>
+                    <td className="max-w-[240px] truncate p-3 text-[var(--color-text-secondary)]">{job.text || '-'}</td>
+                    <td className="p-3">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        job.status === 'published' ? 'bg-emerald-500/10 text-emerald-500'
+                          : job.status === 'failed' ? 'bg-red-500/10 text-red-500'
+                          : 'bg-blue-500/10 text-blue-500'
+                      }`}>{job.status}</span>
+                    </td>
+                    <td className="max-w-[220px] truncate p-3 text-xs text-red-400">{job.error || '-'}</td>
+                    <td className="whitespace-nowrap p-3 text-xs tabular-nums text-[var(--color-text-muted)]">{fmtDate(job.createdAt, { day: 'numeric', month: 'short', time: true })}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {/* Channel passes: the switch that turns the per-channel payment requirement on and off */}
       <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4" data-qa="channel-billing-card">
