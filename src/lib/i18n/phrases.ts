@@ -1265,6 +1265,7 @@ export const phrases: Record<string, string> = {
   'Nothing yet': 'لا شيء بعد',
   'MarketOS home': 'الصفحة الرئيسية لـ MarketOS',
   'Breadcrumb': 'مسار التنقل',
+  'Link your social media accounts to manage them from one place.': 'اربط حساباتك على السوشيال ميديا وتديرها كلها من مكان واحد.',
   'Close drawer': 'إغلاق الدرج',
   'Close preview': 'إغلاق المعاينة',
   'Open preview': 'فتح المعاينة',
