@@ -91,6 +91,13 @@ async function handleXpayInvoiceEvent(
   const amountMinor = typeof invoice.amountPaid === 'number' ? invoice.amountPaid : null
   const amountEgp = amountMinor != null ? Math.round(amountMinor / 100) : payment.amountEgp
 
+  // Keep the payment intent so a refund never has to re-read the invoice.
+  const invoicePayments = Array.isArray(invoice.payments) ? (invoice.payments as Record<string, unknown>[]) : []
+  const lastInvoicePayment = invoicePayments.length ? (invoicePayments[invoicePayments.length - 1] as Record<string, unknown>) : null
+  const nestedPayment = (lastInvoicePayment?.payment || {}) as Record<string, unknown>
+  const paymentIntentId =
+    typeof nestedPayment.paymentIntentId === 'string' ? nestedPayment.paymentIntentId : ''
+
   await prisma.subscription.update({
     where: { id: sub.id },
     data: { status: 'active', expiresAt, amountEgp, canceledAt: null },
@@ -102,7 +109,7 @@ async function handleXpayInvoiceEvent(
       status: 'completed',
       completedAt: now,
       amountEgp,
-      metadata: { ...(payment.metadata as Record<string, unknown>), xpay_amount_minor: amountMinor, paid_at: now.toISOString() },
+      metadata: { ...(payment.metadata as Record<string, unknown>), xpay_amount_minor: amountMinor, xpay_payment_intent_id: paymentIntentId || null, paid_at: now.toISOString() },
     },
   })
 

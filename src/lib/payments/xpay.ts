@@ -443,7 +443,11 @@ export async function resolveXpayPaymentIntentId(opts: {
     const inv = await xpayFetch(`/invoices/${orderId}`, { method: 'GET' })
     const payments = Array.isArray(inv.data?.payments) ? (inv.data?.payments as Record<string, unknown>[]) : []
     for (const p of [...payments].reverse()) {
-      const id = pickString(p, ['paymentIntentId', 'payment_intent_id']) || pickString(p.paymentIntent, ['id'])
+      // Invoice Payment carries the intent inside a nested `payment` object.
+      const id =
+        pickString(p, ['paymentIntentId', 'payment_intent_id']) ||
+        pickString(p.payment, ['paymentIntentId', 'payment_intent_id']) ||
+        pickString(p.paymentIntent, ['id'])
       if (id) return id
     }
   }
