@@ -23,7 +23,7 @@ import { useStoredState } from '@/lib/hooks/useStoredState'
 import { signout } from '@/lib/actions/auth'
 import { uploadToCloudinary, validateFile } from '@/lib/cloudinary'
 import {
-  activateWorkspace, archiveWorkspace, changeWorkspaceStatus, createWorkspace,
+  switchWorkspace, archiveWorkspace, changeWorkspaceStatus, createWorkspace,
   getWorkspaceManagementData, updateWorkspaceSettings,
   type WorkspaceManagementData, type WorkspaceStatus,
 } from '@/lib/actions/workspace'
@@ -336,6 +336,7 @@ function accentStyle(workspace: WorkspaceManagementData): React.CSSProperties {
 
 function WorkspaceCard({
   workspace,
+  onOpen,
   onEdit,
   onStatusChange,
   onDelete,
@@ -343,6 +344,7 @@ function WorkspaceCard({
   statusUpdating,
 }: {
   workspace: WorkspaceManagementData
+  onOpen: () => void
   onEdit: () => void
   onStatusChange: (status: WorkspaceStatus) => void
   onDelete: () => void
@@ -412,7 +414,7 @@ function WorkspaceCard({
 
       <div className="mt-4 flex justify-end">
         <Button
-          onClick={() => activateWorkspace(workspace.id)}
+          onClick={onOpen}
           style={{ backgroundColor: 'var(--ws-accent)' }}
           className="px-4 py-2 transition-colors duration-200 group-hover:brightness-110"
         >
@@ -426,6 +428,7 @@ function WorkspaceCard({
 
 function WorkspaceListRow({
   workspace,
+  onOpen,
   onEdit,
   onStatusChange,
   onDelete,
@@ -433,6 +436,7 @@ function WorkspaceListRow({
   statusUpdating,
 }: {
   workspace: WorkspaceManagementData
+  onOpen: () => void
   onEdit: () => void
   onStatusChange: (status: WorkspaceStatus) => void
   onDelete: () => void
@@ -481,7 +485,7 @@ function WorkspaceListRow({
 
       <div className="flex shrink-0 items-center gap-2">
         <Button
-          onClick={() => activateWorkspace(workspace.id)}
+          onClick={onOpen}
           style={{ backgroundColor: 'var(--ws-accent)' }}
           className="px-3.5 py-2 transition-colors duration-200 group-hover:brightness-110"
         >
@@ -813,6 +817,7 @@ export function WorkspaceManager({
 }) {
   const { t } = useI18n()
   const { toast } = useToast()
+  const router = useRouter()
   const [workspaces, setWorkspaces] = useState(initialWorkspaces)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -822,6 +827,24 @@ export function WorkspaceManager({
   )
   const mounted = useMounted()
   const greeting = mounted ? getGreeting() : ''
+  const [openingId, setOpeningId] = useState<string | null>(null)
+  /** Set the active-workspace cookie, then navigate. No server-side redirect. */
+  const openWorkspace = async (id: string) => {
+    if (openingId) return
+    setOpeningId(id)
+    try {
+      const res = await switchWorkspace(id)
+      if (res?.path) {
+        router.push(res.path)
+        return
+      }
+      toast('error', t('Could not open this workspace'))
+    } catch {
+      toast('error', t('Could not open this workspace'))
+    } finally {
+      setOpeningId(null)
+    }
+  }
   const [createOpen, setCreateOpen] = useState(false)
   const [createName, setCreateName] = useState('')
   const [createLogoFile, setCreateLogoFile] = useState<File | null>(null)
@@ -1115,6 +1138,7 @@ export function WorkspaceManager({
                 <WorkspaceCard
                   key={workspace.id}
                   workspace={workspace}
+                  onOpen={() => openWorkspace(workspace.id)}
                   deleting={deleting}
                   statusUpdating={updatingStatus === workspace.id}
                   onEdit={() => openEdit(workspace)}
@@ -1154,6 +1178,7 @@ export function WorkspaceManager({
                 <WorkspaceListRow
                   key={workspace.id}
                   workspace={workspace}
+                  onOpen={() => openWorkspace(workspace.id)}
                   deleting={deleting}
                   statusUpdating={updatingStatus === workspace.id}
                   onEdit={() => openEdit(workspace)}
