@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import { getPublishSlots } from '@/lib/actions/slots'
 import { nextFreeSlots } from '@/lib/slots-next'
@@ -38,6 +39,11 @@ export function PlannedDateField({ value, onChange, disabled, proposed, timezone
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const popoverRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  // The popover lives in a portal and is clamped to the viewport: inside the
+  // editor card an absolutely positioned panel was clipped by the card edge
+  // (worst in RTL and on a phone), so it opened "half eaten".
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null)
   const pathname = usePathname()
   const wsId = /^\/workspace\/([^/]+)/.exec(pathname || '')?.[1] ?? null
   const [slotTimes, setSlotTimes] = useState<Date[]>([])
@@ -48,7 +54,8 @@ export function PlannedDateField({ value, onChange, disabled, proposed, timezone
       if (e.key === 'Escape') setOpen(false)
     }
     const clickOutside = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (popoverRef.current && !popoverRef.current.contains(target) && !triggerRef.current?.contains(target)) {
         setOpen(false)
       }
     }
@@ -60,13 +67,43 @@ export function PlannedDateField({ value, onChange, disabled, proposed, timezone
     }
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    const onMove = () => placePopover()
+    window.addEventListener('resize', onMove)
+    window.addEventListener('scroll', onMove, true)
+    return () => {
+      window.removeEventListener('resize', onMove)
+      window.removeEventListener('scroll', onMove, true)
+    }
+  }, [open])
+
+  const placePopover = () => {
+    const r = triggerRef.current?.getBoundingClientRect()
+    if (!r) return
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const margin = 8
+    const width = Math.min(288, vw - margin * 2)
+    const below = vh - r.bottom - margin
+    const above = r.top - margin
+    const up = below < 380 && above > below
+    // Right-align to the trigger in RTL, left-align in LTR, then clamp inside.
+    const rtl = getComputedStyle(document.documentElement).getPropertyValue('direction') === 'rtl'
+    const wanted = rtl ? r.right - width : r.left
+    const left = Math.min(Math.max(margin, wanted), vw - width - margin)
+    if (up) {
+      setOpenUp(true)
+      setPos({ bottom: vh - r.top + margin, left, width, maxHeight: Math.max(200, above) })
+    } else {
+      setOpenUp(false)
+      setPos({ top: r.bottom + margin, left, width, maxHeight: Math.max(200, below) })
+    }
+  }
+
   const openPopover = (e?: React.MouseEvent<HTMLElement>) => {
     if (disabled) return
-    if (e) {
-      const r = e.currentTarget.getBoundingClientRect()
-      const below = window.innerHeight - r.bottom
-      setOpenUp(below < 380 && r.top > below)
-    }
+    placePopover()
     if (value && timezone) {
       const p = partsInZone(value, timezone)
       setDate(p.date)
@@ -153,6 +190,7 @@ export function PlannedDateField({ value, onChange, disabled, proposed, timezone
               ? 'border-[var(--color-primary)]/40 bg-[var(--color-primary-light)]/20 text-[var(--color-text-primary)] font-medium ring-1 ring-[var(--color-primary)]/20'
               : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:border-[var(--color-border)]/80 hover:bg-[var(--color-surface-secondary)]'
           }`}
+          ref={triggerRef}
           aria-label={t('Set planned date')}
         >
           <div className="flex items-center gap-2 truncate">
@@ -168,10 +206,11 @@ export function PlannedDateField({ value, onChange, disabled, proposed, timezone
           )}
         </button>
 
-        {open && (
+        {open && pos && createPortal(
           <div
             ref={popoverRef}
-            className={`absolute end-0 max-w-[calc(100vw-1rem)] z-50 ${openUp ? 'bottom-full mb-2' : 'mt-2'} w-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl backdrop-blur-md`}
+            style={{ position: 'fixed', top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}
+            className="z-[80] overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl backdrop-blur-md"
           >
             {/* Quick Smart Presets */}
             <div className="mb-3.5">
@@ -271,7 +310,8 @@ export function PlannedDateField({ value, onChange, disabled, proposed, timezone
                 {t('Confirm')}
               </Button>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
       </div>
     </div>
