@@ -52,8 +52,9 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 })
       }
       const cycle: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly'
-      const result = await mustAsync(adminCreateRenewalInvoice(subscriptionId, cycle))
-      return NextResponse.json(result)
+      const result = await adminCreateRenewalInvoice(subscriptionId, cycle)
+      if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
+      return NextResponse.json(result.data)
     }
 
     // Refund works on a payment, not a user or a subscription.
@@ -62,8 +63,9 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 })
       }
       const amount = typeof amountEgp === 'number' && amountEgp > 0 ? amountEgp : undefined
-      const result = await mustAsync(adminRefundPayment(paymentId, amount, reason))
-      return NextResponse.json(result)
+      const result = await adminRefundPayment(paymentId, amount, reason)
+      if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
+      return NextResponse.json(result.data)
     }
 
     if (!userId) {
