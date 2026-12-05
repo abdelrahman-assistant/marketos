@@ -349,7 +349,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
               {activeModal.action === 'restore' && t('تأكيد استعادة مساحة العمل')}
             </h3>
             <p className="text-sm text-[var(--color-text-muted)]">
-              {t('هل أنت متأكد من رغبتك في تطبيق هذا الإجراء على مساحة العمل:')} <strong className="text-white">{activeModal.workspaceName}</strong>
+              {t('هل أنت متأكد من رغبتك في تطبيق هذا الإجراء على مساحة العمل:')} <strong className="text-[var(--color-text-primary)]">{activeModal.workspaceName}</strong>
             </p>
 
             <div className="space-y-1.5">

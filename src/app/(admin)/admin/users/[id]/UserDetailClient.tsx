@@ -130,7 +130,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
         <Link href="/admin" className="text-sm text-[var(--color-primary)] hover:underline">
           {t('← لوحة التحكم')}
         </Link>
-        <h1 className="text-xl font-bold text-white">{user.display_name || user.email}</h1>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{user.display_name || user.email}</h1>
         <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${suspended ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
           {suspended ? t('موقوف') : t('نشط')}
         </span>
@@ -138,13 +138,13 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">{t('بيانات الحساب')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('بيانات الحساب')}</h3>
           <dl className="space-y-2 text-sm">
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('البريد الإلكتروني')}</dt><dd className="text-white" dir="ltr">{user.email}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة الحالية')}</dt><dd className="text-white">{user.current_plan}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('مساحات العمل')}</dt><dd className="text-white">{user.workspaces_count}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ التسجيل')}</dt><dd className="text-white">{new Date(user.created_at).toLocaleDateString()}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر دخول')}</dt><dd className="text-white">{user.last_login ? new Date(user.last_login).toLocaleString() : t('لم يسجل دخول بعد')}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('البريد الإلكتروني')}</dt><dd className="text-[var(--color-text-primary)]" dir="ltr">{user.email}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة الحالية')}</dt><dd className="text-[var(--color-text-primary)]">{user.current_plan}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('مساحات العمل')}</dt><dd className="text-[var(--color-text-primary)]">{user.workspaces_count}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ التسجيل')}</dt><dd className="text-[var(--color-text-primary)]">{new Date(user.created_at).toLocaleDateString()}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر دخول')}</dt><dd className="text-[var(--color-text-primary)]">{user.last_login ? new Date(user.last_login).toLocaleString() : t('لم يسجل دخول بعد')}</dd></div>
           </dl>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -167,7 +167,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
         </Card>
 
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">{t('الخطة والتجربة')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('الخطة والتجربة')}</h3>
           <div className="space-y-3">
             <div>
               <label htmlFor="plan-select" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('تغيير الخطة')}</label>
@@ -175,7 +175,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
                 id="plan-select"
                 value={planName}
                 onChange={(e) => setPlanName(e.target.value)}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
                 {plans.map((p) => (
                   <option key={p.id} value={p.name}>{p.name}</option>
@@ -186,7 +186,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
               <label htmlFor="plan-reason" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('السبب (يسجل في سجل التدقيق)')}</label>
               <input
                 id="plan-reason" type="text" value={reason} onChange={(e) => setReason(e.target.value)}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               />
             </div>
             <div className="flex flex-wrap items-end gap-2">
@@ -198,7 +198,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
 
           {user.subscriptions.length > 0 && (
             <div className="mt-5">
-              <h4 className="text-sm font-bold text-white mb-2">{t('سجل الاشتراكات')}</h4>
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)] mb-2">{t('سجل الاشتراكات')}</h4>
               <ul className="space-y-1 text-xs text-[var(--color-text-muted)]">
                 {user.subscriptions.map((s) => (
                   <li key={s.id} className="flex justify-between gap-2">
@@ -214,7 +214,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">{t('مساحات العمل')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('مساحات العمل')}</h3>
           {workspaces.length === 0 ? (
             <p className="text-sm text-[var(--color-text-muted)]">{t('لا توجد مساحات عمل')}</p>
           ) : (
@@ -232,12 +232,12 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
         </Card>
 
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">{t('ملاحظات الإدارة')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('ملاحظات الإدارة')}</h3>
           <div className="flex gap-2 mb-4">
             <input
               type="text" value={noteText} onChange={(e) => setNoteText(e.target.value)}
               placeholder={t('أضف ملاحظة...')} aria-label={t('أضف ملاحظة')}
-              className="flex-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              className="flex-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             />
             <Button variant="secondary" loading={busy === 'note'} onClick={saveNote} className="px-4 py-2 text-sm">
               {t('حفظ')}
@@ -248,7 +248,7 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
           ) : (
             <ul className="space-y-2">
               {notes.map((n) => (
-                <li key={n.id} className="rounded-lg bg-[var(--color-surface)] p-3 text-sm text-white">
+                <li key={n.id} className="rounded-lg bg-[var(--color-surface)] p-3 text-sm text-[var(--color-text-primary)]">
                   {n.note}
                 </li>
               ))}
@@ -266,13 +266,13 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-[var(--color-text-muted)]">
-              {t('هذا الإجراء لا يمكن التراجع عنه. اكتب بريد المستخدم للتأكيد:')} <span dir="ltr" className="text-white">{user.email}</span>
+              {t('هذا الإجراء لا يمكن التراجع عنه. اكتب بريد المستخدم للتأكيد:')} <span dir="ltr" className="text-[var(--color-text-primary)]">{user.email}</span>
             </p>
             <div className="flex flex-wrap gap-2">
               <input
                 type="text" dir="ltr" value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)}
                 aria-label={t('تأكيد الحذف بكتابة البريد الإلكتروني')}
-                className="flex-1 min-w-56 bg-[var(--color-surface)] border border-red-500/40 rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                className="flex-1 min-w-56 bg-[var(--color-surface)] border border-red-500/40 rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               />
               <Button variant="danger" loading={busy === 'delete'} disabled={confirmDelete !== user.email} onClick={remove} className="px-4 py-2 text-sm">
                 {t('تأكيد الحذف')}

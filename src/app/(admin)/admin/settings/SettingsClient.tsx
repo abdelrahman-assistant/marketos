@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
+import { SUBSCRIPTION_SETTINGS_DEFAULTS } from '@/lib/subscription-settings-defaults'
 
 interface PlanItem {
   id: string
@@ -104,7 +105,10 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
   const [whatsappNumber, setWhatsappNumber] = useState<string>(
     String(
-      getSettingValue('WHATSAPP_NUMBER', getSettingValue('whatsapp.upgrade_number', '')) || '',
+      getSettingValue(
+        'WHATSAPP_NUMBER',
+        getSettingValue('whatsapp.upgrade_number', SUBSCRIPTION_SETTINGS_DEFAULTS.whatsappNumber),
+      ) || SUBSCRIPTION_SETTINGS_DEFAULTS.whatsappNumber,
     ),
   )
   const [gracePeriodDays, setGracePeriodDays] = useState<number>(
@@ -120,17 +124,17 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
     Boolean(getSettingValue('subscription.auto_create_free', true))
   )
   const [monthlyPrice, setMonthlyPrice] = useState<string>(
-    String(getSettingValue('PLAN_PRO_MONTHLY_PRICE', '150') || '150')
+    String(getSettingValue('PLAN_PRO_MONTHLY_PRICE', SUBSCRIPTION_SETTINGS_DEFAULTS.monthlyPrice) || SUBSCRIPTION_SETTINGS_DEFAULTS.monthlyPrice)
   )
   const [annualPrice, setAnnualPrice] = useState<string>(
-    String(getSettingValue('PLAN_PRO_ANNUAL_PRICE', '999') || '999')
+    String(getSettingValue('PLAN_PRO_ANNUAL_PRICE', SUBSCRIPTION_SETTINGS_DEFAULTS.annualPrice) || SUBSCRIPTION_SETTINGS_DEFAULTS.annualPrice)
   )
   const [annualSavings, setAnnualSavings] = useState<string>(
     String(
       getSettingValue(
         'PLAN_PRO_ANNUAL_SAVINGS',
-        getSettingValue('billing.annual_discount_pct', '44'),
-      ) || '44',
+        getSettingValue('billing.annual_discount_pct', SUBSCRIPTION_SETTINGS_DEFAULTS.annualSavings),
+      ) || SUBSCRIPTION_SETTINGS_DEFAULTS.annualSavings,
     )
   )
 
@@ -340,7 +344,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
       {tab === 'general' && (
         <Card className="glass-card p-6 space-y-3">
-          <h2 className="text-lg font-bold text-white text-balance">{t('إعدادات عامة')}</h2>
+          <h2 className="text-lg font-bold text-[var(--color-text-primary)] text-balance">{t('إعدادات عامة')}</h2>
           <p className="text-xs text-[var(--color-text-muted)]">{t('هوية المنصة واللغة الافتراضية وجهة التواصل. القيم دي بتتقرأ من إعدادات التشغيل.')}</p>
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
@@ -365,7 +369,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
       {tab === 'email' && (
         <Card className="glass-card p-6 space-y-3">
-          <h2 className="text-lg font-bold text-white text-balance">{t('البريد والإشعارات')}</h2>
+          <h2 className="text-lg font-bold text-[var(--color-text-primary)] text-balance">{t('البريد والإشعارات')}</h2>
           <p className="text-xs text-[var(--color-text-muted)]">{t('قنوات إرسال الرسائل والإشعارات الفورية وحالتها.')}</p>
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
@@ -382,7 +386,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
 
       {tab === 'security' && (
         <Card className="glass-card p-6 space-y-3">
-          <h2 className="text-lg font-bold text-white text-balance">{t('الأمان والوصول')}</h2>
+          <h2 className="text-lg font-bold text-[var(--color-text-primary)] text-balance">{t('الأمان والوصول')}</h2>
           <p className="text-xs text-[var(--color-text-muted)]">{t('مين يقدر يدخل لوحة الإدارة، وإعدادات حماية الحساب.')}</p>
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] p-3">
@@ -403,7 +407,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2 text-balance">
+            <h2 className="text-lg font-bold text-[var(--color-text-primary)] flex items-center gap-2 text-balance">
               <Sparkles className="w-5 h-5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
               {t('خطط وباقات الاشتراك')}
             </h2>
@@ -437,7 +441,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 {plans.map((p) => {
                   return (
                     <tr key={p.id} className="border-b border-[var(--color-border)] hover:bg-[var(--color-surface-secondary)] transition-colors">
-                      <td className="px-4 py-4 font-bold text-white uppercase">{p.name}</td>
+                      <td className="px-4 py-4 font-bold text-[var(--color-text-primary)] uppercase">{p.name}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgp} {t('ج.م')}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.priceEgpAnnual ? `${p.priceEgpAnnual} ${t('ج.م')}` : '—'}</td>
                       <td className="px-4 py-4 text-sm tabular-nums">{p.workspaceLimit}</td>
@@ -471,7 +475,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
         {/* Plan Edit / Create Drawer Form */}
         {editingPlanId && (
           <Card className="glass-card shadow-sm border-[var(--color-primary)] p-6 space-y-4">
-            <h3 className="text-base font-bold text-white flex items-center gap-2 text-balance">
+            <h3 className="text-base font-bold text-[var(--color-text-primary)] flex items-center gap-2 text-balance">
               {isCreatingPlan ? t('إنشاء خطة اشتراك جديدة') : t('تعديل الخطة: {name}', { name: planForm.name || '' })}
             </h3>
 
@@ -486,7 +490,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   type="text"
                   value={planForm.name || ''}
                   onChange={(e) => setPlanForm({ ...planForm, name: e.target.value })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                   placeholder="starter"
                   autoComplete="off"
                 />
@@ -503,7 +507,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   inputMode="numeric"
                   value={planForm.priceEgp ?? 0}
                   onChange={(e) => setPlanForm({ ...planForm, priceEgp: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
@@ -518,7 +522,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   inputMode="numeric"
                   value={planForm.priceEgpAnnual ?? 0}
                   onChange={(e) => setPlanForm({ ...planForm, priceEgpAnnual: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
@@ -533,7 +537,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   inputMode="numeric"
                   value={planForm.workspaceLimit ?? 1}
                   onChange={(e) => setPlanForm({ ...planForm, workspaceLimit: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
@@ -548,7 +552,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   inputMode="numeric"
                   value={planForm.postsPerMonth ?? 30}
                   onChange={(e) => setPlanForm({ ...planForm, postsPerMonth: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
@@ -563,7 +567,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   inputMode="numeric"
                   value={planForm.storageMb ?? 500}
                   onChange={(e) => setPlanForm({ ...planForm, storageMb: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
@@ -578,13 +582,13 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   inputMode="numeric"
                   value={planForm.channelsLimit ?? 100}
                   onChange={(e) => setPlanForm({ ...planForm, channelsLimit: Number(e.target.value) })}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-6 pt-2">
-              <label htmlFor="plan-is-active" className="flex items-center gap-2 text-sm text-white cursor-pointer">
+              <label htmlFor="plan-is-active" className="flex items-center gap-2 text-sm text-[var(--color-text-primary)] cursor-pointer">
                 <input
                   id="plan-is-active"
                   name="isActive"
@@ -616,7 +620,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
             <MessageCircle className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white text-balance">{t('إعدادات الاشتراك والتواصل')}</h3>
+            <h3 className="text-base font-bold text-[var(--color-text-primary)] text-balance">{t('إعدادات الاشتراك والتواصل')}</h3>
             <p className="text-xs text-[var(--color-text-muted)]">{t('رقم الواتساب وأسعار باقة Pro المعروضة في صفحة الأسعار وداخل التطبيق.')}</p>
           </div>
         </div>
@@ -636,7 +640,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               value={whatsappNumber}
               onChange={(e) => setWhatsappNumber(e.target.value)}
               placeholder="201223789179"
-              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white font-mono text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--color-text-primary)] font-mono text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               dir="ltr"
             />
           </div>
@@ -653,7 +657,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               value={monthlyPrice}
               onChange={(e) => setMonthlyPrice(e.target.value)}
               placeholder="150"
-              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               dir="ltr"
             />
           </div>
@@ -670,7 +674,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               value={annualPrice}
               onChange={(e) => setAnnualPrice(e.target.value)}
               placeholder="999"
-              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               dir="ltr"
             />
           </div>
@@ -687,7 +691,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               value={annualSavings}
               onChange={(e) => setAnnualSavings(e.target.value)}
               placeholder="33"
-              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               dir="ltr"
             />
           </div>
@@ -719,7 +723,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               <MessageCircle className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white text-balance">{t('رقم واتساب المباشر للترقية')}</h3>
+              <h3 className="text-base font-bold text-[var(--color-text-primary)] text-balance">{t('رقم واتساب المباشر للترقية')}</h3>
               <p className="text-xs text-[var(--color-text-muted)]">{t('يتم توجيه العملاء إلى هذا الرقم عند الضغط على زر الترقية.')}</p>
             </div>
           </div>
@@ -739,7 +743,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
                 placeholder="201000000000"
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-white font-mono text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--color-text-primary)] font-mono text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 dir="ltr"
               />
             </div>
@@ -768,7 +772,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               <Settings className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white text-balance">{t('قواعد النظام والفوترة')}</h3>
+              <h3 className="text-base font-bold text-[var(--color-text-primary)] text-balance">{t('قواعد النظام والفوترة')}</h3>
               <p className="text-xs text-[var(--color-text-muted)]">{t('إعدادات التسجيل، الصيانة، وفترة السماح عند الإلغاء.')}</p>
             </div>
           </div>
@@ -785,13 +789,13 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 inputMode="numeric"
                 value={gracePeriodDays}
                 onChange={(e) => setGracePeriodDays(Number(e.target.value))}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-4 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               />
             </div>
 
             <div className="space-y-2.5">
               <label htmlFor="signups-enabled-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
-                <span className="text-sm text-white">{t('السماح بتسجيل حسابات جديدة')}</span>
+                <span className="text-sm text-[var(--color-text-primary)]">{t('السماح بتسجيل حسابات جديدة')}</span>
                 <input
                   id="signups-enabled-toggle"
                   name="signupsEnabled"
@@ -803,7 +807,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               </label>
 
               <label htmlFor="auto-create-free-toggle" className="flex items-center justify-between p-2 rounded-lg hover:bg-[var(--color-surface-secondary)] cursor-pointer">
-                <span className="text-sm text-white">{t('إنشاء اشتراك مجاني تلقائياً لكل مساحة')}</span>
+                <span className="text-sm text-[var(--color-text-primary)]">{t('إنشاء اشتراك مجاني تلقائياً لكل مساحة')}</span>
                 <input
                   id="auto-create-free-toggle"
                   name="autoCreateFree"
@@ -834,7 +838,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       <Card className="p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-white">{t('اشتراكات القنوات (Per-channel billing)')}</h3>
+            <h3 className="text-base font-bold text-[var(--color-text-primary)]">{t('اشتراكات القنوات (Per-channel billing)')}</h3>
             <p className="text-xs text-[var(--color-text-muted)] mt-1">
               {t('لما يتفعل، النشر على كل قناة متوصلة بيحتاج اشتراك شهري مدفوع للقناة. الخطط تفضل للحدود فقط.')}
             </p>
@@ -865,7 +869,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
               min={0}
               value={channelDefaultPrice}
               onChange={(e) => setChannelDefaultPrice(e.target.value)}
-              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+              className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               placeholder="50"
             />
           </div>
@@ -891,7 +895,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                   onChange={(e) =>
                     setChannelNetworkPrices((prev) => ({ ...prev, [net]: e.target.value }))
                   }
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-1.5 text-sm text-white tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-1.5 text-sm text-[var(--color-text-primary)] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                   placeholder="—"
                 />
               </div>
@@ -909,7 +913,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
       {/* XPay payments */}
       <Card className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-base font-bold text-white">{t('بوابة الدفع XPay')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)]">{t('بوابة الدفع XPay')}</h3>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 rounded-[var(--radius-md)] border border-[var(--color-border)] p-1" role="group" aria-label={t('وضع التشغيل')}>
               <button
@@ -927,7 +931,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 {t('حقيقي')}
               </button>
             </div>
-            <label htmlFor="xpay-enabled" className="flex items-center gap-2 text-sm text-white cursor-pointer">
+            <label htmlFor="xpay-enabled" className="flex items-center gap-2 text-sm text-[var(--color-text-primary)] cursor-pointer">
               <input
                 id="xpay-enabled"
                 type="checkbox"
@@ -957,7 +961,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 <input
                   id="xpay-test-pk" type="text" dir="ltr" autoComplete="off" value={xpayTestPk}
                   onChange={(e) => setXpayTestPk(e.target.value)} placeholder="pk_test_..."
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
               <div>
@@ -965,7 +969,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 <input
                   id="xpay-test-sk" type="password" dir="ltr" autoComplete="new-password" value={xpayTestSk}
                   onChange={(e) => setXpayTestSk(e.target.value)} placeholder={xpayTestConfigured ? '••••••••' : 'sk_test_...'}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
             </div>
@@ -984,7 +988,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 <input
                   id="xpay-live-pk" type="text" dir="ltr" autoComplete="off" value={xpayLivePk}
                   onChange={(e) => setXpayLivePk(e.target.value)} placeholder="pk_live_..."
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
               <div>
@@ -992,7 +996,7 @@ export function SettingsClient({ initialPlans, initialSettings }: SettingsClient
                 <input
                   id="xpay-live-sk" type="password" dir="ltr" autoComplete="new-password" value={xpayLiveSk}
                   onChange={(e) => setXpayLiveSk(e.target.value)} placeholder={xpayLiveConfigured ? '••••••••' : 'sk_live_...'}
-                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
             </div>

@@ -65,7 +65,7 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
         <Link href="/admin/workspaces" className="text-sm text-[var(--color-primary)] hover:underline">
           {t('← مساحات العمل')}
         </Link>
-        <h1 className="text-xl font-bold text-white">{workspace.name}</h1>
+        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{workspace.name}</h1>
         <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
           status === 'active' ? 'bg-emerald-500/10 text-emerald-400'
           : status === 'suspended' ? 'bg-red-500/10 text-red-400'
@@ -77,7 +77,7 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">{t('نظرة عامة')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('نظرة عامة')}</h3>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-4">
               <dt className="text-[var(--color-text-muted)]">{t('المالك')}</dt>
@@ -87,10 +87,10 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
                 </Link>
               </dd>
             </div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة')}</dt><dd className="text-white">{workspace.planName}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ الإنشاء')}</dt><dd className="text-white">{new Date(workspace.createdAt).toLocaleDateString()}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر نشاط')}</dt><dd className="text-white">{workspace.lastActivityAt ? new Date(workspace.lastActivityAt).toLocaleString() : t('لا يوجد نشاط')}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('المحتوى')}</dt><dd className="text-white">{workspace.contentCount}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('الخطة')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.planName}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('تاريخ الإنشاء')}</dt><dd className="text-[var(--color-text-primary)]">{new Date(workspace.createdAt).toLocaleDateString()}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('آخر نشاط')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.lastActivityAt ? new Date(workspace.lastActivityAt).toLocaleString() : t('لا يوجد نشاط')}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-[var(--color-text-muted)]">{t('المحتوى')}</dt><dd className="text-[var(--color-text-primary)]">{workspace.contentCount}</dd></div>
           </dl>
 
           <div className="mt-4">
@@ -105,13 +105,13 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
         </Card>
 
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">{t('إجراءات')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('إجراءات')}</h3>
           <div className="space-y-3">
             <div>
               <label htmlFor="ws-reason" className="text-xs text-[var(--color-text-muted)] block mb-1">{t('السبب (يسجل في سجل التدقيق)')}</label>
               <input
                 id="ws-reason" type="text" value={reason} onChange={(e) => setReason(e.target.value)}
-                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               />
             </div>
             <div className="flex flex-wrap gap-2">
@@ -140,7 +140,7 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">
             {t('القنوات')} <span className="text-xs font-normal text-[var(--color-text-muted)]" dir="ltr">{workspace.channels.length}{workspace.planChannelsLimit != null ? ` / ${workspace.planChannelsLimit}` : ''}</span>
           </h3>
           {workspace.channels.length === 0 ? (
@@ -149,7 +149,7 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
             <ul className="space-y-2">
               {workspace.channels.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="text-white">{c.network} <span className="text-[var(--color-text-muted)]" dir="ltr">@{c.handle}</span></span>
+                  <span className="text-[var(--color-text-primary)]">{c.network} <span className="text-[var(--color-text-muted)]" dir="ltr">@{c.handle}</span></span>
                   <span className={`text-xs ${c.status === 'active' ? 'text-emerald-400' : 'text-amber-400'}`}>{c.status}</span>
                 </li>
               ))}
@@ -158,14 +158,14 @@ export function WorkspaceDetailClient({ workspace }: { workspace: WorkspaceDetai
         </Card>
 
         <Card className="p-6">
-          <h3 className="text-base font-bold text-white mb-4">{t('الأعضاء')}</h3>
+          <h3 className="text-base font-bold text-[var(--color-text-primary)] mb-4">{t('الأعضاء')}</h3>
           {workspace.members.length === 0 ? (
             <p className="text-sm text-[var(--color-text-muted)]">{t('لا يوجد أعضاء')}</p>
           ) : (
             <ul className="space-y-2">
               {workspace.members.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="text-white">{m.displayName || m.email}</span>
+                  <span className="text-[var(--color-text-primary)]">{m.displayName || m.email}</span>
                   <span className="text-xs text-[var(--color-text-muted)]">{m.role}</span>
                 </li>
               ))}

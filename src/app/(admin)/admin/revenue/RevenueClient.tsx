@@ -310,7 +310,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                 className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                   activeTab === 'payments'
                     ? 'bg-[var(--color-primary)] text-white'
-                    : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)]'
                 }`}
               >
                 {t('سجل المدفوعات')}
@@ -322,7 +322,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                 className={`px-4 py-2 text-sm font-bold rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                   activeTab === 'subscriptions'
                     ? 'bg-[var(--color-primary)] text-white'
-                    : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-secondary)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)]'
                 }`}
               >
                 {t('الاشتراكات')}
@@ -392,8 +392,8 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                             <p className="font-medium text-[var(--color-text-primary)]">{p.user.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{p.user.email}</p>
                           </td>
-                          <td className="px-4 py-4 text-sm font-semibold capitalize text-white">{p.planName || '—'}</td>
-                          <td className="px-4 py-4 text-sm font-bold text-white tabular-nums">{formatCurrency(p.amountEgp)}</td>
+                          <td className="px-4 py-4 text-sm font-semibold capitalize text-[var(--color-text-primary)]">{p.planName || '—'}</td>
+                          <td className="px-4 py-4 text-sm font-bold text-[var(--color-text-primary)] tabular-nums">{formatCurrency(p.amountEgp)}</td>
                           <td className="px-4 py-4">{getPaymentStatusBadge(p.status)}</td>
                           <td className="px-4 py-4 text-xs font-mono text-[var(--color-text-muted)] uppercase">{p.provider}</td>
                           <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)] tabular-nums whitespace-nowrap">{formatDate(p.createdAt)}</td>
@@ -483,7 +483,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                             <p className="font-medium text-[var(--color-text-primary)]">{s.user.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{s.user.email}</p>
                           </td>
-                          <td className="px-4 py-4 text-sm font-bold capitalize text-white">{s.plan.name}</td>
+                          <td className="px-4 py-4 text-sm font-bold capitalize text-[var(--color-text-primary)]">{s.plan.name}</td>
                           <td className="px-4 py-4">
                             <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full ${
                               s.status === 'active' ? 'bg-emerald-500/10 text-emerald-500' : s.status === 'trial' ? 'bg-amber-500/10 text-amber-500' : 'bg-zinc-500/10 text-zinc-400'
@@ -563,7 +563,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                   onChange={(e) => setGrantUserEmail(e.target.value)}
                   autoComplete="email"
                   spellCheck={false}
-                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
 
@@ -575,7 +575,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                     onClick={() => setGrantCycle('monthly')}
                     className={`py-2 text-xs font-bold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                       grantCycle === 'monthly'
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-white'
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-text-primary)]'
                         : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
                   >
@@ -586,7 +586,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                     onClick={() => setGrantCycle('annual')}
                     className={`py-2 text-xs font-bold rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                       grantCycle === 'annual'
-                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-white'
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-text-primary)]'
                         : 'border-[var(--color-border)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface-secondary)]'
                     }`}
                   >
@@ -606,7 +606,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
                   placeholder={t('مثال: تحويل إنستاباي رقم #987654')}
                   value={grantReason}
                   onChange={(e) => setGrantReason(e.target.value)}
-                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
                 />
               </div>
             </div>

@@ -320,7 +320,7 @@ export function UsersClient({ initialData, plans }: UsersClientProps) {
               {activeModal.action === 'suspend' ? t('تأكيد إيقاف المستخدم') : t('تأكيد إلغاء إيقاف المستخدم')}
             </h3>
             <p className="text-sm text-[var(--color-text-muted)]">
-              {t('هل أنت متأكد من رغبتك في تطبيق هذا الإجراء على المستخدم:')} <strong className="text-white">{activeModal.userEmail}</strong>
+              {t('هل أنت متأكد من رغبتك في تطبيق هذا الإجراء على المستخدم:')} <strong className="text-[var(--color-text-primary)]">{activeModal.userEmail}</strong>
             </p>
 
             <div className="space-y-1.5">

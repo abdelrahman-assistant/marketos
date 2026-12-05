@@ -152,7 +152,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                         <div className="flex items-center gap-2">
                           <Shield className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
                           <div>
-                            <p className="font-semibold text-white">{l.admin?.displayName || t('المشرف')}</p>
+                            <p className="font-semibold text-[var(--color-text-primary)]">{l.admin?.displayName || t('المشرف')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{l.admin?.email || t('النظام')}</p>
                           </div>
                         </div>
@@ -161,7 +161,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                       <td className="px-4 py-3 text-sm">
                         {l.targetUser ? (
                           <div>
-                            <p className="font-medium text-white">{l.targetUser.displayName || t('مستخدم')}</p>
+                            <p className="font-medium text-[var(--color-text-primary)]">{l.targetUser.displayName || t('مستخدم')}</p>
                             <p className="text-xs text-[var(--color-text-muted)]">{l.targetUser.email}</p>
                           </div>
                         ) : l.targetId ? (
@@ -171,7 +171,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
                         )}
                       </td>
                       <td className="px-4 py-3 text-sm max-w-xs min-w-0">
-                        {l.reason && <p className="font-medium text-white text-xs mb-1">{t('السبب: {reason}', {reason: l.reason})}</p>}
+                        {l.reason && <p className="font-medium text-[var(--color-text-primary)] text-xs mb-1">{t('السبب: {reason}', {reason: l.reason})}</p>}
                         {l.metadata && Object.keys(l.metadata).length > 0 && (
                           <p className="font-mono text-[11px] text-[var(--color-text-muted)] truncate">
                             {JSON.stringify(l.metadata)}
