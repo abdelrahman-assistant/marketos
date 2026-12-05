@@ -8,7 +8,30 @@ import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/Toast'
 import { useI18n } from '@/components/I18nProvider'
 import { addUserNote } from '@/lib/actions/admin'
+import { fmtDate } from '@/lib/format-localized'
 import type { AdminUser, AdminWorkspace, AdminUserNote } from '@/lib/actions/admin'
+
+type Translate = (s: string) => string
+
+const planLabel = (t: Translate, name?: string | null) => {
+  if (!name) return '—'
+  if (name === 'free') return t('Free')
+  if (name === 'pro') return t('Pro')
+  if (name === 'team') return t('Team')
+  return name
+}
+
+const subStatusLabel = (t: Translate, status?: string | null) => {
+  switch (status) {
+    case 'active': return t('نشط')
+    case 'trialing': return t('تجريبي')
+    case 'past_due': return t('متأخر السداد')
+    case 'canceled': return t('ملغي')
+    case 'expired': return t('منتهي')
+    case 'pending': return t('Pending')
+    default: return status || '—'
+  }
+}
 
 interface PlanOption {
   id: string
@@ -179,8 +202,8 @@ export function UserDetailClient({ user, workspaces, notes: initialNotes, plans 
               <ul className="space-y-1 text-xs text-[var(--color-text-muted)]">
                 {user.subscriptions.map((s) => (
                   <li key={s.id} className="flex justify-between gap-2">
-                    <span>{s.plan_name} · {s.status}</span>
-                    <span>{s.expires_at ? new Date(s.expires_at).toLocaleDateString() : '—'}</span>
+                    <span>{planLabel(t, s.plan_name)} · {subStatusLabel(t, s.status)}</span>
+                    <span>{s.expires_at ? fmtDate(s.expires_at, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</span>
                   </li>
                 ))}
               </ul>

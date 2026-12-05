@@ -131,8 +131,17 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
       case 'past_due': return t('متأخر السداد')
       case 'canceled': return t('ملغي')
       case 'expired': return t('منتهي')
+      case 'pending': return t('Pending')
       default: return status
     }
+  }
+
+  const planLabel = (name?: string | null) => {
+    if (!name) return '—'
+    if (name === 'free') return t('Free')
+    if (name === 'pro') return t('Pro')
+    if (name === 'team') return t('Team')
+    return name
   }
 
   const statusBadge = (status: string) => {
@@ -212,7 +221,7 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                         )}
                         {row.user && <p className="max-w-[220px] truncate text-xs text-[var(--color-text-muted)]">{row.user.email}</p>}
                       </td>
-                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{row.plan?.name || '—'}</td>
+                      <td className="px-4 py-4 text-sm text-[var(--color-text-secondary)]">{planLabel(row.plan?.name)}</td>
                       <td className="px-4 py-4">{statusBadge(row.status)}</td>
                       <td className="whitespace-nowrap px-4 py-4 text-sm tabular-nums text-[var(--color-text-secondary)]">
                         {row.amountEgp === null ? '—' : `${row.amountEgp} ${t('ج.م')}`}
@@ -282,7 +291,7 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
               {activeModal.action === 'extend' ? t('تمديد الاشتراك') : t('إلغاء الاشتراك')}
             </h3>
             <p className="text-sm text-[var(--color-text-muted)]">
-              {activeModal.row.user?.email || t('بدون مستخدم')} · {activeModal.row.plan?.name || '—'}
+              {activeModal.row.user?.email || t('بدون مستخدم')} · {planLabel(activeModal.row.plan?.name)}
             </p>
 
             {activeModal.action === 'extend' && (

@@ -1016,6 +1016,8 @@ export const phrases: Record<string, string> = {
   'ID:': 'المعرف:',
   'User': 'مستخدم',
   'Revenue': 'الإيرادات',
+  'Subscriptions': 'الاشتراكات',
+  'Finance': 'المالية',
   'Name:': 'الاسم:',
   'Status:': 'الحالة:',
   'Linked:': 'مرتبط:',
