@@ -22,6 +22,8 @@ export type NotificationType =
   | 'CHANNEL_PASS_ACTIVATED'
   | 'CHANNEL_CLIENT_CONNECTED'
   | 'TRIAL_ENDING'
+  | 'RENEWAL_PAST_DUE'
+  | 'RENEWAL_REMINDER'
 
 export async function createNotification({
   userId,

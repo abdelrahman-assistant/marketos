@@ -337,6 +337,187 @@ export const cronHandlers: Record<string, Handler> = {
       }
     }
 
+    // ---- Paid renewal ladder -------------------------------------------------
+    // A paid month that ends without a successful renewal: past_due plus a 7-day
+    // grace with reminders, then every workspace of that owner is frozen read-only
+    // and the social accounts are disconnected. The workspace and its content stay,
+    // and paying at any point unfreezes everything on the next run.
+    // Off unless RENEWAL_LADDER_ENABLED=true, so it can be tested before it bites.
+    const renewalLadderEnabled = process.env.RENEWAL_LADDER_ENABLED === 'true'
+    if (renewalLadderEnabled) {
+      const RENEWAL_GRACE_MS = 7 * 24 * 60 * 60 * 1000
+      const unpaid = await prisma.subscription.findMany({
+        where: {
+          status: { in: ['active', 'past_due'] },
+          expiresAt: { not: null, lt: now },
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          userId: true,
+          workspaceId: true,
+          status: true,
+          expiresAt: true,
+          gracePeriodEndsAt: true,
+          plan: { select: { name: true } },
+          user: { select: { email: true, displayName: true } },
+          events: { select: { eventType: true } },
+        },
+      })
+
+      for (const sub of unpaid) {
+        const periodEnd = sub.expiresAt as Date
+        const events = new Set(sub.events.map((e) => e.eventType))
+        const graceEnds = sub.gracePeriodEndsAt ?? new Date(periodEnd.getTime() + RENEWAL_GRACE_MS)
+        const daysSinceEnd = Math.floor((now.getTime() - periodEnd.getTime()) / TRIAL_DAY_MS)
+
+        // Day 0 - the paid month ended unpaid: past_due + first reminder.
+        if (sub.status === 'active') {
+          await prisma.subscription.update({
+            where: { id: sub.id },
+            data: { status: 'past_due', gracePeriodEndsAt: graceEnds },
+          })
+          await prisma.subscriptionEvent.create({
+            data: {
+              subscriptionId: sub.id,
+              eventType: 'renewal_past_due',
+              fromStatus: 'active',
+              toStatus: 'past_due',
+              createdBy: sub.userId,
+              metadata: { reason: 'renewal_unpaid', periodEnd: periodEnd.toISOString(), graceEndsAt: graceEnds.toISOString() },
+            },
+          })
+          if (sub.user?.email) {
+            try {
+              const { sendSubscriptionExpiring } = await import('@/lib/resend/send')
+              const name = sub.user.displayName || sub.user.email.split('@')[0]
+              await sendSubscriptionExpiring(sub.user.email, name, graceEnds.toISOString().slice(0, 10), `${process.env.NEXT_PUBLIC_APP_URL || ''}/plans`)
+            } catch (err) {
+              console.error('[email] renewal reminder failed:', err)
+            }
+          }
+          try {
+            const { sendFcmToUser } = await import('@/lib/fcm/send')
+            await sendFcmToUser(
+              sub.userId,
+              {
+                title: '\u23f3 \u0627\u0634\u062a\u0631\u0627\u0643\u0643 \u0627\u0646\u062a\u0647\u0649',
+                body: '\u062f\u0641\u0639\u0629 \u0627\u0644\u062a\u062c\u062f\u064a\u062f \u0645\u0627\u0648\u0635\u0644\u062a\u0634. \u0639\u0646\u062f\u0643 7 \u0623\u064a\u0627\u0645 \u0642\u0628\u0644 \u0645\u0627 \u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u062a\u062a\u062c\u0645\u062f.',
+              },
+              undefined,
+              'RENEWAL_PAST_DUE',
+              '/plans'
+            )
+          } catch (err) {
+            console.error('[FCM] renewal reminder failed:', err)
+          }
+          results.push({ id: sub.id, action: 'renewal_past_due' })
+        }
+
+        // Day 3 and day 6 reminders while still inside the grace window.
+        for (const day of [3, 6]) {
+          const evt = `renewal_reminder_${day}`
+          if (events.has(evt) || daysSinceEnd < day || now >= graceEnds) continue
+          try {
+            const { sendFcmToUser } = await import('@/lib/fcm/send')
+            await sendFcmToUser(
+              sub.userId,
+              { title: '\u062f\u0641\u0639\u0629 \u0627\u0644\u062a\u062c\u062f\u064a\u062f \u0644\u0633\u0647 \u0645\u062a\u0628\u0642\u064a\u0629', body: '\u0644\u0633\u0647 \u0641\u0627\u0636\u0644 \u0642\u0644\u064a\u0644 \u0648\u0645\u0633\u0627\u062d\u0627\u062a \u0627\u0644\u0639\u0645\u0644 \u0647\u062a\u062a\u062c\u0645\u062f. \u0627\u062f\u0641\u0639 \u0645\u0646 \u0635\u0641\u062d\u0629 \u0627\u0644\u062e\u0637\u0637.' },
+              undefined,
+              'RENEWAL_REMINDER',
+              '/plans'
+            )
+          } catch (err) {
+            console.error('[FCM] renewal reminder failed:', err)
+          }
+          await prisma.subscriptionEvent.create({
+            data: {
+              subscriptionId: sub.id,
+              eventType: evt,
+              fromStatus: 'past_due',
+              toStatus: 'past_due',
+              createdBy: sub.userId,
+              metadata: { reason: `renewal_reminder_day_${day}` },
+            },
+          })
+          results.push({ id: sub.id, action: evt })
+        }
+
+        // Day 7 - grace over: freeze every workspace and disconnect the accounts.
+        if (!events.has('renewal_frozen') && now >= graceEnds) {
+          const summary: Record<string, unknown> = {}
+          const workspaces = await prisma.workspace.findMany({
+            where: { ownerId: sub.userId, deletedAt: null },
+            select: { id: true },
+          })
+          const frozen = await prisma.workspace.updateMany({
+            where: { ownerId: sub.userId, deletedAt: null, paymentFrozenAt: null },
+            data: { paymentFrozenAt: now },
+          })
+          summary.frozenWorkspaces = frozen.count
+          summary.workspaceCount = workspaces.length
+
+          if (!trialDeleteEnabled) {
+            summary.skipped = 'dry_run'
+          } else {
+            const disconnected: Record<string, number> = {}
+            for (const ws of workspaces) {
+              try {
+                const { uploadPostCreds, deleteProfile } = await import('@/lib/publishing/uploadpost')
+                const { profileNameForWorkspace } = await import('@/lib/publishing/uploadpost-connect')
+                const creds = await uploadPostCreds()
+                if (creds) {
+                  await deleteProfile({ apiKey: creds.apiKey, user: profileNameForWorkspace(ws.id) })
+                }
+                const removed = await prisma.publishingConnection.deleteMany({ where: { workspaceId: ws.id } })
+                disconnected[ws.id] = removed.count
+              } catch (err) {
+                console.error('[renewal] disconnect step failed:', err)
+              }
+            }
+            summary.disconnected = disconnected
+          }
+
+          await prisma.subscriptionEvent.create({
+            data: {
+              subscriptionId: sub.id,
+              eventType: 'renewal_frozen',
+              fromStatus: 'past_due',
+              toStatus: 'past_due',
+              createdBy: sub.userId,
+              metadata: summary as never,
+            },
+          })
+          results.push({ id: sub.id, action: 'renewal_frozen' })
+        }
+      }
+
+      // Unfreeze as soon as the owner has a live subscription again: the freeze
+      // clears itself on the next run, so a payment never leaves a workspace stuck.
+      const frozenNow = await prisma.workspace.findMany({
+        where: { paymentFrozenAt: { not: null } },
+        select: { id: true, ownerId: true },
+      })
+      if (frozenNow.length) {
+        const owners = Array.from(new Set(frozenNow.map((w) => w.ownerId)))
+        const live = await prisma.subscription.findMany({
+          where: {
+            userId: { in: owners },
+            status: { in: ['active', 'trial'] },
+            deletedAt: null,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          },
+          select: { userId: true },
+        })
+        const ok = new Set(live.map((s) => s.userId))
+        const clear = frozenNow.filter((w) => ok.has(w.ownerId)).map((w) => w.id)
+        if (clear.length) {
+          await prisma.workspace.updateMany({ where: { id: { in: clear } }, data: { paymentFrozenAt: null } })
+          results.push({ id: 'unfreeze', action: `renewal_unfrozen:${clear.length}` })
+        }
+      }
+    }
+
     return { status: 200, json: { processed: results.length, results } }
   } catch (err) {
     console.error('Check-expired error:', err)
