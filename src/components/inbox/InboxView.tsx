@@ -82,7 +82,6 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
 
   useEffect(() => {
     let live = true
-    getDmInbox(workspaceId).then((d) => { if (live) setDm(d) }).catch(() => {})
     return () => { live = false }
   }, [workspaceId])
 
@@ -102,9 +101,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
     setBusy(refresh ? 'refresh' : 'reload')
     setErr('')
     try {
-      const [s, d] = await Promise.all([getInbox(workspaceId, { refresh }), getDmInbox(workspaceId, refresh).catch(() => null)])
-      setState(s)
-      if (d) setDm(d)
+      setState(await getInbox(workspaceId, { refresh }))
     } catch {
       setErr(t('Could not load the inbox. Try again in a minute.'))
     }
@@ -129,7 +126,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
   const nf0 = nf
   const rows: Row[] = useMemo(() => {
     const out: Row[] = (state?.items ?? []).map((i) => ({ key: `c:${i.id}`, kind: 'comment', platform: i.platform, author: i.author || t(`${PLATFORM_BRANDS[i.platform]?.label ?? i.platform} user (name not shared)`), text: i.replyText && i.repliedAt ? i.replyText : i.text, at: i.repliedAt && i.replyText ? i.repliedAt : i.postedAt, unread: i.unread, comment: i }))
-    for (const ch of dm?.channels ?? []) {
+    for (const ch of [] as NonNullable<DmInbox['channels']>) { // comments only: direct messages are not shown here
       for (const c of ch.conversations) {
         const last = c.messages[c.messages.length - 1]
         out.push({ key: `m:${ch.platform}:${c.id}`, kind: 'message', platform: ch.platform, author: c.with, text: last ? `${last.mine ? `${t('You')}: ` : ''}${last.text}` : '', at: last?.at ?? null, unread: c.unread > 0, dm: { id: c.id, withId: c.withId, messages: c.messages } })
@@ -188,7 +185,7 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md"><Inbox className="h-7 w-7" /></span>
         <div>
           <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('Inbox')}</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">{t('Comments and messages from your channels, in one place')}</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t('Comments from your channels, in one place')}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -343,9 +340,6 @@ export function InboxView({ workspaceId, initial }: { workspaceId: string; initi
         <span className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]"><Filter className="h-4 w-4" />{t('Filters')}</span>
         <button type="button" onClick={() => { setKind('all'); setPlat(''); setStat('') }} className="cursor-pointer text-xs font-medium text-[var(--color-primary)]">{t('Clear all')}</button>
       </div>
-      {fbtn(kind === 'all', () => setKind('all'), <Inbox className="h-4 w-4" />, t('All'), cnt.all, 'inbox-kind-all')}
-      {fbtn(kind === 'comment', () => setKind('comment'), <MessageCircle className="h-4 w-4" />, t('Comments'), cnt.comment, 'inbox-kind-comment')}
-      {fbtn(kind === 'message', () => setKind('message'), <Send className="h-4 w-4 rtl:-scale-x-100" />, t('Messages'), cnt.message, 'inbox-kind-message')}
       {platforms.length > 0 && heading(t('By platform'))}
       {platforms.map((p) => fbtn(plat === p, () => setPlat(plat === p ? '' : p), <PlatformTile platform={p} className="h-5 w-5 rounded-md" />, NAMES[p] ?? p, byPlat(p), `inbox-plat-${p}`))}
       {heading(t('By status'))}

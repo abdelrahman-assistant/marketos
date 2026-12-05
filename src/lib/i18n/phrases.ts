@@ -2473,6 +2473,7 @@ export const phrases: Record<string, string> = {
   "Add slot": "إضافة موعد",
   "Next free slots": "أقرب مواعيد فارغة",
   "Comments and messages from your channels, in one place": "التعليقات والرسائل من قنواتك في مكان واحد",
+  "Comments from your channels, in one place": "تعليقات قنواتك في مكان واحد",
   "Messages": "الرسائل",
   "Could not load the messages. Try again in a minute.": "تعذر تحميل الرسائل. جرّب بعد دقيقة.",
   "Check for new messages": "تحقق من رسائل جديدة",
