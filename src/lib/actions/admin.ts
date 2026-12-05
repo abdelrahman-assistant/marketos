@@ -396,9 +396,10 @@ export async function extendManualSubscription(
 export async function adminCreateRenewalInvoice(
   subscriptionId: string,
   billingCycle: 'monthly' | 'annual',
+  amountEgp?: number,
 ): Promise<ActionResult<R<typeof H.adminCreateRenewalInvoice>>> {
   return safe(async () => {
-    const result = await rpc<R<typeof H.adminCreateRenewalInvoice>>('admin', 'adminCreateRenewalInvoice', subscriptionId, billingCycle)
+    const result = await rpc<R<typeof H.adminCreateRenewalInvoice>>('admin', 'adminCreateRenewalInvoice', subscriptionId, billingCycle, amountEgp)
     revalidatePath('/admin/subscriptions')
     return result
   })

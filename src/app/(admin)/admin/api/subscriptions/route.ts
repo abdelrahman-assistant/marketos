@@ -52,7 +52,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid parameters' }, { status: 400 })
       }
       const cycle: 'monthly' | 'annual' = billingCycle === 'annual' ? 'annual' : 'monthly'
-      const result = await adminCreateRenewalInvoice(subscriptionId, cycle)
+      const override = typeof amountEgp === 'number' && amountEgp > 0 ? amountEgp : undefined
+      const result = await adminCreateRenewalInvoice(subscriptionId, cycle, override)
       if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
       return NextResponse.json(result.data)
     }

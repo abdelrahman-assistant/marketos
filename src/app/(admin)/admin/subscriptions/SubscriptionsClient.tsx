@@ -58,6 +58,7 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
   const [invoiceCycle, setInvoiceCycle] = useState<'monthly' | 'annual'>('monthly')
   const [invoiceBusy, setInvoiceBusy] = useState(false)
   const [invoiceResult, setInvoiceResult] = useState<{ url: string; amount: number } | null>(null)
+  const [invoiceAmountInput, setInvoiceAmountInput] = useState('')
 
   const invoiceAmount = (row: SubscriptionRow, cycle: 'monthly' | 'annual') => {
     if (!row.plan) return 0
@@ -68,6 +69,7 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
     setInvoiceRow(row)
     setInvoiceCycle('monthly')
     setInvoiceResult(null)
+    setInvoiceAmountInput('')
   }
 
   // Refunds: money back through XPay. The subscription is not touched here.
@@ -115,7 +117,12 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
       const res = await fetch('/admin/api/subscriptions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'invoice', subscriptionId: invoiceRow.id, billingCycle: invoiceCycle }),
+        body: JSON.stringify({
+          action: 'invoice',
+          subscriptionId: invoiceRow.id,
+          billingCycle: invoiceCycle,
+          amountEgp: Number(invoiceAmountInput) > 0 ? Number(invoiceAmountInput) : undefined,
+        }),
       })
       const data = (await res.json().catch(() => ({}))) as { invoiceUrl?: string; amountEgp?: number; error?: string }
       if (!res.ok || !data.invoiceUrl) throw new Error(data.error || t('تعذر إصدار الفاتورة'))
@@ -441,8 +448,23 @@ export function SubscriptionsClient({ initialData }: SubscriptionsClientProps) {
                     ))}
                   </div>
                 </div>
+                <div className="space-y-1">
+                  <label htmlFor="invoice-amount" className="text-xs font-semibold text-[var(--color-text-secondary)] block">
+                    {t('المبلغ (اختياري — أقل من سعر الخطة عند خصم رصيد التقسيط)')}
+                  </label>
+                  <input
+                    id="invoice-amount"
+                    type="number"
+                    min={1}
+                    max={invoiceAmount(invoiceRow, invoiceCycle)}
+                    value={invoiceAmountInput}
+                    onChange={(e) => setInvoiceAmountInput(e.target.value)}
+                    placeholder={String(invoiceAmount(invoiceRow, invoiceCycle))}
+                    className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl px-3 py-2 text-sm tabular-nums text-[var(--color-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                  />
+                </div>
                 <p className="text-sm tabular-nums text-[var(--color-text-secondary)]">
-                  {t('المبلغ:')} {invoiceAmount(invoiceRow, invoiceCycle)} {t('ج.م')}
+                  {t('المبلغ:')} {Number(invoiceAmountInput) > 0 ? Number(invoiceAmountInput) : invoiceAmount(invoiceRow, invoiceCycle)} {t('ج.م')}
                 </p>
                 <p className="text-xs text-[var(--color-text-muted)]">
                   {t('بتتبعت على إيميل العميل، والاشتراك يتمدد تلقائيًا بعد الدفع.')}

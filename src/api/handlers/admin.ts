@@ -1752,6 +1752,7 @@ export async function adminCreateRenewalInvoice(
   ctx: ApiCtx | null,
   subscriptionId: string,
   billingCycle: 'monthly' | 'annual',
+  amountOverrideEgp?: number,
 ): Promise<{ success?: boolean; error?: string; invoiceUrl?: string; invoiceNumber?: string | null; amountEgp?: number }> {
   const { error, adminId } = await requireAdminSession(ctx)
   if (error || !adminId) return { error }
@@ -1771,9 +1772,16 @@ export async function adminCreateRenewalInvoice(
   if (!sub.plan) return { error: 'الخطة غير موجودة' }
   if (sub.plan.name === 'free') return { error: 'الخطة المجانية لا تحتاج فاتورة' }
 
-  const amountEgp =
+  const listPriceEgp =
     billingCycle === 'annual' ? sub.plan.priceEgpAnnual ?? sub.plan.priceEgp : sub.plan.priceEgp
-  if (!amountEgp || amountEgp <= 0) return { error: 'سعر الخطة غير محدد' }
+  if (!listPriceEgp || listPriceEgp <= 0) return { error: 'سعر الخطة غير محدد' }
+  // A prorated plan change leaves a net amount due that is lower than the list
+  // price; invoice that net amount instead of the full price.
+  const override = amountOverrideEgp != null ? Math.round(amountOverrideEgp) : null
+  if (override != null && (override <= 0 || override > listPriceEgp)) {
+    return { error: 'قيمة الفاتورة غير صحيحة' }
+  }
+  const amountEgp = override ?? listPriceEgp
 
   // One open invoice per subscription: re-issue only after the last one closed.
   const pending = await prisma.payment.findFirst({
@@ -1794,7 +1802,10 @@ export async function adminCreateRenewalInvoice(
       userId: sub.userId,
       userEmail: sub.user?.email,
       userName: sub.user?.displayName,
-      description: `MarketOS ${sub.plan.name} — تجديد ${cycleLabel}`,
+      description:
+        override != null
+          ? `MarketOS ${sub.plan.name} — ${cycleLabel} بعد خصم الرصيد غير المستخدم`
+          : `MarketOS ${sub.plan.name} — تجديد ${cycleLabel}`,
       amountEgp,
       subscriptionId: sub.id,
       billingCycle,
@@ -1812,7 +1823,7 @@ export async function adminCreateRenewalInvoice(
         currency: 'EGP',
         status: 'pending',
         metadata: {
-          kind: 'subscription_renewal',
+          kind: override != null ? 'subscription_proration' : 'subscription_renewal',
           invoice_id: inv.invoiceId,
           invoice_number: inv.number,
           hosted_invoice_url: inv.hostedInvoiceUrl,
