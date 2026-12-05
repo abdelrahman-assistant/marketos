@@ -223,6 +223,9 @@ export const cronHandlers: Record<string, Handler> = {
             userId: { in: owners },
             status: { in: ['active', 'trial'] },
             deletedAt: null,
+            // A free-plan row must never unfreeze a workspace: only a paid plan
+            // that is still running counts as "the renewal came through".
+            plan: { priceEgp: { gt: 0 } },
             OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
           },
           select: { userId: true },
