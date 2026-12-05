@@ -2164,6 +2164,7 @@ export const phrases: Record<string, string> = {
   "Please connect your {network} so we can publish for you. The link works once and expires in 24 hours:": "من فضلك اربط {network} بتاعك عشان ننشر لك. اللينك بيشتغل مرة واحدة وبينتهي بعد 24 ساعة:",
   "Works once and expires in 24 hours. It dies the moment your client connects. You will be notified.": "بيشتغل مرة واحدة وبينتهي بعد 24 ساعة. وبيتقفل أول ما عميلك يربط. وهيجيلك إشعار.",
   "Home": "الرئيسية",
+  "Plan, schedule and manage your content across all channels.": "خطط وجدول وأدر محتواك على كل القنوات.",
   "Planner": "المخطط",
   "Add a task instead": "ضيف مهمة بدلها",
   "Add channel": "ضيف قناة",
