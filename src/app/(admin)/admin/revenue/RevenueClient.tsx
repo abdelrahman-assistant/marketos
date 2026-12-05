@@ -178,7 +178,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
   }
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat((lang === 'en' ? 'en-US' : 'ar-EG'), {
+    return new Intl.NumberFormat((lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'), {
       style: 'currency',
       currency: 'EGP',
       minimumFractionDigits: 0,
@@ -187,7 +187,7 @@ export function RevenueClient({ stats, initialPayments, initialSubscriptions,
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '—'
-    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG'), {
+    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

@@ -348,7 +348,7 @@ export function AdminPageClient({
     return ms > 60 * 24 * 60 * 60 * 1000 ? t('سنوي') : t('شهري')
   }
 
-  // Deterministic UTC formatter — toLocaleDateString('ar-EG') differs
+  // Deterministic UTC formatter — toLocaleDateString('ar-EG-u-nu-latn') differs
   // between Node (SSR) and browsers and breaks hydration.
   const formatDateAr = (dateString: string | null) => formatDateUTC(dateString, lang)
 
@@ -458,7 +458,7 @@ export function AdminPageClient({
   const formatCurrency = (amount: number) => {
     return lang === 'en'
       ? `${new Intl.NumberFormat('en-US').format(amount)} EGP`
-      : `${new Intl.NumberFormat('ar-EG').format(amount)} ج.م`
+      : `${new Intl.NumberFormat('ar-EG-u-nu-latn').format(amount)} ج.م`
   }
 
   const formatDate = (dateString: string | null) => {

@@ -45,7 +45,7 @@ export function ContentShareClient({
   const scheduled = content.scheduled_at || content.planned_at
 
   const dateLabel = mounted && scheduled
-    ? new Date(scheduled).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+    ? new Date(scheduled).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
@@ -54,7 +54,7 @@ export function ContentShareClient({
     : null
 
   const timeLabel = mounted && scheduled
-    ? new Date(scheduled).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+    ? new Date(scheduled).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
         hour: 'numeric',
         minute: '2-digit',
       })

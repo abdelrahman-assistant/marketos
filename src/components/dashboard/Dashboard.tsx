@@ -32,7 +32,7 @@ export function Dashboard({ data, workspaceId }: DashboardProps) {
   }, [])
 
   const todayFormatted = now
-    ? now.toLocaleDateString(isAr ? 'ar-EG' : 'en-US', {
+    ? now.toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US', {
         weekday: 'long',
         year: 'numeric',
         month: 'long',

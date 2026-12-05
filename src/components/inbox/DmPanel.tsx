@@ -40,7 +40,7 @@ export function DmPanel({ workspaceId }: { workspaceId: string }) {
     setBusy(null)
   }
 
-  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 
   if (failed) return <p role="alert" className="rounded-[16px] border border-dashed border-[var(--color-border)] p-8 text-center text-sm text-[var(--color-text-secondary)]">{t('Could not load the messages. Try again in a minute.')}</p>
   if (!data) return <Loader2 className="mx-auto mt-10 h-6 w-6 animate-spin text-[var(--color-text-muted)]" />
@@ -50,7 +50,7 @@ export function DmPanel({ workspaceId }: { workspaceId: string }) {
     <div data-qa="dm-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="max-w-xl text-xs text-[var(--color-text-muted)]" data-qa="dm-covered">
-          {data.fetchedAt ? `${t('Last updated')} ${new Date(data.fetchedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. ` : ''}
+          {data.fetchedAt ? `${t('Last updated')} ${new Date(data.fetchedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}. ` : ''}
           {t('Shows direct messages of Instagram, Bluesky and Telegram. Instagram message requests from people you do not follow may not show up. WhatsApp is not available yet.')}
         </p>
         <button type="button" onClick={() => void refresh()} disabled={busy === 'refresh'} className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[var(--color-border)] px-4 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-60">

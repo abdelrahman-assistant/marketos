@@ -95,7 +95,7 @@ function MiniDonut({ items, center, sub }: { items: Array<{ label: string; value
 
 export function HomeBoard({ data, workspaceId }: { data: DashboardData; workspaceId: string }) {
   const { t, lang } = useI18n()
-  const loc = lang === 'ar' ? 'ar-EG' : 'en'
+  const loc = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en'
   const nf = new Intl.NumberFormat(loc)
   const [days, setDays] = useState<7 | 30 | 90>(30)
   const [tab, setTab] = useState<Tab>('posts')

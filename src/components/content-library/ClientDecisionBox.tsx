@@ -35,7 +35,7 @@ export function ClientDecisionBox({ publicId }: { publicId: string }) {
 
   if (!state) return null
   const last = state.history[0]
-  const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+  const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <div data-testid="client-decision-box" className="mt-6 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-lg">

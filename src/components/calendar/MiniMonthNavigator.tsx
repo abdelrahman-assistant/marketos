@@ -108,7 +108,7 @@ export function MiniMonthNavigator({
 
   const monthTitle = fmtDate(navDate, { month: 'long', year: 'numeric' })
 
-  const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en', { weekday: lang === 'ar' ? 'short' : 'narrow' }).format(new Date(2023, 0, 1 + i)).replace(/^ال/, '').slice(0, lang === 'ar' ? 2 : 2))
+  const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en', { weekday: lang === 'ar' ? 'short' : 'narrow' }).format(new Date(2023, 0, 1 + i)).replace(/^ال/, '').slice(0, lang === 'ar' ? 2 : 2))
 
   return (
     <div className="w-full select-none">

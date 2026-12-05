@@ -13,7 +13,7 @@ const STYLE = `@keyframes mos-card{from{opacity:0;transform:translateY(8px)}to{o
 
 function PostCard({ workspaceId, p, i }: { workspaceId: string; p: MyPost; i: number }) {
   const { t, lang } = useI18n()
-  const locale = lang === 'ar' ? 'ar-EG' : 'en'
+  const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en'
   const [m, setM] = useState<Record<string, number> | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [imgOk, setImgOk] = useState(true)
@@ -148,7 +148,7 @@ export function MyPostsSection({ workspaceId }: { workspaceId: string }) {
             <button type="button" onClick={() => go(page - 1)} disabled={busy || page === 0} className="flex h-9 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-40" data-qa="posts-prev">
               <ChevronLeft className="h-4 w-4 rtl:rotate-180" />{t('Previous')}
             </button>
-            <span className="min-w-[4.5rem] text-center text-sm font-medium text-[var(--color-text-primary)]" data-qa="posts-page">{t('Page')} {new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en').format(data.page + 1)}</span>
+            <span className="min-w-[4.5rem] text-center text-sm font-medium text-[var(--color-text-primary)]" data-qa="posts-page">{t('Page')} {new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en').format(data.page + 1)}</span>
             <button type="button" onClick={() => go(page + 1)} disabled={busy || !data.hasMore} className="flex h-9 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-border)] px-3 text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] disabled:cursor-not-allowed disabled:opacity-40" data-qa="posts-next">
               {t('Next')}<ChevronRight className="h-4 w-4 rtl:rotate-180" />
             </button>

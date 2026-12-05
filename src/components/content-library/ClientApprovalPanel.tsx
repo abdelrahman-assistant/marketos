@@ -37,7 +37,7 @@ export function ClientApprovalPanel({ contentId, canManage }: { contentId: strin
     } else toast('error', r.error)
   }
 
-  const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+  const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
   const label = (d: ClientApprovalInfo['history'][number]) =>
     d.source === 'auto' ? t('اتعتمد تلقائي') : d.decision === 'approved' ? t('وافق العميل') : t('طلب العميل تعديلات')
 

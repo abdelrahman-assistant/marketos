@@ -14,7 +14,7 @@ function pad2(n: number): string {
 /**
  * Deterministic Arabic date formatter (UTC-based, no Intl).
  *
- * `toLocaleDateString('ar-EG')` must NOT be used in render output:
+ * `toLocaleDateString('ar-EG-u-nu-latn')` must NOT be used in render output:
  * Node (SSR) and browsers ship different ICU data and run in different
  * timezones (server UTC vs device timezone), so the strings differ and
  * React throws a hydration mismatch ("A tree hydrated but some attributes

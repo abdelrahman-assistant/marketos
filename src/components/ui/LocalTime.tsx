@@ -12,7 +12,7 @@ export function LocalTime({ iso, lang, className }: { iso: string | null | undef
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (iso) setLabel(new Date(iso).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en', { hour: '2-digit', minute: '2-digit' }))
+    if (iso) setLabel(new Date(iso).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en', { hour: '2-digit', minute: '2-digit' }))
   }, [iso, lang])
 
   return <span className={className}>{label}</span>

@@ -101,7 +101,7 @@ export function FinanceClient({ initialReport, paymentEnv }: { initialReport: Fi
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
 
-  const locale = lang === 'en' ? 'en-US' : 'ar-EG'
+  const locale = lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'
 
   const formatCurrency = useCallback(
     (amount: number) =>

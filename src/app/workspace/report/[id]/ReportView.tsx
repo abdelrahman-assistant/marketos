@@ -14,7 +14,7 @@ function shift(m: string, d: number) {
 
 export function ReportView({ report }: { report: MonthlyReport }) {
   const { t, lang } = useI18n()
-  const loc = lang === 'ar' ? 'ar-EG' : 'en-US'
+  const loc = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'
   const monthLabel = new Date(`${report.month}-01T00:00:00Z`).toLocaleDateString(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const day = (iso: string) => new Date(iso).toLocaleDateString(loc, { month: 'short', day: 'numeric', timeZone: 'UTC' })
   const c = report.workspace.color

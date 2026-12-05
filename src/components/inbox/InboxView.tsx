@@ -64,7 +64,7 @@ function Avatar({ name, platform, size = 44 }: { name: string; platform: string;
 export function InboxView({ workspaceId, initial }: { workspaceId: string; initial: InboxState | null }) {
   const { t, lang } = useI18n()
   const { confirm } = useConfirm()
-  const loc = lang === 'ar' ? 'ar-EG' : 'en'
+  const loc = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en'
   const [state, setState] = useState<InboxState | null>(initial)
   const [dm, setDm] = useState<DmInbox | null>(null)
   const [view, setView] = useState<'inbox' | 'automation'>('inbox')

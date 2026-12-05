@@ -49,8 +49,8 @@ function QuotaEditor({ client }: { client: PlannerClient }) {
 
 export function PlannerBoard({ data }: { data: PlannerOverview }) {
   const { t, lang } = useI18n()
-  const monthLabel = new Date(`${data.month}-01T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-  const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  const monthLabel = new Date(`${data.month}-01T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
   const sorted = [...data.clients].sort((a, b) => Number(b.alerts.some((x) => ['behind', 'empty_week', 'gap'].includes(x))) - Number(a.alerts.some((x) => ['behind', 'empty_week', 'gap'].includes(x))))
 
   return (

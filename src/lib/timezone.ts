@@ -73,7 +73,7 @@ export function formatInZone(iso: string, tz: string, lang: string): string {
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return ''
   try {
-    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', {
+    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
       timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
     }).format(at)
   } catch {

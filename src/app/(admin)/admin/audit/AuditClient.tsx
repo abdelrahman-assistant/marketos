@@ -64,7 +64,7 @@ export function AuditClient({ initialData }: AuditClientProps) {
   }
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleString((lang === 'en' ? 'en-US' : 'ar-EG'), {
+    return new Date(dateStr).toLocaleString((lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

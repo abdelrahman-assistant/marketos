@@ -88,7 +88,7 @@ export function AudienceSection({ workspaceId }: { workspaceId: string }) {
   const [data, setData] = useState<WorkspaceAudience | null>(null)
   const [failed, setFailed] = useState(false)
   const [sel, setSel] = useState<string>('')
-  const loc = lang === 'ar' ? 'ar-EG' : 'en-US'
+  const loc = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'
   const nf = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 })
   const cf = new Intl.NumberFormat(loc, { notation: 'compact', maximumFractionDigits: 1 })
 

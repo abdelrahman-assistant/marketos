@@ -86,7 +86,7 @@ export function VersionHistoryButton({ contentId, onRestore }: { contentId: stri
     if (r.ok) setRows(r.data)
     else { toast('error', r.error); setOpen(false) }
   }
-  const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  const fmt = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <>

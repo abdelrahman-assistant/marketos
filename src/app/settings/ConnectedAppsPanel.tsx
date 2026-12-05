@@ -27,7 +27,7 @@ function rowKey(app: { kind: string; clientId: string | null; clientName: string
 
 export default function ConnectedAppsPanel() {
   const { t, lang } = useI18n()
-  const locale = lang === 'ar' ? 'ar-EG' : 'en-US'
+  const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'
   const [data, setData] = useState<ConnectedApps | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

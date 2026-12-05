@@ -82,7 +82,7 @@ export function FileShareClient({
   const FileIcon = fileInfo.icon
 
   const formattedDate = new Date(file.createdAt).toLocaleDateString(
-    lang === 'ar' ? 'ar-EG' : 'en-US',
+    lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US',
     {
       year: 'numeric',
       month: 'short',

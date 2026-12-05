@@ -121,7 +121,7 @@ export function WorkspacesClient({ initialData }: WorkspacesClientProps) {
   }
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG'), {
+    return new Date(dateStr).toLocaleDateString((lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn'), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

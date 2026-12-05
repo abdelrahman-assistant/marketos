@@ -22,7 +22,7 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
     const id = requestAnimationFrame(() => setNow(Date.now()))
     return () => cancelAnimationFrame(id)
   }, [])
-  const rtf = new Intl.RelativeTimeFormat(isAr ? 'ar-EG' : 'en', { numeric: 'auto' })
+  const rtf = new Intl.RelativeTimeFormat(isAr ? 'ar-EG-u-nu-latn' : 'en', { numeric: 'auto' })
   const rel = (iso: string, at: number) => {
     const sec = Math.round((Date.parse(iso) - at) / 1000)
     const a = Math.abs(sec)
@@ -30,7 +30,7 @@ export function DashboardActivity({ items, workspaceId }: DashboardActivityProps
     if (a < 86400) return rtf.format(Math.round(sec / 3600), 'hour')
     return rtf.format(Math.round(sec / 86400), 'day')
   }
-  const full = (iso: string) => new Date(iso).toLocaleDateString(isAr ? 'ar-EG' : 'en', { month: 'short', day: 'numeric', year: 'numeric' })
+  const full = (iso: string) => new Date(iso).toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en', { month: 'short', day: 'numeric', year: 'numeric' })
   const STATUS: Record<string, [string, string]> = {
     draft: ['Draft', '59,130,246'], in_review: ['In review', '245,158,11'], ready: ['Ready', '16,185,129'], approved: ['Approved', '16,185,129'],
     scheduled: ['Scheduled', '168,85,247'], published: ['Published', '34,197,94'],

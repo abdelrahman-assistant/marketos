@@ -20,7 +20,7 @@ export function AnalyticsView({ workspaceId, initial }: { workspaceId: string; i
   const [data, setData] = useState<WorkspaceAnalytics | null>(initial)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 })
+  const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { notation: 'compact', maximumFractionDigits: 1 })
   const fmt = (n?: number | null) => (typeof n === 'number' ? nf.format(n) : '-')
 
   const refresh = async () => {
@@ -72,7 +72,7 @@ export function AnalyticsView({ workspaceId, initial }: { workspaceId: string; i
     )
   }
 
-  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
   return (
     <div className="w-full">
@@ -111,7 +111,7 @@ export function AnalyticsView({ workspaceId, initial }: { workspaceId: string; i
           ))}
         </ul>
       )}
-      <p className="mt-4 text-xs text-[var(--color-text-muted)]">{t('Updated')} {new Date(data.fetchedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}. {t('Numbers are cached for 15 minutes.')}</p>
+      <p className="mt-4 text-xs text-[var(--color-text-muted)]">{t('Updated')} {new Date(data.fetchedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}. {t('Numbers are cached for 15 minutes.')}</p>
       {err && <p role="alert" className="mt-3 text-sm text-[var(--color-danger)]">{err}</p>}
     </div>
   )

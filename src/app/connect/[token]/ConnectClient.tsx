@@ -45,7 +45,7 @@ export function ConnectClient({ token, info }: { token: string; info: LinkInfo }
   const viaUp = info.valid && info.via === 'uploadpost'
   const paste = PASTE.has(network) && !viaUp
   const expires = new Date(info.expiresAt)
-  const expiresText = expires.toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  const expiresText = expires.toLocaleString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
   const fail = (code?: string, message?: string) => {
     if (code === 'limited') setErr(ar ? 'محاولات كتير. استنى شوية وجرّب تاني.' : 'Too many attempts. Wait a few minutes and try again.')

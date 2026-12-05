@@ -117,7 +117,7 @@ function Overview({ reach, followers, lang }: { reach: Pt[]; followers: Pt[]; la
   }
   const r = build(reach)
   const f = build(followers)
-  const loc = lang === 'ar' ? 'ar-EG' : 'en-US'
+  const loc = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'
   const fd = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(loc, { day: 'numeric', month: 'short' })
   const axis = reach.length ? reach : followers
   if (!r && !f) return <p className="rounded-xl bg-[var(--color-surface-secondary)] px-3 py-4 text-xs text-[var(--color-text-secondary)]">{t('No daily numbers for this period yet. Reach appears for channels that share a daily series, and followers are counted daily by MarketOS from day 2.')}</p>
@@ -153,7 +153,7 @@ function Donut({ items }: { items: Array<{ label: string; pct: number }> }) {
 
 export function AnalyticsDashboard({ workspaceId, data }: { workspaceId: string; data: WorkspaceAnalytics }) {
   const { t, lang } = useI18n()
-  const loc = lang === 'ar' ? 'ar-EG' : 'en-US'
+  const loc = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'
   const cf = useMemo(() => new Intl.NumberFormat(loc, { notation: 'compact', maximumFractionDigits: 1 }), [loc])
   const fmt = (n?: number | null) => (typeof n === 'number' ? cf.format(n) : '-')
   const [range, setRange] = useState<Range>('30')

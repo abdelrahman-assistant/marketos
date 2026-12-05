@@ -260,7 +260,7 @@ export function PublicCalendarClient({
   }, [filteredContents, viewDate])
 
   const dayTitleFormatted = useMemo(() => {
-    return viewDate.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+    return viewDate.toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
@@ -337,7 +337,7 @@ export function PublicCalendarClient({
                 <span>{t('Viewing Period')}</span>
               </div>
               <p className="text-sm sm:text-base font-bold text-[var(--color-text-primary)] truncate">
-                {viewTitle || new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' })}
+                {viewTitle || new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { month: 'long', year: 'numeric' })}
               </p>
             </div>
 
@@ -666,7 +666,7 @@ export function PublicCalendarClient({
             ) : (
               agendaGroups.map((group) => {
                 const isToday = isSameDay(group.date.toISOString(), new Date())
-                const dateHeader = group.date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+                const dateHeader = group.date.toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', {
                   weekday: 'long',
                   month: 'long',
                   day: 'numeric',
