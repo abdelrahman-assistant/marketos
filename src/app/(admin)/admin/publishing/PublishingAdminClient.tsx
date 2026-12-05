@@ -87,7 +87,7 @@ export function PublishingAdminClient({ initial }: { initial: PlatformPublishing
   }
 
   return (
-    <div className="p-6 max-w-3xl">
+    <div className="w-full p-6">
       <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{t('Publishing providers')}</h1>
       <p className="mt-1 mb-6 text-sm text-[var(--color-text-muted)]">
         {t('Choose which provider serves each network. Users only see a Connect button and never see the provider.')}
